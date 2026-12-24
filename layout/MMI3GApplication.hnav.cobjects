@@ -1469,6 +1469,7 @@ split src/MMI3GApplication/hb/fsmSingleArmInst.cc
 split src/MMI3GApplication/hb/staticInitMultiInst.cc
 split src/MMI3GApplication/hb/listEqInst.cc
 split src/MMI3GApplication/hb/listCopyCtorInst.cc
+split src/MMI3GApplication/hb/listCopyCtorScalars.cc
 split src/MMI3GApplication/hb/dsiStubNotifyInst.cc
 split src/MMI3GApplication/tuner/ctorAV6.cc
 split src/MMI3GApplication/tuner/dtorAV6.cc

@@ -12027,3 +12027,10 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   the parameter is unchanging and regmove derives the later addresses from the first temporary (`tmcKeyCovers`).
 - **A stack argument loaded behind a call that only tests another argument**: the callee is `pure` (or `const`);
   redeclare it so in the file. Nothing else lets sched2 move a load across a call (`tmcStoreReceived`).
+- **A member load scheduled after a store to another member of the same object, where ours hoists it (or a store that
+  ours keeps behind another although both go through `this`)**: sched2 drops the dependence between two accesses when
+  both are fields of one record (`nonoverlapping_component_refs_p`). Fields of a base class and fields of the derived
+  class have different contexts, so they stay ordered. `CHBList`'s `m_count` and `m_capacity` sit in a base with its own
+  member-wise copy constructor, `m_data` and `m_default` in the template: the copy constructors of the scalar lists
+  (`char`, `short`, `float`, `double`) match only that way (`hb/listCopyCtorScalars.cc`). A store through a pointer
+  (`*place = v`) keeps the load in place too, but then also orders the store behind every other store.

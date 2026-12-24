@@ -2984,9 +2984,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Device proxies and stubs (0x08440000-0x0847ffff)
 
-- Parked: `084442e8` (`CHBList<signed char>` copy constructor): the original loads the default byte before it stores
-  `m_data` and keeps `m_data` in `r0`, ours computes the addresses first. Ruled out as element type: `signed char`,
-  `char`, `unsigned char`, `bool`, a one-char struct, an 8-bit bitfield struct and an enum. It needs `-fno-optimize-sibling-calls` (the firmware does not tail-call the list copy); then one difference is left: ours loads `m_count` before the default byte store, the firmware after it. Also ruled out: the count through an inline getter or a copied `this`, the default assigned in the body, an element struct with its own `operator=` (the data pointer is then reloaded), strict aliasing on and off.
 - Skipped: `0847722a` (tail of the function before it). The 74-byte entries here are static-initialiser glue listed 4
   bytes late; `hb/staticInit*.cc` and `audio/staticInitMore.cc` define them.
 
@@ -3876,7 +3873,7 @@ Parked functions, with the best attempt and what was ruled out:
   before `setRIC_Routes`, the index call before the store.
 - `0813dacc` CGNavAppRISM::processNavEvent, 66 lines, the RT2 ways loop. Not: `const &way`, shared index, `while`, pointer or state
   local, call order.
-- `081235c0` setVisibleArea, 3 lines, store order. `08124b04` and `081129bc` (list constructors), 5 and 15 lines.
+- `081235c0` setVisibleArea, 3 lines, store order. `08124b04` (list constructor), 5 lines.
   setVisibleArea: the x of the origin goes to the temporary point first and to the visible area second, ours the other
   way round. Both stores wait for the same load; sched2 takes the one with more dependents first, and the store through
   `this + 36` has the y store through the area pointer behind it. Ruled out: `setOrigin(x, y)`, a named point (copy,
@@ -4084,7 +4081,6 @@ Parked functions, with the best attempt and what was ruled out:
   and `&services`, which the original keeps in `r8` from before the loop. GCC 3.3 gives 16, a reference or temporary for the address no change.
 - `0808d530` (event forwarded to a handler): `r7` and `r3` and the order of two loads. Helper, reference, pointer and `volatile` forms do not
   change it.
-- `08085a24`, `0808aadc` (list copy constructors): only the schedule of `mov.l @r8,r6` against its `tst`.
 - `080ab8e4` (`canCreateSessionRESULTMessage`) has `this` and the parameter set in swapped registers, `080ae940` its result in `r11` instead
   of `r9`, `080aba70` (`writeSessionResult`) one `extu.w r9,r8` where ours has `extu.w r5,r8`. `const` parameters do not help.
 - `080a82e4` (array of records): the branch for size 0 reuses the loaded size as the constant 0.
@@ -4151,11 +4147,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `081b914c` (`CTMCServiceListProperty` ctor, 13 lines, schedule only): the sibling `081b9034` matches from the same source; here
   rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
   Also ruled out: chained assignment of the two sizes, a pointer to the sizes, a named size (int, char, const), a loop.
-- `081d044c` (`CHBList<char>` copy ctor, 3 lines; same code as `08085a24`): ours stores the data pointer before `add #12` of the
-  default's address. Best: `char *data = allocate(..); m_data = data; *(&m_default) = other.m_default;`. The template gives 15.
-  The remaining tie is in sched2: the store of the data pointer and `add #12` are ready in the same cycle and ours takes the
-  store first. Ruled out: the count through `count()`, placement new for the default, assignment through an inline helper
-  (reference and pointer), all members assigned in the body, the address of the default taken before the data store.
 
 
 ## Hydra server (0x80b)
@@ -4877,8 +4868,6 @@ Differences are the number of instructions of the best draft that differ.
 - `08d3140c` (`CGMapPoiInfo::operator==`): the position compare takes both positions by value. With an `int` helper only the first name
   address differs (the firmware uses the copy of `other` in `r9`, ours the argument register); with a `bool` helper that is right but a second
   test of the result stays. Ruled out: ten bodies for each, early returns, ternaries, destructors, the flag sweep.
-- `08d2c5d0` (`CHBList<double>` copy constructor, `-fno-optimize-sibling-calls`): the firmware reads `m_count` again after the
-  default value is stored, ours before. Ruled out: `double`, a struct of a `double` or two `float`s, `CHBLIST_CTOR_OUT_OF_LINE`.
 - `08d3af80` (`CGMapView::setAppearance`): the firmware masks the traffic bit before the style compare (`and #1,r0; cmp/eq`),
   ours in the branch after it. Ruled out: shift and mask, mask and `!= 0`, bit-field read, `bool`, inline flag helpers.
 - `08d344e4` (`CGMapView::setTarget`): only `r9`/`r10` (tile and `this`) are swapped, which makes the byte copy of the tile's layer one
