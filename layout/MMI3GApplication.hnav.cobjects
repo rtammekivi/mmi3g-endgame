@@ -11114,3 +11114,4 @@ split src/MMI3GApplication/mapviewer/splitText.c
 split src/MMI3GApplication/navcore/acbs/debprotBinaryPrefix.cc
 split src/MMI3GApplication/mapviewer/drawPath.cc
 split src/MMI3GApplication/lwt/expandWords.c
+split src/MMI3GApplication/nav/CCrossingSearch_distance.cc
