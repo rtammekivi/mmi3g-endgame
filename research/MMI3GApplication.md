@@ -4847,7 +4847,9 @@ Differences are the number of instructions of the best draft that differ.
   to r0 first and `b` is loaded before `a`. Tried: locals, members, a named result, the sums in the constructor body, const
   references, a destructor, a copy constructor, swapped operands.
 - `CG3DRectangleSet::splitColumns` (08d0bbd8), 5 lines: the second rectangle loads the left edge before the top edge and the width
-  between them. `splitRows` matches with the same shape. Tried: the edges in locals, the pixel constructor, the assignment order.
+  between them. `splitRows` matches with the same shape. Tried: the edges in locals, the pixel constructor, the assignment order,
+  every accessor or field form of the second rectangle's four arguments (162 combinations, 5 at best), a local for its left edge
+  only, an inline wrapper around the constructor (16). Firmware order: left, width, bottom, add, right, store of bottom, top.
 - `CG3DRectangleSet::subtractFrom` (08d0c824), 4 lines: at the inserts of the top and bottom pieces the address of the piece goes
   into r7 as `mov r14,r7; add #16,r7`, ours is `mov #16,r7; add r14,r7`. Each of the four pieces is inserted at the end when it is
   not empty and clears the result; a split part is removed. Tried: an inline append by reference, a pointer or reference local,
