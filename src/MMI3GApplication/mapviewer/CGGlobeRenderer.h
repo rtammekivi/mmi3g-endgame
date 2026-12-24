@@ -285,6 +285,7 @@ public:
     void setConfiguration(int configuration) __asm__("FUN_08d075c4");
     void create(const SGGlobePoint &size) __asm__("FUN_08d08cd4");
     void resetConfiguration() __asm__("FUN_08d075d2");
+    void bind(const struct SGGlobeTarget &target) __asm__("FUN_08d075e0");
     void release(const SGGlobePoint &size) __asm__("FUN_08d078dc");
 
 private:
@@ -816,6 +817,7 @@ class CGGlobeIds {
 public:
     CGGlobeIds();
     void resize(int count, const int &id) __asm__("FUN_0814b1e0");
+    unsigned &operator[](int index) __asm__("FUN_0806baf8");
     ~CGGlobeIds();
 
 private:
@@ -827,6 +829,7 @@ public:
     CGGlobeVertexList();
     ~CGGlobeVertexList();
     void resize(int count, const float &value) __asm__("FUN_0855f058");
+    float &operator[](int index) __asm__("FUN_081139e0");
     int count() const { return m_count; }
 
 private:
@@ -1018,7 +1021,7 @@ private:
     float m_7648;
     int m_level;
     float m_7656;
-    int m_7660;
+    unsigned m_shadowTexture;
     void *m_vertices;
     SGGlobeRectState m_rectState;
     int m_tileCount;
@@ -1028,7 +1031,7 @@ private:
     float m_lightZ;
     float m_lightW;
     int m_hasBuffer;
-    int m_7728;
+    int m_verticesPerTile;
     unsigned m_buffer;
     int m_isTriangulated;
     int m_7740;
@@ -1037,16 +1040,16 @@ private:
     float m_7752;
     SGGlobeTarget m_target;
     int m_isFlat;
-    int m_7912;
-    int m_7916;
-    int m_7920;
+    int m_hasLevels;
+    int m_firstLevel;
+    int m_lastLevel;
     unsigned long long m_deadline;
     int m_7932;
     SGGlobeLayers m_layers;
     int m_8152[16];
     SGGlobeTarget m_capture;
     int m_isCaptured;
-    int m_8372;
+    unsigned m_captureTexture;
     CGGlobeBuffer m_namingTiles;
     int m_isQuickDraw;
 };

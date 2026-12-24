@@ -544,7 +544,7 @@ private:
     int m_4200[16];
     SGGlobeTarget m_target;
     int m_buffered;
-    int m_4420;
+    unsigned m_4420;
     CG3DIndices m_indices;
     int m_4428;
     int m_4432;
