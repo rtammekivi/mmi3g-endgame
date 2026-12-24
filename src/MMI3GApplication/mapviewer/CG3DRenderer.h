@@ -186,8 +186,11 @@ public:
 
     int m_0[40];
     SGGlobeWindow m_window;
-    int m_176[17];
+    int m_176[16];
+    float m_scale;
     SGGlobePosition m_offset;
+    int m_260[3];
+    float m_pixelRatio;
 };
 
 struct SG3DTerrainArea {
@@ -442,6 +445,7 @@ public:
     int isAreaCovered(const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_092f69c0");
     void addImage(SGRendererImage *image) __asm__("FUN_09301870");
     void removeImage(SGRendererImage *image) __asm__("FUN_092ff834");
+    float scaleToLoadData(float scale) const __asm__("FUN_092f6b64");
     int allocateTexture(const SGTextureSize &size) __asm__("FUN_092f6ab4");
 
 private:

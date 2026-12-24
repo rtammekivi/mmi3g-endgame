@@ -24,6 +24,7 @@ class CGImageFactory;
 class CGAGLQnx;
 class CGGRImageInstanceGroup;
 struct CScreenPoint;
+struct CMapPerspective;
 struct CScreenRect;
 
 extern "C" int pthread_mutex_lock(CHBMutex *mutex);
@@ -383,6 +384,7 @@ struct SGGlobeLighting {
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
     const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
+    int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
     int carsorCount() __asm__("FUN_0926d930");
     CGImage *carsorIcon(unsigned index, CScreenPoint &anchor) __asm__("FUN_0926d990");
 
