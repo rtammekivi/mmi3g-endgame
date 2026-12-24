@@ -86,7 +86,7 @@ public:
     virtual void drawRing(const CGDrawPolyline &line, int style, int limit);
     virtual void finish();
     virtual void v20();
-    virtual void v21();
+    virtual void setLine(CGDrawObject *object, int index, int line);
     virtual void movePoint(CGDrawObject *object, int index, const CGDrawPoint &position, int point);
 };
 
@@ -119,6 +119,8 @@ struct CGDrawStreetPoint {
     int m_y;
     int m_8[2];
 };
+
+struct CGDrawOrigin;
 
 struct CGDrawRouteId {
     CGDrawRouteId()
@@ -273,6 +275,8 @@ int readPoints(const CGDrawTileData *data, unsigned short element, unsigned shor
                unsigned short count, CGDrawShapePoint *points) __asm__("FUN_09246dc0");
 int readPoints(const CGDrawTileData *data, unsigned short element, unsigned short first, int isReversed,
                unsigned short count, CGDrawStreetPoint *points) __asm__("FUN_09246dc0");
+int readPoints(const CGDrawTileData *data, unsigned short element, unsigned short first, int isReversed,
+               unsigned short count, CGDrawOrigin *points) __asm__("FUN_09246dc0");
 
 struct CGDrawArea {
     CGDrawArea(const CGDrawPoint &corner, const CGDrawPoint &size);
@@ -305,6 +309,11 @@ struct CGDrawTileContent {
     int routeUpdates() const { return m_source->info().m_routeUpdates; }
     CGDrawRouteId routeId() const { return m_source->info().m_routeId; }
     unsigned short readPoint(unsigned short element, unsigned short index, CGDrawShapePoint &point) const
+    {
+        const CGDrawTileData *data = m_data;
+        return readPoints(data, element, index, 0, 1, &point);
+    }
+    unsigned short readPoint(unsigned short element, unsigned short index, CGDrawOrigin &point) const
     {
         const CGDrawTileData *data = m_data;
         return readPoints(data, element, index, 0, 1, &point);
@@ -567,10 +576,15 @@ struct CGDrawRouteRange;
 struct CGDrawBase;
 class CGDrawJobOwner;
 
+struct CGDrawOrigin;
+
 class CGDrawRouteStyle {
 public:
     void draw(const CGDrawTilePointer &content, CGDrawJobOwner *owner, const int &target, int symbol,
               const CGDrawRouteRange &range, const CGDrawBase &base) __asm__("FUN_0927c624");
+    void draw(unsigned short element, int firstPoint, const CGDrawOrigin &origin, CGDrawJobOwner *owner,
+              const CGDrawTilePointer &content, const CGDrawBase &base) __asm__("FUN_0927be88");
+    int line() __asm__("FUN_0927ba30");
 };
 
 struct CGDrawStreetStyle {
