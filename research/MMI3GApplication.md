@@ -5889,3 +5889,70 @@ Differences are the number of instructions of the best draft that differ. The fl
   way and direction on the stack. Ruled out: entry pointer, inline read, `continue`, while, switch, a `route` local.
 - `093a23bc` (`findRoundabout`): about 237 lines: the address of the extreme points and the order of the max and min
   copies. Ruled out: point arrays, struct boxes, a max helper.
+
+
+## Navigation, sensors and the literature search (0x9350000-0x938ffff, `mapviewer/`, `nav/`, `lwt/`)
+
+The drafts named `out/parked/` are not in the repository; the notes say what they had.
+
+- `CGTmcData::checkDirectoryQueue` (`0934ff88`), 38 of 240: the firmware loads the list's offset 324 in the loop twice,
+  ours keeps the list's address; `count()`, a named list and the loop flags do not change it.
+- `CGSoarTerrainProxy::processEvent(const CGClientNotification &)` (`09353c0c`), 22 of 460: both `default` branches read the
+  identifier and the type again although r6 and r7 hold them, and the layer and `CHBTrace::info` swap r12 and r13. Ruled
+  out: the cse and gcse flags, a local identifier, the warnings without arguments.
+- `CGSurfaceTexManager::getUpdatedAreas` (`09360e7c`): 25 lines, order only, where the box's two corners are copied into
+  points and subtracted. Ruled out: both orders of the points, coordinates in locals, corner, extent and area helpers by
+  value, copies through references.
+- `CGCityModelRendererVbo::newTile` (`0936204c`): 20 lines. The firmware makes the zero value of the lookup entry with
+  `clrt; movt`, ours with `mov #0`; the rest is scheduling. Ruled out: null compares held in locals or passed as the value.
+- `CGCityModelRendererBase::detailLevel` (`0936478c`): 4 lines: the level mask is in r6, ours in r1. Ruled out: the bit
+  count and the level lookup inline or in place, separate results, orders of the `and`.
+- `CGCityModelRendererBase::render` (`093670a4`): same length, 10 lines. The firmware passes the result of
+  `activateTexture` on through r1 (`mov r0,r1; mov r1,r6`), and it clears the vertex count and tile index of the closing
+  statistics after the `memset` of the specular colour, ours before. Ruled out: a variable for the result (local or shared),
+  inline wrappers, an array or a class for the colour, `-fno-gcse`.
+- `hbListLowerBound` of the image manager's texture list `093682bc` (out/parked/CGSceneryImageManager_lists.cc): 7 instructions; the firmware keeps the shift count -31 in r13 and reloads the element size 20 in the loop, ours the other way round. Ruled out: a separate index, pointer or reference for the middle entry, `count >> 1`, the order of `half`/`rest`. `find` and `insertSorted` with the same comparator match.
+- `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines. The firmware keeps the result of `allocate` in r1
+  with the zero set in both delay slots, ours in r0 with one zero at the top.
+- `netServiceRun` (`09370cd0`): 4 lines. The firmware clears the idle flag for the data event only in the branch's delay
+  slot, and it swaps r1 and r2 in the last store. Ruled out: the flag before the switch, after the lock, a missing default.
+- `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (fblock in r1 and instance in r2, ours the
+  other way round). Ruled out: the order and type of the fblock key, value and reference accessors.
+- `nalSysLldI2cReceived` (`09372aa0`): 8 lines. The firmware loads the shift count 24 once into r0 for both length
+  computations, ours twice. Ruled out: a flag or `goto` for the shared unmask, `bool`, the order of the zero sets.
+- `CSensorWheel::addCounts` 093751f4 (115 of 1204, layout right): `count4` is loaded from the stack once and early where mine loads it late or twice; other store orders, a local copy and inline setters ruled out.
+- `CSensorPhalanx::updateMode` 09376338, 9 lines: the firmware loads the address of the sensor mode (09a5f9e0) once, ahead of the first branch, for all four reads; the draft loads it twice. Ruled out: accessors, a reference, nested ifs, an inline helper.
+- `CSensorPhalanx::encodeCalibration` 09377cb0, 37: the last write loads the function address again instead of keeping it in r10
+- `CGyroKalman::store` 0937bd0c, 130: the write function's address gets r8 instead of r12, all else follows from it
+- `CGyroKalman::addGyro` (`0937f44c`), 17 of 264, registers only: the elapsed periods and the remainder are in r6, the
+  amount and the quotient in r7, ours the reverse. A telegram of the same period sets the known flag again (`goto` past the
+  store); `||` folds the two tests. The last telegram is a 12-byte copy at 1736.
+- `CSensorInitialValues::set` 0937c10c, 12 lines: the firmware copies the gyro scale to fr5 before the multiply by 0.1; the draft multiplies in fr4 and copies later. Ruled out: order of the four stores, accessors, tolerance helper by value or by reference, a local for the tolerance.
+- `CGyroKalman::trace` 0937c29c (95 of 504): the standstill flag is computed after the call of `sensorPhalanx()` as `subc; add #1`; with a getter it is computed before the call, with `? 1 : 0`, `!= 0` or a cast it is `negc` with the -1 shared with `hasHeading()`. The reference to the counters at 1084 is right.
+- `CGyroKalman::load` 0937c8b0, 9 lines: the last `load() ? 1 : 0` is a branch in the firmware and a `negc` or `subc` in the draft, and one delay slot is filled from the epilogue. Ruled out: a result variable, an else-if chain, `!= 0`, inverted test.
+- `CGyroKalman::checkMovement` 0937df60, 3: the stack adjustment after the first trace is scheduled one instruction later
+- `CGyroKalman::processSample` 0937eac4, 44 bytes: `time` and `isValid` swap r8 and r9, and one fadd in the offset arm has the other destination
+- `CGyroKalman::addSensors` 0937f348, 5: flag bit 5 is read with a zero extension or shad; the firmware uses mov.b and shlr2, shlr
+- `0938178c` (`CIffDataBlock::add`): everything matches except that the incomplete flag is cleared from its own `mov #0,r1`; ours reuses the result's zero. A `bool` result, setters, chained assignments and early returns do not change it.
+- 09383164 CSensorQueue readQueue: 30 of 192 bytes; the firmware saves r11 without using it (an unused register shifts the others) and compares 436 >= size with the constant on the left. Tried: limit as local, as inline argument, as caller's local. Draft out/parked/CSensorQueue.cc
+- `09384794` (quoted text of an abbreviation file): the copy loop tests the character three times ahead of the loop and again at its end; ours keeps one copy of the tests. Tried `while`, `for (;;)`, `do` and predicate helpers.
+- `093855e0` (`CInputExpander` expansion): only `r9` and `r11` are swapped between the text and the result.
+- `09385dd8` (`CLevenshteinMatcher`: characters up to a separator), 37 of 232: the loop's end tests the size and the next character ahead of the jump back; ours jumps to the character test at the top.
+- `CAbbreviationReplacer::shorten` (`09386f38`), 98 of 364: the firmware keeps the result flag on the stack and the text
+  in r13, ours the reverse. Draft `out/parked/CAbbreviationReplacer.cc`.
+- `CAbbreviationReplacer::expand` (`093870a4`), 18 of 348: `if (!word) isReplaced = 0;` ahead of `if (isReplaced)` gives the
+  nearest layout; the length and the offset still differ in register.
+- `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse
+- `serializeMessage` (`09387b64`), 43 of 524, registers only: the message and the offset swap r8 and r10, and the head
+  pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
+- `093895cc` (ring buffer: finish a write), 5 of 236: the new index is stored ahead of the callback test and the test's delay slot holds `mov #0,r0`; ours stores the index in the slot. The rest needs `do { ... } while (0)` around the callback.
+- `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
+- `0938a3f4` (tagged text): 2 instructions; the inner loop's `bra` slot holds the store of the character, ours the zero of the next test.
+- `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
+  pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
+  a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
+- `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3
+- `checkDatabaseId` 0938e01c, 2 of 124: `cmp/eq r2,r1` where the source gives `r1,r2`; twelve orders and types of the comparison ruled out
+- `readComment` 0938e200, 2 of 280: one `bf` where the source gives `bf/s`
+- `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
+- `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`

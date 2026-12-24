@@ -31,6 +31,7 @@ private:
 struct CGSurfacePoint {
     CGSurfacePoint() : m_x(0), m_y(0) {}
     CGSurfacePoint(int x, int y) : m_x(x), m_y(y) {}
+    ~CGSurfacePoint() {}
     CGSurfacePoint &operator=(const CGSurfacePoint &other)
     {
         m_x = other.m_x;
@@ -49,6 +50,14 @@ struct CGSurfaceCorner {
 
 struct CGSurfaceArea {
     CGSurfaceArea();
+    CGSurfaceArea(const CGSurfacePoint &corner, const CGSurfacePoint &size);
+    CGSurfaceArea(const CGSurfaceArea &other);
+    ~CGSurfaceArea() {}
+    CGSurfaceArea &operator=(const CGSurfaceArea &other) __asm__("FUN_080bbd40");
+    CGSurfaceArea &intersect(const CGSurfaceArea &other) __asm__("FUN_08d51ac0");
+    int right() const { return m_corner.m_x + m_size.m_x; }
+    int bottom() const { return m_corner.m_y + m_size.m_y; }
+    bool isEmpty() const { return m_size.m_x == 0 || m_size.m_y == 0; }
     CGSurfaceArea &normalize() __asm__("FUN_080bc260");
     void setCorner(int x, int y)
     {
@@ -146,6 +155,11 @@ struct CGSurfaceContainerList {
     int m_count;
 };
 
+struct CGSurfaceImageSize {
+    unsigned short m_width;
+    unsigned short m_height;
+};
+
 class CGSurfaceAccessor {
 public:
     virtual ~CGSurfaceAccessor();
@@ -163,10 +177,11 @@ public:
     virtual CGSurfaceAccessor *surface();
     virtual unsigned long long container() const;
     virtual void getBox(CGSurfaceBox &box) const;
-    virtual void v16();
+    virtual void getSize(CGSurfaceImageSize &size) const;
     virtual void v17();
-    virtual void v18();
+    virtual int pixelFormat() const;
     virtual int level() const;
+    virtual const void *pixels() const;
 };
 
 class CGSurfaceTexture {
@@ -174,6 +189,12 @@ public:
     CGSurfaceTexture(const CGSurfaceRequest &request, CGSurfaceAccessor *accessor, int isVisible, int flags);
     ~CGSurfaceTexture();
     void releaseAccessor() __asm__("FUN_09348fe8");
+    unsigned texture() const __asm__("FUN_09348f9c");
+    void setTexture(unsigned texture) __asm__("FUN_09348f64");
+    int flags() const __asm__("FUN_09349018");
+    CGSurfaceAccessor *accessor() const { return m_accessor; }
+    unsigned char level() const { return m_level; }
+    const CGSurfaceArea &area() const { return m_area; }
     unsigned layer() const { return m_request.m_layer; }
     unsigned long long container() const { return m_request.m_container; }
     const CGSurfaceRequest &request() const { return m_request; }
@@ -223,6 +244,7 @@ public:
     void addSurfaceTexture(const CGSurfaceRequest &request, CGSurfaceAccessor *accessor, int flags) __asm__("FUN_093485fc");
     void deleteElement(CGSurfaceTexture *texture) __asm__("FUN_09348880");
     void markUsed(CGSurfaceTexture *texture) __asm__("FUN_09348a08");
+    CGSurfaceTexture *leastRecentlyUsed() __asm__("FUN_093489ac");
     void setVisible(const CGSurfaceContainerList *containers) __asm__("FUN_09348cac");
 
 private:

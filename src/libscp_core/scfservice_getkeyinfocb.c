@@ -40,6 +40,27 @@ int sSCFService_CmpFileName() __asm__("FUN_00027b1c") __attribute__((visibility(
 int sSCFService_SendGCFResp(SetSvc *s, SetCall *call, const char *key, const char *value, void *list) __asm__("FUN_000257c8");
 int sSCFService_GetKeyInfoCallback(SetSvc *s, SetCall *call) __asm__("FUN_000269c0");
 
+static const char invalidMessage[] __attribute__((aligned(4))) = "sSCFService_GetKeyInfoCallback(): invalid message.";
+static const char invalidMessageType[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): invalid message type.";
+static const char keyInfoKey[] __attribute__((aligned(4))) = "key_info";
+static const char initFVFailed[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): GCFStruct_InitFV() failed.";
+const char scfSetValueFailed[] __asm__("d_0004b44c") __attribute__((visibility("hidden"), aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): GCFStruct_setFVValueString() failed.";
+static const char listInitFailed[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): StarRec_LL_init() failed.";
+static const char listAddFailed[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): StarRec_LL_addFirst() failed.";
+static const char keyNameKey[] __attribute__((aligned(4))) = "key_name";
+static const char searchFailed[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): StarRec_LL_search() failed.";
+static const char errorKey[] __attribute__((aligned(4))) = "get_key_info_error";
+static const char sendRespFailed[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): sSCFService_SendGCFResp() failed.";
+static const char listDeInitFailed[] __attribute__((aligned(4))) =
+    "sSCFService_GetKeyInfoCallback(): StarRec_LL_deInit() failed.";
+
 int sSCFService_GetKeyInfoCallback(SetSvc *s, SetCall *call)
 {
     const char *status = scfOk;
@@ -56,27 +77,27 @@ int sSCFService_GetKeyInfoCallback(SetSvc *s, SetCall *call)
     if (s == NULL) {
         ret = 1;
     } else if (d = s, call == NULL) {
-        CDispatcher_SendError2Router(s->disp, "sSCFService_GetKeyInfoCallback(): invalid message.");
+        CDispatcher_SendError2Router(s->disp, invalidMessage);
         ret = 1;
     } else if (call->messageType != 1) {
-        CDispatcher_SendError2Router(s->disp, "sSCFService_GetKeyInfoCallback(): invalid message type.");
+        CDispatcher_SendError2Router(s->disp, invalidMessageType);
         ret = 1;
-    } else if (GCFStruct_InitFV(&fv, "key_info") != 0) {
-        CDispatcher_SendError2Router(d->disp, "sSCFService_GetKeyInfoCallback(): GCFStruct_InitFV() failed.");
+    } else if (GCFStruct_InitFV(&fv, keyInfoKey) != 0) {
+        CDispatcher_SendError2Router(d->disp, initFVFailed);
         ret = 1;
     } else if (GCFStruct_setFVValueString(fv, emptyText) != 0) {
-        CDispatcher_SendError2Router(d->disp, "sSCFService_GetKeyInfoCallback(): GCFStruct_setFVValueString() failed.");
+        CDispatcher_SendError2Router(d->disp, scfSetValueFailed);
         GCFStruct_FreeFV(fv);
         ret = 1;
     } else {
         if (StarRec_LL_init(&list) != 0) {
-            CDispatcher_SendError2Router(d->disp, "sSCFService_GetKeyInfoCallback(): StarRec_LL_init() failed.");
+            CDispatcher_SendError2Router(d->disp, listInitFailed);
             ret = 1;
         } else if (StarRec_LL_addFirst(list, fv) != 0) {
-            CDispatcher_SendError2Router(d->disp, "sSCFService_GetKeyInfoCallback(): StarRec_LL_addFirst() failed.");
+            CDispatcher_SendError2Router(d->disp, listAddFailed);
             ret = 1;
         } else if (GCFStruct_GetString(call, fileNameKey, &name) != 0 ||
-                   GCFStruct_GetString(call, "key_name", &keyName) != 0) {
+                   GCFStruct_GetString(call, keyNameKey, &keyName) != 0) {
             status = scfInvalidValue;
         } else {
             r = StarRec_LL_search(d->files, &file, name, sSCFService_CmpFileName);
@@ -84,8 +105,7 @@ int sSCFService_GetKeyInfoCallback(SetSvc *s, SetCall *call)
                 if (r == 3) {
                     status = scfInvalidFile;
                 } else {
-                    CDispatcher_SendError2Router(d->disp,
-                                                 "sSCFService_GetKeyInfoCallback(): StarRec_LL_search() failed.");
+                    CDispatcher_SendError2Router(d->disp, searchFailed);
                     ret = 1;
                 }
             } else {
@@ -94,13 +114,11 @@ int sSCFService_GetKeyInfoCallback(SetSvc *s, SetCall *call)
                     if (r == 3) {
                         status = scfInvalidValue;
                     } else {
-                        CDispatcher_SendError2Router(
-                            d->disp, "sSCFService_GetKeyInfoCallback(): StarRec_LL_search() failed.");
+                        CDispatcher_SendError2Router(d->disp, searchFailed);
                         ret = 1;
                     }
                 } else if (GCFStruct_setFVValueString(fv, key->info) != 0) {
-                    CDispatcher_SendError2Router(
-                        d->disp, "sSCFService_GetKeyInfoCallback(): GCFStruct_setFVValueString() failed.");
+                    CDispatcher_SendError2Router(d->disp, scfSetValueFailed);
                     ret = 1;
                 }
             }
@@ -108,16 +126,14 @@ int sSCFService_GetKeyInfoCallback(SetSvc *s, SetCall *call)
         if (ret != 0) {
             status = scfError;
         }
-        if (sSCFService_SendGCFResp(d, call, "get_key_info_error", status, list) != 0) {
-            CDispatcher_SendError2Router(d->disp,
-                                         "sSCFService_GetKeyInfoCallback(): sSCFService_SendGCFResp() failed.");
+        if (sSCFService_SendGCFResp(d, call, errorKey, status, list) != 0) {
+            CDispatcher_SendError2Router(d->disp, sendRespFailed);
             ret = 1;
             GCFStruct_FreeFV(fv);
         }
         if (list != NULL) {
             if (StarRec_LL_deInit(&list) != 0) {
-                CDispatcher_SendError2Router(d->disp,
-                                             "sSCFService_GetKeyInfoCallback(): StarRec_LL_deInit() failed.");
+                CDispatcher_SendError2Router(d->disp, listDeInitFailed);
                 ret = 1;
             }
         }

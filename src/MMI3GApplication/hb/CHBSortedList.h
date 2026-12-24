@@ -26,6 +26,7 @@ template <class T, class C> struct CHBSortedList : CHBList<T> {
 #else
     CHBSortedList(int allowsDuplicates = 0) : m_allowsDuplicates(allowsDuplicates) {}
 #endif
+    CHBSortedList(int allowsDuplicates, int capacity);
     CHBSortedList(const CHBSortedList &other);
     ~CHBSortedList();
     CHBSortedList &operator=(const CHBSortedList &other)
@@ -50,6 +51,12 @@ template <class T, class C> struct CHBSortedList : CHBList<T> {
 template <class T, class C>
 CHBSortedList<T, C>::CHBSortedList(const CHBSortedList &other)
     : CHBList<T>(other), m_allowsDuplicates(other.m_allowsDuplicates)
+{
+}
+
+template <class T, class C>
+CHBSortedList<T, C>::CHBSortedList(int allowsDuplicates, int capacity)
+    : CHBList<T>(capacity), m_allowsDuplicates(allowsDuplicates)
 {
 }
 

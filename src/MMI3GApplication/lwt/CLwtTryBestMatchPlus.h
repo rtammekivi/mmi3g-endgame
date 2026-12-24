@@ -3,21 +3,13 @@
 
 #pragma interface
 
+#include "CAbbreviationList.h"
+#include "CLevenshteinMatcher.h"
 #include "CLwtBestMatchInstance.h"
 #include "CLwtJobBase.h"
 #include "CLwtNameList.h"
 
 class CLocationDescription;
-
-class CAbbreviationList {
-public:
-    CAbbreviationList(void *configuration);
-    ~CAbbreviationList();
-    int load(const char *country) __asm__("FUN_09384fa8");
-
-private:
-    char m_data[9560];
-};
 
 class CInputExpander {
 public:
@@ -32,22 +24,6 @@ public:
 
 private:
     char m_data[1044];
-};
-
-class CLevenshteinMatcher {
-public:
-    CLevenshteinMatcher(char wordSeparator, char separator, int editCost, int insertionCost, int isUtf8, int deletionCost, int swapCost, int umlautCost, int caseCost, int isPrefix);
-    ~CLevenshteinMatcher();
-    void reset() __asm__("FUN_09385ac6");
-    unsigned getDistance(const char *name, const char *text, const char *nextText, int index, unsigned maximum) __asm__("FUN_09385f20");
-
-    int m_values[2894];
-    char m_isExact;
-    char m_separator;
-    unsigned m_editCost;
-    unsigned m_insertionCost;
-    int m_11588[6];
-    int m_isPrefix;
 };
 
 class CLwtTryBestMatchPlus : public CLwtJobBase {

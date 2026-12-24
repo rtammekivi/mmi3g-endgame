@@ -12,25 +12,25 @@ extern "C" int memcmp(const void *first, const void *second, unsigned size);
 
 inline int CGSceneryMaterial::compare(const CGSceneryMaterial &other) const
 {
-    int difference = m_40 - other.m_40;
+    int difference = m_pass - other.m_pass;
     if (difference)
         return difference;
     difference = memcmp(&m_texture, &other.m_texture, sizeof(m_texture));
     if (difference)
         return difference;
-    difference = m_49 - other.m_49;
+    difference = m_flags - other.m_flags;
     if (difference)
         return difference;
     difference = compareColors(other);
     if (difference)
         return difference;
-    difference = m_48 - other.m_48;
+    difference = m_mode - other.m_mode;
     if (difference)
         return difference;
-    difference = m_36 - other.m_36;
+    difference = m_level - other.m_level;
     if (difference)
         return difference;
-    return m_44 - other.m_44;
+    return m_landUse - other.m_landUse;
 }
 
 bool CGSceneryMaterial::operator>(const CGSceneryMaterial &other) const
@@ -43,7 +43,7 @@ int CGSceneryMaterial::isInvisible() const
     return ((m_ambient >> 24) & 0xff) == 0 && ((m_diffuse >> 24) & 0xff) == 0 && ((m_specular >> 24) & 0xff) == 0;
 }
 
-CGSceneryTile::CGSceneryTile() : m_radius(0), m_isLoaded(0), m_height(0), m_240(0)
+CGSceneryTile::CGSceneryTile() : m_radius(0), m_isLoaded(0), m_height(0), m_hasSides(0)
 {
 }
 

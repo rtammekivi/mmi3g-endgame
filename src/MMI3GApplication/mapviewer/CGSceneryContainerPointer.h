@@ -13,6 +13,10 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const char s_CGSceneryData_cpp[] __asm__("s_09830bb0");
 
+#ifndef CGSCENERYCONTAINER_FILE
+#define CGSCENERYCONTAINER_FILE s_CGSceneryData_cpp
+#endif
+
 struct CGHydraTileId {
     CGHydraTileId() : m_layer(0), m_tile(0) {}
     CGHydraTileId(const unsigned &layer, const unsigned long long &tile) : m_layer(layer), m_tile(tile) {}
@@ -37,16 +41,16 @@ public:
     ~CGSceneryContainerBase()
     {
         if (m_references)
-            hbAssertFailed(191, s_CGSceneryData_cpp);
+            hbAssertFailed(191, CGSCENERYCONTAINER_FILE);
         if (m_accessor)
-            hbAssertFailed(193, s_CGSceneryData_cpp);
+            hbAssertFailed(193, CGSCENERYCONTAINER_FILE);
     }
     const CGHydraTileId &id() const { return m_id; }
     unsigned references() const { return m_references; }
     void *exchangeAccessor(void *accessor)
     {
         if (m_references)
-            hbAssertFailed(254, s_CGSceneryData_cpp);
+            hbAssertFailed(254, CGSCENERYCONTAINER_FILE);
         void *previous = m_accessor;
         m_accessor = accessor;
         return previous;
@@ -55,7 +59,7 @@ public:
     void release()
     {
         if (!m_references)
-            hbAssertFailed(211, s_CGSceneryData_cpp);
+            hbAssertFailed(211, CGSCENERYCONTAINER_FILE);
         CGSceneryContainerOwner *owner = m_owner;
         if (owner) {
             if (!isStillReferenced())

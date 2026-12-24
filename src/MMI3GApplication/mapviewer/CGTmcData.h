@@ -84,6 +84,17 @@ struct CGTmcSignList {
 struct CGTmcTextList {
     CGTmcTextList();
     ~CGTmcTextList();
+    int count() const { return m_0[0]; }
+    const CGTmcChangeList &at(int index) const __asm__("FUN_09349bc0");
+    void insert(int index, int n, const CGTmcChangeList *values) __asm__("FUN_0934cc28");
+    void resize(int n, const CGTmcChangeList &fill) __asm__("FUN_0934ce64");
+    void append(const CGTmcChangeList &value)
+    {
+        if (count() == 0)
+            insert(count(), 1, &value);
+        else
+            insert(count(), 1, &value);
+    }
 
     int m_0[9];
 };
@@ -167,6 +178,8 @@ public:
     void setSelection(const CGTmcIdList &ids) __asm__("FUN_0934da60");
     void setLanguage(int language) __asm__("FUN_0934dadc");
     void update() __asm__("FUN_0934da40");
+    void checkDirectoryQueue() __asm__("FUN_0934ff88");
+    void queueChanges(const CGTmcChangeList &changes) __asm__("FUN_09350078");
     void checkForChanges(const CGTmcChangeList &changes) __asm__("FUN_0934fe44");
     void retrieveMessage(CGTmcChange change, CGTmcEvent &event) const __asm__("FUN_0934b00c");
     void addMessage(const CGTmcEvent &event) __asm__("FUN_0934f758");

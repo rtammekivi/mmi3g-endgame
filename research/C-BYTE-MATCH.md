@@ -10502,7 +10502,7 @@ from the final code.
   spill registers out in rotation, so one reload that differs earlier shifts every later call. Look for the first
   differing reload, not at the calls: here a spilled parameter compared as `r->source != chan` (reload into `r2`,
   `cmp/eq r2,r1`) against the original's `chan != r->source` (`r0`, `cmp/eq r1,r0`); swapping the operands fixed 46
-  halfwords (`routerctrl_shutmsgreceived.c`).
+  halfwords (`gcfrouter_routerthread.c`).
 - An argument copied to a second register for one call only (`mov r10,r5` ahead of the `*name` test, the callee-saved
   copy used by the later calls), with a copy of the object pointer (`mov r8,r13`) used on one error path: an inlined
   `static` helper that repeats the caller's null checks (`if (s == NULL) ... else if (name == NULL) ... else if
@@ -11715,3 +11715,130 @@ same offset in one flat struct is loaded through r0.
 - A dead store to a local survives when its address is in a pointer variable that is set more than once (`p = a; p++; *p = v;`):
   flow only drops frame stores whose address it can resolve. `x = 1.0f / x` on the same variable and on a new one differ in the
   register of the quotient.
+Argument setup in another order before many calls to one same-file helper, all at calls that end their block: declare the
+helper `static` or hidden. A PLT call has a `(use r12)` in front, and the scheduler then ties the arguments to that instead
+of the call; a call to a local symbol has none (112 differing places to 2 in `gcfrouter_routerthread.c`).
+
+Locals initialised to NULL where they are declared, with the parameter copied (`o = arg;`) after them, change which values
+stay in registers: cse reuses such a register as the zero for stores to address-taken locals, and local-alloc counts a
+register first set to a constant as living twice as long. The order of the initialisers is the order of the stores.
+
+`switch (ret)` over two or three values and the same `else if` chain give different block orders; when only the block order
+or a repeated `tst` differs, try the other one.
+
+`bt fail; bra loop; fail: ...` where every `if`/`else` gives a single `bf loop`: the condition had more `||` terms that cse
+folded, tests of locals just copied from the tested parameter (`start = text; end = text;` then `start == NULL ||
+end == NULL || text == NULL`, `field_copy.c`).
+
+Two late fixes when every block is right (`cdispatcher_init.c`). A run of stores scheduled in another order: check the field
+types, since an `int` store aliases an address-taken `int` local and is scheduled first, a pointer store is not. One pseudo
+in the wrong callee-saved register: write a tested call result into the function's `rc` (`rc = f(); if (rc != 0)`); the
+copy disappears but `rc` then occupies its register there.
+
+`mov #3,ret` ahead of a run of calls looks like `ret = 3; if (f() == 0) { if (g() == 0) ...`, but the same code comes from an
+`else if` chain with `ret = 3;` in every arm, merged after register allocation. The arms still count as references, so a
+status variable that loses its register to a shorter-lived pseudo by a small margin points at the chain
+(`configmgr_setvaluestring.c`).
+
+`clrt; movt r0` stored where the source must write 0: the block re-tests a comparison made just before (`if (n == index ||
+*p == 0) { if (n == index) ... else { *value = NULL; ...`), and cse takes the known-false flag as the zero. Two plain locals
+joined with `||` become an `or`; a memory operand in one of them keeps the branches. Two swapped registers between an inline
+helper's parameter and its locals: try the helper's parameter order (`configmgr_getstringelem.c`).
+
+A function registered as a callback often takes `void *` and copies it into a typed local declared last (`Svc *s = p;`); the
+extra copy swaps the two parameter moves in the prologue. Two callee-saved registers swapped with nearly equal priority
+(`log2(refs) * refs / live length`): one insn more in a live range is enough, and an inline helper's argument order moves one
+(`alive_cbstate.c`).
+
+Parameters and locals that live in consecutive frame slots and are loaded fresh at every use are plain spilled pseudos, not a
+struct: the slots follow parameter and then declaration order, and caller-save slots come after them. A digit loop that reads
+`sts mach` twice after one `dmulu.l` is `c = n % 10; n /= 10; head[k] = c;` with an `unsigned int c`
+(`mqueue_senddata.c`).
+
+`mov.l #offset,r0; bsrf r0` is a call to a `void` function: with a return value the scratch register cannot be `r0`. An
+error code written after the call instead of before it, where our build hoists it, means the variable is live across the
+test: the call result went into the same variable (`ret = f(); if (ret == 0) ret = 7; else if (ret == 6) ...`)
+(`iscore_finishthread.c`).
+- **Path length decides cse sharing across an inlined helper**: cse follows at most 10 taken jumps
+  (`PARAM_MAX_CSE_PATH_LENGTH`). An address (`&local`, a callback) the original loads again for the second call means the
+  path ended in between. Checks that fold away still count, so add the ones a careful author writes: the helper's
+  `s == NULL`, `out == NULL` for its pointer parameters, and one `else if` per getter instead of an `||` chain.
+- **`(a ^ 1) & (b == 0)` against `(a | b) == 0`**: `ret == 0 && flag == 0` folds to the `or` form when both are `int`;
+  an `unsigned int` flag keeps the `xor`/`and` form. `x == 0 && y->n > i` stays two jumps, `y->n > i && x == 0` becomes
+  one `and`: only the right operand has to be simple.
+- **A load that sched2 places late** may have its own alias set: give a handle its own struct type instead of `void *`
+  when stores through `void *` slots follow.
+- Stack slots of address-taken locals follow the first `&var` in the code, the zero stores follow the declarations, and
+  spilled pseudos follow the declarations after them. Read the declaration order off the slots.
+- A helper over the inline limit needs `__attribute__((always_inline))`.
+- `T *s = param;` at the top changes which copy cse keeps and so the order of two loads through it; try it when only
+  scheduling of a helper's first loads differs.
+- **An inlined helper stores its zeros from the caller's flag register, not from its own `ret = 0`**: cse makes the
+  register that lives past the block canonical, so the caller's variable is used again after the call. `res = 0; ...
+  if (res == 0) { ...; res = helper(); if (res != 0) ...` (one variable for the flag and the result) gives it; it also
+  lowers the helper's `ret` priority and shifts the whole callee-saved set (libscp_core GetPhonemeTagCallback).
+- **`and #1` at a loop entry but `movt; and; tst` at its back edge**: entry `if ((run = more) & (ret == 0)) do {...}
+  while (({ run = more; run; }) & ({ ret == 0; }))`; the entry's reload of a spilled flag into a second register that the
+  next loop tests again is that extra `run` variable.
+- **Zero stores to address-taken locals interleaved differently with the spills of their addresses**: sched2 orders
+  them by output dependences between equal alias sets, so the declared types matter (`char *` vs `unsigned char *`).
+- **One differing halfword with no differing line** is a branch to another of several identical tests: a block is
+  nested in an `else` where the original tests `ret == 0` after it.
+- **A helper's spilled `svc` slot before its other parameters' slots** means it uses the parameter itself: a local
+  `s = svc` gets a later slot. When only two callee-saved registers are swapped, one result variable shared by all list
+  calls (instead of a second local) raises its priority (libscp_core StoreFileCallback).
+- **`switch` on a call result with `cmp/hs #1` and a loop test `or state,ret; tst`** next to stores that sched2 keeps
+  apart from the `int` ones: the state is an `enum` (its own alias set) and `ret` an `unsigned int` (libscp_core
+  LoadFileCallback).
+- **`tst ret; movt; neg; and rX` on a list pointer** is `if (ret != 0) it = NULL;` at the end of a `while (it != NULL)`
+  body. One long branch that skips a final `if (ret != 0)` test means the test is inside that `else`.
+- **Only the callee-saved registers rotate and an `||` chain of getters leads to the same status store**: write one
+  `else if` with its own `status = ...` per getter. The jumps merge again, but the variable's refs and live length count
+  them all, which moves its priority (libscp_core GetDataCallback). Declaring `status` first then fixed the prologue.
+- **`movt`/`or` of two null tests where the original branches on each**: fold merged neighbours of one `||` chain.
+  Write one `else if` with the same failure body per test. **Two registers holding zero for a run of local
+  initializers**: the first zero stored to an address-taken local gets its own register, later ones use the next
+  zeroed register variable. Order the statements so (`EventElem *e = NULL; int ok = 1; ... empty = 0;`) and keep the
+  declaration order for the slots (libscp_core monitorSetMsgEventCb).
+- **Gaps in the line numbers passed to a throw/log macro** (2828, 2840, 2866 with six lines per check) are checks the
+  compiler folded away. Write them back: they cost no code, but each lengthens the cse path (at most 10 jumps), and a
+  constant such as `ret == 0` no longer reaches a loop entry. An unused message must stay a plain literal, an array
+  would be emitted (libscp_core sCDispatcher_InitService).
+- **An inlined helper's local zero takes the register of an earlier result known to be 0**: the original initialized
+  another local first (`SvcDesc *desc = NULL;`), which then holds the shared zero.
+- **A load moved above a store the original keeps in order**: the two accesses have different pointer types and so
+  different alias sets. Give the fields one type (`void *`).
+- **A fresh `mov #0,rN` for one argument where cse finds a zeroed register**: the value is a variable of the caller
+  passed into the inlined helper (`void *timeout = NULL;`). It gets no hard register, so reload rebuilds the constant
+  (libscp_core readFileThread).
+- **A pointer copied before each `*p++ = f(x)` and an extra or missing `extu.b`**: the bytes are appended by an inlined
+  helper that takes `char **q` and an `unsigned` value (libscp_core GCFString_Escape).
+- **A stack parameter loaded late (after the first computations instead of in the prologue)**: the code uses a local copy
+  of it everywhere (`float *const w1 = w;`, then only `w1`), not the parameter. The copy has its own live range and its
+  own place in the allocation order, which also settles a register swap with another parameter (libsse
+  `limit_spectrum.c`).
+A flag written as an `int` (`int isUsable = text && size; if (isUsable)`) gives `tst r1,r2`; as `bool` it adds an `extu.b`,
+and written in the `if` it may fold differently. A `bool` in the middle of `a && flag && b` keeps the tests as branches.
+
+`add #n,r15` kept after the last call with stack arguments: the call sits in a `do { ... } while (0)` macro or in an `else`
+block; a bare call ahead of `return` drops it.
+
+A flag set to 0 at the top of an or-chain and to 1 at its end comes from `return a == X || a == Y;`, not from
+`if (...) return 1;`.
+
+`names[amount++] = value` in a loop is strength-reduced into a pointer that is loaded after the loop's first test; a
+pointer variable is loaded ahead of it.
+
+The spill slots follow the order of the declarations: declare the variables in the order of their stack offsets, also those
+that are only set in the loop.
+
+A tail of a loop in which an `int` compare pair is combined with `and` and no `extu.b`: `(i < count) & (state == Unknown)`.
+
+A constructor that calls a function last without a tail call has a member (often an array) with a destructor. Value
+initialisation in the initialiser list (`m_values()`) gives its `memset` calls.
+
+A global passed as an argument is loaded ahead of the store of a stack argument, and that store fills the `jsr` slot, when
+the global is not `const`; `extern const` puts the store first.
+
+A call-saved register that is saved but never used, or a pure call whose memory operands are not read again: the original
+does not use the builtin (`-fno-builtin-strlen`, `-fno-builtin-memcpy`).

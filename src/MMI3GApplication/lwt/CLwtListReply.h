@@ -17,6 +17,15 @@ public:
     unsigned short m_job;
     unsigned short m_handle;
     int m_error;
+    int m_amount;
+    int m_16;
+    int m_20;
+    int m_used;
+    int m_space;
+    char *m_entry;
+    int m_entrySize;
+    char *m_firstEntry;
+    char m_entries[4];
 };
 
 class CLwtListEntry {
