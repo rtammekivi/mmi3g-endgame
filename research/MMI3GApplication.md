@@ -3873,7 +3873,7 @@ Parked functions, with the best attempt and what was ruled out:
   before `setRIC_Routes`, the index call before the store.
 - `0813dacc` CGNavAppRISM::processNavEvent, 66 lines, the RT2 ways loop. Not: `const &way`, shared index, `while`, pointer or state
   local, call order.
-- `081235c0` setVisibleArea, 3 lines, store order. `08124b04` (list constructor), 5 lines.
+- `081235c0` setVisibleArea, 3 lines, store order.
   setVisibleArea: the x of the origin goes to the temporary point first and to the visible area second, ours the other
   way round. Both stores wait for the same load; sched2 takes the one with more dependents first, and the store through
   `this + 36` has the y store through the area pointer behind it. Ruled out: `setOrigin(x, y)`, a named point (copy,
