@@ -5,7 +5,7 @@
 void CGDrawJob::generatePart(const CGDrawTilePointer &content, CGDrawObject *objects, const CGDrawRouteSetting &setting,
                              int relation)
 {
-    if (!setting.isSelected())
+    if (!setting.partCount())
         generateSplitRoute(content, objects);
     else
         generateRoute(content, objects, setting, relation);
@@ -18,7 +18,7 @@ int CGDrawJob::generateRouteTile(CGDrawTileObjectsList &tiles, const CGDrawTileP
     if (content->routeType() == 4 && m_owner->m_route->isHidden())
         hbAssertFailed(1100, drawJobFile);
     CGDrawRouteSetting setting = m_owner->m_route->setting(content->routeId());
-    if (!(setting->m_isActive || setting->m_isSelected) || setting.firstPoint() < 0) {
+    if (!(setting->m_isActive || setting->m_parts.m_count) || setting.firstPoint() < 0) {
         if (validIndex != -1)
             m_owner->m_queue->m_tiles[validIndex].m_52[0] = 1;
         return 1;
@@ -36,7 +36,7 @@ int CGDrawJob::generateRouteTile(CGDrawTileObjectsList &tiles, const CGDrawTileP
     unsigned short second;
     int relation;
     if (validIndex < 0 || setting.isStyleChanged()) {
-        if (!setting.isSelected()) {
+        if (!setting.partCount()) {
             generateSelectedRoute(content, objects, setting);
         } else {
             relation = findCarPoint(content, element, first, second, position);

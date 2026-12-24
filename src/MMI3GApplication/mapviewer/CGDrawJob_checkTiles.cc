@@ -46,7 +46,7 @@ CGDrawArea CGDrawJob::calcRotationSquare() const
 {
     CHBTrace trace(&traceCalcRotationSquare);
     const CGDrawCornerList &corners = m_owner->m_corners;
-    CGDrawVector position = m_owner->m_position;
+    CGDrawVector position = m_owner->m_view.m_position;
     CGDrawPoint center((int)position.m_x, (int)position.m_y);
     long long maximum = 0;
     for (int i = corners.count() - 1; i != -1; i--) {

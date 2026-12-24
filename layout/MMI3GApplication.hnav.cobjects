@@ -10828,7 +10828,7 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer2_background.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_memory.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_neighbours.cc
 split src/MMI3GApplication/mapviewer/CGTexRenderer_ctor.cc
-093147e8 src/MMI3GApplication/mapviewer/CG2DRenderer_coverage.cc .rodata=09a0cdf0
+split src/MMI3GApplication/mapviewer/CG2DRenderer_coverage.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_fog.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_lights.cc
 split src/MMI3GApplication/mapviewer/CGGlobeLight_place.cc
@@ -11178,3 +11178,23 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_createTiles.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_createTiles.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_textureLevels.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_findSigns.cc
+split src/MMI3GApplication/nav/announceNavCd.cc
+split src/MMI3GApplication/mapviewer/CGTexTileRenderer_copyTexImage.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_startTile.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_generateSplitRoute.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_calcRouteRange.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_collectSegments.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_generateSelectedRoute.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_updateTileList.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_collectDrawTiles.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_execute.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_isOnRoad.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_newTilesArea.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_renderTiles.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_render.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnel_addSegment.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_highlight.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_finishRender.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_doNaming.cc
+split src/MMI3GApplication/mapviewer/CGTexRenderer_render.cc

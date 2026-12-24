@@ -1,9 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: __fpscr_values=0x09a61230 absolute=0x08049f68 squareRoot=0x08049788 */
+/* asmtree-syms: __fpscr_values=0x09a61230 fabsf=0x08049f68 sqrtf=0x08049788 */
 #include "CSensorPhalanx.h"
 
-extern "C" float absolute(float value);
-extern "C" float squareRoot(float value);
+float absolute(float value) __asm__("fabsf");
+float squareRoot(float value) __asm__("sqrtf");
 
 extern float reportDistance __asm__("d_09a5f9e8");
 

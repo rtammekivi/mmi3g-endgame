@@ -94,7 +94,7 @@ int CG25DRenderer::render(CGGRTile *const *tiles, unsigned count, const CGGlobeC
     m_isRedrawNeeded = m_isRedrawNeeded || isMissing;
     if (!m_tileCount) {
         if (tiles && !((rendererFlags & NoTiles) > 0))
-            drawTiles(tiles, count, offset);
+            doNaming(tiles, count, offset);
     }
     m_isRendering = 0;
     return 1;

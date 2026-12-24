@@ -48,17 +48,18 @@ private:
     void *m_mutex;
 };
 
-struct CG2DVertices {
-    CG2DVertices(int size);
-    ~CG2DVertices() { operator delete(m_vertices); }
-
-    void *m_vertices;
+struct CG2DNamingTiles : CGGlobeBuffer {
+    CG2DNamingTiles(int size);
 };
 
 struct SG2DBounds {
     SG2DBounds();
+    int hasExtent() const { return m_from.x() < m_to.x() || m_from.y() < m_to.y(); }
+    SGGRPosition corner(unsigned corner) const __asm__("FUN_092cfd8c");
+    void clear() __asm__("FUN_092d3674");
 
-    int m_0[4];
+    SGGRPosition m_from;
+    SGGRPosition m_to;
 };
 
 struct CG2DScrollState {
@@ -74,6 +75,8 @@ class CGGRTextureName;
 struct CG3DRectangle;
 class CG3DRectangleSet;
 class CGGRTileList;
+class CGGRCancelFlag;
+struct SGGRRenderOptions;
 template <class T> class CHBList;
 
 class CG2DRenderer : public CGGlobeRendererBase {
@@ -82,6 +85,7 @@ public:
         CGSurfaceQnx *device, CGSurfaceQnx *painter, CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner, int isBuffered,
         float tileScale);
     virtual ~CG2DRenderer();
+    virtual void renderGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area);
     CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09313ab4");
     void releaseOverlay(CG2DOverlay *overlay) __asm__("FUN_0931741c");
     void releaseTexture(CGGRTextureName *texture) __asm__("FUN_09312f34");
@@ -113,10 +117,17 @@ public:
     void drawGroup(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312e70");
     void drawGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312ed0");
     void createSurface() __asm__("FUN_09312cb8");
-    void render(const CGGRTileList &tiles, const CScreenRect &area, CGGlobeProjection *projection, int mode, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
-    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, CGGlobeProjection *projection, int mode) __asm__("FUN_0931a3f0");
+    void render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
+    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options) __asm__("FUN_0931a3f0");
+    void renderGroupsWithoutRedraw(const CG3DRectangleSet &areas, const CHBList<CGGRImageInstanceGroup *> &groups);
+    int renderOverlapped(CGGRImageInstanceGroup *group, int kind, const CScreenRect &area, CG3DRectangleSet &areas);
+    void doNaming(const CGGRTileList &tiles, SGGRRenderOptions &options, const CScreenRect &area) __asm__("FUN_09316e78");
     unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
+    void includeTile(CGGRTile *tile, CG3DRectangle &area) const;
+    void newTilesArea(CG3DRectangle &readyArea, CG3DRectangle &area, unsigned &changes) __asm__("FUN_09318244");
     int invalidate(unsigned changes) __asm__("FUN_09313270");
+    int renderHighlight() __asm__("FUN_093133b0");
+    void finishRender() __asm__("FUN_093141d8");
 
 private:
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
@@ -146,7 +157,7 @@ private:
     CGSyncMutex m_tileMutex;
     CG2DGroupMap m_groups;
     CScreenPoint m_scroll;
-    CGGlobeProjection *m_projection;
+    const CGGRCancelFlag *m_cancelFlag;
     int m_3912;
     int m_isBuffered;
     int m_hasTiles;
@@ -158,7 +169,7 @@ private:
     SG2DBounds m_drawnBounds;
     int m_3996;
     CG2DScrollState m_scrollState;
-    CG2DVertices m_vertices;
+    CG2DNamingTiles m_namingTiles;
     int m_areVerticesEmpty;
     CG2DBuffer m_buffer;
     int m_4052;

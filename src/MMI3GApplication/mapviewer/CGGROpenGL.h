@@ -8,8 +8,8 @@
 #include "CHBSortedList.h"
 #include "CHBTrace.h"
 
-int pthread_mutex_lock(int *mutex);
-int pthread_mutex_unlock(int *mutex);
+extern "C" int pthread_mutex_lock(int *mutex);
+extern "C" int pthread_mutex_unlock(int *mutex);
 
 class CGGRLock {
 public:

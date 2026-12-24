@@ -169,6 +169,7 @@ public:
     CGTexTileRenderer(CGOpenGLContext *context, int unused, CGOpenGLSurface *surface);
     virtual ~CGTexTileRenderer();
     int getBorderSize() const __asm__("FUN_093234e8");
+    void copyTexImage(unsigned texture, int x, int y, int width, int height) const __asm__("FUN_09323560");
     static int floorDivide(int value, int size) __asm__("FUN_093239a8");
     static int floorModulo(int value, int size) { return value - floorDivide(value, size) * size; }
     CGTilePoint tileAt(const CGTilePoint &point) const __asm__("FUN_093239d8");

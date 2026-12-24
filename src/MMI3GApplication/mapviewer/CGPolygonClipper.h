@@ -1,7 +1,7 @@
 #ifndef CGPOLYGONCLIPPER_H
 #define CGPOLYGONCLIPPER_H
 
-#include "CGGRQuad.h"
+#include "CGGRTransform.h"
 
 struct SGPolygonVector {
     SGPolygonVector() {}
@@ -18,6 +18,7 @@ struct SGPolygonVector {
 };
 
 struct SGPolygonVertex : SGPolygonVector {
+    SGPolygonVertex(const SGGRPosition &position);
     SGPolygonVertex(const SGPolygonVertex *a, const SGPolygonVertex *b, float ratio);
     SGPolygonVertex &operator=(const SGPolygonVertex &other)
     {
