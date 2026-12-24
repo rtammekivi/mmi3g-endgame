@@ -1,13 +1,48 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: strcmp=0x0804bcd4 */
+/* asmtree-syms: strcmp=0x0804bcd4 strncpy=0x0804b1ac memcpy=0x08049910 */
 #include "mmiMostOrder.h"
 
-enum { TEXT_SIZE = 224, AREA_AMOUNT = 16 };
+typedef struct SMostDetailPage {
+    int m_kind;
+    char m_event[16];
+    int m_color[4];
+    int m_value;
+    int m_error;
+} SMostDetailPage;
+
+typedef struct SCityPath {
+    char m_0[2952];
+    short m_areas[16];
+} SCityPath;
+
+enum { TEXT_SIZE = 224, REFINEMENT_SIZE = 128, AREA_AMOUNT = 16, EVENT_ANSWER = 15, ANY_NAME = 0x3ffff };
+enum { ENTRY_COUNTRY = 1, ENTRY_CITY, ENTRY_STREET };
+enum { AREA_LOADED = 1, CITY_FOUND = 2, STREET_GIVEN = 4, STREETS_LOADED = 8, NAMES_VALID = 16 };
+enum { LOAD_STREETS = 8, LOAD_NAMES = 128, LOAD_CROSSINGS = 256, LOAD_ALL = 512 };
 
 extern const char s_file[] __asm__("s_09a20a5c");
 extern const char s_refinement[] __asm__("s_09a20b44");
+extern const SMostDetailPage searchPage __asm__("s_09a20b7c");
+extern const char s_text[] __asm__("s_09a20ba8");
+extern const char s_noCountry[] __asm__("s_09a20bb0");
+extern const char s_unknownCountry[] __asm__("s_09a20bbc");
+extern const char s_noPlace[] __asm__("s_09a20bd4");
+extern const char s_event[] __asm__("s_09a20be0");
+extern const char s_findPlace[] __asm__("s_09a20bec");
+extern const char s_patched[] __asm__("s_09a20bfc");
+extern const char s_noPlaceId[] __asm__("s_09a20c24");
+extern const char s_ambiguous[] __asm__("s_09a20c34");
+extern const char s_unknownStreet[] __asm__("s_09a20c48");
+extern const char s_noNames[] __asm__("s_09a20c74");
+extern const char s_mixError[] __asm__("s_09a20c88");
+extern const char s_noStreet[] __asm__("s_09a20c98");
+extern const char s_mixValid[] __asm__("s_09a20cc4");
+extern const char s_mixWasValid[] __asm__("s_09a20cd8");
+extern const char *functionName __asm__("d_09a60534");
 
 int strcmp(const char *first, const char *second);
+char *strncpy(char *target, const char *source, unsigned size);
+void *memcpy(void *target, const void *source, unsigned size);
 int readFirstListName(void *list, const char *text, int flags, int *name) __asm__("FUN_08f48984");
 int nextListName(void *list, int (*filter)(int name)) __asm__("FUN_08ed8894");
 int isStreet(int name) __asm__("FUN_08ef3034");
@@ -15,7 +50,28 @@ int isValidId(int id) __asm__("FUN_08282790");
 int readFullName(int name, char *text) __asm__("FUN_08279de8");
 short getAreaNumber(int area) __asm__("FUN_082827ec");
 
+int xacNameId(unsigned kind, int area, int number) __asm__("FUN_082828dc");
+int getCountryCode(void) __asm__("FUN_09390b04");
+int findCountryLanguage(const char *name) __asm__("FUN_09390c50");
+int selectCountry(const char *name, int language) __asm__("FUN_09390d78");
+int findCity(const char *name, const char *refinement, int *id, int amount) __asm__("FUN_09396620");
+int readCityPath(void *path, int name) __asm__("FUN_08ed856c");
+int openCityNames(void *list, void *path) __asm__("FUN_08ed86b4");
+int readListAreas(void *list, int *areas, short *count) __asm__("FUN_08f48220");
+int openNameList(void *list, const int *names, int count) __asm__("FUN_08ed8208");
+int showDetail(SMostOwner *owner, const SMostDetailPage *page) __asm__("FUN_0938d238");
+int mostStartAreaLoad(SMostOwner *owner, SMostEvent *event, const char *name) __asm__("FUN_08ef99fc");
+int mostStartSearch(SMostOwner *owner, SMostEvent *event, const char *name, const short *areas, int amount, int size, int isShort)
+    __asm__("FUN_08ef9ac8");
+const char *mostFindDestinationEntry(const SMostDestination *destination, int kind, const SMostLocationEntry **entry,
+    const SMostLocationEntry **addition) __asm__("FUN_08ef2b90");
+void mostSetCountry(SMostDestination *destination, const char *text, int value) __asm__("FUN_08ef2bac");
+int mostSetCity(SMostDestination *destination, const char *text, const SMostLocationEntry *addition, int value)
+    __asm__("FUN_08ef2bec");
+int mostCutDestination(SMostDestination *destination, int kind, int isComplete) __asm__("FUN_08ef2c60");
+
 int findStreetFEs(void *list, const char *street, const char *refinement, short *areas) __asm__("FUN_09396a24");
+int mostSearchLocation(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_09396c38");
 
 int findStreetFEs(void *list, const char *street, const char *refinement, short *areas)
 {
@@ -73,4 +129,262 @@ int findStreetFEs(void *list, const char *street, const char *refinement, short 
             amount++;
     }
     return amount;
+}
+
+static inline int isFlagSet(unsigned flags, const int flag)
+{
+    return (flags >> flag) & 1;
+}
+
+static inline int isFlagClear(unsigned flags, const int flag)
+{
+    return !((flags >> flag) & 1);
+}
+
+static inline void cutRefinement(char *text)
+{
+    char *current = text;
+    while (*current) {
+        while (*current && *current != '(')
+            current++;
+        char *start = current;
+        if (*current) {
+            int hasDigit = 0;
+            current++;
+            while (*current && *current != ')') {
+                switch ((unsigned char)(*current - '0')) {
+                case 0 ... 9:
+                    hasDigit = 1;
+                    break;
+                default:
+                    hasDigit = hasDigit != 0;
+                }
+                current++;
+            }
+            if (*current && !current[1]) {
+                if (hasDigit) {
+                    while (start != text && *start != ' ')
+                        start--;
+                    *start = 0;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+static inline void setAreas(const SCityPath *path, SMostDestination *destination)
+{
+    int i;
+    for (i = 0; i < AREA_AMOUNT && path->m_areas[i] != -1; i++)
+        ((int *)destination->m_56)[i] = xacNameId(0x80000000, path->m_areas[i], ANY_NAME);
+    destination->m_54 = i;
+}
+
+static inline void filterAreas(short *count, int *ids, const short *areas, int amount)
+{
+    short found = 0;
+    int size = *count;
+    for (int i = 0; i < size; i++) {
+        int area = getAreaNumber(ids[i]);
+        int j;
+        for (j = 0; area != areas[j] && j < amount; j++)
+            ;
+        if (j < amount)
+            ids[found++] = ids[i];
+    }
+    *count = found;
+}
+
+int mostSearchLocation(SMostOwner *owner, SMostEvent *event, SMostEvent *answer)
+{
+    short areas[AREA_AMOUNT];
+    SMostDetailPage page;
+    char refinement[REFINEMENT_SIZE];
+    const SMostLocationEntry *countryEntry;
+    const SMostLocationEntry *cityEntry;
+    const SMostLocationEntry *addition;
+    const SMostLocationEntry *oldEntry;
+    const SMostLocationEntry *oldAddition;
+    int cityId;
+    SMostContext *context = owner->m_context;
+    memcpy(&page, &searchPage, sizeof(page));
+    memcpy(page.m_event, *(const char **)event, sizeof(page.m_event));
+    if (answer) {
+        if (answer->m_kind == EVENT_ANSWER) {
+            switch (mostCheckAnswer(owner, answer)) {
+            case 0:
+                break;
+            case 1:
+            case 2:
+            case 3:
+                return 1;
+            default:
+                owner->m_context->m_searchState = 0;
+                page.m_error = -1;
+                showDetail(owner, &page);
+                return -4;
+            }
+        }
+    } else {
+        owner->m_context->m_searchState &= ~(AREA_LOADED | STREET_GIVEN | STREETS_LOADED);
+        mostCutDestination(&owner->m_context->m_destination, ENTRY_CITY, 1);
+    }
+    const char *country = mostFindEntry(&owner->m_context->m_location, ENTRY_COUNTRY, &countryEntry, 0);
+    if (!country) {
+        navTrace(&mostWarning, s_text, functionName, s_noCountry);
+        page.m_error = -1;
+        showDetail(owner, &page);
+        return -3;
+    }
+    if (findCountryLanguage(country)) {
+        if (!mostFindDestinationEntry(&owner->m_context->m_destination, ENTRY_COUNTRY, 0, 0))
+            mostSetCountry(&owner->m_context->m_destination, country, getCountryCode());
+    } else {
+        if (selectCountry(country, 0) < 0) {
+            navTrace(&mostError, s_unknownCountry, functionName, country);
+            page.m_error = -1;
+            showDetail(owner, &page);
+            return -3;
+        }
+        mostSetCountry(&owner->m_context->m_destination, country, getCountryCode());
+        owner->m_context->m_searchState &= ~31;
+    }
+    const char *city = mostFindEntry(&owner->m_context->m_location, ENTRY_CITY, &cityEntry, &addition);
+    if (!city) {
+        navTrace(&mostNotice, s_text, functionName, s_noPlace);
+        showDetail(owner, &page);
+        return 0;
+    }
+    const char *oldCity = mostFindDestinationEntry(&owner->m_context->m_destination, ENTRY_CITY, &oldEntry, &oldAddition);
+    if (!oldCity || strcmp(oldCity, city) || (oldAddition && addition && strcmp(oldAddition->m_text, addition->m_text))) {
+        mostSetCity(&owner->m_context->m_destination, city, addition, ANY_NAME);
+        owner->m_context->m_searchState &= ~31;
+    }
+    if (isFlagClear(owner->m_context->m_searchState, 0)) {
+        owner->m_context->m_searchState = AREA_LOADED;
+        if (mostStartAreaLoad(owner, event, s_event)) {
+            page.m_error = -1;
+            showDetail(owner, &page);
+            return -1;
+        }
+        return 0;
+    }
+    if (isFlagClear(owner->m_context->m_searchState, 1)) {
+        cityId = cityEntry->m_value;
+        if (!cityId || !isValidId(cityId)) {
+            navTrace(&mostInfo, s_text, functionName, s_findPlace);
+            int amount;
+            if (addition) {
+                strncpy(refinement, addition->m_text, sizeof(refinement));
+                cutRefinement(refinement);
+                navTrace(&mostInfo, s_patched, addition, refinement);
+                amount = findCity(city, refinement, &cityId, 2);
+            } else {
+                amount = findCity(city, 0, &cityId, 2);
+            }
+            if (amount <= 0) {
+                navTrace(&mostWarning, s_text, functionName, s_noPlaceId);
+                page.m_error = -1;
+                showDetail(owner, &page);
+                return -4;
+            }
+            if (amount > 1)
+                navTrace(&mostNotice, s_text, functionName, s_ambiguous);
+        }
+        int id = readCityPath(owner->m_context->m_4, cityId);
+        if (!isValidId(id)) {
+            owner->m_context->m_searchState = 0;
+            page.m_error = -1;
+            showDetail(owner, &page);
+            return -4;
+        }
+        owner->m_context->m_searchState |= CITY_FOUND;
+        mostSetCity(&owner->m_context->m_destination, city, addition, id);
+        setAreas((const SCityPath *)owner->m_context->m_4, &owner->m_context->m_destination);
+        owner->m_context->m_searchState &= ~(STREET_GIVEN | STREETS_LOADED | NAMES_VALID);
+    }
+    int amount;
+    const char *street = mostFindEntry(&context->m_location, ENTRY_STREET, 0, 0);
+    if (street && *street && (isFlagSet(owner->m_context->m_9364, 9) || isFlagSet(owner->m_context->m_9364, 3))
+        && isFlagClear(owner->m_context->m_searchState, 2) && owner->m_context->m_destination.m_54 > 1) {
+        owner->m_context->m_searchState &= ~(STREETS_LOADED | NAMES_VALID);
+        owner->m_context->m_searchState |= STREET_GIVEN;
+        if (isFlagClear(owner->m_context->m_9364, 7)) {
+            navTrace(&mostNotice, s_file, 556, owner->m_context->m_9364);
+            owner->m_context->m_9364 |= LOAD_NAMES;
+        }
+        if (isFlagClear(owner->m_context->m_9364, 8)) {
+            navTrace(&mostNotice, s_file, 557, owner->m_context->m_9364);
+            owner->m_context->m_9364 |= LOAD_CROSSINGS;
+        }
+        if (mostStartSearch(owner, event, s_event, 0, 0, LOAD_NAMES | LOAD_CROSSINGS, 1)) {
+            page.m_error = -1;
+            showDetail(owner, &page);
+            return -1;
+        }
+        return 0;
+    }
+    if (isFlagClear(owner->m_context->m_searchState, 3)) {
+        owner->m_context->m_searchState &= ~NAMES_VALID;
+        owner->m_context->m_searchState |= STREETS_LOADED;
+        owner->m_context->m_9364 |= LOAD_NAMES | LOAD_CROSSINGS;
+        if (isFlagSet(owner->m_context->m_searchState, 2)) {
+            openCityNames(owner->m_context->m_2988, owner->m_context->m_4);
+            amount = findStreetFEs(owner->m_context->m_2988, street, 0, areas);
+            if (amount <= 0)
+                navTrace(&mostWarning, s_unknownStreet, street, owner->m_context->m_streetAmount);
+            if (mostStartSearch(owner, event, s_event, areas, amount, 0, 0)) {
+                page.m_error = -1;
+                showDetail(owner, &page);
+                return -1;
+            }
+            return 0;
+        }
+        if (mostStartSearch(owner, event, s_event, 0, 0, 0, 0)) {
+            page.m_error = -1;
+            showDetail(owner, &page);
+            return -1;
+        }
+        return 0;
+    }
+    if (isFlagClear(owner->m_context->m_searchState, 1)) {
+        navTrace(&mostFailure, s_text, functionName, s_noNames);
+        page.m_error = -1;
+        showDetail(owner, &page);
+        return -4;
+    }
+    if (isFlagClear(owner->m_context->m_searchState, 4)) {
+        if (openCityNames(owner->m_context->m_2988, owner->m_context->m_4)) {
+            navTrace(&mostFailure, s_text, functionName, s_mixError);
+            page.m_error = -1;
+            showDetail(owner, &page);
+            return -4;
+        }
+        owner->m_context->m_searchState |= NAMES_VALID;
+        if (readListAreas(owner->m_context->m_2988, (int *)owner->m_context->m_destination.m_56, &owner->m_context->m_destination.m_54)) {
+            navTrace(&mostWarning, s_file, 639, -1);
+            owner->m_context->m_destination.m_54 = 0;
+        }
+        if (isFlagSet(owner->m_context->m_searchState, 2)) {
+            amount = findStreetFEs(owner->m_context->m_2988, street, 0, areas);
+            if (amount > 0) {
+                filterAreas(&owner->m_context->m_destination.m_54, (int *)owner->m_context->m_destination.m_56, areas, amount);
+                if (owner->m_context->m_destination.m_54 <= 0)
+                    navTrace(&mostError, s_file, 648, -1);
+                if (openNameList(owner->m_context->m_2988, (const int *)owner->m_context->m_destination.m_56, owner->m_context->m_destination.m_54))
+                    navTrace(&mostWarning, s_file, 649, -1);
+            } else {
+                navTrace(&mostWarning, s_noStreet, functionName, street);
+            }
+        }
+        navTrace(&mostDebug, s_text, functionName, s_mixValid);
+        page.m_value = 1;
+        showDetail(owner, &page);
+        return 0;
+    }
+    navTrace(&mostDebug, s_text, functionName, s_mixWasValid);
+    page.m_value = 2;
+    showDetail(owner, &page);
+    return 0;
 }
