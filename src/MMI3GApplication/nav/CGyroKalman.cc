@@ -201,7 +201,7 @@ void CGyroKalman::reset(int isInitial)
     m_1140 = 0;
     m_1144 = 0;
     m_1160 = 0;
-    m_1092 = 1.0f;
+    m_position.m_8 = 1.0f;
     if (!isInitial)
         m_state = 0;
     else if (m_state <= 0)
@@ -240,7 +240,7 @@ void CGyroKalman::setPosition(int longitude, int latitude, int heading)
     if (m_latitudeCosine != 0)
         m_inverseCosine = 1 / m_latitudeCosine;
     m_heading = heading * 0.017453292f;
-    traceState(textInit);
+    checkHeading(textInit);
     m_sine = sine(m_heading);
     m_cosine = cosine(m_heading);
     m_doubleSine = 2 * m_sine;

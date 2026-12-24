@@ -42,6 +42,7 @@ public:
     unsigned short count() const { return m_count; }
     int release() __asm__("FUN_0937d1ac");
     float gyroScale() const { return m_gyroScale; }
+    float gyroOffset() const { return m_gyroOffset; }
     float gyroTolerance() const { return m_gyroTolerance; }
     float wheelScale() const { return m_wheelScale; }
 
@@ -68,8 +69,8 @@ public:
     void distanceTo(float longitude, float latitude, float *x, float *y) const __asm__("FUN_0937b3f0");
     void changeSensor() __asm__("FUN_09376064");
     int quality() const __asm__("FUN_0937cf90");
-    void trace() const __asm__("FUN_0937c29c");
-    void traceState(const char *title) const __asm__("FUN_0937bfe4");
+    void trace() __asm__("FUN_0937c29c");
+    void checkHeading(const char *title) __asm__("FUN_0937bfe4");
     int position(float &x, float &y) const __asm__("FUN_0937e038");
     void setPosition(int longitude, int latitude, int heading) __asm__("FUN_0937cc1c");
     void setTemperature(short temperature) __asm__("FUN_0937ea0c");
@@ -121,6 +122,21 @@ private:
         unsigned short m_angle;
         unsigned short m_time;
         short m_value;
+    };
+
+    struct CPositionState {
+        int isStandstill() const
+        {
+            if (m_isStandstill)
+                return 1;
+            return 0;
+        }
+
+        int m_0;
+        int m_correctionCount;
+        float m_8;
+        float m_12;
+        int m_isStandstill;
     };
 
     void setVariances(float x, float y, float heading);
@@ -211,10 +227,7 @@ private:
     float m_1064;
     int m_1068[3];
     float m_angleNoise;
-    int m_1084[2];
-    float m_1092;
-    float m_1096;
-    int m_isStandstill;
+    CPositionState m_position;
     float m_1104[6];
     int m_1128;
     int m_standstillCount;

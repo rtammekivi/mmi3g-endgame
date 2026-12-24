@@ -69,7 +69,7 @@ void CGyroKalman::applyCorrection(int row)
     m_gyroOffset += m_correction[1];
     m_wheelScale += m_correction[2];
     m_heading += m_correction[3];
-    traceState(textCorrection);
+    checkHeading(textCorrection);
     if (m_1168 > 0) {
         checkScale();
         checkWheelScale();
@@ -127,7 +127,7 @@ int CGyroKalman::addPosition(int longitude, int latitude)
         m_noise[2] = (m_noise[2] * 49.0f + m_1180) * 0.02f;
         float x;
         distance(longitude, latitude, &x, 0);
-        correct(5, x, m_1096 * m_1064);
+        correct(5, x, m_position.m_12 * m_1064);
         m_reportedAngle = m_angle;
         m_692 = 0;
         m_count690 = 0;

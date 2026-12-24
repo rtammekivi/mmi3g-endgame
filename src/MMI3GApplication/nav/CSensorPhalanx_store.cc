@@ -3,8 +3,6 @@
 #include "CSensorDataWriter.h"
 #include "CSensorPhalanx.h"
 
-extern "C" unsigned strlen(const char *text);
-
 extern const char textBuffer[] __asm__("s_09a1af24");
 extern const char textSave[] __asm__("s_09a1b06c");
 extern const char textCodingDefect[] __asm__("s_09a1b078");

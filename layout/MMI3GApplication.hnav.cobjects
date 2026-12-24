@@ -10893,3 +10893,4 @@ split src/MMI3GApplication/nav/CGyroKalman_correction.cc
 split src/MMI3GApplication/nav/CSensorGps_position.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_store.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_motion.cc
+split src/MMI3GApplication/nav/CGyroKalman_trace.cc
