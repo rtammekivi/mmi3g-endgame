@@ -376,6 +376,7 @@ object vgrasteredge .text 0003fe5c 00040324
 object vgrasterclip .text 00040324 00040468
 object vgrasterbegin .text 00040468 000405bc
 object vgtargetcheck .text 000405bc 00040618
+object vgrasterend .text 00040618 00040a48
 object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d9c
 object hgjheaprun .text 00040d9c 00040dc0

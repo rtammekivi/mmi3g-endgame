@@ -25,7 +25,7 @@ typedef struct VGISegList {
 
 extern int vgiRasterBegin(VGIRaster *r, int quality, int rule, void *callback, void *user, void *paint);
 extern int vgiTargetCheckStep(VGIRaster *r, int x0, int y0, int x1, int y1);
-extern int vgiRasterEnd(VGIRaster *r, int discard) __asm__("FUN_00040618");
+extern int vgiRasterEnd(VGIRaster *r, int discard);
 
 int vgiSegListDraw(VGIClipJob *job, VGISegList *list, VGIPoint p)
 {
