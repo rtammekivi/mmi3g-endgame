@@ -61,6 +61,14 @@ public:
     virtual bool descend(unsigned long long minimum, unsigned long long maximum) = 0;
 };
 
+struct CGSurfaceModule : public CHeapObject {
+    CGSurfaceModule();
+
+    int m_28[3];
+    unsigned char m_minimumLevel;
+    unsigned m_containerSize;
+};
+
 class CGAtlasGetSurfaceContainersInAreaTask : public CGTask, public COrionContainerReceiver {
 public:
     CGAtlasGetSurfaceContainersInAreaTask(CGAtlasController *controller, SGAtlasDatabase *database,

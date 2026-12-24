@@ -31,13 +31,6 @@ struct SGPixelArea {
     SGPixelPoint m_to;
 };
 
-struct CGSurfaceModule : public CHeapObject {
-    CGSurfaceModule();
-
-    int m_28[3];
-    unsigned char m_minimumLevel;
-    unsigned m_containerSize;
-};
 
 void CGAtlasGetSurfaceContainersInAreaTask::getPixelCoordinates(int longitude, int latitude, unsigned char level,
                                                                 unsigned &x, unsigned &y) const
