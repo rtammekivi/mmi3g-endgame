@@ -9,7 +9,7 @@ extern void ring_put(const char *s) __asm__("FUN_00029ae4") __attribute__((visib
     char line[500]
 
 #define CC_LOG(level, ...) \
-    if (log_level >= (level)) { \
+    if (log_level != 0 && log_level >= (level)) { \
         long long now = log_clock(); \
         int sec = now / 1000000; \
         \
