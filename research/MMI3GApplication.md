@@ -5935,7 +5935,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
 - `093895cc` (ring buffer: finish a write), 5 of 236: the new index is stored ahead of the callback test and the test's delay slot holds `mov #0,r0`; ours stores the index in the slot. The rest needs `do { ... } while (0)` around the callback.
 - `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
-- `0938a3f4` (tagged text): 2 instructions; the inner loop's `bra` slot holds the store of the character, ours the zero of the next test.
 - `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.

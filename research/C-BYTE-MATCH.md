@@ -12091,3 +12091,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   not taken. The test is an inline helper with two constant returns (`if (code == ' ') return 1; return 0;`); `return code == ' ';`,
   `? 1 : 0` and `bool` all predict it taken. `__builtin_expect(test, 0)` gives the same bytes and tells that prediction is the cause
   (`joinSignNumber`).
+- A loop that ends `bt.s exit; ...; bra top+2` with the loop's first instruction in the `bra` slot, where ours ends
+  `bf.s top; bra exit`: the body ends in its own `if (!test) break;` with the same test as the `while` head
+  (`while (isInLine(*text)) { *line++ = *text++; if (!isInLine(*text)) break; }`). The head test is copied in front of the
+  loop and threaded away inside it, the `break` stays a conditional jump to the exit (`CTaggedText::getLine`).
