@@ -4387,6 +4387,7 @@ split src/MMI3GApplication/nav/wayPointReading.cc
 split src/MMI3GApplication/nav/mainLoopEnd.cc
 split src/MMI3GApplication/nav/navigationMain.cc
 split src/MMI3GApplication/nav/planWarnings.cc
+split src/MMI3GApplication/nav/routeOptionScan.cc
 split src/MMI3GApplication/nav/arrivalAnnouncement.cc
 split src/MMI3GApplication/nav/routeEnd.cc
 split src/MMI3GApplication/nav/manPointSearch.cc
