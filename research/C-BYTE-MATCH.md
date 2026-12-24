@@ -12234,3 +12234,104 @@ A trace call takes more arguments than it seems to when a value already sits in 
 
 `bt.s` over a `bra` at the end of a loop where the original has one `bf.s`: the length estimate counts every `;` and newline of
 an `asm` as one more insn. Drop the trailing `;` or an empty `asm` in the loop.
+
+## Zero locals and trace arguments (GCC 3.4 `-Os`, `CGVBOManager`)
+
+- Zero initialisations that stand before a call in the firmware may be declared after it: sched2 lifts `mov #0,rN` of call-saved
+  registers over the call. The later declaration shortens their live ranges, which decides whether a counter or a shared function
+  address is spilled. Sweep the position of the declarations as well as their order.
+- A value loaded into `r7` and copied to a call-saved register at once, where ours uses `r5`: it is also the last argument of a
+  variadic trace call. Count the conversions of the format string; a missing argument leaves the call itself unchanged when the
+  value is already in its register.
+
+## A load the compiler hoists over a store of the same struct type
+
+Under `-Os` GCC 3.4 hoists loads both arms of an `if` share. `to.m_point.m_x = ...` followed by a load of `from.m_ground.m_y`
+never conflicts for it: two different fields of one struct type are taken as not overlapping. When the firmware keeps
+the later loads behind the store, the store went through an `int &` or `int *` (a small inline `assign(int &to, int from)`).
+
+## The last registers of a block differ by one step
+
+Reload picks its registers in rotation, so one operand order much earlier (`base + product` against `product + base` in
+an inlined helper) shows as a different register in a later copy of the same helper. Try the helper's operand orders
+before the control flow around it.
+
+## Constructor parameter types order the field stores
+
+A small key object built from bitfields (`location(code.a, 1 << code.b, code.c, code.d)`): when the firmware computes all
+values first and then stores them through one stepping base (`mov.b; add #1; mov.b; add #1; mov.b`), the constructor takes
+the fields' own narrow types. With `int` parameters each value is computed next to its store.
+
+## A value in `r7` that nothing seems to use
+
+`mov.l @r8,r7; cmp/pl r7` ahead of a trace call: the value is also that call's argument. A `long long` that does not fit in
+`r7` goes to the stack and a later `int` argument still takes `r7`. The format string shows the missing argument.
+
+## One scratch variable for errors and later values
+
+Several `x = f(); if (x) return x;` in a row whose value sits in `r2` (`exts.w r0,r2; tst r2,r2; mov r2,r10`) where ours
+takes `r1`: the `short` is declared once for the function and used again much later for something else. The conflicts of
+the later use move the early register. The copy into a call-saved register comes from `if ((x = f()) != 0)`; a separate
+assignment statement drops it.
+
+`bt over; bra end; mov #0,r0` for an early exit, where `return 0` gives one `bf.s end`: `goto done` to the last `return 0`. The delay
+slot is filled from the target.
+
+## `ceilf`, `tanf` and other const builtins
+
+Members read again after the call, or fewer call-saved floats than ours: the firmware called an ordinary function. GCC 3.4
+takes `ceilf` and `tanf` as const builtins and keeps memory across them. Declare the function under another name
+with `__asm__`.
+
+## A stored sum whose first field is written before the second addition
+
+Both operand loads first, then `add; store; add; store`: `operator+` on a by-value point type with a copy constructor, not a
+constructor call with two sums. `sum(a, b)` and `a += b` differ in the same way in their address registers.
+
+## Bit tests kept as values
+
+`shlr r3; and r1,r3` against `shld` by a register: the shift count is a constant inside its own inline helper
+(`isSecond(flags)`), not an argument of a general `isSet(flags, bit)`. `xor #1; and #1` is an inline `isClear(flags, bit)`.
+`movt; movt; and` is a bitwise `&` of the two comparisons, or `a && b` returned from an inline function.
+
+## Fields or an array in a small float struct
+
+One store of a constructor out of line with the others (`fmov fr1,@r11` one step late): the members are an array,
+`m_values[0] = x; m_values[1] = y`, not named fields. The reverse shows when a returned struct is read twice: with an array the
+address is kept in a register, with named fields the frame offset is formed at each read.
+- A copy of a saved parameter that is not forwarded to the incoming register (`mov r5,r9; mov r9,r10` where ours has
+  `mov r5,r10`) although it sits in the prologue, ahead of the first call: in the source the statement stands behind that
+  call. The register copy pass sees the argument register killed by the call and keeps the copy, and sched2 then moves the
+  computation over the call (after reload a call only holds back what uses call-clobbered registers). Declare it behind
+  the call (`int *t = pthread_getspecific(key); int len = n * 4 + 8;`, `hgsCmd05`).
+- Parameters read back from their frame slots right behind the prologue and a copy made before it is changed, as if a
+  block started there, with no branch in the listing (GCC 3.3 `-O`): a constant set under a test stood there
+  (`unsigned m; if (count != 0) m = 0x7f7f7f7f;`). When the pseudo gets no hard register reload deletes the set of the
+  equivalent constant and flow2 the empty branch, but reload inheritance was reset at the label (`vgiRasterCoverage`,
+  parked).
+- A sign as `cmp/pz; movt r0; ...; mov #1,rN; or r0,rN` style code with the flag in its own register, where ours computes
+  it in the variable: the value is the return of an inline helper with two constant returns
+  (`if ((int)e->span < 0) return -1; return 1;`). With two returns of which one is computed, the return written first is
+  the arm ifcvt hoists ahead of the branch (`if (y <= top + 15) return y & 15; return 16;`).
+- GCC 3.3 never clears `REG_FREQ` between life passes, so the priority of a pseudo in local-alloc and global
+  (`floor_log2(refs) * freq / length`) counts its references before combine once more: two blocks with the same RTL after
+  combine can allocate differently. `r |= low; return r;` against `return r | low;` is the same insn after combine
+  (`dst = r | low`) but gives `r` two more references before it, enough to swap `r` and `low` between two registers
+  (`vgiTexelRepeatSetup`, parked). Count references in the `.life` dump as well as in `.lreg` when two priorities are close.
+- An inline helper's parameters are copied in parameter order: when the firmware copies the shift count before the value
+  (`mov r9,r0; mov r10,r7`), the count is the first parameter.
+- cse folds `t = expr; x = t;` into `x = expr` only when the copy directly follows the set of `t` and `x` lives past the
+  block. With a statement between them (`u += c; v += f; x0 = u; y0 = v;`) or with `t` the return of an inline helper the
+  copy stays until combine, and the temporary keeps two more references in the first life pass (see the entry above).
+  local-alloc breaks ties in priority by quantity number, the order of first appearance.
+- Some elements of a local copy read back from the frame through an address kept in a register, loaded again after the
+  store to the same element of the output and reused across the stores to other elements, while the other elements stay
+  in registers (GCC 3.3 `-O`): those elements are accessed through a pointer that is set twice (`T *p = out; ... p = &t;`),
+  as named members where the type is a union of the array and a struct of named members. A pointer with two sets has no
+  base for the alias pass, so a frame slot reached through it can alias the output; named members are told apart by
+  field, array elements behind a pointer are not. The stores through the pointer also compute the address before the
+  value is loaded, and the later stores to array elements of the copy drop their values from cse, which gives the first
+  load. The element at offset 0 stays out of it: cse replaces the pointer by the frame pointer (`vgiMatrixInvert`).
+- A sum of three products with the first two added before the third is multiplied (`fmul; fmul; fadd; fmul; fadd`) is
+  the plain expression `a * x + b * y + c * z`; three temporaries multiply first, nested add and multiply helpers change
+  the registers.

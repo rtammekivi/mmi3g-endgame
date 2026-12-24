@@ -17,6 +17,7 @@ public:
     virtual void v3();
     virtual void v4();
     virtual int write(const void *data, int size);
+    int append(const void *data, int size) { return write(data, size); }
     CGNalOutputStream &operator<<(const unsigned char &value) __asm__("FUN_0805e97e");
 };
 
@@ -25,6 +26,7 @@ public:
     void reserve(int size) __asm__("FUN_0807db4c");
     const unsigned char *data() const __asm__("FUN_0807d964");
     int size() const { return m_size; }
+    void setSize(int size) { m_size = size; }
 
 private:
     int m_8[2];
@@ -41,6 +43,9 @@ struct CGNalMessage {
         m_deviceId[0] = deviceId >> 8;
         m_deviceId[1] = deviceId;
     }
+    void setFblock(unsigned char fblock) { m_fblock = fblock; }
+    void setInstance(unsigned char instance) { m_instance = instance; }
+    void setOperation(unsigned char operation) { m_operation = operation; }
     void setFunctionId(unsigned short functionId)
     {
         m_functionId[0] = functionId >> 8;
@@ -51,6 +56,10 @@ struct CGNalMessage {
         m_length[0] = length >> 8;
         m_length[1] = length;
     }
+
+    int deviceId() const { return m_deviceId[1] | m_deviceId[0] << 8; }
+    int functionId() const { return m_functionId[1] | m_functionId[0] << 8; }
+    int length() const { return m_length[1] | m_length[0] << 8; }
 
     unsigned char m_deviceId[2];
     unsigned char m_fblock;

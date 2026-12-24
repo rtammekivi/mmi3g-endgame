@@ -143,6 +143,11 @@ struct CGGRPerspectiveClip {
     int m_far;
 };
 
+static inline void assignCoordinate(int &to, int from)
+{
+    to = from;
+}
+
 struct CGGRPerspectiveVertex {
     CGGRPerspectiveVertex()
     {
@@ -150,6 +155,14 @@ struct CGGRPerspectiveVertex {
         m_ground.m_y = 0;
         m_verticalCode = 0;
         m_horizontalCode = 0;
+    }
+
+    void setGround(CGGRPerspectiveVertex &other)
+    {
+        assignCoordinate(m_point.m_x, other.m_ground.m_x);
+        assignCoordinate(m_point.m_y, other.m_ground.m_y);
+        m_verticalCode = other.m_verticalCode;
+        m_horizontalCode = other.m_horizontalCode;
     }
 
     CGGRPoint m_point;
@@ -164,6 +177,9 @@ struct CGGRLineMethod {
     int m_function;
     int m_adjustment;
 };
+
+void fillRasterTriangle(CGGRRaster *raster, const CGGRPoint &first, const CGGRPoint &second, const CGGRPoint &third)
+    __asm__("FUN_0932a474");
 
 class CGGR25DFramebufferBackendFixed : public CGGRFramebufferBackend {
 public:
@@ -196,6 +212,8 @@ public:
     int intersect(const CGGRPerspectiveVertex &from, const CGGRPerspectiveVertex &to, unsigned plane, CGGRPerspectiveVertex &result) const
         __asm__("FUN_09329bfc");
     unsigned clipPolygon(unsigned count, CGGRPerspectiveVertex *vertices, unsigned plane) const __asm__("FUN_09329d9c");
+    void fillTriangle(CGGRPerspectiveVertex &first, CGGRPerspectiveVertex &second, CGGRPerspectiveVertex &third)
+        __asm__("FUN_0932a714");
     void setViewport(int x, int y, int width, int height) __asm__("FUN_09329ec0");
     void drawSky(unsigned color, const void *gradient, int mode) __asm__("FUN_09329f28");
     void setProjection(const CGMapProjection &projection) __asm__("FUN_09329f9c");
@@ -214,8 +232,32 @@ private:
     }
     void toScreen(CGGRPoint &point) const
     {
-        point.m_x = m_viewport.m_x + fixedProduct((point.m_x + 0x10000) >> 1, m_viewport.m_width);
+        point.m_x = fixedProduct((point.m_x + 0x10000) >> 1, m_viewport.m_width) + m_viewport.m_x;
         point.m_y = m_height - (m_viewport.m_y + fixedProduct((point.m_y + 0x10000) >> 1, m_viewport.m_height));
+    }
+    void transform(CGGRPerspectiveVertex &vertex) const
+    {
+        int x = m_transform.m_x + fixedProduct(m_transform.m_a, vertex.m_ground.m_x) + fixedProduct(m_transform.m_c, vertex.m_ground.m_y);
+        int y = m_transform.m_y + fixedProduct(m_transform.m_b, vertex.m_ground.m_x) + fixedProduct(m_transform.m_d, vertex.m_ground.m_y);
+        vertex.m_ground.m_y = y;
+        vertex.m_ground.m_x = x;
+    }
+    void setPolygon(CGGRPerspectiveVertex &first, CGGRPerspectiveVertex &second, CGGRPerspectiveVertex &third)
+    {
+        m_polygon[0].setGround(first);
+        m_polygon[1].setGround(second);
+        m_polygon[2].setGround(third);
+    }
+    void fillPolygon(unsigned count)
+    {
+        if (count > 2) {
+            toScreen(m_polygon[0].m_point);
+            toScreen(m_polygon[1].m_point);
+            for (unsigned i = 2; i < count; i++) {
+                toScreen(m_polygon[i].m_point);
+                fillRasterTriangle(&m_raster, m_polygon[0].m_point, m_polygon[i - 1].m_point, m_polygon[i].m_point);
+            }
+        }
     }
     void drawVisibleLine(CGGRPoint &from, CGGRPoint &to)
     {

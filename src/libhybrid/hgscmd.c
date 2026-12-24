@@ -1,5 +1,39 @@
 #include "hgsdata.h"
 
+int hgsCmd05(const int *src, unsigned n, int a)
+{
+    int *t = pthread_getspecific(hgsKey);
+    int len = n * 4 + 8;
+    int *m;
+    unsigned i;
+    int j;
+
+    if (n == 0)
+        len = 12;
+    if (src == 0 && n != 0)
+        return 6;
+    m = malloc(len);
+    if (m == 0)
+        return 6;
+    m[0] = a;
+    m[1] = n;
+    j = 0;
+    for (i = 0; i < n; i++) {
+        m[j + 2] = src[j];
+        j++;
+    }
+    if (t == 0 || *t == -1) {
+        free(m);
+        return 4;
+    }
+    if (hgsSend(*t, 0x800c0505, m, len) == 0) {
+        free(m);
+        return 3;
+    }
+    free(m);
+    return 0;
+}
+
 int hgsCmd01(int a)
 {
     int *t = pthread_getspecific(hgsKey);

@@ -8,6 +8,7 @@ extern "C" void *memcpy(void *to, const void *from, unsigned size);
 
 struct CGTmcPoint {
     CGTmcPoint() : m_x(0), m_y(0) {}
+    CGTmcPoint(int x, int y) : m_x(x), m_y(y) {}
     CGTmcPoint(const CGTmcPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     CGTmcPoint &operator=(const CGTmcPoint &other)
     {

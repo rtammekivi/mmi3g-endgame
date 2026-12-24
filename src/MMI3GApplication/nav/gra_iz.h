@@ -155,9 +155,9 @@ extern char *lineDirections __asm__("d_09a605e8");
 extern char *lineLengths __asm__("d_09a605ec");
 extern char *lineFlags __asm__("d_09a605f0");
 extern int *lineWays __asm__("d_09a605f4");
-extern int *areaThird __asm__("d_09a605f8");
-extern int *areaSecond __asm__("d_09a605fc");
-extern int *areaFirst __asm__("d_09a60600");
+extern short *nextEnds __asm__("d_09a605f8");
+extern short *nextStarts __asm__("d_09a605fc");
+extern short *lineAngles __asm__("d_09a60600");
 extern char *wayFlags __asm__("d_09a60604");
 extern char *sideFlags __asm__("d_09a60608");
 extern int *routeLengths __asm__("d_09a6060c");
@@ -216,9 +216,10 @@ int addVector(int way, int direction, int length, unsigned int flags) __asm__("F
 int collectRoute(const SGraManeuvers *maneuvers, int index, const SGraSettings *settings, SGraRoute *route, SGraPlot *plot)
     __asm__("FUN_093a1f90");
 int findRoundabout(SGraPlot *plot, int way, int direction) __asm__("FUN_093a23bc");
-int collectWays(SGraPlot *plot) __asm__("FUN_093a277c");
+int collectWays(SGraPlot *plot, const SGraSettings *settings) __asm__("FUN_093a277c");
 int extendWay(int way, int amount, int direction, int length, char flags) __asm__("FUN_093a2b8c");
 int addTargetWays(SGraPlot *plot, int length) __asm__("FUN_093a2e18");
+int addSideWays(SGraPlot *plot, const SGraSettings *settings) __asm__("FUN_093a2f50");
 int gra_plot_iz(const SGraManeuvers *maneuvers, int index, const SGraSettings *settings, SGraLine *lines, int *amount)
     __asm__("FUN_093a34e0");
 void writeByte(int value) __asm__("FUN_093a3e2c");

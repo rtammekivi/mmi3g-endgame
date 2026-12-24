@@ -420,10 +420,19 @@ private:
     int m_0[11];
 };
 
+struct SGGRColorComponents {
+    unsigned char m_blue;
+    unsigned char m_green;
+    unsigned char m_red;
+    unsigned char m_alpha;
+};
+
 struct SGGRColor {
     SGGRColor();
     SGGRColor(unsigned value);
     SGGRColor(float red, float green, float blue, float alpha);
+
+    const SGGRColorComponents &components() const { return reinterpret_cast<const SGGRColorComponents &>(*this); }
 
     unsigned m_value;
 };
@@ -431,6 +440,13 @@ struct SGGRColor {
 class CGGRPainter {
 public:
     void drawRectangle(const SGGRPosition &from, const SGGRPosition &to, SGGRColor color, int width) __asm__("FUN_093c5388");
+    void drawRectangle(const SGGRPoint &from, const SGGRPoint &to, SGGRColor color, int width) __asm__("FUN_093c53c0");
+
+private:
+    template <class T> void traceCorners(const T &from, const T &to, SGGRColor color, int width) const;
+    void traceRectangle(SGGRPosition from, SGGRPosition to, SGGRColor color, int width) const __asm__("FUN_093c5304");
+
+    int m_frame;
 };
 
 struct SGGRLimits {

@@ -241,6 +241,7 @@ public:
     void update(int isGyro, int isWheel) __asm__("FUN_09377f24");
     int isWheelMissing() __asm__("FUN_09378e20");
     int isGpsFar();
+    int isGpsIgnored() const __asm__("FUN_09378668");
     int isGpsUsed() __asm__("FUN_0937867c");
 
     const char *temperatureText(const char *text, int key) __asm__("FUN_09378a00");

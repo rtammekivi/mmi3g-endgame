@@ -287,6 +287,7 @@ object vgpointmid .text 0002d2f0 0002d514
 object vgbisect .text 0002d514 0002d610
 object vgfixed .text 0002d610 0002d64c
 object vgmatrixmul .text 0002d64c 0002d7c0
+object vgmatrixinvert .text 0002d7c0 0002d958
 object vgmatrixapply .text 0002d958 0002d9f4
 object vgarcsetup .text 0002d9f4 0002e01c
 object vgarctocubics .text 0002e01c 0002e7e4
@@ -442,16 +443,16 @@ object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
 object hgsconnect .text 00046bf0 00046d3c
 object hgsentry .text 00046d3c 00046e04
-object hgscmd .text 00046ed0 000474ec
+object hgscmd .text 00046e04 000474ec
 object hgsfd .text 000474ec 00047570
 object hgssend .text 00047570 00047644 .rodata 0004a820 0004a830
 object hgsdev .text 00047644 00047884
 textalign 2
 gotwalk single
-cflags hgsfree -gcc=3.4 -Os -fdelayed-branch
-cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch
-cflags hgsentry -gcc=3.4 -Os -fdelayed-branch
-cflags hgscmd -gcc=3.4 -Os -fdelayed-branch
-cflags hgsfd -gcc=3.4 -Os -fdelayed-branch
-cflags hgssend -gcc=3.4 -Os -fdelayed-branch
-cflags hgsdev -gcc=3.4 -Os -fdelayed-branch
+cflags hgsfree -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsentry -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgscmd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsfd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgssend -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsdev -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop

@@ -20,8 +20,9 @@ generated from the firmware file.
   built non-PIC object (filled delay slots, text relocations): a resource-manager client keeping its connection in
   pthread-specific data (`hgsfree.c`, `hgsconnect.c`, `hgsentry.c`, `hgscmd.c`, `hgsfd.c`, `hgssend.c`) and the
   resource reader over its own device (`hgsdev.c`). It is GCC 3.4.4, the version in `.comment`, not the QNX 3.3 of
-  the engine: those objects carry `cflags <object> -gcc=3.4 -Os -fdelayed-branch` in the link description (3.3 loads
-  a command constant ahead of the call address). `-O2` gives 32-byte function alignment, `-Os` the original's 4.
+  the engine: those objects carry `cflags <object> -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop` in the link
+  description (3.3 loads a command constant ahead of the call address; with the second cse pass the reversed copy loop of
+  `hgsCmd05` loses its `add #0`). `-O2` gives 32-byte function alignment, `-Os` the original's 4.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
   Wrappers are `if (h == -1) return 0;` (`||` for two handles), `ctx = *(void **)h`, the `HGJArray`/`HGJString`
@@ -273,19 +274,6 @@ Facts from the fifth pass:
 
 Parked in the sixth pass:
 
-- `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): one instruction off as
-  the first function of `hgscmd.c` (`hgsCmd05(const int *src, unsigned n, int a)`, object range from `0x46e04`). The
-  `mov r9,r5; add #0,r5` is loop reversal of a counter that has no givs (`check_dbra_loop` emits `count = n + 0` with
-  a raw add insn): the copy has a counter and a separate index, `j = 0; for (i = 0; i < n; i++) { m[j + 2] = src[j];
-  j++; }`, `n` unsigned for the `tst` entry test. The second cse pass folds the `+ 0`, so the unit needs
-  `-fno-rerun-cse-after-loop`; the other functions of `hgscmd.c` still match with it. Left: `len = n * 4 + 8` starts
-  with `mov r9,r10` in the original and `mov r5,r10` in ours. That is `cprop-registers` taking the older copy;
-  `-fno-cprop-registers` keeps `r9` but then loses the original's `tst r0,r0` after `malloc`, so the pass ran and did
-  not see `r5` there, as if a basic block started after the parameter moves (the same sign as `0x3eb24`).
-  Ruled out for that: `const`, `register`, `unsigned long` and narrower types for `n` (the narrow ones give
-  `mov r9,r10` but extend at the entry), an old-style definition, an unused label ahead of the length, GCC 3.3 and
-  `-O1`/`-O2`, and switching off peephole2, if-conversion2, crossjumping, jump threading or block reordering.
-- Not tried: `0x47570` (send with timeout, 64-bit time math).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
 
@@ -332,12 +320,6 @@ Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 
 Parked in the ninth pass (tried, one main difference each):
 
-- 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0): the source is copied to a 36-byte local before the stores.
-  With `vgiDet2(a, d, b, c)` as `float t = b * c; return a * d - t;` the operations are those of the original, and `det = 1.0f / det`
-  (no second variable) gives its division. Left (101 of 204 halfwords): the original reads elements 1 and 2 of the copy back through
-  `r2` and `r3`, each twice. One `float x` that carries both into the copy and is reassigned gives the address registers, the
-  re-reads and the prologue, but each is read once and `x` stays out of `fr1`. Plain, helper, cast and row-pointer copies, two
-  temporaries and temporaries on every subset of the later reads did not give the second read. What the listing shows: the two values go through `fr1` into the copy and die there, the seven others stay in registers. Element 2 is loaded at its first use, reused across the stores to `out` + 4, + 16 and + 28 and loaded again after the store to `out` + 8; element 1 is loaded, loaded again after the store to `out` + 4 and then reused across + 28, + 8 and + 20. So for these two cse drops the value exactly at the store with the same offset: an alias decision by field (two `->` accesses to the same member may overlap, to different members not), which an array member with constant indices does not give in GCC 3.3. A matrix of nine named members, or these two read through something whose base cse cannot place in the frame, is the next thing to try. The plain copy (`t.m[0][1] = m->m[0][1]`, reads of `t` everywhere) keeps all nine in registers and saves `fr13` and `fr14`, which the original does not touch: its two values are not pseudos that lost a register.
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
@@ -352,15 +334,11 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled; the original keeps pair locals and out structs in the frame, ours promotes them) or untried before, now drafted (compiled, not matching):
 
 - Lessons: a `switch` on an `unsigned` index with cases 0, 1, 2 gives `cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2` (a signed index gives `cmp/gt #1; tst`), with the case-0 body first when it is written first; one `int i` per case block gives the per-case loop registers. Variable shifts in soft-float code are plain `x >> n` and `x << n` (`neg; shld` / `shld`), not a signed-count helper (that gives a compare ladder). A pointer used by a loop only through a copy (`const float *c = coords;`) keeps the parameter itself in `fr12`. Struct results (`V3 f(x, y)`) arrive through `r2`. Ghidra addresses are file address plus `0x10000`, also in its callee names; its output for float code is unreadable (read the asm), integer code translates one to one.
-- 0x3eb24 (coverage of one raster row: collect the pending edges into the list, per edge the span in 1/16 units with the 0x49b40 byte-wise adds or the winding sum, shrink the active x range, store minx/maxx): logic and size right (426 of 426 halfwords, 188 differ), all of it registers. At the entry the original reads the job and the list back from their slots and copies the count before shifting it, as if a basic block started right after the parameter moves; ours inherits r5 and shifts r7 in place, which turns every later reload and swaps `edges` (r7) with the row index (r4). Loop wrappers, dead stores under a test, a user label and a {job, list} pair struct do not keep such a block
+- 0x3eb24 (coverage of one raster row: collect the pending edges into the list, per edge the span in 1/16 units with the 0x49b40 byte-wise adds or the winding sum, shrink the active x range, store minx/maxx): `out/drafts/vgrastercoverage-best.c`, 200 of 426 halfwords, registers only (`-alt.c`: 28, with the other bottom helper). What gave the original's shapes: the block start right after the parameter moves is a constant set under a test (`unsigned m; if (count != 0) m = 0x7f7f7f7f;` before the locals are loaded; the pseudo gets no register, reload deletes its set and the branch goes in flow2, but the label was there for reload inheritance); the edge sign is an inline helper with two returns (`if ((int)e->span < 0) return -1; return 1;`), which gives the store flag in `r0` and `mov #1; or`; the bottom sub-row is a two-return helper too, and which return stands first picks the arm ce2 hoists (`if (y <= top + 15) return y & 15; return 16;` gives the original's reload registers for `top`); the top sub-row is computed in place (`a = y0; a &= -(y0 >= top); a &= 15;`). Left: in the collect loop `edges` and the row index have r4 and r7 swapped (`edges` is tied to `r` and allocated after the index; the original has it ahead and untied), and in the span part the direction flag takes r7 and the bottom sub-row goes to the frame where the original has them the other way round: their priorities are 82.5 and 79.8, so the flag needs a live length of 44 insns for 42 or the sub-row less than 26. Ruled out: the test on `r`, `cover`, `r->edges` (same code), on `j` or `y` (worse), declaration orders, while/for/index forms of the collect loop, six forms of the top sub-row.
 
 Thirteenth pass (last sweep; each entry one compiled draft plus at most two shape changes, no match):
 
-- 0x346e0 (span setup for clamped and repeated texels, sibling of `vgspansetup.c`): `out/drafts/vgrepeatsetup-best.c`,
-  557 vs 553 insns, frame and stack slots equal, code equal up to the second leading-zero count; from there registers only.
-  The original has the second `abs` pair in `r7:r8`, `nx` in `r4`, `dx` in `r8` and `dy` in `r0`; ours `r3:r4`, `r9`, `r4`
-  and `r1`. Ruled out: shift helper or macro, two-variable shifts, `long long` for the sign-extended slopes, the forms of
-  the count's return, exponent updates in two steps.
+- 0x346e0 (span setup for clamped and repeated texels, sibling of `vgspansetup.c`): `out/drafts/vgrepeatsetup-best.c`, 562 halfwords for 564, every instruction in place but one, registers differ in four spots (89 differing lines). Found: the shift helper takes the count first (`vgiWideShift(int k, unsigned low, int high)`: the copy of `k` stands before the copy of `low`) and ends `r |= low; return r;`. The second gives the helper's `r` two more references before combine, and that puts `r` ahead of `low` in local-alloc (`r3`/`r7` in shifts two to four), `nx` in `r4` and the second `abs` pair in `r7:r8` (`REG_FREQ` is summed over both life passes, see `C-BYTE-MATCH.md`). The first branch computes into two temporaries and copies them (`u += c; v += f; x0 = u; y0 = v;`, which puts `v` in `r1`). Left: in the first shift (`x0`, the result is spilled) the original has `r`, `low`, `m` in `r2`, `r3`, `r7` and ours `r7`, `r2`, `r3`: `r` needs a priority above `low` there too (11 or 12 references before combine for the 8 it has, or the `or` and the copy to `x0` not combined); `dx` is `r8` (ours shares `r4` with the dead `nx`), from which `ny` `r9` (ours `r8`), `y0` `r6` (ours `r9`, so the first branch adds in place and is one `mov` short) and `dy` `r0` (ours `r1`) follow. `dx` is allocated ahead of `nx` and `ny` and does not conflict with `nx`, so in the original some lower allocno that conflicts with `dx` but not with `nx` prefers `r4`, or `r4` is in `dx`'s conflicts; not found which. In global `dx` is allocated ahead of `ny`, `nx` and `y0` and skips `r5` and `r6` (preferred by `paint`, which is lower and conflicts), so `r4` is its first free register; with a conflict on `r4` it would take `r8` and `ny` `r9` as in the original. Hard conflicts on `r4` come from the 64-bit temporaries local-alloc puts in `r3:r4`, none of which is live with `dx`. `y0 = v + f` as its own statement and `x0`/`y0` split from the sums are worse (95 lines). `dy` prefers `r1` and `r3` (it inherits `r1` from `d` through the sign extension pair in `r1:r2`), so `r0` needs a preference of its own. Ruled out: macro for helper, `long long`, union or pointer parameter, `a << 1` and `a + a` for `dx`, a dot helper for the first branch, a local for the operand table, declaration orders, nine forms of the helper's tail (same code), `volatile x0` (ties `r` to the `not`).
 - 0x2f650 (colour ramp table build: 0x24d8c allocation of 0xff8 bytes with the stop offsets and 14-bit colours at +0xf70/+0xe60, stops clamped and kept monotonic, default transparent to opaque pair when empty, 256 entries by 0x2a300 lerps, box-filtered levels, premultiply loop down from entry 0x1fe): draft 731 vs 820; the middle (segment search, level loop) approximated
 - 0x39790 (path stroke driver: lock the object, 0x38b7c setup, per segment byte (op = byte & 0x1e, bit 0 relative, count table by op) fetch coordinates through 0x314cc, resolve the end point (close to start, hline, vline), smooth reflections for ops 0xe/0x10, then per op 0x39f1c with 2/3/4 points and 0x3a598, 0x3a980, 0x3ac50 or the arc `vgiStrokeArc`, pending sub-path ends with 0x3a2a8/0x3a3bc): draft 577 vs 966; the segment geometry is approximated (floats, relative cases and the arc operand shuffling), the original zero-initialises about 18 pair locals
 
@@ -382,6 +360,10 @@ Fourteenth pass (the twelve entries without a draft; drafts in out/wip/hyb14/d):
   rereads 1, 2, 4, 5, 7, 8 from the stack while 0, 3 and 6 come from registers (3 and 6 are never stored first); in the
   fill matrix 6 comes from the register too, in the stroke matrix 6, 7 and 8 are all reread. Copying six elements gives
   a reread of all nine, copying all nine a reread of none. Ruled out: row, struct and pointer helpers, column order.
+  Seen since: elements 3 and 6 have no store before the clean at all and the address of their one store is computed at
+  that store, the six reread elements keep their address in a register or a slot from the copy on; whether the cleaned
+  value is stored as a float or as the integer follows from where that address ended up, not from the source. The
+  alias rules that gave the same split in `vgmatrixinvert.c` (pointer set twice, named members) are untried here.
 
 Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
 - Stroker (`VGIStroker`, context block at `0xfc`..`0x224`), one file per function: `vgstrokestart.c` (`0x3a2a8`), `vgstrokeend.c`,
