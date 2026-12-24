@@ -6169,6 +6169,7 @@ split src/MMI3GApplication/lwt/CLwtListRequest.cc
 split src/MMI3GApplication/lwt/CLwtPoiResultEntry.cc
 split src/MMI3GApplication/lwt/CLwtHNRRange.cc
 split src/MMI3GApplication/lwt/CLwtNameListRequest.cc
+split src/MMI3GApplication/lwt/CLwtNameListRequest_writeEntry.cc
 split src/MMI3GApplication/lwt/CLwtPhonemeReader.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieList.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller_request.cc

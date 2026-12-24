@@ -12070,3 +12070,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   the test): the loop only sets a flag and breaks (`isKnown = 1; break;`), and the two outcomes are an `if (isKnown)
   ... else ...` behind it. Returns, `goto` or the outcome code inside the loop give the other entry
   (`CLwtPoiResultHandlers::add`).
+- A placement new with a null test of the place in front of the constructor call (`tst r0,r0; bt` over the `jsr`)
+  where the firmware has none: the operator is declared `throw()` or the file has `-fcheck-new`. A global
+  `inline void *operator new(unsigned, void *place)` without `throw()`, called as `::new (place) T(...)` in a file
+  without `-fcheck-new`, drops the test (`CLwtNameListRequest::writeEntry`).
