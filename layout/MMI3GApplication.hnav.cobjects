@@ -10906,3 +10906,4 @@ split src/MMI3GApplication/nav/CMostTrail.cc
 split src/MMI3GApplication/nav/mmi_most_mainloop.c
 split src/MMI3GApplication/nav/gra_iz.cc
 split src/MMI3GApplication/nav/gra_plot.c
+split src/MMI3GApplication/bt/BluetoothTypes.cc
