@@ -10897,6 +10897,7 @@ split src/MMI3GApplication/diag/CRBDiagAsyncSection.cc
 split src/MMI3GApplication/diag/CRBDiagBlockFactory.cc
 split src/MMI3GApplication/diag/CRBDiagCalculate_ctors.cc
 split src/MMI3GApplication/diag/CRBDiagCollector_ctors.cc
+split src/MMI3GApplication/diag/CRBDiagCollector_merge.cc
 split src/MMI3GApplication/diag/CRBDiagCollectorNames.cc
 split src/MMI3GApplication/diag/CRBDiagConst_ctor.cc
 split src/MMI3GApplication/diag/CRBDiagPass_ctor.cc
