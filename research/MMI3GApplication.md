@@ -6011,3 +6011,23 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   r2. The nested form with one `return point` gives the rest. Ruled out: `switch`, `== 0 || == 1`, enum, getters.
 - `082320a8` (hard destinations, fill the viewpoint buffer): `size = 0` after the read error gives the loop; the firmware
   computes `this + 64` again after the count, ours keeps it.
+- `0823bee0` (scout way search, recursive; uses `scoutWaySearch.cc`'s types): 7 instructions; the `return 0` for a way that is
+  already on the path stays inside the loop (`bf.s; add #1; add #-1`), ours moves it behind the loop, and the entry test of the
+  next loop has no slot stolen. Nearest: `return none()` with a helper of `for (;;) return 0;`. Ruled out: inline helper with a
+  flag, `goto`, nesting the rest, `do {} while (0)`.
+- `0823a7a4` (vignette way test): 3 instructions; `bf` instead of `bf.s` after the two `strncmp` needs `__builtin_expect(... == 0, 1)`,
+  then the failed name read jumps to the shared `return 0` in the firmware with `add #8,r15` in the slot, to the end in ours.
+- `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
+  Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition.
+- `082220a8` (`setManeuver` of the maneuver target): 3 instructions; the call of `set(143)` before the early return is no sibling
+  call. Ruled out: an `int` result without a value, `return set()`, wrappers.
+- `08225260` (way attributes): 5 instructions; the country compare copies `previous` before `add #40`, ours adds in place. The
+  direction test is `if (way->m_direction) switch ((unsigned short)way->m_direction)`.
+- `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
+  Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
+- `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline.
+- `0822fec0` (delete tours): 97 lines; the firmware keeps the target name (`@(3188) + 4`) in r11 and loads the trace function per call.
+- `08236158` (`CNdlLoader::openDatabases`): 6 instructions; `error = 0` takes r0 ahead of the loader thread's address. Ruled out:
+  both orders of the locals, a getter, the database as a local.
+- `08236550` (`CNdlLoader::useSharedHeap`): 23 lines; recovery as an inline helper with one result, whose last value the firmware
+  tests in r10 and copies to r8.
