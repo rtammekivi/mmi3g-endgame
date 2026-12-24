@@ -167,3 +167,23 @@ unsigned short CGdbRouteTileAccessor::readNumberOfPoints(unsigned elementIndex) 
                     (s_elementOutOfRange, elementIndex, m_numberOfElements));
     return 0;
 }
+
+int CGdbRouteTileElements::hasGap(unsigned index) const
+{
+    if (m_linesOffset && index + 1 < m_numberOfLines) {
+        const SGdbRouteLine *line = reinterpret_cast<const SGdbRouteLine *>(
+            reinterpret_cast<const char *>(this) + m_linesOffset) + index;
+        const SGdbRouteLine *next = line + 1;
+        if (line->getEnd() < next->m_first)
+            return 1;
+        if (line->hasPoints() && next->hasPoints()) {
+            int x1, y1, x2, y2;
+            getPoint(line->m_firstPoint + line->m_to - 1, &x1, &y1);
+            getPoint(next->m_firstPoint, &x2, &y2);
+            if (x1 != x2 || y1 != y2)
+                return 1;
+        }
+        return 0;
+    }
+    return 0;
+}
