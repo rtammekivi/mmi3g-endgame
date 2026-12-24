@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN9CTextLineC1EPKc=0x08e7cbcc _ZN13CHRISegmentIdC1ERK12CSegmentText=0x08214100 __movstrSI12_i4=0x0804d180 memset=0x0804b7cc memcpy=0x08049910 */
+/* asmtree-syms: _ZN12CWayIteratorC1Ev=0x0822a308 _ZN10CMostTrailC1Ev=0x093a10f4 _ZN9CTextLineC1EPKc=0x08e7cbcc _ZN13CHRISegmentIdC1ERK12CSegmentText=0x08214100 __movstrSI12_i4=0x0804d180 memset=0x0804b7cc memcpy=0x08049910 */
 #pragma interface
 #include "mmiMost.h"
 
