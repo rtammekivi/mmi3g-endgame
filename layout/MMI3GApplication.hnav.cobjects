@@ -10932,3 +10932,5 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_projection.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGRTile_elements.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle_beginEnd.cc
+split src/MMI3GApplication/diag/CRBDiagMessageInfo.cc
+split src/MMI3GApplication/diag/CRBDiagLength.cc
