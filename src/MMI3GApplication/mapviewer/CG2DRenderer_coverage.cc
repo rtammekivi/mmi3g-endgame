@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 memcpy=0x08049910 memset=0x0804b7cc _ZN11CScreenRectC1ERK12CScreenPointRK11CScreenSize=0x080bc2a0 _ZN14SGCoverageRectC1ERK11CScreenRect=0x08d0b6cc _ZN17SGCoveragePolygonC1ERK12SGGRPosition=0x093c5574 .rodata=0x09a0cdf0 */
+/* asmtree-syms: _Znwj=0x0807e738 memcpy=0x08049910 memset=0x0804b7cc _ZN11CScreenRectC1ERK12CScreenPointRK11CScreenSize=0x080bc2a0 _ZN14SGCoverageRectC1ERK11CScreenRect=0x08d0b6cc _ZN17SGCoveragePolygonC1ERK12SGGRPosition=0x093c5574 */
 #include "CG2DRenderer.h"
 #include "CGGRQuad.h"
 
@@ -23,6 +23,11 @@ struct SGCoverageRect {
     SGGRPosition m_to;
 };
 
+struct SGCornerOrder {
+    int m_corners[4];
+};
+
+extern const SGCornerOrder cornerOrder __asm__("d_09a0cdf0");
 extern const CScreenPoint nullScreenPoint __asm__("d_09a6c514");
 void deletePolygon(SGCoveragePolygon *polygon) __asm__("FUN_093c566c");
 
@@ -57,8 +62,8 @@ unsigned CG2DRenderer::checkCoverage(const SGPolygonTile *const *tiles, unsigned
     SGCoveragePolygon *polygon = 0;
     SGCoveragePolygon *previous = 0;
     for (int i = 0; i < 4; i++) {
-        const int corners[4] = { 0, 1, 3, 2 };
-        SGGRPosition corner = area.corner(corners[i]);
+        const SGCornerOrder corners = cornerOrder;
+        SGGRPosition corner = area.corner(corners.m_corners[i]);
         SGGRPosition position = transform * corner;
         SGCoveragePolygon *vertex = new SGCoveragePolygon(position);
         if (!i)

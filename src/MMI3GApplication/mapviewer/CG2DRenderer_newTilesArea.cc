@@ -1,11 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _Znwj=0x0807e738 memcpy=0x08049910 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CG3DRectangleC1Ev=0x08d0b728 _ZN13CG3DRectangle5uniteERKS_=0x08d0cfbc _ZN13CG3DRectangle7includeERK7CGPixel=0x08d0ba20 _ZN15SGPolygonVertexC1ERK12SGGRPosition=0x093c5574 _ZN16CGPolygonClipperI16CGHorizontalAxisEC1Eif=0x09312fd4 _ZN16CGPolygonClipperI14CGVerticalAxisEC1Eif=0x09312fe6 _ZNK16CGPolygonClipperI16CGHorizontalAxisE4clipEP15SGPolygonVertexRiS4_=0x09317ee4 _ZNK16CGPolygonClipperI14CGVerticalAxisE4clipEP15SGPolygonVertexRiS4_=0x09318170 .rodata=0x09a0cdf0 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _Znwj=0x0807e738 memcpy=0x08049910 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CG3DRectangleC1Ev=0x08d0b728 _ZN13CG3DRectangle5uniteERKS_=0x08d0cfbc _ZN13CG3DRectangle7includeERK7CGPixel=0x08d0ba20 _ZN15SGPolygonVertexC1ERK12SGGRPosition=0x093c5574 _ZN16CGPolygonClipperI16CGHorizontalAxisEC1Eif=0x09312fd4 _ZN16CGPolygonClipperI14CGVerticalAxisEC1Eif=0x09312fe6 _ZNK16CGPolygonClipperI16CGHorizontalAxisE4clipEP15SGPolygonVertexRiS4_=0x09317ee4 _ZNK16CGPolygonClipperI14CGVerticalAxisE4clipEP15SGPolygonVertexRiS4_=0x09318170 */
 #include "CG2DRenderer.h"
 #include "CGGRTile.h"
 #include "CGPolygonClipper.h"
 #include "CG3DRectangleSet.h"
 #include "CHBTrace.h"
 
+struct SGCornerOrder {
+    int m_corners[4];
+};
+
+extern const SGCornerOrder cornerOrder __asm__("d_09a0cdf0");
 extern const CHBTraceInfo traceComputeNewTilesBBox __asm__("d_09d8a3cc");
 extern const char textNewTiles[] __asm__("s_09a0d0fc");
 extern const char textUpdateRect[] __asm__("s_09a0d11c");
@@ -30,8 +35,8 @@ inline void CG2DRenderer::includeTile(CGGRTile *tile, CG3DRectangle &area) const
     SGPolygonVertex *polygon = 0;
     SGPolygonVertex *previous = 0;
     for (int i = 0; i < 4; i++) {
-        const int corners[4] = { 0, 1, 3, 2 };
-        SGGRPosition corner = limits.corner(corners[i]);
+        const SGCornerOrder corners = cornerOrder;
+        SGGRPosition corner = limits.corner(corners.m_corners[i]);
         SGGRPosition position = transform * corner;
         SGPolygonVertex *vertex = new SGPolygonVertex(position);
         if (!i)
