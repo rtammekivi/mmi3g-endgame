@@ -21,6 +21,7 @@
 093c29e0 src/MMI3GApplication/libcache/cache_flags.c
 093c2a80 src/MMI3GApplication/libcache/cache_init.c .rodata=09a26c0c
 093c2ca0 src/MMI3GApplication/libcache/cache_msync.c
+093bcfc0 src/MMI3GApplication/swdl/ipcDevice.c .rodata=09a26b04
 split src/MMI3GApplication/leaf/empty.cc
 split src/MMI3GApplication/leaf/field_addr.cc
 split src/MMI3GApplication/leaf/get_field.cc
