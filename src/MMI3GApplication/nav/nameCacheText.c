@@ -37,7 +37,7 @@ int getRefinedText(const SNameCache *cache, char *text, int size)
         printDebprotLine(&g_error, g_file, 892, cache->m_index);
         return -1;
     }
-    if ((cache->m_100 & HasRefinement) && cache->m_amount > 1 && cache->m_read) {
+    if ((cache->m_options & HasRefinement) && cache->m_amount > 1 && cache->m_read) {
         int left = size - strlen(cache->m_current->m_text) - 1;
         if (left > MinimumRefinement
             && cache->m_read((SNameCache *)cache, getCurrentName(cache), refinement, left) == 0)

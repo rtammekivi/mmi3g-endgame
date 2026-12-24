@@ -19,10 +19,13 @@ struct CSensorWheelData {
     unsigned short m_count2;
     unsigned short m_count3;
     unsigned short m_count4;
+    unsigned short m_12;
 };
 
 class CSensorWheel {
 public:
+    CSensorWheel();
+    void restart() __asm__("FUN_09374e78");
     void clear() __asm__("FUN_09374ea2");
     void update(const CSensorWheelData &data, CSensorWheelMotion &motion) __asm__("FUN_0937583c");
     void initialize() __asm__("FUN_09374dfc");

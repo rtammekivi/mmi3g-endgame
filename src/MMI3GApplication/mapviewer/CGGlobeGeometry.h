@@ -93,6 +93,13 @@ public:
         m_values[2] = z;
         m_values[3] = w;
     }
+    CGGlobeVector(float x, float y, float z)
+    {
+        m_values[0] = x;
+        m_values[1] = y;
+        m_values[2] = z;
+        m_values[3] = 1.0f;
+    }
     CGGlobeVector(const CGGlobeVector &other);
     CGGlobeVector &operator=(const CGGlobeVector &other)
     {
@@ -108,6 +115,13 @@ public:
             hbAssertFailed(331, fileCGGlobeRenderer);
         return m_values[index];
     }
+    float x() const { return m_values[0]; }
+    float y() const { return m_values[1]; }
+    float z() const { return m_values[2]; }
+    void normalize();
+    CGGlobeVector difference(const CGGlobeVector &other) const;
+    CGGlobeVector cross(const CGGlobeVector &other) const;
+    float dot(const CGGlobeVector &other) const;
     CGGlobeVector operator-(const CGGlobeVector &other) const __asm__("FUN_092e4834");
 
 private:
@@ -116,6 +130,7 @@ private:
 
 struct SGGlobePlane {
     SGGlobePlane() : m_distance(0) {}
+    void set(const CGGlobeVector &first, const CGGlobeVector &origin, const CGGlobeVector &second) __asm__("FUN_092e59f0");
 
     CGGlobeVector m_normal;
     CGGlobeVector m_origin;

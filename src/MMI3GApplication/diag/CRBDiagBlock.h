@@ -25,7 +25,10 @@ public:
 class CRBDiagServiceKey {
 public:
     CRBDiagServiceKey();
+    CRBDiagServiceKey(const CRBDiagServiceKey &other);
     ~CRBDiagServiceKey();
+    CRBDiagServiceKey &operator=(const CRBDiagServiceKey &other) __asm__("FUN_093aa7f8");
+    void append(CRBDiagLowerLayer *const &layer) __asm__("FUN_08fd95b0");
 
 private:
     int m_0[4];
@@ -37,12 +40,18 @@ public:
 
     CRBDiagExecInfo();
     CRBDiagExecInfo(CDiagParameter target, const CRBDiagServiceKey &key, int function);
+    CRBDiagExecInfo(const CRBDiagExecInfo &other);
     virtual ~CRBDiagExecInfo();
     virtual CRBDiagExecInfo *clone() const;
     virtual int isCancelled();
 
     int copy(CRBDiagExecInfo *source) __asm__("FUN_093aa838");
     CRBDiagLowerLayer *lowerLayer() __asm__("FUN_093b6630");
+    CRBDiagLowerLayer *popLowerLayer() __asm__("FUN_093b0898");
+    CDiagParameters head() const __asm__("FUN_093b0790");
+    CDiagParameters tail() const __asm__("FUN_08fd9168");
+    CRBDiagServiceKey key() const __asm__("FUN_093b0824");
+    void setChannel(unsigned char channel) __asm__("FUN_093b0f8c");
     int function() const __asm__("FUN_093ae948");
     int code() const __asm__("FUN_093ae95e");
     const CDiagParameter &target() const { return m_target; }
@@ -86,7 +95,6 @@ public:
     CRBDiagInputRef(CRBDiagInput *input);
     CRBDiagInput *operator->() const { return m_input; }
 
-private:
     CRBDiagInput *m_input;
 };
 
@@ -145,6 +153,7 @@ public:
     virtual int onDispatch(const CRBDiagInputRef &input, CDiagParameters **result);
 
     CHBString fullName() const __asm__("FUN_093a5ef0");
+    const char *name() const __asm__("FUN_093b6658");
     int process(CRBDiagInput *input, CRBDiagBlockFactory *factory) __asm__("FUN_093a6788");
     int connect(int output, CRBDiagBlock *target, int function, int channel, CDiagParameters *connectionValues,
                 CDiagParameters *values) __asm__("FUN_093a6b6c");

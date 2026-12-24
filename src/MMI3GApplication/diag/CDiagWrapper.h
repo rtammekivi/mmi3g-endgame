@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHBString.h"
 #include "diagLog.h"
 
 class CDiagParameters;
@@ -28,8 +29,8 @@ private:
 class CDiagClient {
 public:
     virtual ~CDiagClient();
-    virtual void onState(int state);
-    virtual void onRequest(int scope, int id, CDiagParameters *parameters, int operation);
+    virtual CHBString clientName() const = 0;
+    virtual int onRequest(int scope, int id, CDiagParameters *parameters, unsigned char operation) = 0;
 };
 
 class CDiagClientList {
@@ -131,6 +132,41 @@ public:
                 int isDenied)
         __asm__("FUN_08fd84b4");
     int notify(int scope, int id, int subIndex, short operation) __asm__("FUN_08fd8a38");
+    int sendReply(int operation, int scope, int id, int subIndex, CDiagParameters *parameters,
+                  CDiagParameters *&result) __asm__("FUN_08fd72c8");
+    int localBytes(int id, unsigned short *size, unsigned char **bytes) __asm__("FUN_08fd7c94");
+    unsigned localValue(int id) __asm__("FUN_08fd7cec");
+    void setLocalValue(int id, int value) __asm__("FUN_08fd7d7c");
+    void setLocalBytes(int id, unsigned char *bytes, unsigned short size) __asm__("FUN_08fd81a4");
+    int reset(int scope, int id, int subIndex, CDiagClient *client) __asm__("FUN_08fd8524");
+    int setMode(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8924");
+    int clear(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd89a8");
+    int request(int operation, int scope, int id, short subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8a38");
+    int deactivateErrorCode(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8ac0");
+    int activateErrorCode(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8b44");
+    int closeFile(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8bc8");
+    int openFile(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8c4c");
+    int writeFile(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8cd0");
+    int readFile(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8d50");
+    int requestFileSize(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client)
+        __asm__("FUN_08fd8dd0");
+    int unregisterClient(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client, int keep,
+                         int confirm) __asm__("FUN_08fd8f2c");
+    int registerClient(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client, int isLocal)
+        __asm__("FUN_08fd8fb8");
+    int get(int scope, int id, int subIndex, CDiagParameters *parameters, int type, CDiagClient *client)
+        __asm__("FUN_08fd9038");
+    int set(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client, int type)
+        __asm__("FUN_08fd90bc");
 
 private:
     CDiagWrapperImpl *m_impl;

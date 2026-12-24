@@ -137,10 +137,10 @@ void CSensorGps::invalidate()
     m_data.m_positionError = 99;
     m_data.m_heightError = 99;
     m_data.m_380 = 0;
-    m_data.m_300 = 0;
+    m_data.m_hasResiduals = 0;
     m_data.m_46 = 0;
     m_data.m_usedCount = 0;
-    m_data.m_88 = 0;
+    m_data.m_hasSatellites = 0;
     m_data.m_longitude = 0;
     m_data.m_latitude = 0;
     m_data.m_height = 0;

@@ -34,6 +34,7 @@ struct CGSceneryBox {
     CGSceneryBox() __asm__("FUN_093c6244");
     CGSceneryPoint size() const __asm__("FUN_093c6360");
     CGSceneryPoint centre() const __asm__("FUN_093c6324");
+    void add(const CGSceneryBox &other) __asm__("FUN_093c62f4");
 
     float m_minimum[3];
     float m_maximum[3];
@@ -91,6 +92,17 @@ struct CGSceneryPoint {
     float z() const { return m_z; }
     int isSame(const CGSceneryPoint &other, float tolerance) const __asm__("FUN_093c73d4");
     CGSceneryPoint operator+(const CGSceneryPoint &other) const __asm__("FUN_093c7390");
+    float length() const __asm__("FUN_093c75c0");
+    void set(float x, float y, float z)
+    {
+        m_x = x;
+        m_y = y;
+        m_z = z;
+    }
+    void setProduct(const CGSceneryPoint &point, const CGSceneryPoint &scale)
+    {
+        set(point.m_x * scale.m_x, point.m_y * scale.m_y, point.m_z * scale.m_z);
+    }
 
     float m_x;
     float m_y;
@@ -99,6 +111,7 @@ struct CGSceneryPoint {
 
 struct CGSceneryNamingHint {
     CGSceneryNamingHint();
+    int isValid() const __asm__("FUN_093c555a");
 
     int m_name;
     int m_length;
@@ -107,13 +120,14 @@ struct CGSceneryNamingHint {
 struct CGSceneryObject {
     int m_0[3];
     CGSceneryPoint m_centre;
-    CGSceneryPoint m_size;
+    CGSceneryPoint m_scaledCentre;
     CGSceneryBox m_box;
-    int m_60[2];
+    float m_radius;
+    float m_flatRadius;
     float m_alpha;
     int m_level;
-    float m_elevation;
-    CGSceneryNamingHint m_hint;
+    mutable float m_elevation;
+    mutable CGSceneryNamingHint m_hint;
 };
 
 template <> const CGSceneryOutline &CHBList<CGSceneryOutline>::operator[](int index) const;

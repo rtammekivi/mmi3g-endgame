@@ -35,7 +35,7 @@ static inline int STTS_CreateChannel(struct Stts **out, struct SttsEngine *engin
             stts->f0[1] = 193;
             stts->f1112[1] = 0;
             stts->voice[0] = 0;
-            stts->type = -1;
+            stts->type = STTS_TYPE_NONE;
             stts->f1112[2] = 0;
             stts->f1112[3] = 0;
             stts->f1092 = 0;

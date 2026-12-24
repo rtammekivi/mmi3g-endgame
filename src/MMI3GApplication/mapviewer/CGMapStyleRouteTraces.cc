@@ -36,44 +36,44 @@ void CGMapStyleRouteTraces::update(int isStyleChanged, int scale, bool isForced)
         }
         if (m_traces != previous && m_traces) {
             SGMapLineStyles styles;
-            styles.m_lines[1].m_width = m_traces->m_line.m_width;
-            styles.m_lines[1].m_borderWidth = m_traces->m_line.m_borderWidth;
-            styles.m_lines[1].m_color = CGNameColor(m_traces->m_line.m_color);
-            styles.m_lines[1].m_borderColor = CGNameColor(m_traces->m_line.m_borderColor);
-            m_context->adjustColor((unsigned &)styles.m_lines[1].m_color, 0);
-            m_context->adjustColor((unsigned &)styles.m_lines[1].m_borderColor, 0);
-            styles.m_lines[1].m_pattern = 0;
+            styles.m_middleLine.m_width = m_traces->m_line.m_width;
+            styles.m_middleLine.m_borderWidth = m_traces->m_line.m_borderWidth;
+            styles.m_middleLine.m_colors[0] = CGNameColor(m_traces->m_line.m_color);
+            styles.m_middleLine.m_colors[1] = CGNameColor(m_traces->m_line.m_borderColor);
+            m_context->adjustColor((unsigned &)styles.m_middleLine.m_colors[0], 0);
+            m_context->adjustColor((unsigned &)styles.m_middleLine.m_colors[1], 0);
+            styles.m_middleLine.m_pattern = 0;
             if (m_traces->m_line.m_flags >> 3 & 1)
-                styles.m_lines[1].m_pattern = m_context->pattern(m_traces->m_line.m_pattern);
-            styles.m_lines[1].m_isEnabled = m_isEnabled;
-            styles.m_lines[0].m_width = m_traces->m_background.m_width;
-            styles.m_lines[0].m_borderWidth = m_traces->m_background.m_borderWidth;
-            styles.m_lines[0].m_color = CGNameColor(m_traces->m_background.m_color);
-            styles.m_lines[0].m_borderColor = CGNameColor(m_traces->m_background.m_borderColor);
-            m_context->adjustColor((unsigned &)styles.m_lines[0].m_color, 0);
-            m_context->adjustColor((unsigned &)styles.m_lines[0].m_borderColor, 0);
-            styles.m_lines[0].m_pattern = 0;
+                styles.m_middleLine.m_pattern = m_context->pattern(m_traces->m_line.m_pattern);
+            styles.m_middleLine.m_isEnabled = m_isEnabled;
+            styles.m_bottomLine.m_width = m_traces->m_background.m_width;
+            styles.m_bottomLine.m_borderWidth = m_traces->m_background.m_borderWidth;
+            styles.m_bottomLine.m_colors[0] = CGNameColor(m_traces->m_background.m_color);
+            styles.m_bottomLine.m_colors[1] = CGNameColor(m_traces->m_background.m_borderColor);
+            m_context->adjustColor((unsigned &)styles.m_bottomLine.m_colors[0], 0);
+            m_context->adjustColor((unsigned &)styles.m_bottomLine.m_colors[1], 0);
+            styles.m_bottomLine.m_pattern = 0;
             if (m_traces->m_background.m_flags >> 3 & 1)
-                styles.m_lines[0].m_pattern = m_context->pattern(m_traces->m_background.m_pattern);
-            styles.m_lines[0].m_isEnabled = m_isEnabled;
-            styles.m_lines[2].m_width = m_traces->m_foreground.m_width;
-            styles.m_lines[2].m_borderWidth = m_traces->m_foreground.m_borderWidth;
-            styles.m_lines[2].m_color = CGNameColor(m_traces->m_foreground.m_color);
-            styles.m_lines[2].m_borderColor = CGNameColor(m_traces->m_foreground.m_borderColor);
-            m_context->adjustColor((unsigned &)styles.m_lines[2].m_color, 0);
-            m_context->adjustColor((unsigned &)styles.m_lines[2].m_borderColor, 0);
-            styles.m_lines[2].m_pattern = 0;
+                styles.m_bottomLine.m_pattern = m_context->pattern(m_traces->m_background.m_pattern);
+            styles.m_bottomLine.m_isEnabled = m_isEnabled;
+            styles.m_topLine.m_width = m_traces->m_foreground.m_width;
+            styles.m_topLine.m_borderWidth = m_traces->m_foreground.m_borderWidth;
+            styles.m_topLine.m_colors[0] = CGNameColor(m_traces->m_foreground.m_color);
+            styles.m_topLine.m_colors[1] = CGNameColor(m_traces->m_foreground.m_borderColor);
+            m_context->adjustColor((unsigned &)styles.m_topLine.m_colors[0], 0);
+            m_context->adjustColor((unsigned &)styles.m_topLine.m_colors[1], 0);
+            styles.m_topLine.m_pattern = 0;
             if (m_traces->m_foreground.m_flags >> 3 & 1)
-                styles.m_lines[2].m_pattern = m_context->pattern(m_traces->m_foreground.m_pattern);
-            styles.m_lines[2].m_isEnabled = m_isEnabled;
+                styles.m_topLine.m_pattern = m_context->pattern(m_traces->m_foreground.m_pattern);
+            styles.m_topLine.m_isEnabled = m_isEnabled;
             lineDevice()->setLineStyle(m_lineStyle, styles);
         }
     }
     if (!m_entries || !m_traces) {
         SGMapLineStyles styles;
-        styles.m_lines[2].m_isEnabled = 0;
-        styles.m_lines[1].m_isEnabled = 0;
-        styles.m_lines[0].m_isEnabled = 0;
+        styles.m_topLine.m_isEnabled = 0;
+        styles.m_middleLine.m_isEnabled = 0;
+        styles.m_bottomLine.m_isEnabled = 0;
         lineDevice()->setLineStyle(m_lineStyle, styles);
         m_traces = 0;
     }

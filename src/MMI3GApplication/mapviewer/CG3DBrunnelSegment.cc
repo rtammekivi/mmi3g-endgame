@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: memcpy=0x08049910 _ZdaPv=0x0807e79c _ZN7CHBListI11CShortPointEC2ERKS1_=0x092789bc _ZN14CGMapLineFlagsC1ERKS_=0x092788f0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN21CGBrunnelRouteSegmentD1Ev=0x092da104 _ZN7CHBListI15SGBrunnelCornerED1Ev=0x092da0dc _ZN7CHBListI15SGBrunnelVertexED1Ev=0x092a0054 _ZN19CGBrunnelVertexListD1Ev=0x092a0054 _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 glVertexPointer=0x0804b5b8 glTexCoordPointer=0x08048c44 glColorPointer=0x0804c8c0 glDrawArrays=0x08049e50 */
+/* asmtree-syms: memcpy=0x08049910 _ZdaPv=0x0807e79c _ZN14CGMapLineRangeC1ERKS_=0x092789bc _ZN14CGMapLineFlagsC1ERKS_=0x092788f0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN21CGBrunnelRouteSegmentD1Ev=0x092da104 _ZN7CHBListI15SGBrunnelCornerED1Ev=0x092da0dc _ZN7CHBListI15SGBrunnelVertexED1Ev=0x092a0054 _ZN19CGBrunnelVertexListD1Ev=0x092a0054 _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 glVertexPointer=0x0804b5b8 glTexCoordPointer=0x08048c44 glColorPointer=0x0804c8c0 glDrawArrays=0x08049e50 */
 #include "CHBTrace.h"
 #include "CG3DBrunnelMgr.h"
 #include "CGVertexBufferManager.h"

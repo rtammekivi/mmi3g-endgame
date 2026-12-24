@@ -5,6 +5,14 @@
 
 struct CGMapTileKey {
     CGMapTileKey() : m_x(0), m_y(0), m_level(0), m_offset(0), m_layer(-18) {}
+    CGMapTileKey(const CGMapTileKey &other)
+    {
+        m_layer = other.m_layer;
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_level = other.m_level;
+        m_offset = other.m_offset;
+    }
     void clear()
     {
         m_x = 0;

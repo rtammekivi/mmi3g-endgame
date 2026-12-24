@@ -62,6 +62,7 @@ struct CGCitySpotHint {
 struct CGCityVisibleSpot {
     CGCityVisibleSpot();
     CGCityVisibleSpot(const CGCitySpotPosition &position);
+    ~CGCityVisibleSpot() {}
 
     CGCitySpotPosition m_position;
     CGCitySpotHint m_hint;
@@ -76,7 +77,9 @@ template <> const CGCitySpotPosition &CGCitySpotPositions::operator[](int index)
 typedef CHBList<CGCityVisibleSpot> CGCityVisibleSpots;
 template <> CGCityVisibleSpot &CGCityVisibleSpots::operator[](int index);
 template <> const CGCityVisibleSpot &CGCityVisibleSpots::operator[](int index) const;
+#ifndef CGCITYVISIBLESPOTS_RESERVE
 template <> void CGCityVisibleSpots::reserve(int capacity);
+#endif
 template <> CGCityVisibleSpots::CHBList();
 template <> CGCityVisibleSpots::~CHBList();
 

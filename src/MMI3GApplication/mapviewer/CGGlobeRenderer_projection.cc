@@ -100,7 +100,7 @@ float CGGlobeRenderer::switchRenderToScreen()
         float left = -offset.x() * plane / distance;
         float right = plane * (width - offset.x()) / distance;
         beginProjection(distance, left, right, bottom, top, near, far);
-        drawGround();
+        setLight();
         updateVisibleArea(distance, bottom, top, near, far, viewHeight);
     }
     return distance;

@@ -20,7 +20,7 @@ void CSensorPhalanx::checkGyro(const CSensorMotionTelegram &telegram)
         float ratio = (m_motion.acceleration() - m_accelerations[m_accelerationIndex]) * 0.101936795f;
         m_accelerations[m_accelerationIndex] = acceleration;
         if (ratio <= 1.0f && ratio >= -1.0f)
-            m_slope = arcSine(ratio) * -57.295776f;
+            m_data.m_68 = arcSine(ratio) * -57.295776f;
     }
     if ((telegram.m_flags >> 1 & 1) && telegram.m_turnRate < LIMIT && telegram.m_turnRate > -LIMIT) {
         m_turnRate = (m_turnRate * 9 - telegram.m_turnRate * 0.00981f) * 0.1f;

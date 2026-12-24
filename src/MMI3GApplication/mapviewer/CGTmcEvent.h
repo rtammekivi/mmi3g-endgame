@@ -18,8 +18,10 @@ struct CGTmcTileUseList {
     int find(const CGTmcTileUse &use) const __asm__("FUN_0933335c");
     const CGTmcTileUse &at(int index) const __asm__("FUN_09349974");
     void removeValue(const CGTmcTileUse &use) __asm__("FUN_0934a644");
+    void remove(int first, int last) __asm__("FUN_0934a5d4");
     void insert(int index, int n, const CGTmcTileUse *uses) __asm__("FUN_093341c0");
     void append(const CGTmcTileUse &use) { insert(m_count, 1, &use); }
+    int isFull() const { return m_count == m_capacity; }
     int count() const { return m_count; }
 
     int m_count;
@@ -301,6 +303,7 @@ struct CGTmcStreetMap {
     int findKey(const unsigned &id) const { return find(CGTmcStreetEntry(id, 0)); }
     CGTmcStreetEntry &at(int index) __asm__("FUN_0934baa4");
     void remove(int first, int last) __asm__("FUN_0934ec8c");
+    int count() const { return m_0[0]; }
 
     int m_0[7];
 };
@@ -318,6 +321,9 @@ struct CGTmcTextMap {
     ~CGTmcTextMap();
     CGTmcTextEntry &at(int index) __asm__("FUN_0934ba54");
     int insert(const CGTmcTextEntry &entry) __asm__("FUN_0934e2bc");
+    int append(const CGTmcTextEntry &entry) __asm__("FUN_093512a0");
+    int append(const CGTmcTileUse &use, const CGTmcStreetMap &streets) { return append(CGTmcTextEntry(use, streets)); }
+    void remove(int first, int last) __asm__("FUN_09351040");
 
     int m_0[15];
 };

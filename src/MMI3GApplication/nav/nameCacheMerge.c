@@ -7,7 +7,7 @@ enum { TextSize = 224, NameAmount = 50, IsSorted = 1 };
 int strcmp(const char *first, const char *second);
 void *memmove(void *target, const void *source, unsigned size);
 int isNameId(int name) __asm__("FUN_08282790");
-int getSameNames(int text, int context, int name, int *names, int amount) __asm__("FUN_08eda904");
+int getSameNames(int text, int (*filter)(int name), int name, int *names, int amount) __asm__("FUN_08eda904");
 
 int removeSameTexts(SNameCache *cache) __asm__("FUN_0938edd4");
 int removeSameNames(SNameCache *cache) __asm__("FUN_0938ef44");
@@ -69,7 +69,7 @@ int removeSameNames(SNameCache *cache)
     for (i = 0; i < cache->m_amount; i++) {
         if (isNameId(cache->m_names[i])) {
             int same;
-            int sameAmount = (short)getSameNames(cache->m_text, cache->m_context, cache->m_names[i], names, NameAmount);
+            int sameAmount = (short)getSameNames(cache->m_text, cache->m_filter, cache->m_names[i], names, NameAmount);
             if (sameAmount < 0) {
                 printDebprotLine(&g_error, g_file, 336, -2);
                 sameAmount = 0;

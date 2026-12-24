@@ -8,6 +8,7 @@ struct SGVertexBuffer {
 
 class CGVertexBufferManager {
 public:
+    CGVertexBufferManager(int, int, int);
     int allocate(int size) __asm__("FUN_093c492c");
     void upload(int offset, int size, const void *data) __asm__("FUN_093c34a4");
     void bind(int buffer) __asm__("FUN_093c43fc");
@@ -18,6 +19,7 @@ public:
 private:
     int m_0[7];
     SGVertexBuffer *m_buffer;
+    int m_32[26];
 };
 
 #endif

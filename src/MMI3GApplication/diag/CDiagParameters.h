@@ -128,6 +128,7 @@ enum EDiagAccess {
 
 class CDiagParameters : public CDiagParameterSet {
 public:
+    CDiagParameters();
     CDiagParameters(int override, const CDiagDataBlocks *blocks);
     CDiagParameters(const CDiagParameters &other);
     virtual ~CDiagParameters();
@@ -156,6 +157,9 @@ public:
     void append(unsigned count, const unsigned char *bytes) __asm__("FUN_08fd6e2c");
     void append(unsigned size, const unsigned char *data, EDiagOwnership ownership) __asm__("FUN_08fd6e90");
     void setByteOrder(EDiagByteOrder order) __asm__("FUN_08fd62ac");
+    int isIndexed() const __asm__("FUN_093b1afc");
+    void setIndexed() __asm__("FUN_093b1b0c");
+    void setArray() __asm__("FUN_093b1b1e");
 
 private:
     CDiagParameterList m_list;

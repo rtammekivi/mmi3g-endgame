@@ -7,6 +7,8 @@ class CGMeshPosition {
 public:
     CGMeshPosition(int x, int y) : m_x(x), m_y(y) {}
     CGMeshPosition(const CGMeshPosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
 
     int m_x;
     int m_y;
@@ -27,6 +29,7 @@ public:
     bool operator<(const CGMeshIndex &other) const __asm__("FUN_09352460");
     int operator==(const CGMeshIndex &other) const __asm__("FUN_0935249a");
     int isValid() const __asm__("FUN_093524c4");
+    int level() const { return m_level; }
 
     int m_level;
 };
@@ -52,6 +55,7 @@ public:
     int contains(const CGMeshIndex &index) const __asm__("FUN_093535c4");
     void remove(const CGMeshIndex &index) __asm__("FUN_09353640");
     void insert(const CGMeshIndex &index) __asm__("FUN_093536c4");
+    float &at(int x, int y) { return m_heights[(x & m_columnMask) + (y & m_rowMask) * m_size.m_x]; }
 
 private:
     int positionOf(const CGMeshIndex &index) const

@@ -73,6 +73,6 @@ unsigned CG2DRenderer::checkCoverage(const SGPolygonTile *const *tiles, unsigned
     if (polygon)
         deletePolygon(polygon);
     if (isAreaCovered)
-        m_buffer.m_state |= CG2DBuffer::Covered;
-    return m_buffer.m_state;
+        m_coverage |= Covered;
+    return m_coverage;
 }

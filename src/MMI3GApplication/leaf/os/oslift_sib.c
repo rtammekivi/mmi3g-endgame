@@ -9874,20 +9874,6 @@ L4:
     return t5;
 }
 
-int f_093b3a0c(int a0) __asm__("FUN_093b3a0c");
-int f_093b3a0c(int a0)
-{
-    int t1;
-    F(a0, 0, int) = (int)d_09a25ed0;
-    t1 = F(a0, 40, int);
-    if ((F(a0, 40, int) == 0))
-        goto L2;
-    ((void (*)())F(F(t1, 0, int), 4, int))(t1);
-L2:
-    FUN_093ac7f4_v(a0);
-    return FUN_0807e414(a0);
-}
-
 int f_093b5674(int a0) __asm__("FUN_093b5674");
 int f_093b5674(int a0)
 {

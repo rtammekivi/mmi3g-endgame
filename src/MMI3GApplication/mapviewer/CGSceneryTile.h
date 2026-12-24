@@ -42,6 +42,7 @@ template <> const CGSceneryImage &CHBList<CGSceneryImage>::operator[](int index)
 struct CGSceneryImages : CHBList<CGSceneryImage> {
     CGSceneryImages();
     ~CGSceneryImages();
+    void append(const CGSceneryImage &image) { insert(m_count, 1, &image); }
 };
 
 struct CGSceneryTileId {
@@ -51,12 +52,33 @@ struct CGSceneryTileId {
     int m_tile;
 };
 
+struct CGSceneryPlace {
+    CGSceneryPlace(int x, int y) : m_x(x), m_y(y) {}
+
+    int m_x;
+    int m_y;
+};
+
+class CGSceneryTerrain {
+public:
+    virtual ~CGSceneryTerrain();
+    virtual void v2();
+    virtual int findHeight(const CGSceneryPlace &place, float &height, CGSceneryNamingHint &hint);
+};
+
+struct CGSceneryMaterialIndex;
+struct CGSceneryLocation;
+class CGSceneryAccessor;
+class CGSceneryShapeReader;
+
 class CGSceneryTile {
 public:
     CGSceneryTile();
     virtual ~CGSceneryTile();
 
     void clear() __asm__("FUN_0936dc7c");
+    void updateHeights(CGSceneryTerrain *terrain) const __asm__("FUN_0936be90");
+    void moveBuildingMeshes() __asm__("FUN_0936c548");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_0936bc84");
     const CGSceneryBuildings &buildings() const { return m_buildings; }
     int hasSides() const { return m_hasSides; }
@@ -69,6 +91,11 @@ public:
     const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:
+    void collectLanduse(CGSceneryAccessor *accessor, CGSceneryMaterialIndex *materials, CGSceneryMeshes *meshes) __asm__("FUN_0936ed0c");
+    void collectElement(unsigned index, int kind, int landUse, float height, int level, CGSceneryShapeReader *reader,
+                        CGSceneryMeshes *meshes, CGSceneryMaterialIndex *materials, CGSceneryLocation *location,
+                        CGSceneryBox *box, CGSceneryOutlines *outlines) __asm__("FUN_0936e284");
+
     CGSceneryMeshes m_meshes;
     CGSceneryBuffers m_buffers;
     CGSceneryBuildings m_buildings;
@@ -80,8 +107,8 @@ protected:
     CGSceneryBox m_box;
     float m_radius;
     int m_isLoaded;
-    float m_height;
-    CGSceneryNamingHint m_hint;
+    mutable float m_height;
+    mutable CGSceneryNamingHint m_hint;
     int m_hasSides;
 };
 

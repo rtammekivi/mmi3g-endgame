@@ -88,7 +88,7 @@ void CG25DRenderer::drawLight()
     glEnable(GL_LIGHT0);
     glPushMatrix();
     glScalef(1.0f, -1.0f, 1.0f);
-    m_light.draw(0, m_styles->m_style, m_816[0]);
+    m_light.draw(0, m_styles->m_style, m_816);
     glPopMatrix();
     glDisable(GL_LIGHTING);
 }

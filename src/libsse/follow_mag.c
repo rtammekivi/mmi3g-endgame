@@ -2,7 +2,7 @@
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-void follow_mag(const Complex *const src, float *const dst, const int n, const float up, const float down)
+void follow_mag(const Complex *const src, float *const dst, const float up, const int n, const float down)
 {
     int i;
 

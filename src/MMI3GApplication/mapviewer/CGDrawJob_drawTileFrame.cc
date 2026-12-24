@@ -9,22 +9,22 @@ void CGDrawJob::drawTileFrame(const CGDrawFrameRequest *request, int isReady, in
         return;
     const CGDrawQuad &quad = request->m_quad;
     SGMapLineStyles styles;
-    styles.m_lines[1].m_width = -1;
-    styles.m_lines[1].m_borderWidth = 3;
-    styles.m_lines[0].m_borderWidth = 0;
+    styles.m_middleLine.m_width = -1;
+    styles.m_middleLine.m_borderWidth = 3;
+    styles.m_bottomLine.m_borderWidth = 0;
     if (!m_readyLine) {
-        styles.m_lines[1].m_color = CGNameColor(0xff0000ff);
-        styles.m_lines[1].m_borderColor = CGNameColor(0xff0000ff);
+        styles.m_middleLine.m_colors[0] = CGNameColor(0xff0000ff);
+        styles.m_middleLine.m_colors[1] = CGNameColor(0xff0000ff);
         m_readyLine = m_owner->m_pool->allocateLine(styles);
     }
     if (!m_pendingLine) {
-        styles.m_lines[1].m_color = CGNameColor(0xff000000);
-        styles.m_lines[1].m_borderColor = CGNameColor(0xff000000);
+        styles.m_middleLine.m_colors[0] = CGNameColor(0xff000000);
+        styles.m_middleLine.m_colors[1] = CGNameColor(0xff000000);
         m_pendingLine = m_owner->m_pool->allocateLine(styles);
     }
     if (!m_selectedLine) {
-        styles.m_lines[1].m_color = CGNameColor(0xffff0000);
-        styles.m_lines[1].m_borderColor = CGNameColor(0xffff0000);
+        styles.m_middleLine.m_colors[0] = CGNameColor(0xffff0000);
+        styles.m_middleLine.m_colors[1] = CGNameColor(0xffff0000);
         m_selectedLine = m_owner->m_pool->allocateLine(styles);
     }
     if (m_readyLine && m_pendingLine) {
