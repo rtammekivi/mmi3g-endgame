@@ -4295,6 +4295,7 @@ split src/MMI3GApplication/hb/hbOpenTracePersistence.cc
 split src/MMI3GApplication/hb/CHBMOSTFunctionListBlock.cc
 split src/MMI3GApplication/hb/CHBDeviceBaseMessage.cc
 split src/MMI3GApplication/hb/CHBTraceScopeListLoad.cc
+split src/MMI3GApplication/hb/CHBTraceScopeListSave.cc
 split src/MMI3GApplication/xaclib/xacCheckBits.c
 split src/MMI3GApplication/xaclib/xacProjectOnLine.c
 split src/MMI3GApplication/xaclib/xacRepeatedName.cc

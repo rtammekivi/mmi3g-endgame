@@ -12055,3 +12055,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - A field read again behind a `strlen` call where ours keeps the first read in a callee-saved register: GCC knows
   `strlen` as a pure builtin. Declare the callee under another name (`hbStrlen` with the `FUN_` label) and the field is
   reloaded (`CGHydraServer::requestCreate`).
+- `tst rN,rN; subc rN,rN; add #1,rN` for `x != 0` where ours has `mov #-1,rN; negc rN,rN`: the value comes from an
+  inline helper with two returns (`if (m_enabled) return 1; return 0;`), which ifcvt turns into a store flag plus one.
+  Every expression form (`x != 0`, `!!x`, `x ? 1 : 0`, `1 - !x`) is folded by the front end into the `negc` form
+  (`CHBTraceScopeList::save`).
