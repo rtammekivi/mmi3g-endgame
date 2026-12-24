@@ -138,12 +138,15 @@ public:
     virtual void frameFinished() = 0;
 };
 
+struct CGSignPostText;
+
 class CGManeuverAppearance {
 public:
     CGManeuverAppearance();
     ~CGManeuverAppearance();
     CGManeuverAppearance &operator=(const CGManeuverAppearance &other) __asm__("FUN_08341458");
     int count() const __asm__("FUN_08340e40");
+    CGManeuverAppearance &append(const CGSignPostText &text) __asm__("FUN_08341788");
 
     int m_0[5];
     unsigned short m_maneuver;

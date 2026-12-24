@@ -12263,3 +12263,10 @@ and expands into the hard register, which gcse leaves alone.
 
 `mov.w #568,r8; mov.l @(r0,r1),r1; cmp/eq #2,r0; bf.s; add r2,r8`, the address of a member formed around the test of another one:
 the state is read into a local first and the reference bound after it, both ahead of the `if`.
+
+An address expression (`this + K`) that ours keeps from an earlier computation in a stack slot and the firmware computes again: a
+value between the two came through a checked accessor (`tile.maneuver(0)`, `index > 1 ? 0 : m_maneuvers[index]`), not from
+the field (`CGMapJVView::loadDemo`).
+
+`mov #-1,r1` ahead of the arguments of an inlined helper and then used by its `negc` for `x != 0`: the helper has a parameter that is
+passed -1 (a filter with "all" as -1); the tests on it fold away.
