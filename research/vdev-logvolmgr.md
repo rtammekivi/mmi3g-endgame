@@ -69,11 +69,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
   `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases, about 7000 `if`/`else` arm swaps. The `strcpy` tails of `GET_NAME` and `4` merge
   after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
-- `res_filedb_if_ctl` (`0x0804f4c0`): frame 4 bytes too large (3212 against 3208), about 70 of 243 blocks differ. The
-  firmware keeps `from` of the `WRITE_ENABLE` arm in `r14` and `to` on the stack, ours the reverse; its package helper keeps
-  the signature target in `r8`, ours spills it. Needed: four inlined static helpers (unload by name, unload, integrate
-  foreign package, integrate foreign filedef), `ret = 0` before the buffers, `to`/`from`/`dir` local to the arm. Ruled
-  out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,

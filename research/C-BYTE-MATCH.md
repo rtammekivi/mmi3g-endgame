@@ -12208,3 +12208,12 @@ output references are the leading parameters.
   cur)`: `cur` must be overwritten ahead of the compare, or gcse propagates it and the copy is gone.
 - A compare that uses the source of a `mov rA,rB` next to it can still be written on `rB`: `cprop_registers` puts the older
   register back after reload.
+- **Arm order of a large `switch` in seconds without compiling** (`res_filedb_if_ctl`, vdev-logvolmgr): take the chains of our
+  `.rnreg` in order, the firmware's register of each (insn uids from `-dp`, aligned asm) and as free set every register that
+  chain got in a few hundred compiled arm orders. Replaying our own picks breaks the least-recently-used rule about never;
+  anneal the arm order on the number of firmware picks that break it. The arms that still break it have a local source
+  difference, and the first one in the order is the one to fix: 70 later differences hung on three of them.
+- One extra `mov #-1,rN` into a register that already holds it: postreload deletes it only on a fall-through path with no
+  label between. The original has `if (x == A) return f(); if (x == B) return g();` where a two-case `switch` puts a label.
+- `break` to the `return -1` behind a `switch` and `return -1` in the arm differ in the branch prediction, and with it in
+  the order of the whole dispatch.

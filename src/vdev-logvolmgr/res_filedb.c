@@ -1,5 +1,7 @@
 #include <dirent.h>
 #include <errno.h>
+#include <libgen.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -11,6 +13,7 @@
 #include "res_filedef.h"
 #include "res_package.h"
 #include "tool.h"
+#include "tool_shmem.h"
 
 extern res_create_t res_filedb_on_create __asm__("d_08070118");
 
@@ -206,6 +209,329 @@ int res_filedb_search_and_load_filedef(res_filedb_t *db, const char *dir)
         ret = -14;
     }
     return ret;
+}
+
+static int lvm_fdb_unload_filedef_by_name(res_filedb_t *db, const char *name)
+{
+    res_object_t *obj = res_filedb_find(db, name);
+
+    if (obj != NULL) {
+        LVM_TRACE(LVM_LOG_TRACE, 281, "Freeing @ %p\n", obj);
+        obj->ctl(obj, RES_CTL_FREE, NULL);
+    }
+    return 0;
+}
+
+static int res_filedb_unload(res_filedb_t *db, const char *name)
+{
+    res_object_t *obj = res_filedb_find(db, name);
+
+    if (obj != NULL)
+        obj->ctl(obj, RES_CTL_FREE, NULL);
+    return 0;
+}
+
+static int res_filedb_integrate_foreign_package(res_filedb_t *db, res_object_t *obj)
+{
+    const char *source;
+    const char *name;
+    char *copy;
+    char *target;
+    res_child_args_t args;
+    res_object_t *pkg;
+    int ret = -1;
+
+    if (db == NULL)
+        return -1;
+    source = (const char *)obj->ctl(obj, 7, NULL);
+    copy = strdup(source);
+    target = NULL;
+    if (copy != NULL) {
+        target = lvm_join_path(db->base.info.path, basename(copy));
+        free(copy);
+    }
+    if (target == NULL)
+        return -8;
+    LVM_TRACE(LVM_LOG_ERROR, 317, "target name found: %s, source was: %s\n", target, source);
+    mkdir(db->base.info.path, 0700);
+    ret = tool_copy_file(source, target, 0, 0, 4);
+    if (ret == 0) {
+        char *base = NULL;
+        char *signature_target = NULL;
+        char *signature = (char *)obj->ctl(obj, RES_CTL_GET_SIGNATURE, NULL);
+
+        if (res_ptr_valid(signature)) {
+            if (signature[0] == '\0') {
+                LVM_TRACE(LVM_LOG_ERROR, 340, "No signature file found\n");
+                signature = NULL;
+            } else if (access(signature, R_OK) != 0) {
+                LVM_TRACE(LVM_LOG_ERROR, 345, "Signature file does not exist!\n");
+                signature = NULL;
+            }
+        }
+        if (res_ptr_valid(signature))
+            base = strdup(signature);
+        if (res_ptr_valid(base)) {
+            signature_target = lvm_join_path(db->base.info.path, basename(base));
+            free(base);
+        }
+        if (res_ptr_valid(signature_target)) {
+            LVM_TRACE(LVM_LOG_ERROR, 363, "Signature file: %s, target: %s\n", signature, signature_target);
+            ret = tool_copy_file(signature, signature_target, 0, 0, 4);
+            free(signature_target);
+        }
+    }
+    if (ret == 0) {
+        args.path = target;
+        args.owner = &db->base.obj;
+        pkg = res_package_create("anonymous_package", &args);
+        if (pkg != NULL) {
+            ret = pkg->mount(pkg, db->base.info.flags);
+            if (ret == -7) {
+                name = (const char *)pkg->ctl(pkg, RES_CTL_GET_NAME, NULL);
+                if (res_ptr_valid(name)) {
+                    LVM_TRACE(LVM_LOG_ERROR, 398, "Package named %s already exists. Unloading image of old package\n", name);
+                    res_filedb_unload(db, name);
+                }
+                LVM_TRACE(LVM_LOG_ERROR, 408, "Trying to mount new package again..\n");
+                ret = pkg->mount(pkg, db->base.info.flags);
+            }
+            if (ret == 0)
+                res_filedb_add(db, pkg);
+            else
+                pkg->ctl(pkg, RES_CTL_FREE, NULL);
+        }
+    }
+    if (target != NULL)
+        free(target);
+    return ret;
+}
+
+static int res_filedb_integrate_foreign_filedef(res_filedb_t *db, res_object_t *def)
+{
+    int ret = 0;
+    char area[0x402] = { 0 };
+    char source[0x402] = { 0 };
+    char killname[0x402] = { 0 };
+    struct stat st;
+    const char *name;
+    const char *path;
+    const char *conf;
+    res_object_t *old;
+    int state;
+
+    name = (const char *)def->ctl(def, RES_CTL_GET_NAME, NULL);
+    path = (const char *)def->ctl(def, 7, NULL);
+    conf = (const char *)def->ctl(def, 0x1010, NULL);
+    old = res_filedb_find(db, name);
+    if (old != NULL) {
+        if (old == def) {
+            LVM_TRACE(LVM_LOG_ERROR, 454, "Tried to install CURRENT file definition again.\n");
+            return 0;
+        }
+        state = old->ctl(old, RES_CTL_GET_STATE, NULL);
+        if (state == 2) {
+            LVM_TRACE(LVM_LOG_ERROR, 462, "WARNING: File definition %s already exists and seems to be okay, integration already done.\n", name);
+            return 0;
+        }
+        if (state == 6) {
+            LVM_TRACE(LVM_LOG_ERROR, 468, "WARNING: File definition %s is hibernating, won't install\n", name);
+            return -4;
+        }
+    }
+    if (def->ctl(def, 0x8053, area) == 0) {
+        path = area;
+        LVM_TRACE(LVM_LOG_ERROR, 478, "Using special area @ %s\n", path);
+        def->ctl(def, 0x8055, source);
+        def->ctl(def, 0x8057, killname);
+    }
+    if (res_filedb_if_ctl(&db->base.obj, RES_CTL_WRITE_ENABLE, NULL) != 0) {
+        char *from;
+        char *to = NULL;
+        char *dir;
+        char *killfile;
+
+        from = lvm_join_path(path, "/*");
+        dir = lvm_join_path(db->base.info.path, name);
+
+        if (killname[0] != '\0' && res_ptr_valid(dir)) {
+            LVM_TRACE(LVM_LOG_ERROR, 505, "killfile check in %s\n", dir);
+            killfile = lvm_join_path(dir, killname);
+            if (killfile != NULL) {
+                LVM_TRACE(LVM_LOG_ERROR, 510, "killfile is %s\n", killfile);
+                if (tool_assisted_stat_keyword(killfile, &st, 0, "killfile") == 0) {
+                    LVM_TRACE(LVM_LOG_ERROR, 514, "killfile found, removing %s, removing checkpoint cache.\n", dir);
+                    tool_forced_delete_directory(dir);
+                    tool_delete_checkpoints();
+                } else {
+                    LVM_TRACE(LVM_LOG_ERROR, 520, "killfile not found\n");
+                }
+                free(killfile);
+            }
+        }
+        if (res_ptr_valid(from) && res_ptr_valid(dir) && res_ptr_valid(conf)) {
+            to = lvm_join_path(dir, "");
+            if (res_ptr_valid(to)) {
+                LVM_TRACE(LVM_LOG_NOTICE, 537, "from %s to %s\n", from, to);
+                if (stat(dir, &st) != 0) {
+                    LVM_TRACE(LVM_LOG_NOTICE, 541, "creating directory %s\n", dir);
+                    mkdir(dir, 0700);
+                }
+                LVM_TRACE(LVM_LOG_DEBUG, 549, "starting copy process...\n");
+                ret = tool_copy_file(conf, to, 0, 0, ret);
+                if (source[0] == '\0') {
+                    if (ret == 0)
+                        ret = tool_copy_file_silent(from, to, 0, 0, 0);
+                } else {
+                    LVM_TRACE(LVM_LOG_ERROR, 571, "Will copy specific file (%s)\n", source);
+                    if (ret == 0)
+                        ret = tool_copy_file(source, to, 0, 0, 8);
+                }
+                if (old != NULL) {
+                    LVM_TRACE(LVM_LOG_ERROR, 585, "Unloading obsolete file definition representation\n");
+                    lvm_fdb_unload_filedef_by_name(db, name);
+                }
+                LVM_TRACE(LVM_LOG_NOTICE, 593, "Loading new/repaired file definition..\n");
+                res_filedb_search_and_load_filedef(db, dir);
+            }
+        }
+        if (res_ptr_valid(dir))
+            free(dir);
+        if (res_ptr_valid(to))
+            free(to);
+        if (res_ptr_valid(from))
+            free(from);
+        res_filedb_if_ctl(&db->base.obj, RES_CTL_WRITE_DISABLE, NULL);
+    } else {
+        LVM_TRACE(LVM_LOG_ERROR, 606, "Could not shift to writeable mode\n");
+        ret = -20;
+    }
+    if (area[0] != '\0')
+        def->ctl(def, 0x8054, NULL);
+    return ret;
+}
+
+int res_filedb_if_ctl(res_object_t *obj, int cmd, void *arg)
+{
+    res_filedb_t *db = (res_filedb_t *)obj;
+    int ret;
+
+    if (res_objbase_check_magic(obj, RES_MAGIC_FILEDB) != 0) {
+        LVM_TRACE(LVM_LOG_ERROR, 624, "Invalid object type passed.\n");
+        return -6;
+    }
+    switch (cmd) {
+    case RES_CTL_GET_NAME:
+        if (arg != NULL)
+            strcpy(arg, db->base.info.name);
+        return (int)db->base.info.name;
+    case RES_CTL_SET_CALLBACKS:
+        memcpy(&db->base.callbacks, arg, sizeof(db->base.callbacks));
+        return 0;
+    case RES_CTL_GET_INFO: {
+        const char *name = (const char *)res_filedb_if_ctl(obj, RES_CTL_GET_OWNER, NULL);
+
+        if (res_ptr_valid(name))
+            strncpy(db->base.info.owner, name, sizeof(db->base.info.owner) - 1);
+        memcpy(arg, &db->base.info, sizeof(db->base.info));
+        return 0;
+    }
+    case RES_CTL_GET_PATH:
+        return (int)db->base.info.path;
+    case RES_CTL_GET_TYPE:
+        return LVM_TPE_FILEDB;
+    case RES_CTL_GET_OWNER: {
+        char *name = NULL;
+
+        if (res_ptr_valid(db->base.owner)) {
+            if (db->base.owner->ctl(db->base.owner, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+                name = (char *)db->base.owner->ctl(db->base.owner, RES_CTL_GET_OWNER, arg);
+                strncpy(db->owner_name, name, 0xfe);
+                db->base.owner->ctl(db->base.owner, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                name = db->owner_name;
+            }
+        } else {
+            name = db->base.info.name;
+        }
+        return (int)name;
+    }
+    case 0xb001: {
+        const char *name;
+
+        db->base.owner = arg;
+        name = (const char *)db->base.owner->ctl(arg, RES_CTL_GET_NAME, NULL);
+        if (name != NULL)
+            snprintf(db->base.info.name, sizeof(db->base.info.name) - 1, "filedb.%s", name);
+        else
+            strcpy(db->base.info.name, "anonymous filedb");
+        return 0;
+    }
+    case 0x1000:
+        if (!res_ptr_valid(arg))
+            return -1;
+        ret = ((res_object_t *)arg)->ctl(arg, RES_CTL_GET_TYPE, NULL);
+        if (ret == LVM_TPE_FILEDEF)
+            return res_filedb_integrate_foreign_filedef(db, arg);
+        if (ret == LVM_TPE_PACKAGE)
+            return res_filedb_integrate_foreign_package(db, arg);
+        break;
+    case 0x5295:
+        if (db->base.owner == NULL)
+            return 0;
+        return db->base.owner->ctl(db->base.owner, cmd, arg);
+    case 0xc:
+        if (res_ptr_valid(arg))
+            res_filedb_remove(db, arg);
+        return 0;
+    case 0x8001:
+        db->retries = (int)arg;
+        break;
+    case RES_CTL_WRITE_ENABLE:
+    case RES_CTL_WRITE_DISABLE:
+        if (db->base.owner == NULL)
+            break;
+        return db->base.owner->ctl(db->base.owner, cmd, arg);
+    case 7:
+        return (int)db->base.info.device;
+    case RES_CTL_LOCK:
+        ret = pthread_mutex_trylock(&db->mutex);
+        if (ret != 0) {
+            LVM_TRACE(LVM_LOG_INFO, 783, "resource conflict\n");
+            ret = pthread_mutex_lock(&db->mutex);
+            if (ret != 0)
+                LVM_TRACE(LVM_LOG_ERROR, 789, "$E error acquiring mutex. report to developer $E\n");
+        }
+        if (ret == 0)
+            db->locks++;
+        return ret;
+    case RES_CTL_UNLOCK:
+        db->locks--;
+        if (db->locks < 0) {
+            if (arg != NULL)
+                LVM_TRACE(LVM_LOG_ERROR, 809, "$E invalid unlock (%s)\n", (char *)arg);
+            else
+                LVM_TRACE(LVM_LOG_ERROR, 813, "$E invalid unlock (unknown)\n");
+        }
+        ret = pthread_mutex_unlock(&db->mutex);
+        if (ret != 0)
+            LVM_TRACE(LVM_LOG_ERROR, 821, "$E error unlocking mutex. report to developer $E\n");
+        return ret;
+    case RES_CTL_FREE: {
+        res_cb_create_t destroy;
+
+        obj->unmount(obj);
+        destroy.name = db->base.info.name;
+        destroy.obj = obj;
+        db->base.callbacks.destroy(0, 0, &destroy);
+        if (res_ptr_valid(db->base.owner))
+            db->base.owner->ctl(db->base.owner, 0xc, obj);
+        pthread_mutex_destroy(&db->mutex);
+        memset(db, 0xd8, sizeof(*db));
+        free(db);
+        return 0;
+    }
+    }
+    return -1;
 }
 
 int res_filedb_if_mount(res_object_t *obj, int arg)
