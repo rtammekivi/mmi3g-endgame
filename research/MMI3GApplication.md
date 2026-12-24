@@ -5805,9 +5805,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - 092f1f18 (`CGGRTemporaryLine::setPosition`): 10 of 246 lines. The firmware keeps the point size 12 in r11 from before
   the `next == previous` test to `points[previous]`, ours loads it into r1 at each use. Ruled out: forms of the
   same-place test, a const size local, 30 single flags.
-- 092f5e4c (`CG3DRenderer::heightAt` over a mesh): 8 of 406 lines. The smallest area `1e-7f` is loaded as a float and
-  widened at run time, ours is a double constant. Ruled out: literal, inline function or parameter, const, volatile
-  and plain float locals (a local in the loop does widen, but shifts the registers: 263 lines).
 - 092f97bc (`CG3DRenderer::heightOffset`): 8 of 332 lines. The tunnel lookup as an inline helper copies the trace
   pointer into r9 once more than the firmware; written in place with a `goto` the copy goes but the flat test differs.
 - 092f9a54 (`CG3DRenderer::updateHeightScale`): 74 lines, registers only: the firmware keeps the widened offset in dr12,

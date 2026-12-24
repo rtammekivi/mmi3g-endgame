@@ -863,7 +863,7 @@ public:
     void stepSpiral(int &x, int &y, int &stepX, int &stepY, int &remaining, int &length) const __asm__("FUN_092e0f24");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092e0a94");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
-    int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
+    int heightAt(float &height, SGGlobeVector position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
     float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
