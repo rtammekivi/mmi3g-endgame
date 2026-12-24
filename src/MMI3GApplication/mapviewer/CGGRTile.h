@@ -439,6 +439,7 @@ struct SGGRColor {
 
 class CGGRPainter {
 public:
+    CGGRPainter();
     void drawRectangle(const SGGRPosition &from, const SGGRPosition &to, SGGRColor color, int width) __asm__("FUN_093c5388");
     void drawRectangle(const SGGRPoint &from, const SGGRPoint &to, SGGRColor color, int width) __asm__("FUN_093c53c0");
     void finish() __asm__("FUN_093c5420");

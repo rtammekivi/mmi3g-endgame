@@ -126,9 +126,9 @@ void CGGROpenGL::render(CGGRTile **tiles, int count, const CGGlobeCamera *camera
     if (m_renderer) {
         pthread_mutex_lock((CHBMutex *)&m_captureMutex);
         if (!m_dirtyArea.isEmpty()) {
-            m_dirtyArea.m_margin += 2;
+            m_dirtyMargin += 2;
             if (styles) {
-                double margin = m_dirtyArea.m_margin + 2;
+                double margin = m_dirtyMargin + 2;
                 const double *matrix = camera->viewMatrix();
                 double scale = sqrt(matrix[0] * matrix[0] + matrix[3] * matrix[3]);
                 m_dirtyArea.grow((int)(margin / (scale * 2 * styles->m_camera.pose().zoom() / styles->m_276[6])));
@@ -137,7 +137,7 @@ void CGGROpenGL::render(CGGRTile **tiles, int count, const CGGlobeCamera *camera
             CScreenPoint position(m_dirtyArea.left(), m_dirtyArea.top());
             m_renderer->unused63(CScreenRect(position, CScreenSize(size.x(), size.y())));
             m_dirtyArea.clear();
-            m_dirtyArea.m_margin = 0;
+            m_dirtyMargin = 0;
         }
         pthread_mutex_unlock((CHBMutex *)&m_captureMutex);
         if (styles && styles->m_396 && m_signSource) {
@@ -177,7 +177,7 @@ void CGGROpenGL::render(CGGRTile **tiles, int count, const CGGlobeCamera *camera
                 }
             }
         }
-        if (isValid(m_size))
+        if (isValid(m_frame.m_size))
             m_renderer->render(tiles, count, camera, mode, isForced, styles);
     }
     reinterpret_cast<SGGlobeTransform &>(m_view) = *(const SGGlobeTransform *)camera->viewMatrix();
@@ -194,7 +194,7 @@ void CGGROpenGL::render(CGGRTile **tiles, int count, const CGGlobeCamera *camera
     if (trace.isEnabled(DetailLevel) && m_hasBounds) {
         int width = BorderWidth;
         SGGRColor color(1.0f, 1.0f, 0.0f, 1.0f);
-        SGGRCorner corners[4] = { SGGRCorner(0, 0), SGGRCorner(m_size.x(), 0), SGGRCorner(m_size.x(), m_size.y()), SGGRCorner(0, m_size.y()) };
+        SGGRCorner corners[4] = { SGGRCorner(0, 0), SGGRCorner(m_frame.m_size.x(), 0), SGGRCorner(m_frame.m_size.x(), m_frame.m_size.y()), SGGRCorner(0, m_frame.m_size.y()) };
         for (int i = 0; i < 4; i++)
             camera->toMap((SGGlobePosition &)corners[i], 1);
         m_painter.drawRectangle(corners[0], corners[1], color, width);
