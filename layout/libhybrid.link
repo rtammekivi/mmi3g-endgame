@@ -194,6 +194,7 @@ object fontfaceinit .text 00006944 00006c0c
 object fontmanagerinit .text 00006c0c 00006dd4 .rodata 00047940 00047948
 object fontface .text 00006dd4 00007124
 object fontkerning .text 00007124 00007278
+object fontrender .text 00007278 00007538
 object fontpurge .text 00007538 0000758c
 object jni .text 0000758c 0000c31c .rodata 00047960 0004797c
 object platform .text 0000c31c 0000e688 .rodata 0004797c 00047bf8 .data 0004b948 0004b9bc
