@@ -11601,3 +11601,8 @@ Two late fixes when every block is right (`cdispatcher_init.c`). A run of stores
 types, since an `int` store aliases an address-taken `int` local and is scheduled first, a pointer store is not. One pseudo
 in the wrong callee-saved register: write a tested call result into the function's `rc` (`rc = f(); if (rc != 0)`); the
 copy disappears but `rc` then occupies its register there.
+
+`mov #3,ret` ahead of a run of calls looks like `ret = 3; if (f() == 0) { if (g() == 0) ...`, but the same code comes from an
+`else if` chain with `ret = 3;` in every arm, merged after register allocation. The arms still count as references, so a
+status variable that loses its register to a shorter-lived pseudo by a small margin points at the chain
+(`configmgr_setvaluestring.c`).
