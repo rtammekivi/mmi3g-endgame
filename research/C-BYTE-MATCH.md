@@ -12170,3 +12170,7 @@ output references are the leading parameters.
   (`vgiTexelRepeatSetup`, parked). Count references in the `.life` dump as well as in `.lreg` when two priorities are close.
 - An inline helper's parameters are copied in parameter order: when the firmware copies the shift count before the value
   (`mov r9,r0; mov r10,r7`), the count is the first parameter.
+- cse folds `t = expr; x = t;` into `x = expr` only when the copy directly follows the set of `t` and `x` lives past the
+  block. With a statement between them (`u += c; v += f; x0 = u; y0 = v;`) or with `t` the return of an inline helper the
+  copy stays until combine, and the temporary keeps two more references in the first life pass (see the entry above).
+  local-alloc breaks ties in priority by quantity number, the order of first appearance.
