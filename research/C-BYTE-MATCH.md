@@ -12149,3 +12149,8 @@ output references are the leading parameters.
   keeps): a reference or pointer local declared at that place, behind the statements before it
   (`const int &mode = sensorMode;` behind the first `if`). Declared at the top it is loaded in the prologue
   (`CSensorPhalanx::updateMode`).
+- A copy of a saved parameter that is not forwarded to the incoming register (`mov r5,r9; mov r9,r10` where ours has
+  `mov r5,r10`) although it sits in the prologue, ahead of the first call: in the source the statement stands behind that
+  call. The register copy pass sees the argument register killed by the call and keeps the copy, and sched2 then moves the
+  computation over the call (after reload a call only holds back what uses call-clobbered registers). Declare it behind
+  the call (`int *t = pthread_getspecific(key); int len = n * 4 + 8;`, `hgsCmd05`).

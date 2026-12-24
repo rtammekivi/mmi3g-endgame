@@ -20,8 +20,9 @@ generated from the firmware file.
   built non-PIC object (filled delay slots, text relocations): a resource-manager client keeping its connection in
   pthread-specific data (`hgsfree.c`, `hgsconnect.c`, `hgsentry.c`, `hgscmd.c`, `hgsfd.c`, `hgssend.c`) and the
   resource reader over its own device (`hgsdev.c`). It is GCC 3.4.4, the version in `.comment`, not the QNX 3.3 of
-  the engine: those objects carry `cflags <object> -gcc=3.4 -Os -fdelayed-branch` in the link description (3.3 loads
-  a command constant ahead of the call address). `-O2` gives 32-byte function alignment, `-Os` the original's 4.
+  the engine: those objects carry `cflags <object> -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop` in the link
+  description (3.3 loads a command constant ahead of the call address; with the second cse pass the reversed copy loop of
+  `hgsCmd05` loses its `add #0`). `-O2` gives 32-byte function alignment, `-Os` the original's 4.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
   Wrappers are `if (h == -1) return 0;` (`||` for two handles), `ctx = *(void **)h`, the `HGJArray`/`HGJString`
@@ -273,19 +274,6 @@ Facts from the fifth pass:
 
 Parked in the sixth pass:
 
-- `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): one instruction off as
-  the first function of `hgscmd.c` (`hgsCmd05(const int *src, unsigned n, int a)`, object range from `0x46e04`). The
-  `mov r9,r5; add #0,r5` is loop reversal of a counter that has no givs (`check_dbra_loop` emits `count = n + 0` with
-  a raw add insn): the copy has a counter and a separate index, `j = 0; for (i = 0; i < n; i++) { m[j + 2] = src[j];
-  j++; }`, `n` unsigned for the `tst` entry test. The second cse pass folds the `+ 0`, so the unit needs
-  `-fno-rerun-cse-after-loop`; the other functions of `hgscmd.c` still match with it. Left: `len = n * 4 + 8` starts
-  with `mov r9,r10` in the original and `mov r5,r10` in ours. That is `cprop-registers` taking the older copy;
-  `-fno-cprop-registers` keeps `r9` but then loses the original's `tst r0,r0` after `malloc`, so the pass ran and did
-  not see `r5` there, as if a basic block started after the parameter moves (the same sign as `0x3eb24`).
-  Ruled out for that: `const`, `register`, `unsigned long` and narrower types for `n` (the narrow ones give
-  `mov r9,r10` but extend at the entry), an old-style definition, an unused label ahead of the length, GCC 3.3 and
-  `-O1`/`-O2`, and switching off peephole2, if-conversion2, crossjumping, jump threading or block reordering.
-- Not tried: `0x47570` (send with timeout, 64-bit time math).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
 
