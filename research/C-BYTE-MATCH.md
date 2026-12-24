@@ -11811,8 +11811,10 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
 - **A fresh `mov #0,rN` for one argument where cse finds a zeroed register**: the value is a variable of the caller
   passed into the inlined helper (`void *timeout = NULL;`). It gets no hard register, so reload rebuilds the constant
   (libscp_core readFileThread).
-- **A pointer copied before each `*p++ = f(x)` and an extra or missing `extu.b`**: the bytes are appended by an inlined
-  helper that takes `char **q` and an `unsigned` value (libscp_core GCFString_Escape).
+- **A pointer copied before each `*p++ = f(x)` (`mov r5,r6; add #1,r5; mov.b r1,@r6`, the same copy register twice)**:
+  each store goes through one temporary of the function itself (`t = p++; *t = digits[hi];`). A helper that takes
+  `char **q` makes `p` address-taken, cse then feeds the second copy from the first increment and the two copies
+  overlap (libscp_core GCFString_Escape).
 - **A stack parameter loaded late (after the first computations instead of in the prologue)**: the code uses a local copy
   of it everywhere (`float *const w1 = w;`, then only `w1`), not the parameter. The copy has its own live range and its
   own place in the allocation order, which also settles a register swap with another parameter (libsse
@@ -11986,3 +11988,27 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - A loop entered by `bra` to a test in its middle, with the exit code out of line, was `while (1) { if (more) { ...; continue; } finish; break; }`:
   the trailing `continue` keeps the test from being copied ahead of the loop, and the finish code inside the loop still knows the
   values of the test (multicored `io_read_prepare_reply`, 231 halfwords to none).
+- **Two pseudos swap registers and their priorities are close**: global sorts by `floor_log2(refs) * freq / live
+  length`, so between 8 and 15 references only the frequency sum over the length counts. Count the references of both
+  in the `.lreg` dump (a set and a use in one insn are two) and take a few off the one that must lose with a
+  temporary that cse keeps as its own pseudo: a float copy of a union member (`w = u.f;` ahead of a polynomial in `w`)
+  removes the union's references without moving code (libsse `band_filter_init.c`).
+- **A pointer takes an argument register (`r5`) where the original has the first free one (`r1`)**: the pseudo dies
+  in the insn that sets a pseudo with a hard register preference (a call argument), and `expand_preferences` passes
+  that preference on to whatever dies there. It is passed one step only, in insn order.
+- **GCC 3.3 `-O`: one call loads its address into the same scratch register as the call before it (`bsrf r1` after
+  `bsrf r1`)**: reload hands `r1` and `r2` out in turn, one per reloaded insn, so a turn is missing: a block that
+  needed a reload stood between them and was merged away afterwards by cross jumping. Write the duplicated block
+  (the same error exit under both arms of an `if`/`else`) instead of one shared test (libhybrid `hgeglbindgl.c`).
+- **A sum that takes its own register although one operand dies there (`mov.l @(8,r14),r1; add r2,r1` against ours
+  adding into the reload register of the spilled operand)**: regmove renames the sum to the dying first operand
+  unless that operand is unchanging. Declare the variable `const` (`const short step`): the sum keeps its pseudo,
+  local-alloc gives it the first free register and reload loads the spilled operand straight into it (libsse
+  `envelope_track.c`).
+- **A float constant loaded ahead of an inline helper's parameter copies**: it is an argument, not an initialiser in
+  the body (`helper(..., 0.0f, 0.0f, work, ...)` for two running sums). The tell after reload is an address
+  register that is rebuilt instead of inherited (`mov #64,r1; add r14,r1` where ours reuses `r0`): the `mova` of
+  the constant stood before that parameter's load and took `r0`.
+- **Two locals of equal weight in swapped callee-saved registers**: global-alloc breaks the tie by live length, then
+  by pseudo number. Move one declaration ahead of or behind unrelated ones to change its length by an insn or two
+  (`x, u, v, y` instead of `u, v, x, y`) before reordering the uses.

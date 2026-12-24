@@ -2,7 +2,7 @@
 
 int dynstring_append(void *ds, const char *fmt, ...);
 int GCFString_Unescape(const char *s, void *out);
-extern const char fmtString[] __asm__("d_000486d8") __attribute__((visibility("hidden")));
+extern const char fmtString[] __attribute__((visibility("hidden")));
 
 int GCFString_Unescape(const char *s, void *out)
 {

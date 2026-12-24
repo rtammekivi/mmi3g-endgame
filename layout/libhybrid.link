@@ -233,6 +233,7 @@ object hgjstring .text 0001dc5c 0001e774
 object hgegl .text 0001e774 00023714 .rodata 00048ac8 00048b3c
 object hgeglmatch .text 00023714 0002396c
 object hgeglbuffers .text 0002396c 00023e30
+object hgeglbindgl .text 00023e30 00023f74
 object hgeglbindvg .text 00023f74 0002404c
 object hgeglpost .text 0002404c 00024124
 object hgegl2 .text 00024124 00024370

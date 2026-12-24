@@ -34,7 +34,7 @@ typedef struct {
 } Out;
 
 extern int mem_scratch(SseMem *const m, const int size, const int count, void **const out);
-extern void FUN_0001c008(short a, short b, short c, Band *t, short d, short e, float hi, float lo);
+extern void band_filter_init(short a, short b, short c, Band *t, short d, short e, float hi, float lo);
 extern int clear_buf60(Obj *o);
 int band_filter_new(SseMem *m, Cfg *c, Obj **pa, Out **pb)
 {
@@ -110,7 +110,7 @@ int band_filter_new(SseMem *m, Cfg *c, Obj **pa, Out **pb)
         if (ret == 0)
             ret = mem_scratch(m, o->f12, 4, &o->f48);
         if (ret == 0) {
-            FUN_0001c008(lo, mid, hi, o->f44, o->h22, o->h24, o->f36, o->f40);
+            band_filter_init(lo, mid, hi, o->f44, o->h22, o->h24, o->f36, o->f40);
             ret = mem_alloc(m, c->f20, 8, &p->f0);
         }
         if (ret == 0)

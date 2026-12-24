@@ -68,6 +68,7 @@ object power_step .text 0000f568 0000f5e0
 object get_range_param .text 0000f5e0 0000f78c
 object set_range_param .text 0000f78c 0000f904
 object field_ptr_218 .text 0000f904 0000f934
+object envelope_track .text 0000f934 0000fb90
 object ring_correct .text 0000fb90 0000fcf0
 object ring_adapt .text 0000fcf0 0000fdd4
 object band_coherence .text 0000fdd4 0000ffa0
@@ -178,6 +179,7 @@ object get_level_param .text 0001bb20 0001bbf8
 object follow_range .text 0001bbf8 0001bcb8
 object track_level .text 0001bcb8 0001bd98
 object band_extend .text 0001bd98 0001c008
+object band_filter_init .text 0001c008 0001c2e0
 object row_view_new .text 0001c2e0 0001c448
 object release_reader .text 0001c448 0001c4e4
 object check_match .text 0001c4e4 0001c5a8 .rodata 0003aecc 0003af4c
