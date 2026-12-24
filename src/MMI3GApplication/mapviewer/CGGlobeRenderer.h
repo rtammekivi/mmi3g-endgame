@@ -801,7 +801,7 @@ public:
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092e40dc");
-    void drawGround() __asm__("FUN_092e1c38");
+    void setLight() __asm__("FUN_092e1c38");
     void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
     float switchRenderToScreen() __asm__("FUN_092e3efc");
     void drawModels() __asm__("FUN_092e38ec");
@@ -844,7 +844,11 @@ private:
     int m_isRectChanged;
     int m_7676[2];
     CGGlobeBufferedRect m_bufferedRect;
-    int m_7700[6];
+    int m_7700[2];
+    float m_lightX;
+    float m_lightY;
+    float m_lightZ;
+    float m_lightW;
     int m_hasBuffer;
     int m_7728;
     unsigned m_buffer;
