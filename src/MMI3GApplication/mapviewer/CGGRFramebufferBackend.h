@@ -13,6 +13,7 @@ enum {
     GL_LINE_STIPPLE = 0x0b24,
     GL_SHORT = 0x1402,
     GL_UNSIGNED_SHORT = 0x1403,
+    GL_FLOAT = 0x1406,
     GL_MODELVIEW = 0x1700,
     GL_PROJECTION = 0x1701
 };
@@ -44,9 +45,17 @@ struct CGGRPoint {
 };
 
 struct CGGRPointF {
+    void set(float x, float y)
+    {
+        m_x = x;
+        m_y = y;
+    }
+
     float m_x;
     float m_y;
 };
+
+struct CGGRClipRect;
 
 struct CGGRStippleColor {
     void set(const CGColor &color)
@@ -139,6 +148,7 @@ public:
         m_stippleBits = stipple;
         m_stippleCount = 32;
     }
+    void fillTriangle(const CGGRPointF &first, const CGGRPointF &second, const CGGRPointF &third, const CGGRClipRect &clip) __asm__("FUN_0932d06c");
     void setLineWidth(int width) { m_lineWidth = width; }
     void setColor(const CGColor &color) { m_color = *(const unsigned *)&color; }
 

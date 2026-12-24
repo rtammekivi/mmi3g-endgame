@@ -19,6 +19,9 @@ template <class T> struct CGGRPointBuffer {
             hbFree(m_points);
     }
     int reserve(int capacity);
+    int ensure(int capacity) { return capacity <= m_capacity || reserve(capacity); }
+    T &operator[](int index) { return m_points[index]; }
+    T *begin() { return m_points; }
 
     T *m_points;
     unsigned m_capacity;
@@ -61,7 +64,6 @@ public:
     float x() const { return m_x; }
     float y() const { return m_y; }
 
-private:
     float m_values[2][2];
     float m_x;
     float m_y;
@@ -115,11 +117,28 @@ public:
     void disable(int capability) __asm__("FUN_0932cd48");
     void loadMatrix(const CGMatrix3 &matrix) __asm__("FUN_0932ce54");
     void multMatrix(const CGMatrix3 &matrix) __asm__("FUN_0932cebe");
+    void drawArrays(int mode, int first, int count) __asm__("FUN_0932d508");
 
 private:
     void selectLineDrawer()
     {
         m_drawLine = s_lineDrawers[m_flags.isSet(8) * 2 + m_flags.isSet(16)];
+    }
+
+    typedef void (*LineFunction)(void *backend, const CGGRPointF &from, const CGGRPointF &to);
+    struct LineTarget {
+        int m_function;
+        int m_offset;
+    };
+    void drawSegment(const CGGRPointF &from, const CGGRPointF &to)
+    {
+        (reinterpret_cast<const LineTarget &>(m_drawLine).m_function & 1 ? *(LineFunction *)(*(int *)((char *)this + reinterpret_cast<const LineTarget &>(m_drawLine).m_offset) + reinterpret_cast<const LineTarget &>(m_drawLine).m_function - 1) : (LineFunction)reinterpret_cast<const LineTarget &>(m_drawLine).m_function)((char *)this + reinterpret_cast<const LineTarget &>(m_drawLine).m_offset, from, to);
+    }
+
+    void project(CGGRPointF &point) const
+    {
+        point.set(m_matrix.m_x + m_matrix.m_values[0][0] * point.m_x + m_matrix.m_values[1][0] * point.m_y,
+                  m_matrix.m_y + m_matrix.m_values[0][1] * point.m_x + m_matrix.m_values[1][1] * point.m_y);
     }
 
     static const LineDrawer s_lineDrawers[4];

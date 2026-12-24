@@ -10684,6 +10684,7 @@ split src/MMI3GApplication/mapviewer/CGMapPointContext_ctor.cc
 split src/MMI3GApplication/addressbook/collectColumnValues.cc
 split src/MMI3GApplication/mapviewer/CGGRFramebufferBackend.cc
 split src/MMI3GApplication/mapviewer/CGGR2DFramebufferBackendFloat.cc
+split src/MMI3GApplication/mapviewer/CGGR2DFramebufferBackendFloat_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGGR2DFramebufferBackendFixed.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_position.cc
