@@ -9,14 +9,14 @@ int tool_copy_file_silent(const char *from, const char *to, int f2, int f3, int 
 {
     if (lvm_has_parent_ref(from) || lvm_has_parent_ref(to))
         return -10;
-    return tool_copy(from, to, f2, f3, f4);
+    return tool_do_qkcp(from, to, f2, f3, f4);
 }
 
 int tool_copy_file(const char *from, const char *to, int f2, int f3, int f4)
 {
     if (lvm_has_parent_ref(from) || lvm_has_parent_ref(to))
         return -10;
-    return tool_copy(from, to, f2, f3, f4);
+    return tool_do_qkcp(from, to, f2, f3, f4);
 }
 
 int tool_forced_delete_directory(const char *path)

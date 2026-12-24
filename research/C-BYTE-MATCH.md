@@ -11722,3 +11722,9 @@ same offset in one flat struct is loaded through r0.
   without a chain can stand anywhere. An address loaded into `r0` ahead of the callee's `r0` is such a turn too, no other source.
 - A `static inline` helper's local set after its first call (`int len = strlen(name); const char *p = text;`) shows as that
   call's address in the register `p` takes later.
+- `pid > -1` and `pid >= 0` give the same instructions but other branch predictions (`-1` misses the "less than zero is an
+  error" heuristic's shape after folding), so a cold block guarded by one of them can stand on either side of another in the
+  layout. Likewise a local initialised by a statement behind the first call (`memset(...); ret = 0;`) instead of in its
+  declaration lives shorter and can outrank a parameter (vdev-logvolmgr `tool_do_qkcp`, 158 to 0).
+- An error value set in one arm that jumps past the final `if (ret ...)` test: the test is `!= 0`; with `< 0` or `<= -1` the
+  arms that only know `ret != 0` keep a test of their own.

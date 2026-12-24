@@ -70,11 +70,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
   `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
   lookup. Ruled out for the loop: sum, xor and count accumulators, an inline counting helper, a test of the sum.
-- `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
-  line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
-  Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
-  arms of the `-25` and `-18` results assigned, `tool_has_checkpoint` inlined (same file as `tool_shmem.c`). Ruled out: eight
-  forms of the final test, eight of the shared memory creation, twelve of the trailing `*` strip.
 - `res_package_if_ctl` (0805a580): the calls and the block layout match, about 70 instructions differ besides registers. The
   `-O3` renamer gives the `case` order: `SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK
   (with QUICK_CHECK), 4, WRITE_ENABLE, 0xb, LOCK, UNLOCK, DESTROY`, then `GET_DESCRIPTION`, and `ACTIVATE, DEACTIVATE,
