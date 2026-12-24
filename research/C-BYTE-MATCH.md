@@ -12049,3 +12049,6 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   make room) where ours has it in `r0`: the failing arm is an `else return result;` behind the positive test
   (`if (a && b) { ...; result = 1; } else return result;`), not `if (!a || !b) return result;` in front
   (`CGManeuverTile::startPosition`).
+- Two values read from one object in swapped registers (`dr8` and `dr0`): read them through the accessors
+  (`point.x()`, `point.y()`) at each use instead of the fields or locals. The inlined accessor gives each read its own
+  temporary, and cse picks which one survives (`CGMapTransform::apply`).
