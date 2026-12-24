@@ -1410,7 +1410,7 @@ Parked:
 
 - Matched: `eng/CEngBt43C.cc` (`088fe174` key dispatcher: `else if (int c = k == 1 || k == 16)` gives `movt/or/tst` without `extu.b`; `|` of bools and an inline helper do not), `usb/CUsb43A.cc` (`089c0054` descriptor trace: an empty `asm volatile` use of `p` at the end keeps it live and stops `mov.b @r8+` auto-increment on the 60/61/62 reads).
 - Parked (near): `0890f9c8` (CEngBt26D class constructor, only the tail differs: firmware stores byte 124 first with the loop's zero register `r2`, ours gets a fresh `mov #0,r1` there, and places the `mov.w` offset load differently; stores after the `i < 5` zero loop).
-- Not tried beyond reading (all large): `089015a8` (two 12-byte table copies into a 0x160 frame), the rest of the 600+ instruction list.
+- Not tried beyond reading (all large): the rest of the 600+ instruction list.
 ## Round mmi-av44 (0x8600000-0x8610000, 0x89b0000-0x89c0000 untried)
 
 - Matched (`av44/AV44A.cc C D`, 3): `089bbca0` (nested count loop written with gotos, `goto test; top: ...; j++; test: if (j < *(int *)l) goto top;`, gives the firmware's jump into the bottom test instead of a copied header; the found arm leaves through `goto next_i`), `089bfb0c` (a by-value 8-byte struct returned in r2 needs a user destructor (`~T() {}`) to be returned in memory, and a user `operator=` with two member stores avoids the `memcpy` block move; `*(T *)(p) = m->add(new K(..))` evaluates the destination address before the `new`; `operator new(unsigned) throw()` gives the null test; the two identical arms are written out), `089bb788` (copy-constructed list loop: `int *d = &l[i]; *d = idx(l[i]);`, `int *e = &l[i++]; c = 3;`, vptr read into a local before the value store in each arm with `char *o = self + 0x88` per arm).
@@ -3069,15 +3069,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     lines). Inline `be16`/byte readers taking `const unsigned char *&` change nothing, an inline
     `makeWord(low, high)` taking both by value neither (13, or 22 with a byte local), and a `char` or
     `signed char` variable shared with the block size and count low bytes gives 23 to 25.
-  - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
-    spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
-    Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
-    `{ns, key, char value, unsigned short count}` copied to locals, one `int count = 9; ... count = 3;`, about 140 of
-    362 lines): the inner fill loop needs the count through an inline `unsigned short count() const` getter
-    (`cmp/hs r1,r8; bf.s`). Left: the firmware keeps the second local table's address (set for its `memcpy`, reused
-    as the loop's start) in `r12`, the count in `r13` with `mov #9,r13` in that `memcpy`'s delay slot, and spills
-    `this`; ours gives `this` `r13`, the count `r12` and forms the address again. Ruled out too: explicit `memcpy`
-    of arrays, an inline respond helper, getters for the other fields, unsigned casts.
   - `0892a884`, `0892a2f8` (Most `requestReadInt` and allocation event): the copied registry object's address gets a
     higher register priority than in the original. Ruled out: copy-init, by-value getter, bound reference, client
     local, block shapes, flags.

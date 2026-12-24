@@ -1877,6 +1877,7 @@ split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_checkTable.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_integrity.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_medium.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_handleDefaultIntValue.cc
+089015a8 src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_handleDefaultBufferValue.cc .rodata=096bba1c
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_execSqlCommand.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_prepare.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_select.cc

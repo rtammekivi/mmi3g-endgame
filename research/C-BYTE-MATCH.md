@@ -12234,3 +12234,8 @@ A trace call takes more arguments than it seems to when a value already sits in 
 
 `bt.s` over a `bra` at the end of a loop where the original has one `bf.s`: the length estimate counts every `;` and newline of
 an `asm` as one more insn. Drop the trailing `;` or an empty `asm` in the loop.
+
+Two local tables copied with `memcpy` from `.rodata`, where ours spills or keeps another variable than the original: write them as
+initialised local arrays (`SRow rows[] = {{...}};`) instead of a copy of an `extern` struct, and try `const` on each of them on its
+own. A `const` array's address stays in one register from the copy to its loop, a plain one's is formed again or taken over by
+the loop. The strings behind the tables in `.rodata` then belong to the file too (`handleDefaultBufferValue`).
