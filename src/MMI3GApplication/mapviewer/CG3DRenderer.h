@@ -187,6 +187,8 @@ private:
     unsigned m_default;
 };
 
+struct SGFogStyle;
+
 class CG3DCamera : public CGGlobeProjection {
 public:
     float angle() const __asm__("FUN_09334eea");
@@ -469,6 +471,7 @@ public:
     float tilt(const CG3DCamera *camera) const __asm__("FUN_092f4ee4");
     void setLight() __asm__("FUN_092f621c");
     void drawModels() __asm__("FUN_092fdd34");
+    void setupFog(float distance) __asm__("FUN_092f5104");
     void enableFog() __asm__("FUN_092f5940");
     void disableFog() __asm__("FUN_092f5ab0");
     void calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const
@@ -556,8 +559,8 @@ private:
     int m_4432;
     float m_heightFactor;
     int m_isStreamed;
-    int m_fogTexture;
-    int m_4448;
+    unsigned m_fogTexture;
+    const SGFogStyle *m_fogStyle;
     SG3DHeights m_heights;
     int m_isCoarse;
     CG3DModelView m_modelView;
