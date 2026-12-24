@@ -53,7 +53,7 @@ typedef struct VGIStrokeIn {
     VGIPair p[3];
 } VGIStrokeIn;
 
-extern void vgiStrokeFlush(char *c, int n) __asm__("FUN_0003a090");
+extern void vgiStrokeFlush(char *c, int n);
 extern void vgiCubicWalk(char *c, VGIPair o, int depth, VGIPair a, VGIPair b, VGIPair d) __asm__("FUN_0003bf88");
 
 static __inline__ VGIPair vgiPairSub(VGIPair a, VGIPair b)

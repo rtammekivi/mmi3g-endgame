@@ -31,7 +31,7 @@ typedef struct VGIStroker {
     void *chain;
 } VGIStroker;
 
-extern void vgiStrokeFlush(VGIStroker *c, int n) __asm__("FUN_0003a090");
+extern void vgiStrokeFlush(VGIStroker *c, int n);
 extern void vgiChainLine(void *l, VGIPair a, int ea, VGIPair b, int eb);
 extern void vgiStrokeCap(VGIStroker *c, int a, int b);
 extern void vgiStrokeStep(VGIStroker *c, VGIPair p, VGIPair n) __asm__("FUN_0003ce70");

@@ -53,7 +53,7 @@ extern VGIRecip vgiRecip(unsigned x);
 extern int vgiChecked(VGIStroker *c, int n);
 extern int vgiSlotNext(VGIStroker *c);
 extern int vgiMapPoint(VGIStroker *c, VGIPair p);
-extern void vgiStrokeFlush(VGIStroker *c, int n) __asm__("FUN_0003a090");
+extern void vgiStrokeFlush(VGIStroker *c, int n);
 extern void vgiStrokeStep(VGIStroker *c, VGIPair p, VGIFixed n) __asm__("FUN_0003ce70");
 extern void vgiStrokeCap(VGIStroker *c, int start, int cap);
 extern void vgiStrokeMove(VGIStroker *c, VGIPair a, VGIPair s, VGIPair b);
