@@ -58,26 +58,19 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   address), `owner->ctl` in the write enable/disable arm with a `break` for no owner, `ret = trylock; if (ret != 0)
   {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the chunk check. Ruled out in `ACTIVATE`: `ret =
   -8` ahead of the second join or only in the `NULL` arm, a local for `basename`'s result, the first join inside the
-  test, nested tests, doubled statements (they merge before the renamer). The `strcpy` tails of `GET_NAME` and `4` merge
+  test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
+  `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases. The `strcpy` tails of `GET_NAME` and `4` merge
   after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
 - `res_filedb_if_ctl` (`0x0804f4c0`): frame 4 bytes too large (3212 against 3208), about 70 of 243 blocks differ. The
   firmware keeps `from` of the `WRITE_ENABLE` arm in `r14` and `to` on the stack, ours the reverse; its package helper keeps
   the signature target in `r8`, ours spills it. Needed: four inlined static helpers (unload by name, unload, integrate
   foreign package, integrate foreign filedef), `ret = 0` before the buffers, `to`/`from`/`dir` local to the arm. Ruled
   out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
-- `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
-  lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
-- `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
   `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
   lookup. Ruled out for the loop: sum, xor and count accumulators, an inline counting helper, a test of the sum.
-- `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
-  line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
-  Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
-  arms of the `-25` and `-18` results assigned, `tool_has_checkpoint` inlined (same file as `tool_shmem.c`). Ruled out: eight
-  forms of the final test, eight of the shared memory creation, twelve of the trailing `*` strip.
 - `res_package_if_ctl` (0805a580): the calls and the block layout match, about 70 instructions differ besides registers. The
   `-O3` renamer gives the `case` order: `SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK
   (with QUICK_CHECK), 4, WRITE_ENABLE, 0xb, LOCK, UNLOCK, DESTROY`, then `GET_DESCRIPTION`, and `ACTIVATE, DEACTIVATE,

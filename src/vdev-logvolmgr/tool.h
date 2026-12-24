@@ -19,7 +19,7 @@ char *tool_assisted_fgets(char *buf, int size, FILE *fp) __asm__("FUN_0805ed20")
 int tool_xor(unsigned char *data, const unsigned char *mask, int size) __asm__("FUN_08061540");
 int tool_calc_md5(int fd, off64_t offset, unsigned char *digest, off64_t size) __asm__("FUN_08061580");
 
-int tool_copy(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_080627e0");
+int tool_do_qkcp(const char *from, const char *to, int f2, int f3, int flags) __asm__("FUN_080627e0");
 int tool_copy_file_silent(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_08060320");
 int tool_copy_file(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_080603a0");
 int tool_forced_delete_directory(const char *path) __asm__("FUN_08060420");

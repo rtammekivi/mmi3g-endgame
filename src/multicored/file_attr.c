@@ -194,3 +194,54 @@ file_attr_t *attr_list_find(file_conn_t *conn, const char *name, unsigned int *m
     }
     return p;
 }
+
+static inline int dirent_size(int len)
+{
+    int size = sizeof(struct dirent) + len;
+
+    return size - len % 8 + 8;
+}
+
+int attr_list_read(file_attr_t *dir, char *buf, int *size, int count, long long *offset)
+{
+    int used = 0;
+    int n = 0;
+    struct dirent *d = NULL;
+    int len;
+    int left;
+    file_attr_t *p = dir;
+
+    if (dir != NULL && buf != NULL) {
+        memset(buf, 0, *size);
+        left = count - *offset;
+        MC_DEBUG(2, 0x8000, "read in\t%s,\t%d\n\tpos\tname\tp_attr\t\tmode\t\tinode\n", dir->name, left);
+        if (left > 0) {
+            for (p = dir->children; p != NULL; p = p->next, n++) {
+                if (n >= *offset) {
+                    len = strlen(p->name);
+                    if (*size - used < dirent_size(len))
+                        break;
+                    MC_DEBUG(2, 0x8000, "--- %s\tds %d, l %d, mod %d\n", p->name, sizeof(struct dirent), len, len % 8);
+                    if (d == NULL)
+                        d = (struct dirent *)buf;
+                    else
+                        d = (struct dirent *)((char *)d + d->d_reclen);
+                    d->d_ino = p->attr.inode;
+                    d->d_offset = n;
+                    d->d_reclen = dirent_size(len);
+                    d->d_namelen = len;
+                    strcpy(d->d_name, p->name);
+                    MC_DEBUG(2, 0x8000, "   p_d %08x, reclen %d, namelen %d\n", d, d->d_reclen, d->d_namelen);
+                    used += d->d_reclen;
+                    if (left <= n - *offset)
+                        break;
+                }
+            }
+            *offset = n;
+            *size = used;
+        } else {
+            *size = 0;
+        }
+    }
+    return *size;
+}

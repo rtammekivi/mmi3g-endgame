@@ -13,7 +13,7 @@ typedef struct tool_copy_progress {
 
 typedef struct tool_copy_env {
     int done;
-    int f04;
+    int fd;
     tool_copy_progress_t *progress;
     pid_t pid;
     int flags;

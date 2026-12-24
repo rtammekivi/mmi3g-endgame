@@ -11921,3 +11921,68 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   result to a pointer and store that pointer as the zero (`svox->text = p; svox->textSize = (unsigned int)p;`), and
   test the allocation in its own local before storing it in the else arm (`buf = calloc(...); if (buf == 0) ...
   else { svox->text = buf; ...`), instead of testing the member (`Svox_PrepareText`).
+- **Solving a large `switch`'s arm order instead of searching it** (`-O3` renamer, everything but scratch registers equal): write
+  down the firmware's registers per arm in the order of the rename chains, then chain the arms so that no register comes back
+  before the others were used. Where the firmware repeats one cycle of all free registers (`r9 r3 r5 r8 r0 r7 r12 r6 r1 r4 r2`)
+  the order reads off directly; insertion and block moves had stalled at 25 halfwords (vdev-logvolmgr `main`, 0). Arms
+  without a chain can stand anywhere. An address loaded into `r0` ahead of the callee's `r0` is such a turn too, no other source.
+- A `static inline` helper's local set after its first call (`int len = strlen(name); const char *p = text;`) shows as that
+  call's address in the register `p` takes later.
+- `pid > -1` and `pid >= 0` give the same instructions but other branch predictions (`-1` misses the "less than zero is an
+  error" heuristic's shape after folding), so a cold block guarded by one of them can stand on either side of another in the
+  layout. Likewise a local initialised by a statement behind the first call (`memset(...); ret = 0;`) instead of in its
+  declaration lives shorter and can outrank a parameter (vdev-logvolmgr `tool_do_qkcp`, 158 to 0).
+- An error value set in one arm that jumps past the final `if (ret ...)` test: the test is `!= 0`; with `< 0` or `<= -1` the
+  arms that only know `ret != 0` keep a test of their own.
+- **A value of `*p` kept in `r8` (or another saved register) although no call seems to cross it**: a second store of the same value
+  after a pure call (`*err = 0; size = strlen(path); if (size == 0) { *err = 0; return cwd; }`). postreload deletes the store, but the
+  pseudo crossed `strlen` while registers were handed out. A missing first saved register shifts all the others (multicored
+  `isodd_open`, 464 lines to 84).
+- Loop arms that end in `continue` followed by a fresh `if`, instead of `else if`, change the loop's predicted frequency against the
+  entry, and with it which locals are spilled. Compare the order of the saved registers and spill slots with `freq` in `.lreg`.
+- `x |= (t = *s << 24)` through an `unsigned int` local loads the high word of a 64-bit `x` before the shift; the cast alone does not.
+- A cold error block shared by an early `*err = E; return NULL` and the last `return NULL` is an `if`/`else` around the whole body with
+  one `return` at the end and the failing arm of the last test first.
+- **A constant hoisted out of a loop only in ours (or only in the firmware)**: `loop.c` moves it when `threshold * savings * life` reaches
+  the loop's insn count, and `.loop` prints that count (`Loop from .. : 262 real insns`) and every `savings`/`life`. A condition written
+  as an inline predicate adds the few insns that tip it, and they vanish afterwards (multicored `process_loop`, 783 halfwords to 47).
+- `cmp/hs mem,x; bt` against `cmp/hi x,mem; bf` for the same `x < g->field`: a register compared with a memory operand is swapped
+  when expanded, two registers are not. Read the field into a local first.
+- A varargs `double` expression evaluated before the address and size arguments is a local assigned on the line before the call.
+- Spill slots follow the order of declaration, so `@(n,r15)` offsets give the order of the spilled locals.
+- Two locals swapped in their registers (`start`/`n`): sweep the declaration order together with the order of the resets at the end of
+  the arm. `const char *start; ... start = data;` after the other initialisers with `n = 0;` ahead of `start = p + 1;` changes both live
+  lengths; each change alone did nothing (multicored `multicons_write`).
+- Two callee-saved registers that both hold zero from the entry on are two zero-initialised locals of different modes.
+  cse2 merges `int a = 0; char b = 0;` (both promoted to SImode), but a one-element aggregate keeps its own mode:
+  `short b[1] = { 0 };` stays apart from an `int` zero. An 8-byte struct gives a register pair with one priority.
+- A buffer address that is one pool constant with the pushed argument bytes folded in (`16400`), where ours adds the frame offset
+  through a register shared with other uses, was `line + size` with `size` known zero: `int size = 0; size += snprintf(line + size,
+  sizeof(line) - size, ...)` (multicored `slog_thread`).
+- Register names that depend on the order of many field decodes and locals are found faster by a random search over both orders at
+  once (score: halfwords + 3 * lines + 2 * lines without registers, about 80 compiles a second) than by hand.
+- A constant sum that stays split in the firmware (`24 + len`, then `+ 8`, where fold makes it `32 + len`) comes from an inline
+  function that keeps the first sum in a local (multicored `attr_list_read`).
+- `p = dir` in the declarations is dead once `for (p = dir->children; ...)` follows, but it still changes which register `dir` gets:
+  try a dead initial copy when one parameter is the only register that differs.
+- `if (p == NULL) return p;` compiles like `return NULL;` but lacks the null-return heuristic, so every later block gets a lower
+  frequency and bb-reorder cuts its traces elsewhere. When a cold block sits far from ours, read the frequencies in the `.bbro` dump
+  against the round thresholds (20%, 5% of the entry) and change the early test (multicored `get_next_outbuff`).
+- `if (++c->n == -1) c->n = 0;` keeps the branch; the same through a local becomes `subc`/`and`.
+- Reload hands out scratch registers for call addresses in rotation, in RTL order. A run of `r1`/`r2` swapped at every call from one
+  point on, with the pseudos right, means an `if`/`else` there has its arms the other way round in the source (multicored `fill_outbuff`).
+- A named pointer (`name = text + 10`) used several times gets twice the priority of the repeated expression in global allocation.
+- `if (n > 13) j = 14; else j = n;` leaves a barrier between two loops where loop.c puts the next loop's exit block; `?:` does not.
+- loop.c moves a simple block that ends in a jump out of the loop behind it; whether that happened shows in the reload rotation.
+- A hoisted call address without a hard register is reloaded at each use: a "not hoisted" call may only have lost its register.
+- A debug print that uses values of the loop above it (the hoisted `mc_print` address, the block pointer of the loop test) is inside that
+  loop: `for (;;) { if (pos < size) { MC_DEBUG(...); break; } ... }` (multicored `log_write`).
+- Before anything subtle, swap the arms of every `if`/`else` (singly, then in pairs) and turn early exits into arms. It took `fill_outbuff`
+  from 130 halfwords to none and halved others.
+- A path that enters a guarded block without repeating its test was a flag in the source (`int have = 1; if (x == NULL) { if (find()) ...
+  else have = 0; } if (have) {...}`): jump bypassing threads the flag away, a re-read of the memory it cannot (multicored `io_stat`).
+- `if (a > 0) st.x = a; else st.x = 0;` stays a branch where a local in both arms becomes a mask, and the field takes the refs that would
+  have gone to the local. A `continue;` that ends a `while` body changes how the loop's test is copied.
+- A loop entered by `bra` to a test in its middle, with the exit code out of line, was `while (1) { if (more) { ...; continue; } finish; break; }`:
+  the trailing `continue` keeps the test from being copied ahead of the loop, and the finish code inside the loop still knows the
+  values of the test (multicored `io_read_prepare_reply`, 231 halfwords to none).

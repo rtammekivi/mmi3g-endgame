@@ -51,17 +51,24 @@ awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 splitcc=("$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -nostdinc
     -I"$root/src/multicored" -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C)
 split() {
-    local file=$1 base
+    local file=$1 base f flags=() redef=()
     shift
     base=$(basename "${file%.*}")
-    [ $# -gt 0 ] || set -- -O2 -fno-regmove -fomit-frame-pointer
-    "${splitcc[@]}" "$@" -ffunction-sections -S -o "cs/$base.s" "$root/$file"
+    for f in "$@"; do
+        case $f in
+            -redefine-sym=*) redef+=("--redefine-sym=${f#-redefine-sym=}") ;;
+            *) flags+=("$f") ;;
+        esac
+    done
+    [ ${#flags[@]} -gt 0 ] || flags=(-O2 -fno-regmove -fomit-frame-pointer)
+    "${splitcc[@]}" "${flags[@]}" -ffunction-sections -S -o "cs/$base.s" "$root/$file"
     : > "cs/$base.syms"
     python3 -I "$root/tools/splitfuncs.py" --data=0x0805a894 --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
         "$link" "cs/$base.syms" > "cs/$base.split"
     "${as[@]}" --isa=sh4a -o "cs/$base.lits.o" "cs/$base.lits.s"
     while read -r n o a; do
         "${as[@]}" --isa=sh4a -o "$o" "${o%.o}.s"
+        [ ${#redef[@]} -eq 0 ] || sh4-unknown-linux-gnu-objcopy "${redef[@]}" "$o"
         echo "$n $o $a" >> cplace.txt
     done < "cs/$base.split"
     python3 -I "$root/tools/litresolve.py" "$original" "cs/$base.lits.o" $(awk '{print $2}' "cs/$base.split") |

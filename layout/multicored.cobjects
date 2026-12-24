@@ -32,6 +32,8 @@ split src/multicored/addr_trace.c
 split src/multicored/conn_output.c
 split src/multicored/conn_buffers.c
 split src/multicored/io_open.c
+split src/multicored/isodd_open.c
+split src/multicored/process_loop.c -redefine-sym=__floatdidf=FUN_08059c60
 split src/multicored/io_read.c
 split src/multicored/log_disk.c
 split src/multicored/log_conn.c
@@ -44,3 +46,7 @@ split src/multicored/multifile_receive.c
 split src/multicored/log_find_end.c
 split src/multicored/resmgr_run.c
 split src/multicored/main.c
+split src/multicored/slog_thread.c
+split src/multicored/out_buffer.c
+split src/multicored/io_stat.c
+split src/multicored/io_read_reply.c
