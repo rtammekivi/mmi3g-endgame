@@ -29,6 +29,7 @@ class CGMapStyleCarsor3D {
 public:
     virtual ~CGMapStyleCarsor3D();
     void update(int isStyleChanged) __asm__("FUN_09274024");
+    void update(int isStyleChanged, int isScaleChanged) __asm__("FUN_09274024");
 
 private:
     CGMap3DModelArchive *archive() { return (CGMap3DModelArchive *)m_context->m_images; }
@@ -45,6 +46,7 @@ class CGMapStyleCrosshair3D {
 public:
     virtual ~CGMapStyleCrosshair3D();
     void update(int isStyleChanged) __asm__("FUN_09274204");
+    void update(int isStyleChanged, int isScaleChanged) __asm__("FUN_09274204");
 
 private:
     CGMap3DModelArchive *archive() { return (CGMap3DModelArchive *)m_context->m_images; }

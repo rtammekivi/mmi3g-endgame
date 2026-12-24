@@ -15,7 +15,7 @@ struct Dsr {
     int f540[130];
     void *search;
     int f1064;
-    void *mutex;
+    struct DsrMutex *mutex;
     int f1072[66];
     void *f1336;
     int lastState;

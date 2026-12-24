@@ -98,7 +98,10 @@ typedef struct SMostVersions {
 typedef struct SMostContext {
     int m_0;
     char m_4[2984];
-    char m_2988[3960];
+    char m_2988[3906];
+    short m_streetAmount;
+    char m_6896[48];
+    int m_searchState;
     int m_6948;
     SMostDestination m_destination;
     SMostLocation m_location;

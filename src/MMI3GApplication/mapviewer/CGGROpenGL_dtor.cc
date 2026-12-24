@@ -31,9 +31,9 @@ CGGROpenGL::~CGGROpenGL()
     if (m_texturedShader != m_plainShader)
         delete m_texturedShader;
     delete m_plainShader;
-    if (m_vertexStore && m_device)
-        m_vertexStore->detach(m_device);
+    if (m_vertexStore && m_textures)
+        m_vertexStore->detach(m_textures);
     delete m_vertexStore;
-    if (isValid(m_windowSize))
-        m_surface.releaseWindow(m_windowSize);
+    if (isValid(m_window.m_size))
+        m_surface.releaseWindow(m_window.m_size);
 }

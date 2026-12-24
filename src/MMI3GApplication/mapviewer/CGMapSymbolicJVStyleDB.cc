@@ -110,7 +110,7 @@ CGMapSymbolicJVStyleDB::CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, con
       m_viewportAmount(0), m_viewport(0), m_screen(CScreenPoint(0, 0), CScreenSize(0, 0)), m_178(0),
       m_17c(1), m_180(0), m_184(0), m_188(0), m_18a(0), m_ranges(0), m_rangeAmount(0), m_stippleWidth(0.4f),
       m_laneWidth(5.0f), m_borderWidth(0.0f), m_wideBorderWidth(0.0f), m_1d4(0.0f), m_isBorderWide(0), m_animation(2),
-      m_animationTime(15), m_animationInterval(100), m_1e4(1), m_1e8(1), m_1ec(0), m_1f4(0)
+      m_animationTime(15), m_animationInterval(100), m_1e4(1), m_1e8(1), m_tunnels(0), m_tunnelTexture(0)
 {
     m_key.set(name, 0);
     m_key.set(s_defaultConfiguration, 1);

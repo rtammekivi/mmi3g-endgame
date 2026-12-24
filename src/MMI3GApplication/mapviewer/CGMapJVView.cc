@@ -7,7 +7,7 @@
 #include "CG3dJVSymbolicTurn.h"
 
 void *getProxy(const char *name) __asm__("FUN_08105b50");
-bool findNextIntersection(CGManeuverRequests *requests, const CGManeuverTile *tiles, int amount, const int *left,
+bool findNextIntersection(CGIZManeuverArray *requests, const CGManeuverTile *tiles, int amount, const int *left,
                           const int *top, const int *right, const int *bottom, unsigned short *maneuver,
                           unsigned char *combination, CGManeuverPath *path, int distance) __asm__("FUN_08d56b3c");
 
@@ -45,7 +45,7 @@ CGMapJVView::CGMapJVView(CGMapJVConfigurator *configurator, CGMapJVStatusListene
     CGTileData data(d_followTile, 128);
     CGManeuver maneuver;
     maneuver.m_id = FollowManeuver;
-    maneuver.m_type = 3;
+    maneuver.m_flags = maneuver.m_flags & ~7 | CGManeuver::Roundabout;
     tile.load(data, maneuver, 1, 0);
     CG3dJVSegmentFactory factory;
     m_tileScene.m_isValid = factory.create(&tile, FollowManeuver, &m_tileScene, &m_styles);

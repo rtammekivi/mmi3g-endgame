@@ -331,3 +331,54 @@ void CLwtPoiDatabase::searchNear(int x, int y, int distance, CLwtPoiTileTarget *
         }
     }
 }
+
+int CLwtPoiDatabase::searchNumbers(int depth, int distance, int *const amount, short *numbers, CLwtPoiTileTarget *target)
+{
+    if (m_iterator.m_recordType == RecordTreeNode) {
+        if (depth > MaximumDepth)
+            return 0;
+        CISLitLocation first;
+        CISLitLocation second;
+        if (isNear(*getTileArea(&m_iterator), distance))
+            first = m_iterator.getTileStart();
+        if (isNear(*getPoiArea(&m_iterator), distance))
+            second = m_iterator.getTileEnd();
+        if (!isNullLocation(&first) && *amount > 0 && m_iterator.position(&first, 0, 0) && !searchNumbers(depth + 1, distance, amount, numbers, target))
+            return 0;
+        if (!isNullLocation(&second) && *amount > 0 && m_iterator.position(&second, 0, 0) && !searchNumbers(depth + 1, distance, amount, numbers, target))
+            return 0;
+        return 1;
+    }
+    if (m_iterator.m_recordType == CISLitIterator::RecordPoiTile) {
+        int isNested = 0;
+        m_tileAmount++;
+        int index = 0;
+        int poiAmount = (int)m_iterator.m_poiAmount;
+        for (; index < poiAmount && *amount > 0 && target->isActive(); index++) {
+            int isParsed = m_iterator.parse();
+            if (!isParsed)
+                break;
+            if (isNested && m_iterator.m_recordType == CISLitIterator::RecordNested)
+                isParsed = m_iterator.parse();
+            if (!isParsed || m_iterator.m_recordType != CISLitIterator::RecordFirstText)
+                break;
+            for (int i = 0; i < *amount; i++) {
+                if (m_iterator.getFirstTile() == numbers[i]) {
+                    int x = m_iterator.getTileArea()->m_values[0];
+                    int y = m_iterator.getTileArea()->m_values[1];
+                    if (getDistance(x, y) > distance)
+                        break;
+                    m_poiAmount++;
+                    if (!target->addPoi(m_iterator.getDisplayText(), 0, x, y, m_iterator.getFirstTile(), m_iterator.getLastTile(), &m_iterator))
+                        return 0;
+                    --*amount;
+                    for (; i < *amount; i++)
+                        numbers[i] = numbers[i + 1];
+                }
+            }
+            isNested = 1;
+        }
+        return 1;
+    }
+    return 0;
+}

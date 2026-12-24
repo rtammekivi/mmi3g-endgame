@@ -2,7 +2,7 @@
 /* asmtree-syms: _ZN9CHBXimRunIhE4takeEv=0x09243e38 _ZN9CHBXimRunIhE4nextEv=0x09242568 _ZN9CHBXimRunIhE4skipEj=0x092425b4 _ZN20CHBMaskedAlphaStreamC2EP14CHBAlphaStream=0x09243f88 _ZN20CHBNibbleAlphaStreamC2EP14CHBAlphaStream=0x09243ef4 _ZN17CHBXimAlphaStreamC1EPKhP14CHBAlphaStream=0x0924385c _ZN23CHBXimNibbleAlphaStreamC1EPKhP14CHBAlphaStream=0x09243be0 _ZTV17CHBXimAlphaStream=0x099f04d0 _ZTV23CHBXimNibbleAlphaStream=0x099f04e8 */
 #include "CHBXimStreams.h"
 
-extern const unsigned nibbleAlpha[] __asm__("d_099f0518");
+extern unsigned nibbleAlpha[] __asm__("d_099f0518");
 
 static inline int isMasked(const CHBAlphaStream *mask)
 {
@@ -53,6 +53,35 @@ void CHBXimAlphaStream::read(unsigned *out, unsigned count, unsigned opaque)
         }
         CHBMaskedAlphaStream::read(out, count, opaque);
     }
+}
+
+static inline int isBoth(int a, int b)
+{
+    return a & b;
+}
+
+unsigned CHBXimNibbleAlphaStream::fill(unsigned *out, unsigned count, unsigned opaque, unsigned bytes, unsigned packed)
+{
+    if (out) {
+        unsigned high = nibbleAlpha[(packed >> 4) & 15];
+        if (!high)
+            high = opaque;
+        unsigned low = nibbleAlpha[packed & 15];
+        if (!low)
+            low = opaque;
+        while (isBoth(count > 1, bytes != 0)) {
+            *out++ = high;
+            *out++ = low;
+            count -= 2;
+            bytes--;
+        }
+        if (isBoth(bytes != 0, count != 0)) {
+            *out = high;
+            m_pending = nibbleAlpha[packed & 15];
+            count--;
+        }
+    }
+    return count;
 }
 
 void CHBXimNibbleAlphaStream::read(unsigned *out, unsigned count, unsigned opaque)

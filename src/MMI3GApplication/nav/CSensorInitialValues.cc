@@ -12,6 +12,7 @@ inline float defaultGyroScale(CSensorPhalanx *)
     return 0.0027f;
 }
 extern const char textCleared[] __asm__("s_09a1b8d0");
+extern const char textRejected[] __asm__("s_09a1b9e0");
 extern const char formatOld[] __asm__("s_09a1bb08");
 extern const char formatNew[] __asm__("s_09a1bb30");
 extern const char formatResult[] __asm__("s_09a1bb58");
@@ -30,6 +31,27 @@ void CSensorInitialValues::clear()
 CSensorInitialValues::CSensorInitialValues()
     : m_gyroOffset(0), m_gyroScale(0), m_wheelScale(0), m_count(0), m_gyroTolerance(0), m_wheelTolerance(0)
 {
+}
+
+int CSensorInitialValues::set(unsigned short count, float gyroOffset, const float gyroScale, float wheelScale)
+{
+    int isValid = 1;
+    if (count < 1 || count > 10)
+        isValid = 0;
+    if (!(wheelScale > 0))
+        isValid = 0;
+    if (isValid) {
+        m_gyroOffset = gyroOffset;
+        m_gyroScale = gyroScale;
+        m_count = count;
+        m_wheelScale = wheelScale;
+        m_gyroTolerance = absolute(m_gyroScale * 0.1f / m_count);
+        m_wheelTolerance = absolute(m_wheelScale * 0.1f / m_count);
+    } else {
+        sensorPhalanx()->trace(TRACE_WARNING, textRejected, count);
+        clear();
+    }
+    return isValid;
 }
 
 void CSensorInitialValues::add(float gyroOffset, float gyroScale, float wheelScale)

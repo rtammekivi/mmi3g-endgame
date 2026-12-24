@@ -1,4 +1,4 @@
-extern long long hgFontExec(int a, int b, int c, int d, int e, int f, int g, int h, char *p, char *q, char *r) __asm__("FUN_00046420");
+extern long long hgFontExec(int a, int b, int c, int d, int e, int f, int g, int h, char *p, char *q, char *r);
 
 long long hgFontRunWith(int a, int b, int c, int d, int e, int f, int g, int h, char *p)
 {

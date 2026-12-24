@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CG3dJVScene.h"
+#include "CGIZManeuverArray.h"
 #include "CGManeuverTile.h"
 #include "CGMapJVRenderer.h"
 #include "CHBList.h"
@@ -126,12 +127,6 @@ private:
     int m_latitude;
 };
 
-struct CGManeuverRequests {
-    CGManeuverRequests();
-
-    int m_0[152];
-};
-
 class CGManeuverPath {
 public:
     CGManeuverPath();
@@ -143,15 +138,6 @@ private:
 struct CGIntersectionId {
     unsigned short m_maneuver;
     int m_4[2];
-};
-
-struct CGManeuver {
-    CGManeuver();
-
-    unsigned short m_id;
-    int m_4[11];
-    unsigned m_type : 3;
-    int m_34[2];
 };
 
 class CGTileData {
@@ -185,7 +171,7 @@ struct CGMapJVIntersections {
     enum { TileAmount = 4 };
 
     CGManeuverTile m_tiles[TileAmount];
-    CGManeuverRequests m_requests;
+    CGIZManeuverArray m_requests;
     unsigned char m_combination;
     CGeoPosition m_positions[4];
 };

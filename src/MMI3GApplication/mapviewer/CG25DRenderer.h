@@ -149,6 +149,8 @@ public:
     int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int, int isForced, SGGlobeStyles *styles) __asm__("FUN_09311080");
     int setCamera(const CGGlobeCamera *camera) __asm__("FUN_0930e7d4");
     void doNaming(CGGRTile *const *tiles, int count, const CScreenPoint &offset) __asm__("FUN_0930ddc0");
+    void drawInstances() __asm__("FUN_0930e688");
+    void finishRender() __asm__("FUN_093119a8");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:

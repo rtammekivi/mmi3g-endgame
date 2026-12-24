@@ -4,7 +4,7 @@
 struct FILE;
 class CHBByteArray;
 struct CGManeuverTile;
-struct CGManeuverPath;
+class CGManeuverPath;
 
 struct CGManeuver {
     enum Kind { TurnLeft = 1, TurnRight = 2, Roundabout = 3, Destination = 4 };
@@ -38,6 +38,11 @@ class CGIZManeuverArray {
 public:
     CGIZManeuverArray();
     void load(const CHBByteArray &data) __asm__("FUN_08d566e8");
+    unsigned short id(int index) const { return m_maneuvers[index].m_id; }
+    unsigned kind(int index) const { return m_maneuvers[index].kind(); }
+    unsigned char count() const { return m_count; }
+    const CGManeuver &operator[](int index) const { return m_maneuvers[index]; }
+    const CGManeuver *find(unsigned short id) const __asm__("FUN_08d566a4");
     int contains(unsigned short id) const __asm__("FUN_08d56644");
     void select(const CGManeuverTile *tiles, unsigned amount, unsigned maxDistance, unsigned char mode,
                 int withRoundabouts, int ignoreInfo) __asm__("FUN_08d56834");

@@ -167,6 +167,6 @@ int WideText_Compare(const unsigned int *a, const unsigned int *b) __asm__("FUN_
 int WideText_CompareLength(const unsigned int *a, const unsigned int *b) __asm__("FUN_080d3140");
 void TtsBuffers_Free(struct TtsBuffers *buffers) __asm__("FUN_080d3404");
 void Tts_MinPairs(const int *pairs, int count, short *values, short *old) __asm__("FUN_080d995c");
-void Tts_ReadBigEndian(unsigned int *value, int size, const u8 *p) __asm__("FUN_080dad0c");
+const u8 *Tts_ReadBigEndian(unsigned int *value, int size, const u8 *p) __asm__("FUN_080dad0c");
 
 #define LIST_FREE(p) (internStarRec_PAL_free(p), (p) = 0)

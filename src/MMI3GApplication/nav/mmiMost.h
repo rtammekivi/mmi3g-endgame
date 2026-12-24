@@ -125,6 +125,7 @@ typedef struct SMostEvent {
 
 extern SMostGlobals mostGlobals __asm__("d_09d2e5f4");
 extern CTmcTraceLevel mostError __asm__("d_09d2aa88");
+extern CTmcTraceLevel mostFailure __asm__("d_09d2aa78");
 extern CTmcTraceLevel mostWarning __asm__("d_09d2aa68");
 extern CTmcTraceLevel mostNotice __asm__("d_09d2aa58");
 extern CTmcTraceLevel mostInfo __asm__("d_09d2aa48");

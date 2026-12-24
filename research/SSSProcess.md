@@ -163,15 +163,17 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   original spills `type` and has two copies of the configuration), `08093890` (95).
 - `0806d624` and `0806d3c0` (file path builders): two registers swap and the third `strcat` block is not crossjumped.
 - StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
-  ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `081021c4` (8: the loop variable is copied
-  once more), `08110470` (56, one shape tried), `080b2224` (9: `data` in r2 instead of r3), `080b239c` (86, one shape tried),
-  `080fd600` (2), `080b2742` (34: HI and SI zero share r2), `081108a8` (6), `081130cc` (20), `08113438` (4).
-- StarRec session (`DsrF_*`, `0809fde4`): `080a8f5c` `DsrF_CheckState` (3: the zero of the counter is loaded two instructions late),
-  `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
-- Dialog interpreter: `080a9ad8` (8, case order), `080a4c74` (1), `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
+  ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `08110470` (56, one shape tried), `080b2224` (`SearchTask_Create`, 3: the window fills from `data += size; a = *--data; ...` after
+  `window->data = data`, which makes the reload of `window->data`, and `search = task->search` before each error test;
+  left is the `Chart_Start` call, where the original loads `count` (`@(32,r14)`) behind the store of the last stack
+  argument and has it in the delay slot, ours loads it one cycle earlier, while the store waits for its value, and
+  puts `mov r9,r5` in the slot. sched2 has no dependence between that load and the store (different base registers);
+  pointer, struct and function pointer types of the parameter change nothing; draft
+  `out/drafts/SearchTask_Create.c`), `080b239c` (86, one shape tried),
+  `080fd600` (`GdmResStream_ReadInfo`, 2: sched2 puts the `add #1,r8` for `version[6]` ahead of the `minVersion[1] = 0` store, ours behind it; a pointer walk, a loop for the version bytes and twelve orders of the three constant stores around a held seventh byte tried; draft `out/drafts/GdmResStream_ReadInfo.c`), `080b2742` (34: HI and SI zero share r2), `081130cc` (20).
+- StarRec session (`DsrF_*`, `0809fde4`): `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
+- Dialog interpreter: `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
   (60), `080a4dd4` (36), `080a7fb4` (11).
-- Spell matcher: `080cc228` (31), `080d23d4` (10), `080d2484` (26), `080d2670` (7), `080d309c` (6), `080d451c` (12), `080d987c`
-  (15: r9 and r10 swap between the pivot and `last`).
 
 - `DsrF_Initialize` (`080ac104`, starrec: takes a free slot of `DSR_handles`, fills the config defaults, declares 73 recognizer parameters, then `Srec_Create`, `DsrLists_Create`, `SearchTask_Create`): size right but for 4 bytes, one difference. The original loads the type `0x10000001` from the pool at each of its six uses, ours keeps it in r13. The declarations are `while (error == 0) { error = Declare(...); if (error != 0) break; ...; break; }` after `error = Rps_Alloc(param)`: that puts the point where cse clears its table (1000 insns) in the right place for everything else; `if (error == 0)` chains and `do {} while (0)` move it and copy the address of `Rps_DeclareParameter`. Needs `param = &dsr->param` and `config` in that order, `int error = 0` before the defaults, pointers for `computePitch` and `volumeScale`, an `unsigned` `ret`, `id = k + 0x2001` ahead of `int2dezstr`. The type as a local (`unsigned int type = 0x10000001;`, anywhere from the function top to the head of the `while`) gives those six loads and the right size (1982); left are the six late `StarRec_PAL_strcpy` calls, `jsr @r13` in ours where the original loads the address for each call (r1, r2). How it comes about: cse sees the chain twice, once as its own block from the loop label (flush after 1000 insns, at the first late `strcpy`) and once behind the defaults through the followed loop-entry jump (flush near the 42nd declaration), so the late `strcpy` address and the `""` string are new pseudos there; cse2 has one block from the config test and turns each into a copy of the pseudo of the defaults, but its flush one declaration later leaves the calls after it on the copy, which finds r13 free. With the copy taken away (function pointer) the `""` string takes r13 instead: the original gives r13 to nothing between the `0x30000002` pair and the `id` loop, so either all its late uses are on the pseudos of the defaults (cse2 flush at least 110 insns later) or r13 is held by something that leaves no code. Ruled out: a real loop (nothing is hoisted), a run-once flag, `continue` for `break`, locals for the other types, the copy through a function pointer, at the block or inside the `while` (the calls match, 8 bytes more for the string; `out/drafts/fable8/DsrF_Initialize.copy-pointer.c`), 1 to 39 empty `__asm__("")` insns at the head of the `while` to move the flush earlier (worse at every step; they also lengthen the live ranges, so a later flush cannot be tested that way). Draft `out/drafts/fable8/DsrF_Initialize.c`
 - `Spellm_TwoListMatch_Step2` (`080d9d70`, spellm): size right (1960), 123 aligned. The original has the code in r8, the grown list's bases in r9, `row` in r13 and `bitpos` in r12; ours r9, r8, r12 and r13. The code needs 32 references (has 26) to come before the bases, so one decode step is probably written twice and merged by cross jumping; writing the skip step twice puts `row` and `bitpos` right but lets cse share the loaded byte (16 bytes more). The spelling of the nibble reads does not matter. Also open: a copy of `spellm` in r11, the store order at `0x48a`, the order of the row compare at `0x59c`. Draft in the handoff as `Spellm_TwoListMatch_Step2.c`
@@ -185,10 +187,11 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
   split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register), `STTS_FindVoice`
   `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (25: `ret` and the engine base swap),
-  `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `Text_Escape` `080e07c0` (2: r11/r12 swap, with the
-  matcher as an inlined helper), `Tag_FindSpace` `080e0874` (1: `bt` against `bt.s`), `ExportChannel_SendMsg` `080e38e8`
-  (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap), `ExportChannel_DeInit`
-  `080e482c` (3: the order of the two copies of the channel; not moved by reading it through `(*ref)->chan`).
+  `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `ExportChannel_SendMsg` `080e38e8`
+  (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
+  `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
+  all three uses to the load; the assignment in the condition, a `goto` to the shared `ret = 4`, an empty `== 0` arm
+  and the inverted state test all give that; draft `out/drafts/ExportChannel_SendMsg.c`).
 - `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
   the `SttsConfig_GetNumDecoders` call is missing). Structure: `ret = 0` and `i = 0` at the declarations, `stts == 0`,
   count query, block size query, `StarRec_DecoderMgr_Init`, `itostr`, then `for (; i < count && ret == 0; i++)` with an
@@ -207,14 +210,23 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
   of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
   last band's modes.
-- Recognition service (`dsrservice/`): `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
-  `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
-- Recognizer lists, lexicon and signal code (`starrec/`): `080dad0c` (5: the pointer in r0), `08100b60` (8), `08100bbc` (21),
-  `08100c18` (23), `08103440` (13), `081040ec` (24), `0810793c` (6), `081079c8` (10), `08107ab0` (18), `081080e4` (11),
-  `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `08109f5c` (6), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20), `0810e6e0` (6).
-- Dialog interpreter (`gdmres/`): `080a6fa8` (9), `080a7110` (12), `080a7694` (41), `080a7774` (76),
-  `080a78b0` (8), `080fc144` (20), `080fc404` (4), `080fc6e8` (4), `080fca40` (6), `080fcf88` (41).
-- SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8), `08098a3c` (2),
+- Recognition service (`dsrservice/`): `DSR_GetErrorMsg` `080ec914` (17: the original holds a second copy of the
+  handle in r8 for the `GCFStruct_AppendStringFV` failure arm only, ours uses r9 throughout; a `dsr` local in every mix of
+  handle/`dsr` uses and three places for the copy, `?:` forms of the text and a shorter cse path tried; draft
+  `out/drafts/DSR_GetErrorMsg.c`).
+- Recognizer lists, lexicon and signal code (`starrec/`): `08100bbc` (`StarRecPhone_IsClass`, registers only, size right: the
+  original has the result in r0 from the hoisted `mov #-1,r0` on, `cls` in r3 and a copy of it in r0 (`mov r3,r0`)
+  for the `== 11` test and the table index, with the pointer walk in r0 as well; ours gives r0 to `cls` and r1 to the
+  result (`cls` 6 references across 17 insns, the result 6 across 20). An `int index = cls` is folded by cse, as is a
+  `switch`; the search or the whole tail as an inline helper puts the result in r0 but shifts `cls` in r3 and breaks
+  the loop; the table indexed inside the loop keeps the copy and loses the walk; a result variable takes r3. Also
+  open: the original keeps `code` in r4 in the class 11 arm (`mov r4,r1; add #-40,r1`), ours adds in place; draft
+  `out/drafts/StarRecPhone_IsClass.c`),
+  `08100c18` (23), `08103440` (13), `081040ec` (24), `08107ab0` (18), `081080e4` (11),
+  `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20).
+- Dialog interpreter (`gdmres/`): `080a7694` (41), `080a7774` (76),
+  `080fc144` (20), `080fcf88` (41).
+- SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8),
   `08099f0c` (30), `08098dbc` (22), `08099e88` (3).
 - SAOP: `0808e518` (5), `08091990` (7), `08091d44` (35), `08092658` (6), `0809283c` (15), `08092db4` (6), `08092cf0` (6),
   `08092f20` (3), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,

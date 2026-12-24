@@ -43,6 +43,10 @@ public:
     void endDrawing(CGSurfaceQnx *surface) __asm__("FUN_09321168");
     void invalidate() __asm__("FUN_09321180");
     void create(class CG2DRenderer *renderer, int isCleared) __asm__("FUN_09321198");
+    void reset(class CG2DRenderer *renderer, const class CG2DTransform &view, int isReset) __asm__("FUN_0932127c");
+    void scroll(class CG2DRenderer *renderer, const CScreenPoint &offset) __asm__("FUN_093216f0");
+    void update(class CG2DRenderer *renderer, const class CG2DTileList &tiles, const CScreenRect &area, const CScreenRect &shown,
+        const struct SGGRRenderOptions &options) __asm__("FUN_09321738");
 
 private:
     void *m_mutex;
@@ -119,6 +123,7 @@ public:
     void createSurface() __asm__("FUN_09312cb8");
     void render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
     void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options) __asm__("FUN_0931a3f0");
+    void renderGroups(const CScreenRect &area, const CGGRCancelFlag &cancelFlag);
     void renderGroupsWithoutRedraw(const CG3DRectangleSet &areas, const CHBList<CGGRImageInstanceGroup *> &groups);
     int renderOverlapped(CGGRImageInstanceGroup *group, int kind, const CScreenRect &area, CG3DRectangleSet &areas);
     void doNaming(const CGGRTileList &tiles, SGGRRenderOptions &options, const CScreenRect &area) __asm__("FUN_09316e78");
@@ -128,10 +133,22 @@ public:
     int invalidate(unsigned changes) __asm__("FUN_09313270");
     int renderHighlight() __asm__("FUN_093133b0");
     void finishRender() __asm__("FUN_093141d8");
+    int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera &camera, unsigned changes, int isForced, SGGlobeStyles *styles) __asm__("FUN_09319364");
+    void renderChanges() __asm__("FUN_093187d8");
 
 private:
+    void renderWithBuffer(const CG2DTransform &view, unsigned changes);
+    void recreateBuffer();
+    void collectTiles();
+    void updateValidRect(const CG2DTransform &view);
+    void resetBuffer(const CG2DTransform &view);
+    void resetBufferMainPart();
+    void clearValidBufferRect();
+    void checkNewTiles();
+    void updateRenderingNaming(const CScreenRect &area, const CScreenRect &shown, const SGGRRenderOptions &options);
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
 
+public:
     int m_bufferWidth;
     CG2DTransform m_target;
     CG2DTransform m_view;

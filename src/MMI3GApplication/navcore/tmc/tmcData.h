@@ -59,7 +59,7 @@ typedef struct TmcData {
     unsigned m_free;
     unsigned m_lastFree;
     unsigned m_used;
-    int m_reserved32;
+    int m_statusTime;
     int m_reserved36;
     TmcChannel m_channels[TMC_MAX_CHANNELS];
     TmcDataMessage m_messages[1];
@@ -117,13 +117,13 @@ typedef struct TmcEventInfo {
 } TmcEventInfo;
 
 typedef struct TmcDataListener {
-    int m_reserved0;
+    const char *m_name;
     int (*m_added)(int isSelected, unsigned handle, const TmcMessageData *message, int validity);
     int (*m_removed)(unsigned selection, unsigned handle, const TmcMessageData *message, int notify);
     int (*m_changed)(unsigned selection, unsigned handle, const TmcMessageData *message, int validity);
     int (*m_renamed)(unsigned selection, unsigned oldHandle, unsigned handle, const TmcMessageData *message,
                      int validity);
-    void (*m_selectionChanged)(unsigned channel);
+    int (*m_selectionChanged)(unsigned channel);
 } TmcDataListener;
 
 typedef struct TmcEventPart {

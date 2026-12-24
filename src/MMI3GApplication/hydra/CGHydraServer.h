@@ -15,6 +15,7 @@
 class CGFileResource;
 class CGResourceAdministrator;
 class CGTaskQueue;
+class CHBSharedMemory;
 
 class CGController;
 
@@ -45,6 +46,22 @@ class CHBObject {
 public:
     CHBObject();
     virtual ~CHBObject();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
 
     int m_4[4];
 };
@@ -83,6 +100,9 @@ public:
     virtual void slot29() = 0;
     virtual void responseGetExtendedElementInformation(const int &request, const CHBList<SGElementText> &texts) = 0;
     virtual void responseMatchedPosition(const int &request, const SGMatchedPosition &position) = 0;
+    virtual void slot32() = 0;
+    virtual void slot33() = 0;
+    virtual void slot34() = 0;
     void rejectRequest(unsigned id) __asm__("FUN_08c88194");
     void notifyAttribute(unsigned identifier) __asm__("FUN_08c88ea8");
     CHBList<CGLayerInfo> &getLayers() { return m_layers; }
@@ -103,6 +123,8 @@ public:
 struct SGHeapStatistic {
     enum { TimeAmount = 5 };
 
+    SGHeapStatistic(CHBTimerListener *listener) : m_timer(listener) {}
+
     CHBTimer m_timer;
     int m_times[TimeAmount];
     int m_count;
@@ -112,6 +134,7 @@ class CGHydraServer : public CHBObject, public CGHydraServerStub, public CHBTime
 public:
     enum { FirstBusyHandler = 3, LastBusyHandler = 3, LayerHandlerAmount = 14 };
 
+    CGHydraServer();
     void processTimerEvent(CHBTimerEvent *event) __asm__("FUN_080b0390");
     bool open(CGFileResource *resource) __asm__("FUN_080b10a4");
     void close(CGFileResource *resource) __asm__("FUN_080b1018");
@@ -135,7 +158,7 @@ public:
     void deregisterController(CGController *controller) __asm__("FUN_080af888");
 
     unsigned m_heapBaseHint;
-    void *m_sharedMemory;
+    CHBSharedMemory *m_sharedMemory;
     void *m_heapBase;
     CHeapManagement *m_heapManagement;
     CGTaskQueue *m_taskQueue;
@@ -145,7 +168,8 @@ public:
     CGPointerList<CGResourceAdministrator> m_resourceAdministrators;
     CHBStringList m_resourceNamePatterns;
     CHBTimer m_resourceTimer;
-    int m_884[2];
+    int m_884;
+    short m_888;
     SGHeapStatistic m_heapStatistic;
     CHBTimer m_busyTimer;
     unsigned m_busyEnd;

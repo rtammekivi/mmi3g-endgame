@@ -160,6 +160,7 @@ int Spellm_Reset(struct Spellm *spellm, int all) __asm__("FUN_080d3574");
 void Spellm_FreeData(struct Spellm *spellm, int all) __asm__("FUN_080d3614");
 int Spellm_CheckReady(struct Spellm *spellm) __asm__("FUN_080d370c");
 int Spellm_BiCompressLanguages(struct Spellm *spellm, const int *langs, int num) __asm__("FUN_080d451c");
+int Spellm_BiCompressScripts(struct Spellm *spellm, const char **scripts, int num) __asm__("FUN_080d2484");
 int Spellm_Deinit(struct Spellm *spellm) __asm__("FUN_080d4924");
 
 #define SPELLM_FREE(p)             \

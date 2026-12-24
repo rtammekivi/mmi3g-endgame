@@ -7,7 +7,7 @@ void CG3DFrustum::setScale(const SG3DVertex &scale)
     m_scale = scale;
 }
 
-CG3DFrustum::CG3DFrustum() : m_width(0), m_height(0), m_origin(0, 0, 0, 1), m_scale(1, 1, 1, 1)
+CG3DFrustum::CG3DFrustum() : m_near(0), m_far(0), m_origin(0, 0, 0, 1), m_scale(1, 1, 1, 1)
 {
 }
 
