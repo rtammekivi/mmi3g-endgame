@@ -11728,3 +11728,12 @@ same offset in one flat struct is loaded through r0.
   declaration lives shorter and can outrank a parameter (vdev-logvolmgr `tool_do_qkcp`, 158 to 0).
 - An error value set in one arm that jumps past the final `if (ret ...)` test: the test is `!= 0`; with `< 0` or `<= -1` the
   arms that only know `ret != 0` keep a test of their own.
+- **A value of `*p` kept in `r8` (or another saved register) although no call seems to cross it**: a second store of the same value
+  after a pure call (`*err = 0; size = strlen(path); if (size == 0) { *err = 0; return cwd; }`). postreload deletes the store, but the
+  pseudo crossed `strlen` while registers were handed out. A missing first saved register shifts all the others (multicored
+  `isodd_open`, 464 lines to 84).
+- Loop arms that end in `continue` followed by a fresh `if`, instead of `else if`, change the loop's predicted frequency against the
+  entry, and with it which locals are spilled. Compare the order of the saved registers and spill slots with `freq` in `.lreg`.
+- `x |= (t = *s << 24)` through an `unsigned int` local loads the high word of a 64-bit `x` before the shift; the cast alone does not.
+- A cold error block shared by an early `*err = E; return NULL` and the last `return NULL` is an `if`/`else` around the whole body with
+  one `return` at the end and the failing arm of the last test first.
