@@ -7,11 +7,6 @@ enum { KIND_COUNTRY = 16, KIND_NO_DATA = 121, KIND_POSITION = 124, KIND_LAST_DES
 enum { KIND_STORED_DESTINATION = 260, KIND_TRIP_DESTINATION = 261, KIND_NAVIGABLE = 385, KIND_POI = 0x500, KIND_USER_POI = 0x501 };
 enum { MODE_POSITION = 1, MODE_TOWN = 2, MODE_COUNTRY = 3 };
 
-typedef struct SMostOrderName {
-    int m_id;
-    char m_name[12];
-} SMostOrderName;
-
 extern const char s_centre[] __asm__("s_09a22f30");
 extern const char s_postalCode[] __asm__("s_09a22f38");
 extern const char s_statePlace[] __asm__("s_09a22f40");
@@ -38,9 +33,9 @@ int mostReadCountryPosition(STmcPosition *position, const SMostLocation *locatio
 int mostReadMode(const SMostLocation *location, int *mode, const SMostLocationEntry **entry, const SMostLocationEntry **addition)
     __asm__("FUN_08ef736c");
 
-void mostNameOrder(SMostOrderName *order, int type, const SMostLocation *location) __asm__("FUN_0939db10");
+void mostNameOrder(char *name, int type, const SMostLocation *location) __asm__("FUN_0939db10");
 
-void mostNameOrder(SMostOrderName *order, int type, const SMostLocation *location)
+void mostNameOrder(char *name, int type, const SMostLocation *location)
 {
     STmcPosition position;
     STmcPosition countryPosition;
@@ -58,63 +53,63 @@ void mostNameOrder(SMostOrderName *order, int type, const SMostLocation *locatio
     for (int step = 0; step < 2; step++) {
         switch (type) {
         case KIND_CENTRE:
-            strcpy(order->m_name, s_centre);
+            strcpy(name + 4, s_centre);
             return;
         case KIND_PLACE:
             mostLastEntry(location, &kind, &entry, 0);
             if (kind == KIND_PLACE && entry > location->m_entries && entry[-1].m_kind == KIND_POSTAL_CODE) {
-                strcpy(order->m_name, s_postalCode);
+                strcpy(name + 4, s_postalCode);
                 return;
             }
             text = mostFindEntry(location, KIND_STREET, 0, 0);
             if (text && text[0]) {
-                strcpy(order->m_name, s_statePlace);
+                strcpy(name + 4, s_statePlace);
                 return;
             }
-            strcpy(order->m_name, s_place);
+            strcpy(name + 4, s_place);
             return;
         case KIND_STREET:
             text = mostFindEntry(location, KIND_PLACE, 0, 0);
             if (text && text[0]) {
-                strcpy(order->m_name, s_street);
+                strcpy(name + 4, s_street);
                 return;
             }
             if (geo < 0)
-                strcpy(order->m_name, s_statePlace);
+                strcpy(name + 4, s_statePlace);
             else
-                strcpy(order->m_name, s_street);
+                strcpy(name + 4, s_street);
             return;
         case KIND_COUNTRY:
             if (country < 0)
-                strcpy(order->m_name, s_country);
+                strcpy(name + 4, s_country);
             else
-                strcpy(order->m_name, s_countryPosition);
+                strcpy(name + 4, s_countryPosition);
             return;
         case KIND_HOUSE_NUMBER:
-            strcpy(order->m_name, s_houseNumber);
+            strcpy(name + 4, s_houseNumber);
             return;
         case KIND_JUNCTION:
             text = mostFindEntry(location, KIND_PLACE, 0, 0);
             if (text && text[0]) {
-                strcpy(order->m_name, s_junction);
+                strcpy(name + 4, s_junction);
                 return;
             }
             if (geo < 0)
-                strcpy(order->m_name, s_statePlace);
+                strcpy(name + 4, s_statePlace);
             else
-                strcpy(order->m_name, s_junction);
+                strcpy(name + 4, s_junction);
             return;
         case KIND_LAST_DESTINATION:
-            strcpy(order->m_name, s_lastDestination);
+            strcpy(name + 4, s_lastDestination);
             return;
         case KIND_STORED_DESTINATION:
-            strcpy(order->m_name, s_storedDestination);
+            strcpy(name + 4, s_storedDestination);
             return;
         case KIND_TRIP_DESTINATION:
-            strcpy(order->m_name, s_tripDestination);
+            strcpy(name + 4, s_tripDestination);
             return;
         case KIND_POSTAL_CODE:
-            strcpy(order->m_name, s_postalCode);
+            strcpy(name + 4, s_postalCode);
             return;
         case KIND_NAVIGABLE:
             if (geo < 0) {
@@ -131,10 +126,10 @@ void mostNameOrder(SMostOrderName *order, int type, const SMostLocation *locatio
                 break;
             }
         case KIND_POSITION:
-            strcpy(order->m_name, s_position);
+            strcpy(name + 4, s_position);
             return;
         case KIND_NO_DATA:
-            strcpy(order->m_name, s_noData);
+            strcpy(name + 4, s_noData);
             return;
         case KIND_POI:
         case KIND_USER_POI:
@@ -145,20 +140,20 @@ void mostNameOrder(SMostOrderName *order, int type, const SMostLocation *locatio
                     navTrace(&mostError, s_file, 294, mode);
                     break;
                 case MODE_POSITION:
-                    strcpy(order->m_name, s_nearPosition);
+                    strcpy(name + 4, s_nearPosition);
                     break;
                 case MODE_TOWN:
-                    strcpy(order->m_name, s_nearTown);
+                    strcpy(name + 4, s_nearTown);
                     break;
                 case MODE_COUNTRY:
                     if (country < 0)
-                        strcpy(order->m_name, s_nearCountry);
+                        strcpy(name + 4, s_nearCountry);
                     else
-                        strcpy(order->m_name, s_nearCountryPosition);
+                        strcpy(name + 4, s_nearCountryPosition);
                     break;
                 }
                 if (kind >= KIND_POI && kind <= KIND_USER_POI)
-                    strcpy(order->m_name + 4, s_poi);
+                    strcpy(name + 8, s_poi);
                 return;
             }
             navTrace(&mostError, s_file, 322, 0);
