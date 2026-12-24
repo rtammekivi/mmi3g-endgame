@@ -6012,3 +6012,10 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   computes it again and gives the registers, but subtracts before the product. A few neighbouring instructions are in another
   order. Ruled out: `edgeCount`, the loop index or a reloaded count as the index, a point array, a flat `float` index, an edge
   pointer stepped back, an inline edge setter, without gcse, cse following jumps or strength reduction.
+
+## Large navigation functions (0x9250000-0x93ab000, second pass)
+
+- `092d8898` (`CGGROpenGL::displayVRAMUsage`): same size, 89 lines, all from one place: the firmware keeps `&info` of
+  `gf_surface_get_info` in a saved register (`r8`, so the zero result moves to `r9`) and copies `info.paddr` before the base is
+  subtracted. Ruled out: a pointer or class around `info`, packed, volatile or 64 bit fields, helpers for offset and size. The 2D
+  vertex needs a destructor (all vertices share one slot). Draft `out/drafts/CGGROpenGL_displayVRAMUsage.cc` with its `.patch`.

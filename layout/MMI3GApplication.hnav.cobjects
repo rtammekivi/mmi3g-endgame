@@ -10891,6 +10891,7 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_textures.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_texturedFaces.cc
 09307cd4 src/MMI3GApplication/mapviewer/CG25DRenderer2_beginModelDrawing.cc .rodata=09a0c084
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_texturedFaces.cc
+split src/MMI3GApplication/nav/mmi_most_process.c
 split src/MMI3GApplication/diag/CRBDiagAsyncSection.cc
 split src/MMI3GApplication/diag/CRBDiagBlockFactory.cc
 split src/MMI3GApplication/diag/CRBDiagCalculate_ctors.cc
