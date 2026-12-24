@@ -11616,3 +11616,8 @@ A function registered as a callback often takes `void *` and copies it into a ty
 extra copy swaps the two parameter moves in the prologue. Two callee-saved registers swapped with nearly equal priority
 (`log2(refs) * refs / live length`): one insn more in a live range is enough, and an inline helper's argument order moves one
 (`alive_cbstate.c`).
+
+Parameters and locals that live in consecutive frame slots and are loaded fresh at every use are plain spilled pseudos, not a
+struct: the slots follow parameter and then declaration order, and caller-save slots come after them. A digit loop that reads
+`sts mach` twice after one `dmulu.l` is `c = n % 10; n /= 10; head[k] = c;` with an `unsigned int c`
+(`mqueue_senddata.c`).

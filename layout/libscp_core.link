@@ -677,6 +677,7 @@ object queue_pair .text 000398f0 00039b48 .rodata 00055bb8 00055bcc
 object stub_ret0 .text 00039b48 00039b58
 object mqueue_close .text 00039b58 00039cd8
 object mqueue_reconnect .text 00039cd8 00039e60
+object mqueue_senddata .text 00039e60 0003a098
 object mqueue_receive .text 0003a098 0003a17c
 object mqueue_receivedata .text 0003a17c 0003a2c8
 object ipc_mqueue_init .text 0003a2c8 0003a338
