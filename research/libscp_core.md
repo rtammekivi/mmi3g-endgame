@@ -230,7 +230,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 ## Fifteenth pass (mid)
 
-- `FUN_000282b8` (`0x282b8`, `sSCFService_CreateTEFFileCallback`): ours/original 972/1020 insns, 121 diff blocks; Ghidra-shaped draft, 48 insns short, bVar/goto flag chains replace the original's nested else-if error blocks.
 - `FUN_00028ae4` (`0x28ae4`, `sSCFService_LoadFileCallback`): ours/original 2416/2339 insns, 202 diff blocks; Ghidra-shaped draft, 77 insns long (30 gotos and copied cleanup tails).
 - `FUN_0002a264` (`0x2a264`, `sSCFService_StoreFileCallback`): ours/original 1354/1293 insns, 115 diff blocks; Ghidra-shaped draft, 61 insns long (26 gotos, duplicated cleanup tails).
 - `FUN_0002b2b0` (`0x2b2b0`, `sSCFService_GetPhonemeTagCallback`): ours/original 1160/1132 insns, 114 diff blocks; Ghidra-shaped draft, 28 insns long (extra copies and goto tails).

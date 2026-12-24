@@ -11626,3 +11626,17 @@ struct: the slots follow parameter and then declaration order, and caller-save s
 error code written after the call instead of before it, where our build hoists it, means the variable is live across the
 test: the call result went into the same variable (`ret = f(); if (ret == 0) ret = 7; else if (ret == 6) ...`)
 (`iscore_finishthread.c`).
+- **Path length decides cse sharing across an inlined helper**: cse follows at most 10 taken jumps
+  (`PARAM_MAX_CSE_PATH_LENGTH`). An address (`&local`, a callback) the original loads again for the second call means the
+  path ended in between. Checks that fold away still count, so add the ones a careful author writes: the helper's
+  `s == NULL`, `out == NULL` for its pointer parameters, and one `else if` per getter instead of an `||` chain.
+- **`(a ^ 1) & (b == 0)` against `(a | b) == 0`**: `ret == 0 && flag == 0` folds to the `or` form when both are `int`;
+  an `unsigned int` flag keeps the `xor`/`and` form. `x == 0 && y->n > i` stays two jumps, `y->n > i && x == 0` becomes
+  one `and`: only the right operand has to be simple.
+- **A load that sched2 places late** may have its own alias set: give a handle its own struct type instead of `void *`
+  when stores through `void *` slots follow.
+- Stack slots of address-taken locals follow the first `&var` in the code, the zero stores follow the declarations, and
+  spilled pseudos follow the declarations after them. Read the declaration order off the slots.
+- A helper over the inline limit needs `__attribute__((always_inline))`.
+- `T *s = param;` at the top changes which copy cse keeps and so the order of two loads through it; try it when only
+  scheduling of a helper's first loads differs.
