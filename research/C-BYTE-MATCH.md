@@ -10502,7 +10502,7 @@ from the final code.
   spill registers out in rotation, so one reload that differs earlier shifts every later call. Look for the first
   differing reload, not at the calls: here a spilled parameter compared as `r->source != chan` (reload into `r2`,
   `cmp/eq r2,r1`) against the original's `chan != r->source` (`r0`, `cmp/eq r1,r0`); swapping the operands fixed 46
-  halfwords (`routerctrl_shutmsgreceived.c`).
+  halfwords (`gcfrouter_routerthread.c`).
 - An argument copied to a second register for one call only (`mov r10,r5` ahead of the `*name` test, the callee-saved
   copy used by the later calls), with a copy of the object pointer (`mov r8,r13`) used on one error path: an inlined
   `static` helper that repeats the caller's null checks (`if (s == NULL) ... else if (name == NULL) ... else if
@@ -11581,3 +11581,14 @@ the float compare reloads the `fpscr` address after its branch instead of reusin
 
 The registers do not tell where a float parameter stands among integer ones, but the order in which the caller computes
 the arguments does: when only that order differs, move the float ones in the prototype.
+
+Argument setup in another order before many calls to one same-file helper, all at calls that end their block: declare the
+helper `static` or hidden. A PLT call has a `(use r12)` in front, and the scheduler then ties the arguments to that instead
+of the call; a call to a local symbol has none (112 differing places to 2 in `gcfrouter_routerthread.c`).
+
+Locals initialised to NULL where they are declared, with the parameter copied (`o = arg;`) after them, change which values
+stay in registers: cse reuses such a register as the zero for stores to address-taken locals, and local-alloc counts a
+register first set to a constant as living twice as long. The order of the initialisers is the order of the stores.
+
+`switch (ret)` over two or three values and the same `else if` chain give different block orders; when only the block order
+or a repeated `tst` differs, try the other one.
