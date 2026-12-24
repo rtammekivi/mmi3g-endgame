@@ -58,7 +58,8 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   address), `owner->ctl` in the write enable/disable arm with a `break` for no owner, `ret = trylock; if (ret != 0)
   {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the chunk check. Ruled out in `ACTIVATE`: `ret =
   -8` ahead of the second join or only in the `NULL` arm, a local for `basename`'s result, the first join inside the
-  test, nested tests, doubled statements (they merge before the renamer). The `strcpy` tails of `GET_NAME` and `4` merge
+  test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
+  `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases. The `strcpy` tails of `GET_NAME` and `4` merge
   after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
 - `res_filedb_if_ctl` (`0x0804f4c0`): frame 4 bytes too large (3212 against 3208), about 70 of 243 blocks differ. The
   firmware keeps `from` of the `WRITE_ENABLE` arm in `r14` and `to` on the stack, ours the reverse; its package helper keeps

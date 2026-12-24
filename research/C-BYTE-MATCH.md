@@ -11765,3 +11765,15 @@ same offset in one flat struct is loaded through r0.
 - `if (++c->n == -1) c->n = 0;` keeps the branch; the same through a local becomes `subc`/`and`.
 - Reload hands out scratch registers for call addresses in rotation, in RTL order. A run of `r1`/`r2` swapped at every call from one
   point on, with the pseudos right, means an `if`/`else` there has its arms the other way round in the source (multicored `fill_outbuff`).
+- A named pointer (`name = text + 10`) used several times gets twice the priority of the repeated expression in global allocation.
+- `if (n > 13) j = 14; else j = n;` leaves a barrier between two loops where loop.c puts the next loop's exit block; `?:` does not.
+- loop.c moves a simple block that ends in a jump out of the loop behind it; whether that happened shows in the reload rotation.
+- A hoisted call address without a hard register is reloaded at each use: a "not hoisted" call may only have lost its register.
+- A debug print that uses values of the loop above it (the hoisted `mc_print` address, the block pointer of the loop test) is inside that
+  loop: `for (;;) { if (pos < size) { MC_DEBUG(...); break; } ... }` (multicored `log_write`).
+- Before anything subtle, swap the arms of every `if`/`else` (singly, then in pairs) and turn early exits into arms. It took `fill_outbuff`
+  from 130 halfwords to none and halved others.
+- A path that enters a guarded block without repeating its test was a flag in the source (`int have = 1; if (x == NULL) { if (find()) ...
+  else have = 0; } if (have) {...}`): jump bypassing threads the flag away, a re-read of the memory it cannot (multicored `io_stat`).
+- `if (a > 0) st.x = a; else st.x = 0;` stays a branch where a local in both arms becomes a mask, and the field takes the refs that would
+  have gone to the local. A `continue;` that ends a `while` body changes how the loop's test is copied.
