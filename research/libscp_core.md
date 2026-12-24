@@ -229,7 +229,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 ## Sixteenth pass B
 
-- `StarRec_Rmss_Init` (`0x3bd2c`): every block, string, line number and call is read (`sRmss_ConfigGetGeneral` with `sRmss_ConfigGetDeviceName` and `sRmss_ConfigGetThreadPrio` inlined; `ThreadPrio` maps `-3..3` to `0..6` in a `switch`, the device name result is a `switch` over `0`/`9`/default); the hand draft is 8 bytes short with the right frame size (28) only when the thread priority call sits in its own `if (ret == 0)` after the `else if ((ret = sRmss_ConfigGetDeviceName(p)) != 0)` chain. What differs is which values cse shares: the original keeps the helper's copy of `p` in `r13` from the `DeviceName` failure message on, uses the caller's `p` (`r11`) throughout the device name helper, shares the `252` constant, the `"RmssService"` address and the zero in `ret` with the caller (all three spilled), but loads a fresh `#1` for the helper's `CDM_ThrowMsg` calls and recomputes `p + 252` and `p + 316` there (`p->stop = 0` is an indexed store, so its `p + 316` has one use); ours shares the `1` and both sums and spills the copy of `p`. Ruled out: `if`/`else if` against `switch` in the device name helper, `*const` parameters on any of the three helpers, flat `if (ret == 0)` around both helper calls (20 bytes long), nested `else { ret = ...; if (ret != 0) }`.
 
 ## Round three
 
