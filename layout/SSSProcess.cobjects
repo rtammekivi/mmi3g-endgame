@@ -1284,6 +1284,7 @@
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
 080e39b8 src/SSSProcess/stts/ExportChannel_Shut.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
+080e3be4 src/SSSProcess/stts/ExportChannel_Close.c
 080e3c38 src/SSSProcess/stts/ExportChannel_CreateMsg.c
 080e3d3c src/SSSProcess/stts/ExportConfig_Load.c
 080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c

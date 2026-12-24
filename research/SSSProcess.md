@@ -191,7 +191,10 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register), `STTS_FindVoice`
   `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (25: `ret` and the engine base swap),
   `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `ExportChannel_SendMsg` `080e38e8`
-  (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap).
+  (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
+  `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
+  all three uses to the load; the assignment in the condition, a `goto` to the shared `ret = 4`, an empty `== 0` arm
+  and the inverted state test all give that; draft `out/drafts/ExportChannel_SendMsg.c`).
 - `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
   the `SttsConfig_GetNumDecoders` call is missing). Structure: `ret = 0` and `i = 0` at the declarations, `stts == 0`,
   count query, block size query, `StarRec_DecoderMgr_Init`, `itostr`, then `for (; i < count && ret == 0; i++)` with an
