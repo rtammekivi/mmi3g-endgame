@@ -6019,3 +6019,7 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   `gf_surface_get_info` in a saved register (`r8`, so the zero result moves to `r9`) and copies `info.paddr` before the base is
   subtracted. Ruled out: a pointer or class around `info`, packed, volatile or 64 bit fields, helpers for offset and size. The 2D
   vertex needs a destructor (all vertices share one slot). Draft `out/drafts/CGGROpenGL_displayVRAMUsage.cc` with its `.patch`.
+- `0931c4dc` `CGGlobeRendererBase::draw3DCarsor` (draft `CGRenderer_draw3DCarsor.cc` with its header patch): same size
+  (2092), 4 lines differ. The firmware stores the depth of the bitmap face two instructions later and loads
+  `styles->m_direction` before the constant 180. Ruled out: every order of the four statements around it, setters by
+  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction.
