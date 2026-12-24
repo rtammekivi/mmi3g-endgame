@@ -11678,3 +11678,10 @@ same offset in one flat struct is loaded through r0.
   load r0 in source order, a value's scratch register is free only after the store before it, and a zero register
   that later holds a base address had its last store before that base's first use. Read these constraints off the
   original and sweep the permutations that satisfy them, instead of moving one statement at a time.
+- **Two callee-saved registers swapped, nothing else**: compute the global allocation order instead of guessing. With
+  `-Os` every reference weighs the same, so a pseudo's priority is `floor(log2(refs)) * refs / live_length`, with both
+  numbers in the `.lreg` dump (`Register N used R times across L insns`); pseudos take the lowest free register from
+  r8 in falling priority. A result variable gains a reference per assignment: a guard chain whose failures all set
+  it wants one `else if (...) ret = 1;` arm per assignment the original had, and splitting or joining arms moves it
+  across a power of two (`Player_GetVoiceState`: 15 references lose to `config`, 16 win). Arms that only set the
+  same value are cross-jumped after reload and leave no other trace.

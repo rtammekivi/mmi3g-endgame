@@ -1251,6 +1251,7 @@
 080e2fe0 src/SSSProcess/stts/Svox_SynthToFile.c
 080e30f4 src/SSSProcess/stts/Svox_AddDecoder.c
 080e3208 src/SSSProcess/stts/Svox_OutputCallback.c
+080e35f8 src/SSSProcess/stts/Player_GetVoiceState.c
 080e3754 src/SSSProcess/ExportChannel_ReadF24.c
 080e377c src/SSSProcess/stts/Tag_AppendPhoneme.c
 080e37e4 src/SSSProcess/ExportChannel_2024.c
