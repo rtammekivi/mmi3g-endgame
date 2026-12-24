@@ -11755,3 +11755,7 @@ same offset in one flat struct is loaded through r0.
   sizeof(line) - size, ...)` (multicored `slog_thread`).
 - Register names that depend on the order of many field decodes and locals are found faster by a random search over both orders at
   once (score: halfwords + 3 * lines + 2 * lines without registers, about 80 compiles a second) than by hand.
+- A constant sum that stays split in the firmware (`24 + len`, then `+ 8`, where fold makes it `32 + len`) comes from an inline
+  function that keeps the first sum in a local (multicored `attr_list_read`).
+- `p = dir` in the declarations is dead once `for (p = dir->children; ...)` follows, but it still changes which register `dir` gets:
+  try a dead initial copy when one parameter is the only register that differs.
