@@ -143,7 +143,8 @@ void vgiQuadWalk(VGIStroker *c, VGIPair p, VGIPair a, VGIPair b, int depth)
             if (((x | ((a.x ^ g.x) + x) | ((b.x ^ g.x) + x)) &
                  ((y + (a.y ^ g.y)) | y | (y + (b.y ^ g.y)))) >= 0)
                 break;
-        }        o = p;
+        }
+        o = p;
         h1 = vgiPairHalf(a);
         h2 = vgiPairMid(a, b);
         mid = vgiPairMid(h1, h2);

@@ -11621,3 +11621,8 @@ the arguments does: when only that order differs, move the float ones in the pro
   subset. A sibling function that matches gives the shapes: `vgcubicwalk.c` gave the last registers of `vgquadwalk.c`.
 - Spilled locals get their frame slots in declaration order (pseudo number), so the slots of the original give the order of the
   declarations, also for a loop-hoisted pointer: declare first, assign later when the two orders differ.
+- Pairs zeroed at entry are the inline helpers' `VGIPair r`, one frame slot each in expansion order. A pair the original computes in
+  registers with none of the others getting `r8:r9` was zeroed too and won the pair registers (a fresh `mov #0` pair in the middle of
+  the zero stores shows where): use the plain field-by-field helper, not an initialiser.
+- `x = (v.x << l) >> n; y = (v.y << l) >> n; r.x = x; r.y = y;` gives `shld x; neg n; load y; shld y; shad x; store; shad y; store`.
+- `vgiPairMake(-v.x, -v.y)` and `vgiPairNeg(v)` give the same instructions but other registers for the base address.
