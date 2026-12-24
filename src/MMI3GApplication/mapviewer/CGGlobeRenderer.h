@@ -588,7 +588,8 @@ struct SGGlobeStyles {
     int m_424[3];
     CHBList<SGGlobeMarker> m_markers;
     CHBList<SGGlobeTargetMarker> m_targets;
-    int m_484[10];
+    int m_484[9];
+    int m_520;
     const SGGlobeViewState *m_viewState;
     int m_528;
     unsigned m_mode;

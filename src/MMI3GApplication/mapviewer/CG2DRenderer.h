@@ -129,6 +129,7 @@ public:
     void newTilesArea(CG3DRectangle &readyArea, CG3DRectangle &area, unsigned &changes) __asm__("FUN_09318244");
     int invalidate(unsigned changes) __asm__("FUN_09313270");
     int renderHighlight() __asm__("FUN_093133b0");
+    void finishRender() __asm__("FUN_093141d8");
 
 private:
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
