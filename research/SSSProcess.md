@@ -268,7 +268,13 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   inlined helper's error code swap r9/r10, and the second inline sets its `ret` with its own `mov #0,r10`).
 - DSR (`starrec/`, `dsrservice/`): `SSDsr_StartRecog` `080e8be8` (7 of 816, size right), `DsrF_LoadParams` `080aaf0c` (16
   aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
-  254, size right: schedule of the loads of the pointer arguments; all 576 statement orders of the two arms, the id through a union (94) and a `for (;;)` body ruled out), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
+  254, size right: schedule of the loads of the pointer arguments. It is alias sets: in the found arm the `short`
+  store `*id` must conflict with the load of `scores[index]`, which reading the score through a union member
+  (`union { int value; short half; } *scores`, alias set 0) gives: 5 left, all in the not-found arm, where the
+  original loads the `id`, `last` and `score` pointers before the first store and stores `*last` before `*id`.
+  That needs the `id` store above the `last` store in priority while `last` is stored first; no order of the four
+  statements with `score` as `int *` or as the union gives it, `first`/`last` through the union is worse (88).
+  Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
   add), `GrammarList_Select` `08110578` (6 of 360, size right: r1/r2), `CepstralTransform_Run` `0810b230` (14 aligned,
   size right), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
   bytes short).
@@ -396,7 +402,12 @@ live length` from a `-dl -dg` dump.
 - `SPMConvertThread` (`08078398`): 98 halfwords, size and flow right. The languages case zeroes `resp` and the helper's
   first four locals through two registers, cse shares one across the `== 1` branch in ours; `ret`/`state` of the two abort
   cases are in r8/r9 and the reset helper's `msg`/`conv` copies in r9/r11, ours swapped (equal priority). Ruled out:
-  switch, inverted test, own flag, one variable per case, declaration order.
+  switch, inverted test, own flag, one variable per case, declaration order. The 98 is with a dead
+  `state = 1; while (state == 0) result = 0;` in front of the helper call, which must not stay: without it (268, 4
+  bytes long) cse1 gives the helper's first four zero stores the pseudo of the case's `resp = 0`, that zero then
+  lives over the call in r8 and the helper's `resp` copy is spilled. The original has a fresh zero in r0 there, so
+  the path from `resp = 0` into the helper was cut for cse1 and cse2 (a label with two uses in front of the helper,
+  gone later). The call result through a variable, two separate `if`s and a flag all keep the path.
 - `Svox_LoadLingware` (`080e1b48`): 31 aligned, 8 bytes short. `value = 0` of the numeric id is built in r0, ours r1 (load
   and reload case); in the reload arm the original reads `player->pool` through the outer `player` and keeps the
   `item == 0` test cse drops in ours. Ruled out: types of `value`, shared parse helpers, a zero passed as parameter,
