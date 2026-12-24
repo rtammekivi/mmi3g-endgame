@@ -12022,3 +12022,8 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   local used only by the `and` prefers `R0_REGS`; a variable that already lives elsewhere does not. Here the loop counter
   of the scan above is reused as the index (`i = id & 63;`), so it keeps the counter's register and reload loads the
   mask (`tmcSetChannelName`). The same shows when the value is set ahead of a `return -3` test (conflict with `r0`).
+- **`add #6,r1` for the first field and `add #-5,r1`, `add #1,r1` for the next ones, where ours builds each address from
+  the parameter in a new register**: the same regmove rule as above from the other side. With `const T *const key`
+  the parameter is unchanging and regmove derives the later addresses from the first temporary (`tmcKeyCovers`).
+- **A stack argument loaded behind a call that only tests another argument**: the callee is `pure` (or `const`);
+  redeclare it so in the file. Nothing else lets sched2 move a load across a call (`tmcStoreReceived`).

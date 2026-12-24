@@ -117,3 +117,38 @@ int tmcFilterTables(TmcTableList *list, TmcTableFilter filter)
     }
     return result;
 }
+
+typedef struct TmcRangeKey {
+    char m_reserved0;
+    unsigned char m_country;
+    unsigned char m_table;
+    char m_reserved3[3];
+    char m_byTable;
+    char m_reserved7;
+    union {
+        unsigned m_range;
+        struct {
+            unsigned short m_first;
+            unsigned short m_last;
+        };
+    };
+} TmcRangeKey;
+
+typedef struct TmcRangeSource {
+    int m_value;
+    int m_reserved4;
+    TmcTableList m_tables;
+} TmcRangeSource;
+
+int tmcKeyCovers(const TmcRangeSource *source, const TmcRangeKey *key) __asm__("FUN_082564fc");
+
+int tmcKeyCovers(const TmcRangeSource *source, const TmcRangeKey *const key)
+{
+    if (key->m_byTable == 1)
+        return (int)tmcTableFlags(&source->m_tables, key->m_country, key->m_table) > 0;
+    if (key->m_range == 0xffff0000)
+        return 1;
+    if (key->m_last >= source->m_value && source->m_value >= key->m_first)
+        return 1;
+    return 0;
+}

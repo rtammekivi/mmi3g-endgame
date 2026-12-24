@@ -4374,8 +4374,6 @@ Parked functions, with the best attempt and what was ruled out:
   for the days and the operand order ruled out.
 - Parked: `082511e8` (combines events, 16 of 158): registers of the count, target and offset. Pointer target, `int` count, `memcpy`, `do ... while`
   and an extra index ruled out.
-- Parked: `082564fc` (12 of 44): the firmware addresses the second and third byte of the key with `add #-5,r1` and `add #1,r1`, ours counts up in
-  `r3`. C++, helpers, locals, `switch`, a byte pointer and the operand order ruled out.
 - Parked: `0824b354` (adds a scout job, 1 of 88): `mov #1,r1; cmp/ge r1,r4` where ours has `cmp/pl r4`. Everything else matches with:
   `int result; if (s_freeJobs) { switch (type) { case 1: case 2: case 3: if (!message) { result = -1; goto done; } fill; break; case 4: ...;
   default: result = -1; goto done; } next; s_freeJobs--; if (s_fewestFree > s_freeJobs) {...} result = -(s_freeJobs > 1); result += 1; }
