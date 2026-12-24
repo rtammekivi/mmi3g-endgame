@@ -393,7 +393,8 @@ live length` from a `-dl -dg` dump.
 - `DsrParam_ScanValuesV` (`080aa4e4`): 1984 for 1996 bytes. The original holds the result in r12 and the list pointer of
   the pattern query in r13, ours swapped (the list pointer's allocation priority 0.157 must fall below the message
   pointer's 0.143), and case 7 of the static switch keeps its own va_arg head at `080aabf4`. Ruled out: error variables
-  per arm, `ret = 0` per case, order of the two stores, ident lookup as inline helper, parameter order.
+  per arm, `ret = 0` per case, order of the two stores, ident lookup as inline helper (any
+  parameter order), `switch` or one result variable in the inlined helpers, a second `Text_Join` arm that cross-jumps.
 - `SPMConvertThread` (`08078398`): 98 halfwords, size and flow right. The languages case zeroes `resp` and the helper's
   first four locals through two registers, cse shares one across the `== 1` branch in ours; `ret`/`state` of the two abort
   cases are in r8/r9 and the reset helper's `msg`/`conv` copies in r9/r11, ours swapped (equal priority). Ruled out:
@@ -407,12 +408,6 @@ live length` from a `-dl -dg` dump.
   and reload case); in the reload arm the original reads `player->pool` through the outer `player` and keeps the
   `item == 0` test cse drops in ours. Ruled out: types of `value`, shared parse helpers, a zero passed as parameter,
   extra conditions on the outer `if`, the reload as inline function.
-- `Spellm_MatchWord` (`080d5214`, scores one spelling against the rule graph row by row; `Spellm_SetSpellings.c` calls it
-  `Spellm_AddSpelling`): 356 aligned differences, frame right. All callee-saved registers are right except that the
-  original holds the previous row in r8 and the cell pointer in r9, ours swapped (allocation priority of the cell pointer
-  0.364, has to fall below the row's 0.329); the first row's rule index is in r4, ours r5. Needs `short f66; int f68;` in
-  `spellm.h`. Ruled out: indexing the first row through the row pointer, `MIN` against written-out arms, the order of the
-  statements at the head of the row loop.
 - `MatcherGetResult` (`0807d9cc`, inlines the text and TEF store helpers): size right (6184), main body and text helpers
   match. In the two TEF helpers the original spills the `matcher + 64` pointer (slot 320) and keeps `&ortho` in r13,
   `&language` in r12 and `&region` in r9; ours keeps `matcher + 64` in r12 (priority 0.125, must fall below about 0.08).

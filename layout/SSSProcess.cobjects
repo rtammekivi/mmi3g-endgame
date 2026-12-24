@@ -1122,6 +1122,7 @@
 080d4924 src/SSSProcess/spellm/Spellm_Deinit.c
 080d4994 src/SSSProcess/spellm/Spellm_Init.c
 080d4b3c src/SSSProcess/TtsUtil_1851.c
+080d5214 src/SSSProcess/spellm/Spellm_MatchWord.c
 080d93fc src/SSSProcess/spellm/Spellm_SetSpellings.c
 080d9574 src/SSSProcess/spellm/Spellm_GetSpelling.c
 080d9790 src/SSSProcess/TtsUtil_1860.c
