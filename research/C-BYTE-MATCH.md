@@ -12437,6 +12437,6 @@ address is kept in a register, with named fields the frame offset is formed at e
 - **String converters with one arm per character set and a shared terminator**: when the unknown-set path jumps to
   the `mov #0,r0` behind the terminating store instead of having its own, every arm ends with its own `*out = 0;`
   (crossjumped into one) and the function ends in a single `return 0;` (SSSProcess `Text_ToWide`).
-- Two null tests as flags, one reused with `cmp/pl`: `tst a,a; movt rX` for `a == 0 && b == 0` followed by `cmp/pl rX`
+- **Two null tests as flags, one reused with `cmp/pl`**: `tst a,a; movt rX` for `a == 0 && b == 0` followed by `cmp/pl rX`
   for a later `a != 0` means fold did not merge the pair into `(a | b) == 0`, which it does when both have one type.
   Test one of them through another pointer type (`(Callback)call == 0 && arg == 0`).
