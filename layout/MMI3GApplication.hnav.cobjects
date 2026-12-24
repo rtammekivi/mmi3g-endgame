@@ -10910,3 +10910,4 @@ split src/MMI3GApplication/bt/BluetoothTypes.cc
 split src/MMI3GApplication/nav/mmi_most_metricsystems.c
 split src/MMI3GApplication/nav/mmi_most_read_order.c
 split src/MMI3GApplication/nav/setdest.c
+split src/MMI3GApplication/nav/mmi_most_track_data.c
