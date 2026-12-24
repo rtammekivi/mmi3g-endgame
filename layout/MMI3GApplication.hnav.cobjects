@@ -10992,3 +10992,4 @@ split src/MMI3GApplication/mapviewer/CG2DRenderer_newTilesArea.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_renderTiles.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_addSegment.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_highlight.cc

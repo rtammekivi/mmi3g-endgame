@@ -462,7 +462,9 @@ struct SGGlobeStyle {
     float m_lightRatio;
     int m_992;
     int m_lightAngle;
-    int m_1000[101];
+    int m_1000[56];
+    int m_highlightSpeed;
+    int m_1228[44];
     unsigned m_carsorCount;
     int m_1408[31];
     void *m_skyStyle;
@@ -789,7 +791,12 @@ protected:
     CGGlobeModels *m_models;
     int m_592;
     int m_hasTint;
-    int m_600[6];
+    int m_highlightX;
+    int m_highlightY;
+    int m_highlightTargetX;
+    int m_highlightTargetY;
+    int m_highlightInnerSize;
+    int m_highlightOuterSize;
     float m_tintRed;
     float m_tintGreen;
     float m_tintBlue;
