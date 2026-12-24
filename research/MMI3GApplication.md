@@ -5964,3 +5964,7 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
+  channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
+  (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
+  C instead of C++. Draft: `out/drafts/tmcDataWork.cc` (C++; needs the flags of `tmcDataDecode.cc`).

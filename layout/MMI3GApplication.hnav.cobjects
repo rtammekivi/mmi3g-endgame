@@ -9730,6 +9730,7 @@ split src/MMI3GApplication/navcore/mmi/mmiNearestListName.cc
 split src/MMI3GApplication/navcore/mmi/mmiHouseNumbers.cc
 split src/MMI3GApplication/navcore/mmi/mmiTargetName.cc
 split src/MMI3GApplication/navcore/mmi/mmiWayNames.cc
+split src/MMI3GApplication/navcore/mmi/mmiShownName.cc
 split src/MMI3GApplication/navcore/mmi/mmiSameNames.cc
 split src/MMI3GApplication/navcore/mmi/mmiTimeZone.cc
 split src/MMI3GApplication/navcore/mmi/mmiSimilarNames.cc

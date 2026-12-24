@@ -63,7 +63,7 @@ int tmcResetData(int keep)
             break;
         }
     }
-    data->m_reserved32 = 0;
+    data->m_statusTime = 0;
     if (s_dataTraceLevel > 2) {
         unsigned number;
         tmcTrace(&tmcTraceInfo, s_time, tmcDataTime());
