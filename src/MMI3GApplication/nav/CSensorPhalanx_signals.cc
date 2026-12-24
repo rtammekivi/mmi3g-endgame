@@ -13,12 +13,12 @@ inline short absolute(short value)
     return value;
 }
 
-void CSensorCalibration::distance(int longitude, int latitude, float &x, float &y) const
+void CGyroKalman::distance(int longitude, int latitude, float *x, float *y) const
 {
     distanceTo(longitude * 0.017453292f * 1e-5f, latitude * 0.017453292f * 1e-5f, x, y);
 }
 
-float CSensorCalibration::heading() const
+float CGyroKalman::heading() const
 {
     if (!hasHeading())
         return m_headingDegrees;
@@ -108,7 +108,7 @@ inline int CSensorPhalanx::isGpsFar()
 {
     float x;
     float y;
-    m_calibration.distance(m_gps.longitude(), m_gps.latitude(), y, x);
+    m_calibration.distance(m_gps.longitude(), m_gps.latitude(), &y, &x);
     float distance = (y * y + x * x) * 0.25f;
     if (distance > 900.0f) {
         trace(TRACE_INFO, textUseGps, distance);

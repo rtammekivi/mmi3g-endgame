@@ -10880,3 +10880,8 @@ split src/MMI3GApplication/nav/CSensorPhalanx_calibration.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_signals.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_texts.cc
 split src/MMI3GApplication/nav/sensorTrace.cc
+split src/MMI3GApplication/nav/CKalman.cc
+split src/MMI3GApplication/nav/CISGyroBiasKalman.cc
+split src/MMI3GApplication/nav/CSensorSum.cc
+split src/MMI3GApplication/nav/CSensorInitialValues.cc
+split src/MMI3GApplication/nav/CGyroKalman.cc

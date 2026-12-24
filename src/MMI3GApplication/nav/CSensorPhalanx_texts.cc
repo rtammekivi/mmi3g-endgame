@@ -55,7 +55,7 @@ const char *CSensorPhalanx::statusText(const char *text, int key)
     } else if (key == '1') {
         formatText(m_text, TEXT_SIZE, formatStatus, m_calibrationState, CALIBRATION_COMPLETE);
     } else if (key == '2') {
-        formatText(m_text, TEXT_SIZE, formatGyro, m_calibration.gyroOffset(), m_calibration.gyroScale(), m_calibration.quality());
+        formatText(m_text, TEXT_SIZE, formatGyro, m_calibration.gyroScale(), m_calibration.gyroOffset(), m_calibration.quality());
     } else if (key == '3') {
         formatText(m_text, TEXT_SIZE, formatWheel, m_calibration.wheelScale(), m_quality.quality());
     } else if (key == '4') {

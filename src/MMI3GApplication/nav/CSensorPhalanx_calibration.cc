@@ -34,7 +34,7 @@ void CSensorPhalanx::raiseCalibration(int state)
 void CSensorPhalanx::traceCalibration()
 {
     trace(TRACE_INFO, textWheel, m_calibrationState, 0, m_wheel.scale(), m_quality.quality(), m_quality.quality(), 0.0);
-    trace(TRACE_INFO, textGyro, m_calibrationState, m_calibration.gyroOffset(), m_calibration.gyroScale(), m_calibration.quality());
+    trace(TRACE_INFO, textGyro, m_calibrationState, m_calibration.gyroScale(), m_calibration.gyroOffset(), m_calibration.quality());
     trace(TRACE_INFO, textWheelScale, m_calibration.wheelScale());
 }
 

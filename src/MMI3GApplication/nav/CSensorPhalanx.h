@@ -4,6 +4,8 @@
 #pragma interface
 
 typedef __builtin_va_list va_list;
+#include "CGyroKalman.h"
+#include "CSensorDataReader.h"
 #include "CSensorWheel.h"
 
 enum {
@@ -39,12 +41,6 @@ struct CSensorPositionTelegram {
     char m_data[1];
 };
 
-struct CSensorGyroTelegram {
-    unsigned short time() const { return m_time; }
-
-    unsigned short m_time;
-};
-
 struct CSensorOdometerTelegram {
     short speed() const { return m_speed; }
     int isReverse() const { return m_isReverse != 0; }
@@ -54,20 +50,6 @@ struct CSensorOdometerTelegram {
     int m_8;
     short m_speed;
     short m_isReverse;
-};
-
-class CSensorDataReader {
-public:
-    CSensorDataReader(const char *data, int length);
-    ~CSensorDataReader();
-    bool isValid() const __asm__("FUN_09375cac");
-    int size() const __asm__("FUN_09375b5c");
-    int next() __asm__("FUN_09375c54");
-    int identifier() const __asm__("FUN_09375e24");
-    int length() const __asm__("FUN_09375c80");
-
-private:
-    int m_0[12];
 };
 
 class CSensorGps {
@@ -82,6 +64,7 @@ public:
     void readPosition(const char *data) __asm__("FUN_093808b4");
     void read(const CSensorPositionTelegram *telegram) __asm__("FUN_09380ea8");
     void invalidate() __asm__("FUN_09380224");
+    int residual() const __asm__("FUN_0937b610");
     int temperature() const
     {
         if (m_20 > 0)
@@ -98,7 +81,9 @@ private:
     int m_longitude;
     int m_76[2];
     int m_altitude;
-    int m_88[122];
+    int m_88[77];
+    int m_residual;
+    int m_400[44];
     short m_temperature;
     int m_580[3];
 };
@@ -115,58 +100,6 @@ private:
     int m_32[46];
 };
 
-class CSensorTemperatureCompensation {
-public:
-    void range(int &from, int &current, int &to) const __asm__("FUN_0937aff8");
-    void coefficients(float &c0, float &c1, float &c2, float &c3) const __asm__("FUN_0937b01a");
-    int isUsed() const { return m_isUsed > 0; }
-    short temperature() const { return m_temperature; }
-
-private:
-    char m_0[476];
-    short m_temperature;
-    char m_478[34];
-    int m_isUsed;
-};
-
-class CSensorCalibration {
-public:
-    float heading() const __asm__("FUN_093760cc");
-    void distance(int longitude, int latitude, float &x, float &y) const __asm__("FUN_09376020");
-    void distanceTo(float longitude, float latitude, float &x, float &y) const __asm__("FUN_0937b3f0");
-    void changeSensor() __asm__("FUN_09376064");
-    void clear() __asm__("FUN_0937c864");
-    int quality() const __asm__("FUN_0937cf90");
-    void trace() const __asm__("FUN_0937c29c");
-    int position(float &x, float &y) const __asm__("FUN_0937e038");
-    void setTemperature(short temperature) __asm__("FUN_0937ea0c");
-    void addGyro(const CSensorGyroTelegram *telegram) __asm__("FUN_0937f44c");
-    void addOdometer(int, int, short, int isReverse) __asm__("FUN_0937f660");
-    int hasHeading() const { return m_hasHeading != 0; }
-    int isSwitchRequested() const { return m_isSwitchRequested; }
-    float gyroOffset() const { return m_gyroOffset; }
-    float gyroScale() const { return m_gyroScale; }
-    float wheelScale() const { return m_wheelScale; }
-    const CSensorTemperatureCompensation &compensation() const { return m_compensation; }
-
-private:
-    int m_0[164];
-    int m_hasHeading;
-    int m_660[57];
-    int m_isSwitchRequested;
-    int m_892[8];
-    float m_gyroOffset;
-    float m_gyroScale;
-    float m_wheelScale;
-    int m_936[3];
-    float m_heading;
-    int m_952[16];
-    int m_headingDegrees;
-    int m_1020[41];
-    CSensorTemperatureCompensation m_compensation;
-    int m_1700[25];
-};
-
 class CSensorConsole {
 public:
     void first() __asm__("FUN_093791d4");
@@ -180,6 +113,7 @@ class CSensorPhalanx {
 public:
     void trace(int level, const char *format, ...) __asm__("FUN_08ede47c");
 
+    void restart() __asm__("FUN_09376244");
     void updateMode() __asm__("FUN_09376338");
     void raiseCalibration(int state) __asm__("FUN_09376b20");
     void resetCalibration() __asm__("FUN_09377c44");
@@ -245,7 +179,7 @@ public:
     virtual void v30();
     virtual void onDistance();
 
-private:
+public:
     int m_isCalibrationRequested;
     int m_requestedCalibration;
     int m_calibrationState;
@@ -257,7 +191,7 @@ private:
     CSensorGps m_gps;
     CSensorWheel m_wheel;
     CSensorGyroQuality m_quality;
-    CSensorCalibration m_calibration;
+    CGyroKalman m_calibration;
     int m_3248;
     int m_3252[2];
     unsigned short m_positionTime;
