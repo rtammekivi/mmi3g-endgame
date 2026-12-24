@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZTV15CGGlobeRenderer=0x09a0925c _ZN15CGGlobeRendererC1EP14CGImageFactoryP8CGAGLQnxPviP12CGSurfaceQnxS6_S6_PK7CHBListIiES6_=0x092e54f8 _ZN19CGGlobeRendererBaseC2EP14CGImageFactoryP8CGAGLQnxPviP12CGSurfaceQnxS6_S6_PK7CHBListIiES6_=0x0931c1c8 _ZN15CGGlobeSurfacesC1Ev=0x092b2fbc _ZN10CGGlobeIdsC1Ev=0x08073e7c _ZN11CScreenRectC1Ev=0x080bbd60 _ZN13CGGlobeCameraC1ERK12SGGlobePointf=0x09334efc _ZN17CGGlobeVertexListC1Ev=0x081231d0 _ZN17SGGlobeHeightAreaC1ERK13SGGlobeVectorRK13SGGlobeExtent=0x092e54c8 _ZN15CGGlobeTileListC1Ev=0x092d2da8 _ZN16SGGlobeRectStateC1Ev=0x0931bb18 _ZN13SGGlobeTargetC1Ev=0x08d0678c _ZN13SGGlobeLayersC1Ev=0x092e478c _ZN14CGGlobeIndicesC1Ei=0x093c2cf4 */
+/* asmtree-syms: _ZTV15CGGlobeRenderer=0x09a0925c _ZN15CGGlobeRendererC1EP14CGImageFactoryP8CGAGLQnxPviP12CGSurfaceQnxS6_S6_PK7CHBListIiES6_=0x092e54f8 _ZN19CGGlobeRendererBaseC2EP14CGImageFactoryP8CGAGLQnxPviP12CGSurfaceQnxS6_S6_PK7CHBListIiES6_=0x0931c1c8 _ZN15CGGlobeSurfacesC1Ev=0x092b2fbc _ZN10CGGlobeIdsC1Ev=0x08073e7c _ZN11CScreenRectC1Ev=0x080bbd60 _ZN13CGGlobeCameraC1ERK12SGGlobePointf=0x09334efc _ZN17CGGlobeVertexListC1Ev=0x081231d0 _ZN17SGGlobeHeightAreaC1ERK13SGGlobeVectorRK13SGGlobeExtent=0x092e54c8 _ZN15CGGlobeTileListC1Ev=0x092d2da8 _ZN16SGGlobeRectStateC1Ev=0x0931bb18 _ZN13SGGlobeTargetC1Ev=0x08d0678c _ZN13SGGlobeLayersC1Ev=0x092e478c _ZN13CGGlobeBufferC1Ej=0x093c2cf4 */
 #include "CGGlobeRenderer.h"
 
 struct SGGlobeViewSize : public SGGlobePoint {
@@ -14,7 +14,7 @@ CGGlobeRenderer::CGGlobeRenderer(CGImageFactory *factory, CGAGLQnx *graphics, vo
       m_7544(0), m_7548(-1.0f), m_vertexCount(-1), m_heightArea(SGGlobeVector(0, 0), SGGlobeExtent(0, 0)), m_7588(0, 0), m_7620(0), m_scale(0),
       m_7628(1000), m_7632(30.0f), m_7636(1.0f), m_7640(0), m_heightScale(1.0f), m_7648(0.95f), m_level(0), m_7656(0), m_7660(0), m_vertices(0),
       m_tileCount(0), m_7704(0), m_hasBuffer(1), m_7728(1500), m_buffer(0), m_isTriangulated(0), m_7740(2), m_hasBufferObjects(0), m_7748(0.00867f),
-      m_7752(1.0f), m_isFlat(0), m_7912(1), m_7916(2), m_7920(0), m_deadline(0), m_7932(50000000), m_isCaptured(0), m_indices(2040), m_8380(0)
+      m_7752(1.0f), m_isFlat(0), m_7912(1), m_7916(2), m_7920(0), m_deadline(0), m_7932(50000000), m_isCaptured(0), m_namingTiles(2040), m_isQuickDraw(0)
 {
     m_lightX = -1.0f;
     m_lightY = -2.0f;

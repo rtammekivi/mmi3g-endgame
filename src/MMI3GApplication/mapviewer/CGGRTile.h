@@ -378,6 +378,7 @@ extern SGGRTileData emptyTileData __asm__("d_09d838a0");
 class CGGRTileData {
 public:
     CGGRTileData();
+    CGGRTileData(const CGGRTileData &other);
     ~CGGRTileData();
     CGGRTileData &operator=(const CGGRTileData &other) __asm__("FUN_0925a66c");
     const SGGRTileData *operator->() const { return m_data; }
@@ -487,12 +488,21 @@ private:
 
 struct SGGRTileRect {
     SGGRTileRect();
+    SGGRTileRect(const SGGRTileRect &other);
+    const int &x() const { return m_left; }
+    const int &y() const { return m_top; }
+    const int &width() const { return m_width; }
+    const int &height() const { return m_height; }
     SGGRTileRect &operator=(const SGGRTileRect &other) __asm__("FUN_080bbd40");
 
     int m_left;
     int m_top;
     int m_width;
     int m_height;
+};
+
+struct SGGRTilePixels {
+    unsigned m_count;
 };
 
 struct SGGRTileInfo {
@@ -510,8 +520,8 @@ struct SGGRTileInfo {
     int m_48;
     int m_52;
     int m_56;
-    int m_60;
-    int m_64;
+    int m_isVisible;
+    SGGRTilePixels m_pixels;
 };
 
 class CGGRTile {
@@ -548,6 +558,7 @@ public:
     void drawTextured(SGGRDrawContext *context) __asm__("FUN_092d1108");
     void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
     const CGGRTileData &data() const { return m_data; }
+    const SGGRTileInfo &info() const { return m_info; }
     void loadBuffers(SGGRDrawContext *context) __asm__("FUN_092cf858");
     void loadPlainData() __asm__("FUN_092cf490");
     void loadTexturedData() __asm__("FUN_092cf4c4");

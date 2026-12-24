@@ -328,11 +328,11 @@ private:
 };
 
 class CGGlobeSigns;
-struct SGGlobeNamingTile;
+struct SGGRTileInfo;
 
 struct SGGlobeNameView {
-    void startNaming(const CGGlobeRendererBase *renderer, const CGGlobeCamera &camera, SGGlobeNamingTile *tiles, int count, int state,
-        const CGGlobeSigns &signs, int hasNewSigns, unsigned flags, int height, int width, int isComplete, const double *matrix) __asm__("FUN_092a0534");
+    void startNaming(const CGGlobeRendererBase *renderer, const CGGlobeCamera &camera, SGGRTileInfo *tiles, int count, int state,
+        const CGGlobeSigns &signs, int hasNewSigns, unsigned flags, unsigned zoom, const SGGlobePoint &offset, int isComplete, const double *matrix) __asm__("FUN_092a0534");
     int doNamingStep() __asm__("FUN_092a06a0");
     void finishNaming() { pthread_mutex_unlock((CHBMutex *)m_mutex); }
     void setLandmarks(const CHBList<SGGlobeLandmark> &landmarks)
@@ -507,6 +507,7 @@ public:
     const double *viewMatrix() const __asm__("FUN_09334d26");
 
     float angle() const __asm__("FUN_09334eea");
+    using CGGlobeProjection::toMap;
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
     SGFacePosition eye() const __asm__("FUN_09335e7c");
@@ -912,11 +913,19 @@ struct SGGlobeLayers {
     SGGlobeLayer m_layers[6];
 };
 
-struct CGGlobeIndices {
-    CGGlobeIndices(int size);
-    ~CGGlobeIndices() { operator delete(m_data); }
+struct CGGlobeBuffer {
+    CGGlobeBuffer(unsigned size);
+    ~CGGlobeBuffer() { operator delete(m_data); }
+    unsigned size() const { return m_data ? *m_data : 0; }
+    void *data() const { return m_data ? m_data + 1 : 0; }
+    void swap(CGGlobeBuffer &other)
+    {
+        unsigned *data = other.m_data;
+        other.m_data = m_data;
+        m_data = data;
+    }
 
-    void *m_data;
+    unsigned *m_data;
 };
 
 struct SGGlobeRectState {
@@ -963,7 +972,7 @@ public:
     void unbindBuffer();
     void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
-    void doNaming(CGGRTile *const *tiles, unsigned count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
+    void doNaming(CGGRTile *const *tiles, int count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
     void setView(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera &camera, int changes) __asm__("FUN_092e5074");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTiles() __asm__("FUN_092e3180");
@@ -988,7 +997,7 @@ private:
     int m_7236;
     float m_7240;
     float m_7244;
-    CGGlobeProjection *m_projection;
+    CGGlobeCamera *m_projection;
     CGGlobeCamera m_camera;
     double m_tileWidth;
     double m_tileHeight;
@@ -1038,8 +1047,8 @@ private:
     SGGlobeTarget m_capture;
     int m_isCaptured;
     int m_8372;
-    CGGlobeIndices m_indices;
-    int m_8380;
+    CGGlobeBuffer m_namingTiles;
+    int m_isQuickDraw;
 };
 
 #endif
