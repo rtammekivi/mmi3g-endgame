@@ -10979,3 +10979,4 @@ split src/MMI3GApplication/nav/CDatabaseMatch.cc
 split src/MMI3GApplication/nav/readCategories.c
 split src/MMI3GApplication/nav/findNearLinks.c
 split src/MMI3GApplication/nav/CNameScore.cc
+split src/MMI3GApplication/lwt/CLevenshteinMatcher_pairs.cc
