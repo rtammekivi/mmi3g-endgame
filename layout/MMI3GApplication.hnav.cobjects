@@ -10985,3 +10985,4 @@ split src/MMI3GApplication/nav/countrySetting.c
 split src/MMI3GApplication/mapviewer/CGTmcData_directoryQueue.cc
 split src/MMI3GApplication/nav/CGyroKalman_odometer.cc
 split src/MMI3GApplication/lwt/CAbbreviationList_line.cc
+split src/MMI3GApplication/nav/integerRootLong.c
