@@ -664,6 +664,7 @@ object setfield28 .text 00038c2c 00038c4c
 object sema_signal2 .text 00038c4c 00038cb4
 object pool_post .text 00038cb4 00038d30
 object pool_shutdown .text 00038d30 00038dc4
+object sassub_init .text 00038dc4 00038fec .rodata 00055b5c 00055b94
 object speechsvc_close .text 00038fec 000390f4
 object ptrdist .text 000390c8 000390f4
 object mqueue_create .text 000390f4 000391d8
