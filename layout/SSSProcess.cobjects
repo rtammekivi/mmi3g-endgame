@@ -396,6 +396,7 @@
 0807f718 src/SSSProcess/spm/MatcherVersionInfo.c
 0807f968 src/SSSProcess/Matcher_905.c
 0807f994 src/SSSProcess/spm/SPMMatchSendResponse.c
+0807fa18 src/SSSProcess/spm/SPMMatchThread.c
 080808e4 src/SSSProcess/SPMResult_SetF8.c
 08080958 src/SSSProcess/SPMResult_913.c
 080809a8 src/SSSProcess/spm/SPMMatchSCLDeleteOneSCL.c
