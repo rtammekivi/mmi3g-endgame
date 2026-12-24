@@ -4385,8 +4385,13 @@ Parked functions, with the best attempt and what was ruled out:
   the location's type ruled out.
 - Parked: `082564fc` (12 of 44): the firmware addresses the second and third byte of the key with `add #-5,r1` and `add #1,r1`, ours counts up in
   `r3`. C++, helpers, locals, `switch`, a byte pointer and the operand order ruled out.
-- Parked: `0824b354` (adds a scout job, 3 of 88): `mov #1,r1; cmp/ge r1,r4` where ours has `cmp/pl r4`. Range helper, `if` chain, result at the
-  top or in the block, case ranges, case order and an explicit case 0 ruled out.
+- Parked: `0824b354` (adds a scout job, 1 of 88): `mov #1,r1; cmp/ge r1,r4` where ours has `cmp/pl r4`. Everything else matches with:
+  `int result; if (s_freeJobs) { switch (type) { case 1: case 2: case 3: if (!message) { result = -1; goto done; } fill; break; case 4: ...;
+  default: result = -1; goto done; } next; s_freeJobs--; if (s_fewestFree > s_freeJobs) {...} result = -(s_freeJobs > 1); result += 1; }
+  else { trace; s_jobsLost = 1; result = 1; } done: return result;`. The `cmp/ge` is the switch's own `type < 1` test, which combine turns
+  into `cmp/pl` when the register holding 1 has no second use. `int result = 1;` at the top gives that second use (and the firmware's
+  compare) but keeps the 1 in `r8` across the calls. Ruled out besides: range helper, `if` chain, case ranges, case order, an explicit
+  case 0, `result = 1` at the head of the arm, a `for (;;) { ... break; }` around the switch or the arm.
 - Parked: `0824cecc` (adds a link's delay, 29 of 162): the firmware spills the key pointer and keeps the pace in `r13`. Key list as a struct or as
   array and count, index or pointer loop and inline key helpers ruled out.
 - Parked: `082408fc` (rates a label, 12 of 103): one inline rating function called for near and far labels gives the shape; the remaining length
