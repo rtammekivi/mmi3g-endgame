@@ -11662,3 +11662,8 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
 - **Only the callee-saved registers rotate and an `||` chain of getters leads to the same status store**: write one
   `else if` with its own `status = ...` per getter. The jumps merge again, but the variable's refs and live length count
   them all, which moves its priority (libscp_core GetDataCallback). Declaring `status` first then fixed the prologue.
+- **`movt`/`or` of two null tests where the original branches on each**: fold merged neighbours of one `||` chain.
+  Write one `else if` with the same failure body per test. **Two registers holding zero for a run of local
+  initializers**: the first zero stored to an address-taken local gets its own register, later ones use the next
+  zeroed register variable. Order the statements so (`EventElem *e = NULL; int ok = 1; ... empty = 0;`) and keep the
+  declaration order for the slots (libscp_core monitorSetMsgEventCb).

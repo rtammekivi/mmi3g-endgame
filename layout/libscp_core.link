@@ -405,6 +405,7 @@ object monitorsvc_drainlist .text 00019a40 00019b70
 object monitorsvc_deinit .text 00019b70 0001a058 .rodata 000447cc 000449bc
 object monitorsvc_init .text 0001a058 0001afb0 .rodata 000449bc 00045870
 object monitorsvc_sendfvresp .text 0001afb0 0001b108 .rodata 00045870 00045998
+object monitorsvc_setmsgevent .text 0001b108 0001bc00 .rodata 00045998 00046370
 object monitorsvc_getconfigcb .text 0001bc00 0001c7f4 .rodata 00046370 000467e0
 object monitorsvc_removeroutercb .text 0001c7f4 0001c8ec .rodata 000467e0 000468d4
 object monitorsvc_setroutercb .text 0001c8ec 0001c9f0 .rodata 000468d4 000469c0
