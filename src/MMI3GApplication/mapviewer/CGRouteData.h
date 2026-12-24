@@ -6,8 +6,36 @@
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char s_CGRouteData_cpp[] __asm__("d_09a11834");
 
+struct CGRouteSettingPart {
+    int m_isVisible;
+    int m_color;
+    int m_style;
+    int m_isZoomable;
+    int m_first;
+    int m_last;
+    int m_isSelected;
+};
+
+extern const CGRouteSettingPart emptyRoutePart __asm__("d_09d8aa3c");
+
+struct CGRouteSettingParts {
+    const CGRouteSettingPart &at(int index) const __asm__("FUN_09338a84");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGRouteSettingPart *m_data;
+    CGRouteSettingPart m_default;
+};
+
 struct CGRouteSettingState {
-    int m_0[16];
+    int m_isVisible;
+    int m_color;
+    int m_style;
+    int m_isZoomable;
+    int m_updates;
+    int m_phase;
+    CGRouteSettingParts m_parts;
     int m_references;
     int m_68[2];
     int m_isUsed;
@@ -20,17 +48,61 @@ struct CGRouteSettings {
     void operator=(const CGRouteSettings &other) __asm__("FUN_09341ba0");
     CGRouteSettings &assign(const CGRouteSettings &other) __asm__("FUN_09341404");
     void clearStyles() __asm__("FUN_09341774");
-    int isUsed() const { return ((CGRouteSettingState *)m_setting)->m_isUsed; }
+    int isUsed() const { return m_setting->m_isUsed; }
     void clearSelection() __asm__("FUN_09341ab0");
     void setWidth(int width) __asm__("FUN_0934112c");
     int isVisible() const
     {
         if (!m_setting)
             hbAssertFailed(324, s_CGRouteData_cpp);
-        return *m_setting;
+        return m_setting->m_isVisible;
+    }
+    int color() const
+    {
+        if (!m_setting)
+            hbAssertFailed(333, s_CGRouteData_cpp);
+        return m_setting->m_color;
+    }
+    int style() const
+    {
+        if (!m_setting)
+            hbAssertFailed(342, s_CGRouteData_cpp);
+        return m_setting->m_style;
+    }
+    int isZoomable() const
+    {
+        if (!m_setting)
+            hbAssertFailed(351, s_CGRouteData_cpp);
+        return m_setting->m_isZoomable;
+    }
+    int updates() const
+    {
+        if (!m_setting)
+            hbAssertFailed(360, s_CGRouteData_cpp);
+        return m_setting->m_updates;
+    }
+    int phase() const
+    {
+        if (!m_setting)
+            hbAssertFailed(369, s_CGRouteData_cpp);
+        return m_setting->m_phase;
+    }
+    int partCount() const
+    {
+        if (!m_setting)
+            hbAssertFailed(378, s_CGRouteData_cpp);
+        return m_setting->m_parts.count();
+    }
+    const CGRouteSettingPart &part(int index) const
+    {
+        if (!m_setting)
+            hbAssertFailed(288, s_CGRouteData_cpp);
+        if (index >= 0 && partCount() > index)
+            return m_setting->m_parts.at(index);
+        return emptyRoutePart;
     }
 
-    int *m_setting;
+    CGRouteSettingState *m_setting;
 };
 
 extern const CGRouteSettings defaultRouteSettings __asm__("d_09d8aa30");
@@ -103,7 +175,7 @@ public:
     virtual ~CGRouteAccessor();
     virtual void v2();
     virtual int isEmpty() const;
-    virtual void v4();
+    virtual int kind() const;
     virtual void v5();
     virtual void v6();
     virtual void v7();
@@ -113,7 +185,7 @@ public:
     virtual void v11();
     virtual void v12();
     virtual void v13();
-    virtual void v14();
+    virtual int updates() const;
     virtual void v15();
     virtual unsigned count() const;
     virtual void point(unsigned index, CGRoutePoint &point) const;
@@ -487,12 +559,20 @@ public:
 class CGRouteTileLayer {
 public:
     int isEmpty() const { return m_id == ~0ull; }
+    int layerId() const { return m_layerId; }
+    const int *area() const { return m_area; }
+    unsigned minScale() const { return m_minScale; }
+    unsigned maxScale() const { return m_maxScale; }
+    int length() const { return m_length; }
+    unsigned long long id() const { return m_id; }
 
     int m_0;
     int m_layerId;
     int m_8;
     int m_area[4];
-    int m_28[19];
+    unsigned m_minScale;
+    unsigned m_maxScale;
+    int m_36[17];
     int m_length;
     CGRoutePlace m_place;
     int m_state;
