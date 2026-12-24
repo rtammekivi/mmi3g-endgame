@@ -11715,3 +11715,10 @@ same offset in one flat struct is loaded through r0.
 - A dead store to a local survives when its address is in a pointer variable that is set more than once (`p = a; p++; *p = v;`):
   flow only drops frame stores whose address it can resolve. `x = 1.0f / x` on the same variable and on a new one differ in the
   register of the quotient.
+- **Solving a large `switch`'s arm order instead of searching it** (`-O3` renamer, everything but scratch registers equal): write
+  down the firmware's registers per arm in the order of the rename chains, then chain the arms so that no register comes back
+  before the others were used. Where the firmware repeats one cycle of all free registers (`r9 r3 r5 r8 r0 r7 r12 r6 r1 r4 r2`)
+  the order reads off directly; insertion and block moves had stalled at 25 halfwords (vdev-logvolmgr `main`, 0). Arms
+  without a chain can stand anywhere. An address loaded into `r0` ahead of the callee's `r0` is such a turn too, no other source.
+- A `static inline` helper's local set after its first call (`int len = strlen(name); const char *p = text;`) shows as that
+  call's address in the register `p` takes later.
