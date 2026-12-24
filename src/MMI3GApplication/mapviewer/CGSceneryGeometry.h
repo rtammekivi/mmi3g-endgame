@@ -99,6 +99,7 @@ struct CGSceneryPoint {
 
 struct CGSceneryNamingHint {
     CGSceneryNamingHint();
+    int isValid() const __asm__("FUN_093c555a");
 
     int m_name;
     int m_length;
@@ -112,8 +113,8 @@ struct CGSceneryObject {
     int m_60[2];
     float m_alpha;
     int m_level;
-    float m_elevation;
-    CGSceneryNamingHint m_hint;
+    mutable float m_elevation;
+    mutable CGSceneryNamingHint m_hint;
 };
 
 template <> const CGSceneryOutline &CHBList<CGSceneryOutline>::operator[](int index) const;
