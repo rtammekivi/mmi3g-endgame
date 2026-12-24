@@ -12,8 +12,19 @@ struct CTripDefinition {
     int m_values[247];
 };
 
+struct CNavConfiguration {
+    int m_values[6];
+    int m_isGuided;
+};
+
+extern const CNavConfiguration navConfiguration __asm__("d_098749ac");
+
+void startTripDirection() __asm__("FUN_08eac40c");
+void startWayDirection() __asm__("FUN_08eac424");
+
 class CWay {
 public:
+    int isTrip() const __asm__("FUN_08228d38");
     bool getTripDefinition(CTripDefinition *trip) __asm__("FUN_0822896c");
     int getSegmentCount() __asm__("FUN_08229420");
 
@@ -54,6 +65,9 @@ public:
                       const CTripDefinition *trip, const CWay *way) __asm__("FUN_08225b38");
 
 private:
+    void resetDirection() __asm__("FUN_08226070");
+    void setTripDirection() __asm__("FUN_082260b8");
+
     int m_values[2019];
     int m_last;
 };
@@ -100,4 +114,20 @@ int CRouteList::calculate(const CRouteListRequest *request, CRouteListReceiver *
     if (!isCalculated)
         navTrace(maneuverTrace, s_calculateFailed);
     return isCalculated;
+}
+
+void CRouteList::updateDirection(const CWay *way, const CRouteListRequest *request)
+{
+    if (navConfiguration.m_isGuided == 1) {
+        if (way->isTrip())
+            setTripDirection();
+        else
+            resetDirection();
+    } else {
+        resetDirection();
+    }
+    if (way->isTrip())
+        startTripDirection();
+    else
+        startWayDirection();
 }

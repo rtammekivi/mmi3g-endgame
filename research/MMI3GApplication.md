@@ -4414,60 +4414,11 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
-- `0x082324b8`, `0x082324ec` (`CGtmDirectory::getGTImportPath`/`getGTFixedPath`): the original loads the config address
-  into `r1` before the prologue saves; ours after. Pointer, reference, array, inline getter and `volatile` forms tried.
-- `0x08227a08` (job list pop front): only the last `setPrevious(0)` call schedules `add #8,r4` before `jsr`; the original
-  leaves it in the delay slot.
-- `0x08227b98` (`CACAsyncExecRequestPolicy` run): lock helper has to be inline (`lock() == 1`), `case 3`/`case 4` come
-  first; left is the second mutex pointer in `r10` instead of `r9` and `&m_jobs` shared with the later insert.
-- `0x08227c94` (`CACAsyncExecRequestPolicy::request`): `action = 1` precedes `((cur != 0) & (job != 0)) != 0`; ours fills
-  the `bf` delay slot with the later `tst` of the job.
-- `0x08224894`, `0x08224918` (combine left/right): the fifth argument is loaded after the first call in the original,
-  before it in ours. Struct, reference, `volatile` and local copies tried.
-- `0x082373b8` (init cdmloader): the original keeps `add #8,r15` after the last call.
-- `0x08228014`, `0x08228110` (`requestCancelAll`/`requestCancel`): 20 and 4 instructions; `this + 16` is shared where ours recomputes it, and
-  the load order around it. Reference, pointer and inline list accessors tried.
-- `0x082220a8` (maneuver update segment, 50): the early branch keeps its own epilogue.
-- `0x08223644` (choose road text, 158): frame of 752 bytes against 748, the result pointer is spilled.
-- `0x08225260` (`CManeuverAttributes::update`, 9): the country compare copies both pointers and adds 40 to each, previous first.
-  References, pointers, bit-fields, `memcmp`, `strncmp` and getters ruled out.
-- `0x08225b38` (`CRouteListCalculator::calculateHighLevel`, 4 of 515): only the range check before `isSameCountry` differs; the
-  original fills that branch's delay slot with the call's `mov r11,r4`, ours leaves it empty. Return types, arm order, inline checks
-  and argument forms do not change it. `input`, `receiver` and `iterator` are references, `readManeuverWay` returns `int`.
-- `0x08226100` (update direction, 4): address load before the `pr` push. `0x08226c30` (way collector append, 20).
-- `0x08228560` (route start `setWay`, 2) and `0x0822d508` (`startSearch`, 4): load order of two stack parameters, or of `r6` and `r7`.
-- `0x0822d024` (append names, 9): trace argument in `r1` against `r9`. `0x0822d19c` (append length, 10): `r10` and `r11` swapped.
-- `0x0822d58c` (POI count, 50): `isFound` and the try counter swap `r12` and `r13`; about 15 forms.
-- `0x0822ddf8` (`CMRDCalcGuidedTour::readPoints`, 36).
-- `0x0822e020` (guided tour `calculateMapRouteDisplayInfo`, 4): `isCalculated = false` sits in the delay slot of the first trace, ours
-  before the spill of `way`. `0x0822f304` (road trail version, 4): `m_state = 0` is stored after `mov r14,r4`. Statement order, result
-  type, named temporaries and early returns ruled out for both.
-- `0x0822fda0` (`CGtmImport`, 3): `m_error` gets its own zero. Statement order and the forms of the send condition ruled out.
-- `0x0822fec0` (`CGtmManager::GDTDelete`, 158).
-- `0x08231c5c` (read header, 2): position of the `m_start` store. `0x08232200` (read next, 6): constant 1 in `r0` against `r1`.
-- `0x082320a8` (buffer viewpoint chunk, 119).
-- `0x082328fc` (`CGtmDirectory::getFirstGuidedTour`, 4): the second test of the id after the join is threaded in ours. With the selection
-  after the outer `if` and `bool isSelected` only that test differs; `id ? id : next`, a copy and an `else if` ruled out.
-- `0x08236158` (`CNdlLoader::openDatabases`, 8), `0x08236360` (NDL shutdown, 14: `r0`/`r1` rotation), `0x08236550` (shared heap check, 23).
-- `0x08236d34` (handle list append, 7: second null test threaded), `0x08237090` (handle table load, 7).
-- `0x08238070` (`CCdmLoaderThread::run`): literal order in the prologue and the delay slot in `case 3`.
-- `0x082390c8` (scout error update, 12): `<< 12` as `shll8`, `shll2`, `shll2` against `shld`; six forms.
-- `0x08238634` (copy scout path, 149; 193 with the right stack slots): the way count is tested as a byte before the way loop and read again
-  for the reversed index, ours keeps it in a register. Settled: the path part is an inline helper with its own copies of both ways, a local
-  link instead of the parameter, all locals declared up front in the order index, reversed, root, count. An `else` around the body and an
-  `int` count ruled out.
-- `0x08239474` (apply trouble, 64): the second loop compares a fresh index in `r13`, ours reuses the slot of `isFailed`.
-- `0x08239958` (close children, 6). `0x0823a7a4` (voice check, 12). `0x0823c844` (find blocked way, 43).
 - `0x082399f4` (update scout link, 84): the flag mask `0x200000` is hoisted out of the branch loop into `r10`, which spills the length.
   Settled: a `short levels[2]`, a branch reference inside the loop, way id and direction split before the call. Testing the flag twice in the
   match condition is worse.
 - `0x0823a090` (match scout links, 199): whole logic drafted, `way` belongs in a slot and `&wayCount` in `r13`. Locals in a struct, `int`
   parameters and `-fno-gcse` ruled out.
-- `0x0823bee0` (search path, 151): the cost is loaded before the best cost, each early exit has its own `return 0`.
-- `0x0823c1bc` (read neighbours, 75): the way record is addressed from the frame pointer, ours keeps its address in a register. Settled: a
-  branch pointer taken after the type check and `!=` in the queue loop. Records grouped in a struct and inline search helpers are worse.
-- `0x0823c480` (find scout path, 157): `start` belongs in a slot and `r13` holds the branch offset. Settled: branches and record in one struct,
-  the open flag through an `unsigned short` getter, `flags & 256` through an `int` helper.
 
 - `080ac830` (`CHBFunctionMethod::readABORTACKMessage`): the second `CHBParaTag` local has its own slot in the original (frame 116), ours
   shares the first one's (68), the reverse of `080abecc`. `switch`, `do ... while (0)`, early returns and a cleanup `goto` ruled out.
@@ -5963,3 +5914,46 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   formed (`add #2,r2`) ahead of the store of `x` in the firmware and after it in ours. Ruled out: every order of the
   five stores, chained assignments, pointer and by-value forms of the clear, and the forms of the flag around it.
 - `CGCityModelRendererBase::getBuildings` (`09365ce8`, virtual slot 14 of the city model renderer): 77 lines, size equal (1356). Overlap tests, hit and the three float traces match; the firmware reloads the area parameter from the stack for its width in the first trace, ours copies it from r3, and every later reload register is one step off. Ruled out: all argument orders and by-value or by-reference helpers for the first trace, the area's members instead of its getters, a separate buffers reference. Coordinates reach the trace as (west value, east reference, north value, south reference).
+- `08231c5c` (`CGtmHeaderChunk::readHeader`): 2 instructions; the store of the low word of the start (12) comes before the
+  zero stores in the firmware, after the vtable load in ours. The chunk's end (12), next (20) and start (28) are 64-bit
+  (the firmware clears the high word first). Ruled out: `long long`, a struct of two words, an inline reset, all store orders.
+- `0822f304` (`CMRDCalcRgTrail::calculateMapRouteDisplayInfo`): 2 instructions; `m_state = 0` and `mov r14,r4` of `source.begin()`
+  swapped. Ruled out: both store orders, an inline wrapper with the source by reference, `const` source.
+- `08232200` (hard destinations, next viewpoint): 3 instructions; `m_type <= 1` has the 1 in r0 and the type in r1, ours r1 and
+  r2. The nested form with one `return point` gives the rest. Ruled out: `switch`, `== 0 || == 1`, enum, getters.
+- `082320a8` (hard destinations, fill the viewpoint buffer): `size = 0` after the read error gives the loop; the firmware
+  computes `this + 64` again after the count, ours keeps it.
+- `0823bee0` (scout way search, recursive; uses `scoutWaySearch.cc`'s types): 7 instructions; the `return 0` for a way that is
+  already on the path stays inside the loop (`bf.s; add #1; add #-1`), ours moves it behind the loop, and the entry test of the
+  next loop has no slot stolen. Nearest: `return none()` with a helper of `for (;;) return 0;`. Ruled out: inline helper with a
+  flag, `goto`, nesting the rest, `do {} while (0)`.
+- `0823a7a4` (vignette way test): 3 instructions; `bf` instead of `bf.s` after the two `strncmp` needs `__builtin_expect(... == 0, 1)`,
+  then the failed name read jumps to the shared `return 0` in the firmware with `add #8,r15` in the slot, to the end in ours.
+- `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
+  Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition.
+- `082220a8` (`setManeuver` of the maneuver target): 3 instructions; the call of `set(143)` before the early return is no sibling
+  call. Ruled out: an `int` result without a value, `return set()`, wrappers.
+- `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
+  Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
+- `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline.
+- `0822fec0` (delete tours): 97 lines; the firmware keeps the target name (`@(3188) + 4`) in r11 and loads the trace function per call.
+- `08236158` (`CNdlLoader::openDatabases`): 6 instructions; `error = 0` takes r0 ahead of the loader thread's address. Ruled out:
+  both orders of the locals, a getter, the database as a local.
+- `08236550` (`CNdlLoader::useSharedHeap`): 23 lines; recovery as an inline helper with one result, whose last value the firmware
+  tests in r10 and copies to r8.
+- `08239474` (`applyTrouble`): 37 instructions, all in the second branch loop; its index has its own zero, ours takes `isFailed`'s, and
+  the type test addresses the frame while the rest goes through a branch pointer. Settled: `(isForward != 0) & (next != way)` in an
+  `if (... != 0)`, `limit > type`, an `int` best level, a branch pointer in the first loop. Ruled out: a joined read test (then the whole
+  address is reduced), getters, `bool` failure flag, launders of the flag (it gets a register).
+- `0824a030` (`scoutReadBranch`, a scout branch from a crossing): 4 instructions; `mov #1,r0` fills two `bf.s` slots ours leaves empty,
+  and `crossing->m_length` is loaded before the part's length. Settled: the reverse bit as one `if (cond ? a : b)` with an inline
+  `if (x == 1) return 1; return 0;`. Ruled out: `__builtin_expect`, operand order, helpers for the link and the cost.
+- `0827eb98` (`xacFillPoiTables`, xac_dbm.c), 18 of 490 differ: GCSE hoists the zero of the version 7 letter and brand fields into `r10`; the firmware reloads `mov #0,r1` at each store. Everything else follows from the rotated reload registers. Ruled out: order of the zero stores, `!= 5` return first, shared zero variables, laundered zeros.
+- `082802e0` (`xacGetAreaNames`), 56 of 396 differ: the walked `data` pointer gets `r12` and the pointer to the area bits `r11`, the firmware has them the other way round, and the first `goto found` does not share the inner loop's `bra`. Needed so far: laundered pointers to the two bit counts, `length` reused as the result. Ruled out: separate chunk pointer, extra references to `data`, declaration order.
+- `08275ac8` (`xacFindRegion`, C++ in the xaclib): 261 of 466 instructions differ, almost all by register. The first
+  corner is in r3 where the firmware has r4, and the bitmap pointer holds a register where the firmware spills it
+  at 52. Tried without effect: declaration order, conditional expressions for the clipping, a separate header pointer,
+  the order of the rounded ends.
+- `082837ac` (`xacSearchTypedName`, sibling of `xacSearchName.c`), 1 of 480 differs: the branch on the name kind (`name & 0xc0000000`) has its delay slot filled with the following `type > -1` compare; the firmware leaves the slot empty. Ruled out: `&&`/`||` forms, inline kind test, `switch`, `__builtin_expect`, empty asm between the two tests (that moves the reload of the name or the register of the type).
+- `08284240` (`xacGetPoiLinks`), 20 of 880 instructions differ: the pointer to the local tables struct is spilled in the firmware and the base `tables + 124` of the version 5 branch has `r13`, `tables + 64` has `r7` (ours `r4`). Needs two launders of the pointer so far, one of them after the links assertion. Ruled out: extra assertions, order of the offset, last and count computations, loop forms, split of the packed data reads.
+- `08241b3c` (`scoutJoinTraffic`), 29 of 570 instructions differ with the lead search in an inline helper: the exits ahead of the loop go to the `tst` of the cost instead of past it. Without the helper, with an empty asm behind the loop, the exits and registers fit, but the comparison of `m_previousLink` with the spilled `link` takes `r6` as a reload register (the firmware `r5`), which rotates every later reload. The kind of the lead is read again from `leads + 72 + index` in the `switch`; only a volatile read gave that so far. Ruled out: `-fno-gcse`, field and local types, order of the comparison operands, a found flag, the link test in an inline function.

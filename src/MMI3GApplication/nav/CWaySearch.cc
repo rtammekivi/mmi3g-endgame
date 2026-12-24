@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CWayStreamC1Ev=0x08ecdb84 _ZN12CWayPositionC1ERK9CWayPoint=0x08208230 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: memset=0x0804b7cc strlen=0x0804cc08 qsort=0x08049718 _ZN10CWayStreamC1Ev=0x08ecdb84 _ZN12CWayPositionC1ERK9CWayPoint=0x08208230 __movstrSI12_i4=0x0804d180 */
 #include "CWayPosition.h"
 
 struct CSegmentDetails {
@@ -54,18 +54,83 @@ void CRoutePart::getEnds(CWayPosition *start, CWayPosition *end)
     *end = CWayPosition(point);
 }
 
-class CWaySegmentSearch {
-public:
-    bool search(int way, int segment, const int *targets, unsigned int count, int from, int &to) __asm__("FUN_082237cc");
-    int isConnected(int way, int segment, int target, int from, int &to) __asm__("FUN_08223644");
+struct CWayNameEntry {
+    int m_way;
+    unsigned int m_length;
+    int m_values[2];
 };
 
-bool CWaySegmentSearch::search(int way, int segment, const int *targets, unsigned int count, int from, int &to)
+struct CNamedWay {
+    int m_way;
+    int m_type;
+};
+
+extern "C" void *memset(void *data, int value, unsigned int size);
+extern "C" unsigned int strlen(const char *text);
+extern "C" void qsort(void *data, unsigned int count, unsigned int size,
+                      int (*compare)(const void *first, const void *second));
+int compareNameLength(const void *first, const void *second) __asm__("FUN_08223cc0");
+int readWayName(int way, char *name, int size) __asm__("FUN_08279acc");
+int findNamedWay(const int *ways, const int *types, int count, int type, unsigned int length, CNamedWay &result)
+    __asm__("FUN_08223644");
+bool findNamedWay(const int *ways, const int *types, int count, const int *searchTypes, unsigned int typeCount,
+                  unsigned int length, CNamedWay &result) __asm__("FUN_082237cc");
+
+int findNamedWay(const int *ways, const int *types, int count, int type, unsigned int length, CNamedWay &result)
+{
+    int isFound = 0;
+    if (((ways != 0) & (types != 0)) != 0) {
+        CWayNameEntry entries[32];
+        char name[224];
+        int entryCount = 0;
+        memset(entries, 0, sizeof(entries));
+        for (int i = 0; i < count; i++) {
+            if (types[i] == type && !readWayName(ways[i], name, sizeof(name)) && entryCount < 32) {
+                entries[entryCount].m_way = ways[i];
+                entries[entryCount].m_length = strlen(name);
+                entryCount++;
+            }
+        }
+        if (entryCount > 0) {
+            if (entryCount == 1) {
+                result.m_way = entries[0].m_way;
+                isFound = 1;
+            } else {
+                qsort(entries, entryCount, sizeof(CWayNameEntry), compareNameLength);
+                for (int i = 0; i < entryCount; i++) {
+                    if (entries[i].m_length == length) {
+                        result.m_way = entries[i].m_way;
+                        isFound = 1;
+                        break;
+                    }
+                    if (entries[i].m_length < length && i == entryCount - 1) {
+                        result.m_way = entries[i].m_way;
+                        isFound = 1;
+                        break;
+                    }
+                    if (entries[i].m_length > length) {
+                        if (i > 0) {
+                            result.m_way = entries[i - 1].m_way;
+                            isFound = 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (isFound)
+                result.m_type = type;
+        }
+    }
+    return isFound;
+}
+
+bool findNamedWay(const int *ways, const int *types, int count, const int *searchTypes, unsigned int typeCount,
+                  unsigned int length, CNamedWay &result)
 {
     bool isFound = false;
-    if (((way != 0) & (targets != 0)) != 0) {
-        for (unsigned int i = 0; i < count; i++) {
-            if (isConnected(way, segment, targets[i], from, to)) {
+    if (((types != 0) & (searchTypes != 0)) != 0) {
+        for (unsigned int i = 0; i < typeCount; i++) {
+            if (findNamedWay(ways, types, count, searchTypes[i], length, result)) {
                 isFound = true;
                 break;
             }

@@ -45,8 +45,8 @@ void xacPrintNameStatistics(void) __asm__("FUN_0827d848");
 void xacClearKey(SXacNameBlock *block)
 {
     block->m_age = 0;
-    block->m_layer = 0;
-    block->m_kind = 0;
+    block->m_parts = 0;
+    block->m_count = 0;
     block->m_block = 0x3ffff;
 }
 
@@ -119,12 +119,12 @@ void xacInitNameBlock(SXacNameBlock *block)
     xacClearKey(block);
     for (i = 0; i < 16; i++) {
         block->m_texts[i][0] = 0;
-        block->m_ids[i] = -1;
-        block->m_flags[i] = 0;
-        block->m_firstLimits[i] = 0x3ffff;
-        block->m_secondLimits[i] = 0x3ffff;
-        block->m_thirdLimits[i] = 0x3ffff;
-        block->m_states[i] = 0;
+        block->m_types[i] = -1;
+        block->m_languages[i] = 0;
+        block->m_areas[i] = 0x3ffff;
+        block->m_ownAreas[i] = 0x3ffff;
+        block->m_aliases[i] = 0x3ffff;
+        block->m_linkData[i] = 0;
         for (j = 0; j < 16; j++)
             block->m_links[i][j] = -1;
     }

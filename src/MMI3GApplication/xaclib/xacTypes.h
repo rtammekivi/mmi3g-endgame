@@ -26,16 +26,16 @@ typedef struct {
 
 typedef struct {
     int m_age;
-    short m_layer;
-    short m_kind;
+    short m_parts;
+    short m_count;
     unsigned m_block;
     char m_texts[16][224];
-    int m_ids[16];
-    int m_flags[16];
-    unsigned m_firstLimits[16];
-    unsigned m_secondLimits[16];
-    unsigned m_thirdLimits[16];
-    int m_states[16];
+    int m_types[16];
+    int m_languages[16];
+    unsigned m_areas[16];
+    unsigned m_ownAreas[16];
+    unsigned m_aliases[16];
+    const unsigned char *m_linkData[16];
     short m_links[16][16];
 } SXacNameBlock;
 

@@ -12191,3 +12191,46 @@ output references are the leading parameters.
   gives one pointer with offsets.
 - cse clears its table after 1000 insns of an extended block. A value reloaded for no reason far into a long function
   means that point lies elsewhere: a one-pass `while (error == 0) { ...; break; }` moves it (`DsrF_Initialize`).
+Every reload register of a function rotated against the original: compare the sets of `Using reg N for reload` in the
+`.greg` dump with the scratch registers the original uses. If ours has one the original never uses, the `Spilling for insn`
+line above it names the one insn to change, often a comparison of two spilled values far from the first difference.
+
+An address constant in a callee-saved register at the start of a function and loaded from the pool again at its end: two
+pointer locals to the same global, one for the early uses and one for the late ones.
+
+`base + index * size` where the base is loaded first and added to the product: step an `int` offset
+(`offset = i * sizeof(T); offset += (int)base;`), a pointer sum adds the product to the base.
+
+An argument address built ahead of the other arguments: hold it in a local that passes an empty
+`__asm__ ("" : "=r" (p) : "0" (p))`.
+
+`and #1` written back to the stack slot of a spilled value before it goes into a bitfield: the field has the full width
+type (`unsigned`), an `unsigned short` field zero extends first.
+
+Two aggregates of inlined functions share a frame slot when each is declared inside the inline function or in the block that
+uses it, and exits that load `-1` separately per part are one inline function per part.
+
+`cmp/hi` on a sign extended byte: a `char` compared by `x != 0 && x != 1`, which folds to one unsigned test. An
+`unsigned char` adds `extu.b`.
+
+A block at the very end of the function that several distant branches reach through a `bra` in the middle is one shared
+`failed:` label behind the last `return`; exits near enough to reach it need the same `goto`.
+
+A run of bitfields in one word where the original stores and reloads the word after each one: the value comes from an inline
+helper with a branch (`(value >> bit & 1) ? 1 : 0`). The label ends the block, so the load is not forwarded; the branch itself
+folds back to `and #1`.
+
+An address held in `r6` (or another argument register) that no visible call sets up: a call further on takes it as an
+argument, so its prototype has one parameter more than assumed.
+
+A stack pop before an assignment that follows the call in the source: do that assignment ahead of the call.
+A struct local that needs its slot ahead of address-taken scalars: declare it `volatile` and cast at its uses.
+
+Error exits of an inlined function that load `-1`, branch to one common `tst` and are not threaded to the caller's failure
+path: the inline function returns `short`.
+
+A trace call takes more arguments than it seems to when a value already sits in its argument register: a pseudo in `r6` or
+`r7` with lower registers free, or an argument on the stack while `r7` looks unused.
+
+`bt.s` over a `bra` at the end of a loop where the original has one `bf.s`: the length estimate counts every `;` and newline of
+an `asm` as one more insn. Drop the trailing `;` or an empty `asm` in the loop.

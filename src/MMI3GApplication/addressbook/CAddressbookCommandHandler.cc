@@ -5,6 +5,7 @@
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceCAddressbookCommandHandlerCmdDeleteEntry __asm__("d_09cff69c");
+extern const CHBTraceInfo traceCAddressbookCommandHandlerCmdDeleteAllVoiceTags __asm__("d_09cff678");
 
 class CAddressbookCommand {
 public:
@@ -38,6 +39,7 @@ class CAddressbookCommandHandler : public CAddressbookCommandHandlerStub {
 public:
     virtual ~CAddressbookCommandHandler();
     void cmdDeleteEntry(const long long &id) __asm__("FUN_08883798");
+    void cmdDeleteAllVoiceTags() __asm__("FUN_08883874");
 
 private:
     CAddressbookCommand *m_getEntry;
@@ -75,4 +77,10 @@ void CAddressbookCommandHandler::cmdDeleteEntry(const long long &id)
     CHBTrace trace(&traceCAddressbookCommandHandlerCmdDeleteEntry);
     m_deleteEntry->setEntry(id);
     m_deleteEntry->performCommand();
+}
+
+void CAddressbookCommandHandler::cmdDeleteAllVoiceTags()
+{
+    CHBTrace trace(&traceCAddressbookCommandHandlerCmdDeleteAllVoiceTags);
+    m_deleteAllVoiceTags->performCommand();
 }

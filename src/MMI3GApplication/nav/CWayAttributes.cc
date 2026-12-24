@@ -63,3 +63,100 @@ void CWayAttributeReader::update(CWayTarget *target, CWay *way)
         target->setFlags(flags.getFlags());
     }
 }
+
+struct CCountry {
+    bool isSame(const CCountry &other) const
+    {
+        int value = m_value;
+        return other.m_value == value;
+    }
+
+    signed char m_value;
+};
+
+struct CScoutAttributes {
+    int m_values[3];
+    int m_way;
+    int m_start[3];
+    unsigned int m_unused : 5;
+    unsigned int m_roadType : 3;
+    unsigned int m_unused2 : 2;
+    unsigned int m_ferryType : 3;
+    unsigned int m_unused3 : 5;
+    unsigned int m_isRoundabout : 1;
+    unsigned int m_unused4 : 13;
+    unsigned int m_unused5 : 8;
+    unsigned int m_isTunnel : 1;
+    unsigned int m_isToll : 1;
+    unsigned int m_isUrban : 1;
+    unsigned int m_unused6 : 16;
+    unsigned int m_isPrivate : 1;
+    unsigned int m_isRestricted : 1;
+    unsigned int m_unused7 : 3;
+    unsigned int m_direction : 2;
+    unsigned int m_unused8 : 30;
+    CCountry m_country;
+    unsigned int m_unused9 : 1;
+    unsigned int m_surface : 2;
+    unsigned int m_unused10 : 21;
+    char m_unused11[22];
+    signed char m_isReverse;
+};
+
+class CManeuverData {
+public:
+    int isValid() __asm__("FUN_082229b0");
+    void setAttributes(int flags) __asm__("FUN_0822407a");
+    void setStart(const int *start) __asm__("FUN_0821f4ec");
+};
+
+class CRouteListCalculator {
+public:
+    void updateAttributes(const CScoutAttributes &previous, const CScoutAttributes &next) __asm__("FUN_08225260");
+    CManeuverData *getManeuver() __asm__("FUN_082240b4");
+};
+
+void CRouteListCalculator::updateAttributes(const CScoutAttributes &previous, const CScoutAttributes &next)
+{
+    CWayAttributeFlags flags;
+    flags.clear();
+    if (!previous.m_ferryType && previous.m_roadType <= 3)
+        flags.set(4096);
+    if (previous.m_isToll)
+        flags.set(8192);
+    if (previous.m_isUrban)
+        flags.set(16384);
+    if (previous.m_isTunnel)
+        flags.set(2048);
+    bool isOneWay = false;
+    if (previous.m_direction) {
+        switch ((unsigned short)previous.m_direction) {
+        case 1:
+            isOneWay = true;
+            break;
+        case 2:
+            isOneWay = previous.m_isReverse == 1;
+            break;
+        case 3:
+            isOneWay = previous.m_isReverse == 0;
+            break;
+        }
+    }
+    if (isOneWay)
+        flags.set(8);
+    if (previous.m_isPrivate)
+        flags.set(1024);
+    if (next.m_way && !next.m_country.isSame(previous.m_country))
+        flags.set(32768);
+    if (previous.m_surface != 1)
+        flags.set(128);
+    if (previous.m_isRoundabout)
+        flags.set(64);
+    if (previous.m_isRestricted)
+        flags.set(32);
+    if (getManeuver()->isValid()) {
+        if (flags.getFlags())
+            getManeuver()->setAttributes(flags.getFlags());
+        getManeuver()->setStart(previous.m_start);
+    }
+}

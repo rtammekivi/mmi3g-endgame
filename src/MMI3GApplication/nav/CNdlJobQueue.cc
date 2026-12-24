@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN11CNdlFileJobC1EPKciiitx=0x08237960 _ZN11CNdlFileKeyC1EPKviiitx=0x08237404 */
 #include "CNavTrace.h"
 #include "CNdlFileKey.h"
@@ -13,11 +13,18 @@ extern const char s_queueFile[] __asm__("s_09426138");
 
 class CNdlMessageQueue;
 
+extern const char s_initLoader[] __asm__("s_09426188");
+extern const char s_queueName[] __asm__("s_09426198");
+extern char messageStorage[480] __asm__("d_09befe00");
+
 extern CNdlMessageQueue ndlMessages __asm__("d_09befdc4");
 extern void *volatile cdmLoaderThread __asm__("d_09a32a80");
 
 void assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
 int getMessageState(int type, int *state) __asm__("FUN_08e8bcc0");
+int initMessageQueue(CNdlMessageQueue *queue, void *storage, unsigned int size, const char *name, int id,
+                     void (*handler)()) __asm__("FUN_081fb630");
+void initLoaderQueue() __asm__("FUN_082373b8");
 int receiveMessage(CNdlMessageQueue *queue, void *data, int size, int *received) __asm__("FUN_081fbd2c");
 int sendMessage(CNdlMessageQueue *queue, const void *data, int size) __asm__("FUN_081fc020");
 int sleepMilliseconds(int milliseconds) __asm__("FUN_08e880d8");
@@ -47,6 +54,13 @@ private:
     char *m_start;
     int m_offset;
 };
+
+void initLoaderQueue()
+{
+    navTrace(ndlTrace, s_initLoader);
+    int result = initMessageQueue(&ndlMessages, messageStorage, sizeof(messageStorage), s_queueName, 0, 0);
+    if (result) return;
+}
 
 int CNdlJobQueue::process()
 {

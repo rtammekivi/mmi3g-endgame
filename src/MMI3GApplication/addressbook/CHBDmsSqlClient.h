@@ -141,6 +141,7 @@ class CHBSqlRowIndex {
 public:
     CHBSqlRowIndex(int index) : m_index(index) {}
     CHBSqlRowIndex(const CHBSqlRowIndex &other) : m_index(other.m_index) {}
+    int operator==(const CHBSqlRowIndex &other) const { return m_index == other.m_index; }
     int operator!=(const CHBSqlRowIndex &other) const { return (m_index ^ other.m_index) != 0; }
 
 private:
