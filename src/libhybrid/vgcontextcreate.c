@@ -111,7 +111,7 @@ VGIContext *vgiContextCreate(VGIContext *share)
     ctx->params.masking = 0;
     ctx->params.scissoring = 0;
     ctx->params.pixelLayout = 0x1300;
-    ctx->params.filterPremultiplied = 1;
+    ctx->params.filterFlags = 1;
     ctx->params.filterChannels = 15;
     ctx->fillPaint = 0;
     ctx->strokePaint = 0;

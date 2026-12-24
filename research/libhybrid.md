@@ -422,4 +422,4 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `hgAverage(p, q)` written `p = hgMul(p, 0.5f); p += hgMul(q, 0.5f);`, a setter `vgiSet(&t, x, y = ...)` whose second value is
   also kept in a local, the first output component kept in a local and the second read back, `hgNotEqual` for the zero test.
 
-Never drafted: `0x253fc`, `0x46420`. Every other function in asm has a draft and an entry above.
+Never drafted: `0x46420`. Every other function in asm has a draft and an entry above.

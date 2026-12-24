@@ -106,7 +106,7 @@ typedef struct VGIParams {
     int scissoring;
     int pixelLayout;
     int unk2a4[2];
-    int filterPremultiplied;
+    int filterFlags;
     int filterChannels;
     float matrices[4][9];
 } VGIParams;
