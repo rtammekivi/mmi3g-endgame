@@ -12413,3 +12413,27 @@ address is kept in a register, with named fields the frame offset is formed at e
   `movt`/`or` or `negc`, a `switch` a bit test, and a plain `goto` chain has its last branch inverted over the
   `return 0`. The block stays when the null check shares it: `if (v != 0) { if (t == 0) goto call; if (t == 3) goto
   call; if (t == 4) goto call; } return 0; call: ...` (SSSProcess `GdmRes_ResizeList`).
+- **Two symmetric loop variables with another variable's register between them** (`from` r8, `pivot` r9, `to` r10 for
+  `from`, `to`, `pivot`): one of the two has a reference less than the source shows. A rotated `while (from < to)` has
+  its test twice until crossjumping merges the copies after reload, so each bound counts two references; a function
+  that ends in a self tail call (`sort(first, last); sort(from, to);` behind `if (from >= to) return;`) has one test,
+  and `floor_log2` of 8 references against 9 drops `to` below the pivot (SSSProcess `Tts_Sort`).
+- **`shld`/`movt`/`or`/`tst` for `x < 0 || x > 1` where ours has one `cmp/hi`**: fold merges two range tests of one
+  variable only when they are the two operands of one `||`. As the tail of a longer chain (`(n != 0 && (p == 0 ||
+  *p == 0)) || n < 0 || n > 1`) the left operand of the last `||` is the whole chain, nothing is merged, and the
+  two simple tests become flag values that are or'ed (SSSProcess `Spellm_BiCompressLanguages`).
+- **A store of 0 from a register that held 0 since the function top, across a join**: cse skips a block that a
+  single jump goes around (`-fcse-skip-blocks`) and keeps its table, so the zero of `int i = 0` is still known
+  behind an `if` whose body only leaves by `return`. The join label needs exactly one use: the same chain as above
+  gives it, separate `if`s for the range tests do not.
+- **The bound of a copy loop in the counter's register, the counter in the bound's**: with `for (j = 0; j < count - 2;
+  j++)` the bound is computed for the entry test and again by loop.c for the reversed counter. `j = 0; count = len -
+  n - 2; while (j < count)` computes it once, and the temporary of `len - n` then outranks `j`, whose life starts
+  one insn earlier (SSSProcess `WideText_Replace`).
+- **A loop whose first iteration stands alone with the counter set to 1 behind it** (`tst n; bt; cmp in[1]; bf.s;
+  mov #1,r8` and then a loop with its test at the top): no unrolling, the source has `i = 1; if (in[1] == *p++) {
+  for (;;) { if (i == n) goto matched; i++; if (in[i] != *p++) break; } }`. A `for (; i != n; i++)` is rotated and
+  gets a `cmp/eq #1` entry copy of the test.
+- **String converters with one arm per character set and a shared terminator**: when the unknown-set path jumps to
+  the `mov #0,r0` behind the terminating store instead of having its own, every arm ends with its own `*out = 0;`
+  (crossjumped into one) and the function ends in a single `return 0;` (SSSProcess `Text_ToWide`).
