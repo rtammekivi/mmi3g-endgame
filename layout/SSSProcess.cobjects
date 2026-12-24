@@ -1270,6 +1270,7 @@
 080e4114 src/SSSProcess/stts/ExportChannel_RegisterRemote.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
+080e442c src/SSSProcess/stts/ExportChannel_Open.c
 080e4714 src/SSSProcess/stts/ExportChannel_Create.c
 080e4920 src/SSSProcess/stts/ExportRemoteReadThread.c
 080e4bf4 src/SSSProcess/stts/ExportRemoteWriteThread.c
@@ -1304,6 +1305,7 @@
 080e6844 src/SSSProcess/dsrservice/SSDsr_GetStringListFromGCFStruct.c
 080e699c src/SSSProcess/dsrservice/SSDsr_StopAudio.c
 080e6a1c src/SSSProcess/dsrservice/SSDSR_GetConfigMMAPDirectory.c
+080e6b40 src/SSSProcess/dsrservice/SSDSR_GetGrammarMMAPPath.c
 080e6d44 src/SSSProcess/dsrservice/SSDsr_Destroy.c
 080e70a0 src/SSSProcess/dsrservice/SSDsr_Init.c
 080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c

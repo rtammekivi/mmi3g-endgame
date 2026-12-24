@@ -214,14 +214,6 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
   of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
   last band's modes.
-- `080e6b40` (builds the path of a memory-mapped file from a directory and a file name and probes it with `fopen`;
-  size 528 against 516). Structure: `volatile int ret = 3`, an `else if` chain of `CDispatcher_SendError2Router` for
-  the missing arguments, both lengths, `malloc`, `strcpy`, then four `strcat` arms on whether the directory ends and
-  the file starts with `\` or `/`, each with `ret = 0` on success. The firmware stores a constant 0 at one shared
-  `ret = 0`, reloads `file[0]` into r0 once and has a 4 byte frame; ours stores registers cse knows to be zero (the
-  `*path` test and the two separator tests), which keeps them alive over the calls and spills one. Tried: `file[0]`
-  read in each arm instead of a local, `|` for `||`, `unsigned char` locals; `--param max-cse-path-length` 1-20 as a
-  diagnosis moves the stores but gives no matching length.
 - `GdmRes_CreateStatic` `080a83e4` (21 aligned, 4 bytes short). Structure: a `struct GdmRes` header on the stack, a heap from
   its two sizes, the resource allocated from it and copied over, `GdmRes_LoadCode`, then nine allocations, each stored
   and followed by its own `if (x == 0) { GdmRes_Free(res); return 1; }` (cross-jumped into the last one). `int error = 0;` at
