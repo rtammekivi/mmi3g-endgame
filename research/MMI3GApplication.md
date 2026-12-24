@@ -4549,8 +4549,8 @@ Parked functions, each complete in logic; the differences are what is left after
   something after that last position is probably missing; empty constructors behind it, flags and key forms ruled out.
 - Parked in the log functions: `08c81080` (range decoder loop, 4 bytes longer), `08c82fe8` (the window id stays in a register and the
   sender's address is spilled, ours the other way round).
-- `08c8eefc`, `08c8efdc` (Atlas area tasks) match apart from 64-bit literals (`0980c320`, `0980c3e0`), which a `split` source cannot
-  bind; `08c8fbe0` and `08c8fdfc` use such literals too. `08c8f704`: 4 lines left.
+- `08c8fbe0` and `08c8fdfc` (Atlas area tasks) use 64-bit literals, which a `split` source cannot bind (`08c8eefc` and `08c8efdc` did, see
+  `CGAtlasSurfaceContainerId.cc`). `08c8f704`: 4 lines left.
 - A default `SGRouteKey` built inside another constructor or assignment is scheduled differently in `08c907cc`, `08c96c24`, `08c99018`,
   `08c9908c` (the last two also need `CHBLIST_BASE_INIT`) and `08c9a640` (which also swaps r11 and r12). About 45 forms of the key's
   constructor ruled out; one solution should fix all.
@@ -4979,8 +4979,8 @@ Parked functions, each complete in logic; the number is the differing lines.
   at 116; numbers of empty trace objects ruled out), `08c9633c` (`handleNewRawPos`: the first two conversions keep the `long long` x and
   the int y in spill slots, frame 248, ours 224), `08c917d4` (`getMatchedPositionOnRoute`: `this` and the index swap r13 and r14, the
   routes and the trace r10 and r11).
-- 64-bit literals (`08c8eefc`, `08c8efdc`, `08c8fbe0`, `08c8fdfc`) can be bound with a file per function and a layout line
-  `<address> <path> .rodata=<literal>`, as `CGAtlasGetContainerExecute.cc` does; not tried on these four.
+- 64-bit literals (`08c8fbe0`, `08c8fdfc`) can be bound with a file per function and a layout line
+  `<address> <path> .rodata=<literal>`, as `CGAtlasSurfaceContainerId.cc` does; not tried on these two.
 - `08c84170` is worth a retry with the changed `CGnTrace::isTraceEnabled` (early return), which solved `08c84398` and `08c922e8`.
 
 ## Speech grammar and GPS (0x8e6-0x8e7, `fuf/`, `gps/`)
