@@ -1,10 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN7CHBListIP14CGTexturedFaceEixEi=0x092e4228 _FAtan=0x0804c984 qsort=0x08049718 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN7CHBListIP14CGTexturedFaceEixEi=0x092e4228 atanf=0x0804c984 qsort=0x08049718 */
 #include "CGTexturedFaceList.h"
 
 double _Sin(double angle, unsigned quadrant) __asm__("FUN_080490c0");
 float squareRoot(float value) __asm__("FUN_08049788");
-extern "C" float _FAtan(float value);
+extern "C" float atanf(float value);
 extern "C" void qsort(void *items, unsigned count, unsigned size, int (*compare)(const void *, const void *));
 
 extern "C" void glEnable(unsigned capability) __asm__("FUN_0804c1f8");
@@ -61,7 +61,7 @@ void CGGlobeRenderer::drawTexturedFaces(const SGFaceCenter &center, float radius
         globeViewY = _Sin(radians(m_projection->pose().heading()), 1);
         qsort(&faces(m_context)[0], m_context.m_images->count(), sizeof(CGTexturedFace *), compareGlobeLabels);
         float reference = center.x() * globeViewX + center.y() * globeViewY;
-        float pitch = _FAtan(squareRoot(m_lightX * m_lightX + m_lightY * m_lightY) / m_lightZ);
+        float pitch = atanf(squareRoot(m_lightX * m_lightX + m_lightY * m_lightY) / m_lightZ);
         placeShadows(reinterpret_cast<const SGLightVector &>(m_lightX), -m_projection->pose().heading(), pitch);
         SGFacePosition direction = m_projection->direction();
         SGFacePosition eye(center.x() - direction.x() * m_scale, center.y() - direction.y() * m_scale, m_7620 - direction.z() * m_scale);
