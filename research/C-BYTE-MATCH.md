@@ -12279,3 +12279,12 @@ A temporary's address is kept in a register across the arguments of its call whe
 forms the address again after the arguments: the object is a named local (`CGnTraceMessage message(context); message.print(...)`),
 not a temporary with a chained call. A member read again after `strlen`: `strlen` was not the builtin, so declare it under
 another name (`CGHydraServer::CGHydraServer`).
+
+A long constructor forms `this + K` and its zero anew from some member on, and `-fno-cse-skip-blocks` gets close: that member's
+constructor got a copy of `this` (`m_timer(self(this))` with an inline returning its argument). The conversion to the listener
+base has a null test, deleted later, whose label ends the cse block. Move such conversions over the member list until the zeros
+split at the right members (`CSPHNavAudiNG3Impl::CSPHNavAudiNG3Impl`).
+Base pointers shifted by one register with one spilled differently: global-alloc evicts whole registers from local-alloc
+(`find_reg`, r13 first, only while no global holds them), and the evicted pseudos get another turn in priority order. Which
+register goes depends on what a global of a later block could take; a setter with a `const int &` parameter instead of `int`
+(`setState(const int &state)`) changed that and nothing else.

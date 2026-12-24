@@ -11228,6 +11228,7 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_textureLevels.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_findSigns.cc
 split src/MMI3GApplication/nav/announceNavCd.cc
+split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_ctor.cc
 split src/MMI3GApplication/mapviewer/CGTexTileRenderer_copyTexImage.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_startTile.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_generateSplitRoute.cc
