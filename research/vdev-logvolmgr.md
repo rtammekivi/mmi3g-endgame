@@ -67,7 +67,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
-- `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,

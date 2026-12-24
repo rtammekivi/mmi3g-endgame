@@ -2,8 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/statvfs.h>
 #include "lvm.h"
 #include "lvm_util.h"
+#include "md5.h"
 #include "res_config.h"
 #include "res_env.h"
 #include "res_filedb.h"
@@ -243,6 +245,231 @@ int res_storagedev_if_mount(res_object_t *obj, int arg)
         dev->base.info.mounted = 1;
     }
     return ret;
+}
+
+int res_storagedev_if_ctl(res_object_t *obj, int cmd, void *arg)
+{
+    res_storagedev_t *dev = (res_storagedev_t *)obj;
+    int ret;
+
+    if (RES_BADOBJ(obj)) {
+        LVM_TRACE(LVM_LOG_ERROR, 573, "invalid ptr passed\n");
+        return -6;
+    }
+    if (res_objbase_check_magic(obj, RES_MAGIC_STORAGEDEV) != 0) {
+        LVM_TRACE(LVM_LOG_ERROR, 580, "Invalid object type passed.\n");
+        return -6;
+    }
+    switch (cmd) {
+    case RES_CTL_DECLARE_BAD:
+    case RES_CTL_DECLARE_GOOD:
+        if (res_ptr_valid(dev->base.owner))
+            dev->base.owner->ctl(dev->base.owner, cmd, NULL);
+        break;
+
+    case 7:
+        return (int)dev->base.info.device;
+
+    case RES_CTL_GET_INFO: {
+        unsigned long long space;
+        unsigned long long size;
+
+        if (!res_ptr_valid(arg))
+            return -22;
+        res_storagedev_if_ctl(obj, 0x1007, &space);
+        res_storagedev_if_ctl(obj, 0xb, &size);
+        dev->base.info.space = space;
+        dev->base.info.size = size;
+        strcpy(dev->base.info.owner, dev->base.info.name);
+        memcpy(arg, &dev->base.info, sizeof(dev->base.info));
+        return 0;
+    }
+
+    case 0xb:
+        if (arg != NULL) {
+            struct statvfs st;
+
+            if (statvfs(dev->base.info.path, &st) == 0) {
+                dev->base.info.size = (unsigned long long)st.f_blocks * st.f_bsize;
+                *(unsigned long long *)arg = dev->base.info.size;
+            }
+            return 0;
+        }
+        break;
+
+    case 0x1007: {
+        unsigned long long *size = arg;
+        struct statvfs st;
+
+        if (arg != NULL)
+            *size = 0;
+        if (arg != NULL && size != NULL && statvfs(dev->base.info.path, &st) == 0)
+            *size = st.f_bavail * st.f_bsize;
+        return 0;
+    }
+
+    case 0x5295: {
+        md5_state_t md5;
+
+        md5_init(&md5);
+        md5_append(&md5, (md5_byte_t *)dev->media.data, sizeof(dev->media.data));
+        md5_finish(&md5, dev->digest);
+        if (arg != NULL)
+            memcpy(arg, dev->digest, sizeof(dev->digest));
+        return (int)dev->digest;
+    }
+
+    case RES_CTL_GET_NAME:
+        if (arg != NULL)
+            strcpy(arg, dev->base.info.name);
+        return (int)dev->base.info.name;
+
+    case 4:
+        if (arg != NULL)
+            strcpy(arg, dev->base.info.version);
+        return (int)dev->base.info.version;
+
+    case RES_CTL_GET_OWNER:
+        if (res_ptr_valid(arg))
+            strcpy(arg, dev->base.info.name);
+        return (int)dev->base.info.name;
+
+    case RES_CTL_INITIALIZE: {
+        char *path;
+
+        ret = -20;
+        if (dev->base.owner != NULL) {
+            dev->base.owner->ctl(dev->base.owner, RES_CTL_FREE, NULL);
+            dev->base.owner = NULL;
+        }
+        if (res_storagedev_if_ctl(obj, RES_CTL_WRITE_ENABLE, NULL) > 0) {
+            path = lvm_join_path(dev->base.info.path, "*");
+            if (path != NULL) {
+                ret = tool_forced_delete_directory(path);
+                free(path);
+            } else {
+                LVM_TRACE(LVM_LOG_ERROR, 756, "Out of memory, can't allocate directory path\n");
+                ret = -8;
+            }
+            path = lvm_join_path(dev->base.info.path, "config.nfm");
+            if (path != NULL) {
+                res_storagedev_init_config_nfm(dev, path);
+                free(path);
+            } else {
+                LVM_TRACE(LVM_LOG_ERROR, 769, "Out of memory, can't allocate config.nfm path\n");
+                ret = -8;
+            }
+            path = lvm_join_path(dev->base.info.path, "pkgdb");
+            if (path != NULL) {
+                mkdir(path, 0777);
+            } else {
+                LVM_TRACE(LVM_LOG_ERROR, 781, "Out of memory, can't allocate config.nfm path\n");
+                ret = -8;
+            }
+            res_storagedev_if_ctl(obj, RES_CTL_WRITE_DISABLE, NULL);
+        }
+        if (ret == 0 || ret == -20) {
+            res_storagedev_if_dismount(obj);
+            ret = res_storagedev_if_mount(obj, 0);
+        }
+        return ret;
+    }
+
+    case RES_CTL_ZAP:
+        LVM_TRACE(LVM_LOG_ERROR, 800, "Writeable depth: %d\n", dev->writers);
+        if (dev->writers != 0)
+            tool_fsys_remount(NULL, dev->base.info.path, dev->base.info.flags & ~RES_FLAG_READONLY, 0);
+        else
+            tool_fsys_remount(NULL, dev->base.info.path, dev->base.info.flags, 0);
+        return 0;
+
+    case RES_CTL_WRITE_ENABLE:
+        LVM_TRACE(LVM_LOG_NOTICE, 818, "Writeable Start (%d), %d!\n", dev->base.info.flags & RES_FLAG_READONLY, dev->writers);
+        if (dev->base.info.flags & RES_FLAG_READONLY) {
+            if (dev->writers == 0) {
+                LVM_TRACE(LVM_LOG_ERROR, 826, "Remounting as writeable\n");
+                if (tool_fsys_mount(NULL, dev->base.info.path, dev->base.info.flags & ~RES_FLAG_READONLY, 1) == 0)
+                    dev->writers++;
+            } else {
+                dev->writers++;
+            }
+            return dev->writers;
+        }
+        return 1;
+
+    case RES_CTL_WRITE_DISABLE:
+        LVM_TRACE(LVM_LOG_NOTICE, 855, "Writeable Stop (%d), %d!\n", dev->base.info.flags, dev->writers);
+        if (dev->base.info.flags & RES_FLAG_READONLY) {
+            if (dev->writers == 1) {
+                LVM_TRACE(LVM_LOG_ERROR, 861, "Remounting as read-only\n");
+                tool_fsys_mount(NULL, dev->base.info.path, dev->base.info.flags, 1);
+            }
+            if (dev->writers > 0)
+                dev->writers--;
+            return dev->writers;
+        }
+        return 0;
+
+    case RES_CTL_LOCK:
+        ret = pthread_mutex_trylock(&dev->mutex);
+        if (ret != 0) {
+            LVM_TRACE(LVM_LOG_INFO, 883, "resource conflict\n");
+            ret = pthread_mutex_lock(&dev->mutex);
+            if (ret != 0)
+                LVM_TRACE(LVM_LOG_ERROR, 889, "$E error acquiring mutex. report to developer $E\n");
+        }
+        if (ret == 0)
+            dev->locks++;
+        return ret;
+
+    case RES_CTL_UNLOCK:
+        dev->locks--;
+        if (dev->locks < 0) {
+            if (arg != NULL)
+                LVM_TRACE(LVM_LOG_ERROR, 909, "$E invalid unlock (%s)\n", (char *)arg);
+            else
+                LVM_TRACE(LVM_LOG_ERROR, 913, "$E invalid unlock (unknown)\n");
+        }
+        ret = pthread_mutex_unlock(&dev->mutex);
+        if (ret != 0)
+            LVM_TRACE(LVM_LOG_ERROR, 921, "$E error unlocking mutex. report to developer $E\n");
+        return ret;
+
+    case RES_CTL_SET_CALLBACKS:
+        if (res_ptr_valid(arg))
+            memcpy(&dev->base.callbacks, arg, sizeof(dev->base.callbacks));
+        return 0;
+
+    case RES_CTL_FREE: {
+        res_cb_create_t create;
+
+        obj->unmount(obj);
+        create.name = dev->base.info.name;
+        create.obj = obj;
+        if (dev->base.callbacks.destroy != NULL)
+            dev->base.callbacks.destroy(0, 0, &create);
+        pthread_mutex_destroy(&dev->mutex);
+        memset(dev, 199, sizeof(*dev));
+        free(dev);
+        return 0;
+    }
+
+    case RES_CTL_GET_PATH:
+        return (int)dev->base.info.path;
+
+    case RES_CTL_GET_STATE:
+        return dev->base.info.state;
+
+    case RES_CTL_GET_TYPE:
+        return dev->base.info.type;
+
+    case 0x8001:
+        if (res_ptr_valid(dev->base.owner))
+            dev->base.owner->ctl(dev->base.owner, cmd, arg);
+        dev->retries = (int)arg;
+        break;
+    }
+    return -1;
 }
 
 void res_storagedev_free(void *p)
