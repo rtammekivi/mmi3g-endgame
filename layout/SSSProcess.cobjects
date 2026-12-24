@@ -1229,6 +1229,7 @@
 080e1404 src/SSSProcess/stts/Svox_SetState.c
 080e144c src/SSSProcess/stts/SttsIo_Free.c
 080e14bc src/SSSProcess/stts/Svox_CloseDecoder.c
+080e1524 src/SSSProcess/stts/Svox_PrepareText.c
 080e165c src/SSSProcess/stts/SttsIo_Create.c
 080e16ec src/SSSProcess/stts/STTS_StartOutput.c
 080e175c src/SSSProcess/stts/Stts_DecoderCallback.c

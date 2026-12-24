@@ -11701,3 +11701,8 @@ same offset in one flat struct is loaded through r0.
   `tmp = p + 64` into `p += 64` when `p` dies there, except when `p` is unchanging. Declare the parameter or local
   `const` (`struct StarRecTree *const tree`); the `.regmove` dump lists each `Fixed operand 1 of insn N`
   (`StarRecTree_Reopen`).
+- **A zero stored after a failed call comes from the register holding that call's result, and a store of an
+  allocation is scheduled after the branch on it**: the original kept each result in a local. Assign the copy's
+  result to a pointer and store that pointer as the zero (`svox->text = p; svox->textSize = (unsigned int)p;`), and
+  test the allocation in its own local before storing it in the else arm (`buf = calloc(...); if (buf == 0) ...
+  else { svox->text = buf; ...`), instead of testing the member (`Svox_PrepareText`).
