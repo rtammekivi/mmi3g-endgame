@@ -11208,3 +11208,5 @@ split src/MMI3GApplication/mapviewer/CG3DVector3D.cc
 split src/MMI3GApplication/mapviewer/CG3DGeometryBuilder.cc
 split src/MMI3GApplication/mapviewer/CGSceneryBox.cc
 split src/MMI3GApplication/most/CHBIpcDecoder.cc
+split src/MMI3GApplication/most/CHBIpcProtocol.cc
+split src/MMI3GApplication/nav/StaticVarDeque.cc

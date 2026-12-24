@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHBIpcProtocol.h"
 #include "HBNal.h"
 
 extern "C" void *memset(void *data, int value, unsigned size);
@@ -23,24 +24,6 @@ struct CHBIpcListener {
     void (*onError)(unsigned char a, unsigned char b);
     void (*v52)();
     void (*onAllocation)(unsigned short size, const unsigned char *data);
-};
-
-class CHBIpcProtocolClient {
-public:
-    virtual int onReceived(int type, unsigned char size, const unsigned char *data) = 0;
-    virtual void onSent(int result, void *data, unsigned short size) = 0;
-    virtual ~CHBIpcProtocolClient();
-};
-
-class CHBIpcProtocol {
-public:
-    CHBIpcProtocol();
-    int init(int channel, int frameSize, CHBIpcProtocolClient *client, int transmitPriority, int receivePriority)
-        __asm__("FUN_093ca110");
-    int send(unsigned short size, unsigned char *data, int isUrgent) __asm__("FUN_093ca948");
-
-private:
-    int m_0[21];
 };
 
 struct CHBIpcFragments {
