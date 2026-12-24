@@ -66,8 +66,42 @@ typedef struct SMostRouteLink {
 
 typedef struct SMostLinkPosition {
     STmcPosition m_position;
-    int m_12[14];
+    int m_12;
+    STmcPosition m_end;
+    int m_28[9];
+    short m_heading;
+    short m_66;
 } SMostLinkPosition;
+
+typedef struct SMostRouteHandle {
+    int m_values[222];
+} SMostRouteHandle;
+
+typedef struct SMostPositionBasket {
+    int m_state;
+    STmcPosition m_position;
+    char m_16[14];
+    short m_heading;
+    char m_32[60];
+} SMostPositionBasket;
+
+typedef struct SCurrentCountry {
+    int m_0[5];
+    int m_heading;
+    int m_distance;
+} SCurrentCountry;
+
+typedef struct SMostProgress {
+    int m_id;
+    int m_type;
+    int m_8;
+    int m_handle;
+    int m_distance;
+    int m_targetDistance;
+    int m_time;
+    int m_direction;
+    int m_32[2];
+} SMostProgress;
 
 typedef struct SMostLinkInfo {
     int m_values[13];
@@ -235,6 +269,11 @@ extern const char s_startPosition[] __asm__("s_09a2226c");
 extern const char s_startJob[] __asm__("s_09a22290");
 extern const char s_noJob[] __asm__("s_09a2229c");
 extern const char s_loadPosition[] __asm__("s_09a222ac");
+extern const char s_route[] __asm__("s_09a22558");
+extern const char s_reached[] __asm__("s_09a22564");
+extern const char s_leaveIdle[] __asm__("s_09a22578");
+extern const char s_nextDestination[] __asm__("s_09a2259c");
+extern const char s_restartTimer[] __asm__("s_09a225bc");
 extern const SMostDetailPage detailPage __asm__("s_09a22c0c");
 extern unsigned systemState __asm__("d_09d11b3c");
 extern const SNavConfiguration navConfiguration __asm__("d_098749ac");
@@ -306,6 +345,18 @@ const short *getChunks(const SChunkList *list) __asm__("FUN_08ea92d4");
 int areChunksLoaded(int group, int count, const short *chunks) __asm__("FUN_08ebdb94");
 int isTripAvailable(int trip) __asm__("FUN_08ed12e8");
 
+void openRoute(SMostRouteHandle *handle) __asm__("FUN_08ecdb84");
+int isRouteInvalid(SMostRouteHandle *handle) __asm__("FUN_08ecce40");
+int getRouteTime(SMostRouteHandle *handle) __asm__("FUN_08ecf7fc");
+int getRouteDistance(SMostRouteHandle *handle) __asm__("FUN_08ecf904");
+int getPointDistance(const STmcPosition *first, const STmcPosition *second) __asm__("FUN_0827c6ac");
+int projectOnSegment(const STmcPosition *start, const STmcPosition *end, const STmcPosition *position, STmcPosition *nearest,
+    int *offset) __asm__("FUN_0827c870");
+void getWayEnd(const STmcPosition *from, const STmcPosition *to, int *distance, unsigned short *heading) __asm__("FUN_0827c708");
+int readSegment(unsigned segment, unsigned direction, SMostLinkPosition *link) __asm__("FUN_082731d4");
+int relativeAngle(short angle, short heading) __asm__("FUN_08e80df8");
+const SCurrentCountry *getCurrentCountry(void) __asm__("FUN_08ed0858");
+
 int setModemLines(int lines) __asm__("FUN_0939a5b0");
 int clearModemLines(int lines) __asm__("FUN_0939a5dc");
 int findStartSegment(const STmcPosition *position) __asm__("FUN_0939a660");
@@ -330,6 +381,7 @@ int mostSendDestinationPosition(SMostOwner *owner, SMostEvent *event) __asm__("F
 int mostSetDeviation(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939c3a8");
 int mostUpdateProgress(SMostOwner *owner, SMostEvent *event, const SMostGuidanceState *state) __asm__("FUN_0939c578");
 int mostCheckGuidance(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939c6c8");
+int mostSendProgress(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939c89c");
 int mostOnKillRoute(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d098");
 int mostCheckStop(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d1c4");
 int mostOnNewTrip(SMostOwner *owner) __asm__("FUN_0939d240");
@@ -1193,6 +1245,221 @@ int mostCheckGuidance(SMostOwner *owner, SMostEvent *event)
             startTimer(owner, event, s_guidanceTimer, 100, 0);
             break;
         }
+    }
+    return 0;
+}
+
+static inline int toDirection(int angle)
+{
+    return (angle * 256 + 180) / 360 & 0xff;
+}
+
+static inline void updateDemoDistance(SMostRoute *route)
+{
+    STmcPosition position;
+    if (!route)
+        assertFailed(s_route, s_file, 0, 2070);
+    if (isDemo(mostReadStart((const SMostStart *)route, 0, &position))
+        && (route->m_36 < 0 || position.m_x != route->m_startPosition.m_x || position.m_y != route->m_startPosition.m_y)) {
+        unsigned short heading;
+        SMostRouteTarget target;
+        SMostLinkPosition link;
+        STmcPosition nearest;
+        int distance = -1;
+        int offset;
+        int segment;
+        heading = -1;
+        route->m_startPosition = position;
+        readTarget(-2, &target);
+        if (target.m_position.m_x || target.m_position.m_y) {
+            getWayEnd(&target.m_position, &position, &distance, &heading);
+        } else {
+            unsigned way = nearestTarget(-2, &position);
+            if (!readSegmentLink(way & SEGMENT_MASK, way & 1, (SMostRouteLink *)&link)) {
+                int length = getPointDistance(&link.m_position, &link.m_end);
+                int along = projectOnSegment(&link.m_position, &link.m_end, &position, &nearest, &offset);
+                if (along < 0)
+                    getWayEnd(&link.m_position, &position, &distance, &heading);
+                else if (along > length)
+                    getWayEnd(&link.m_end, &position, &distance, &heading);
+                else
+                    getWayEnd(&nearest, &position, &distance, &heading);
+            }
+        }
+        if (heading < 360 && distance > 0) {
+            if (mostReadStart((const SMostStart *)route, &segment, &position) & 1) {
+                if (readSegment(segment & SEGMENT_MASK, segment & 1, &link))
+                    route->m_40 = -1;
+                int angle = relativeAngle(heading, link.m_heading);
+                heading = angle;
+                route->m_40 = toDirection(angle);
+            } else {
+                route->m_40 = -1;
+            }
+        } else {
+            route->m_40 = -1;
+        }
+        if (distance > 0)
+            route->m_36 = distance;
+        else
+            route->m_36 = -1;
+    }
+}
+
+static inline void updateDistance(SMostRoute *route)
+{
+    STmcPosition position;
+    int distance;
+    if (!route)
+        assertFailed(s_route, s_file, 0, 2169);
+    int counter = getBasketCounter(4);
+    distance = -1;
+    if (route->m_56 != counter) {
+        SMostPositionBasket basket;
+        route->m_56 = counter;
+        if (readBasket(4, &basket, sizeof(basket)) > 0 && basket.m_state > 2) {
+            SMostLinkPosition link;
+            unsigned short heading;
+            SMostRouteTarget target;
+            STmcPosition nearest;
+            int offset;
+            int segment;
+            heading = -1;
+            readTarget(-2, &target);
+            int version = kdvVersion();
+            if (version >= 65 && version <= 114) {
+                const SCurrentCountry *country = getCurrentCountry();
+                distance = country->m_distance;
+                route->m_40 = heading = toDirection(country->m_heading);
+            } else if (target.m_position.m_x || target.m_position.m_y) {
+                getWayEnd(&target.m_position, &basket.m_position, &distance, &heading);
+            } else {
+                unsigned way = nearestTarget(-2, &basket.m_position);
+                if (!readSegmentLink(way & SEGMENT_MASK, way & 1, (SMostRouteLink *)&link)) {
+                    int length = getPointDistance(&link.m_position, &link.m_end);
+                    int along = projectOnSegment(&link.m_position, &link.m_end, &basket.m_position, &nearest, &offset);
+                    if (along < 0)
+                        getWayEnd(&link.m_position, &basket.m_position, &distance, &heading);
+                    else if (along > length)
+                        getWayEnd(&link.m_end, &basket.m_position, &distance, &heading);
+                    else
+                        getWayEnd(&nearest, &basket.m_position, &distance, &heading);
+                }
+            }
+            if (heading < 360 && distance > 0) {
+                mostReadStart((const SMostStart *)route, &segment, &basket.m_position);
+                if (basket.m_state > 2) {
+                    int angle = relativeAngle(heading, basket.m_heading);
+                    heading = angle;
+                    route->m_40 = toDirection(angle);
+                } else {
+                    route->m_40 = -1;
+                }
+            } else {
+                route->m_40 = -1;
+            }
+        }
+    } else {
+        distance = route->m_36;
+    }
+    if (isDemo(mostReadStart((const SMostStart *)route, 0, &position))
+        && (position.m_x != route->m_startPosition.m_x || position.m_y != route->m_startPosition.m_y)) {
+        SMostRouteTarget target;
+        SMostLinkPosition link;
+        route->m_startPosition = position;
+        readTarget(-2, &target);
+        if (target.m_position.m_x || target.m_position.m_y) {
+            distance = getPointDistance(&target.m_position, &position);
+        } else {
+            unsigned way = nearestTarget(-2, &position);
+            if (!readSegmentLink(way & SEGMENT_MASK, way & 1, (SMostRouteLink *)&link))
+                distance = getLinkDistance((SMostRouteLink *)&link, (SMostLinkInfo *)&link.m_end, &position, 0);
+        }
+    }
+    if (distance > 0)
+        route->m_36 = distance;
+    else
+        route->m_36 = -1;
+}
+
+int mostSendProgress(SMostOwner *owner, SMostEvent *event)
+{
+    SMostRouteHandle handle;
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    int time = -1;
+    int distance = -1;
+    int isMoving = route->m_16 != 0;
+    openRoute(&handle);
+    if (!isRouteInvalid(&handle)) {
+        time = getRouteTime(&handle);
+        distance = getRouteDistance(&handle);
+    }
+    if (isMoving)
+        updateDemoDistance(route);
+    else
+        updateDistance(route);
+    int counter = getBasketCounter(STATE_BASKET);
+    if (route->m_58 != counter) {
+        SMostGuidanceState state;
+        initDetails(state.m_details);
+        route->m_58 = counter;
+        readBasket(STATE_BASKET, &state, sizeof(state));
+        mostUpdateProgress(owner, event, &state);
+        switch (state.m_state) {
+        case STATE_FAILED:
+            navTrace(&mostWarning, s_noRoute);
+            openPage(owner, 0, s_mainPage);
+            break;
+        case STATE_ARRIVED:
+            navTrace(&mostInfo, s_reached);
+            route->m_88 = 1;
+            route->m_isStarted = 0;
+            stopSerial = -1;
+            break;
+        case 0:
+        case STATE_IDLE:
+            stopTimer(owner, event, s_guidanceTimer);
+            stopTimer(owner, event, s_updatePage);
+            stopTimer(owner, event, s_watchPage);
+            if (route->m_4) {
+                navTrace(&mostInfo, s_leaveIdle);
+                openPage(owner, 0, s_mainPage);
+                return 0;
+            }
+            if (route->m_88) {
+                navTrace(&mostInfo, s_nextDestination);
+                route->m_88 = 0;
+                showDetail(owner, &detailPage);
+            } else {
+                navTrace(&mostNotice, s_restartTimer);
+                startTimer(owner, event, s_startTimer, 50, 0);
+            }
+            break;
+        case STATE_GUIDING:
+            break;
+        }
+    }
+    SMostProgress *request = (SMostProgress *)mostOpenRequest(owner);
+    if (request) {
+        memset(request, 255, sizeof(SMostProgress));
+        request->m_id = 0;
+        request->m_type = 268;
+        request->m_8 = 0;
+        request->m_handle = route->m_handle;
+        request->m_time = time;
+        request->m_distance = distance;
+        request->m_targetDistance = route->m_36;
+        request->m_direction = route->m_40;
+        if (request->m_time < -1)
+            request->m_time = -1;
+        if (request->m_distance < -1)
+            request->m_distance = -1;
+        if (request->m_targetDistance < -1)
+            request->m_targetDistance = -1;
+        mostSendRequest(owner, (SMostOrder *)request);
+    } else {
+        navTrace(&mostError, s_requestsFull);
     }
     return 0;
 }
