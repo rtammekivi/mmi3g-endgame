@@ -45,7 +45,7 @@ struct SNameCache {
     int (*m_filter)(int name);
     int (*m_order)(int name);
     int (*m_read)(SNameCache *cache, int name, char *text, int size);
-    int m_options;
+    unsigned m_options;
     unsigned m_state;
 };
 
