@@ -93,9 +93,12 @@ public:
 
 protected:
     CHBJobId m_id;
-    char m_12[8];
+    int m_12;
+    int m_16;
     volatile int m_cancelled;
-    char m_24[12];
+    volatile int m_stoppable;
+    int m_28;
+    int m_32;
 };
 
 #endif

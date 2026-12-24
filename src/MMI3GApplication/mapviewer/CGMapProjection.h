@@ -42,6 +42,7 @@ struct CGProjectionSize {
     }
     int width() const { return m_width; }
     int height() const { return m_height; }
+    int isEmpty() const { return m_width == 0 || m_height == 0; }
 
     int m_width;
     int m_height;
@@ -59,6 +60,7 @@ struct CGProjectionViewport {
     CGProjectionViewport();
     CGProjectionViewport(const CGProjectionViewport &other);
     CGProjectionViewport &operator=(const CGProjectionViewport &other) __asm__("FUN_080bbd40");
+    CGProjectionViewport &operator&=(const CGProjectionViewport &other) __asm__("FUN_08d51ac0");
     int width() const { return m_size.width(); }
     int height() const { return m_size.height(); }
     const CGProjectionSize &size() const { return m_size; }

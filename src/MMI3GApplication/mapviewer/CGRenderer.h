@@ -45,6 +45,15 @@ template <> CHBList<SGRendererImage>::~CHBList();
 template <> CHBList<SGRendererLabel>::CHBList();
 template <> CHBList<SGRendererLabel>::~CHBList();
 
+struct CGGRLightPlane {
+    float m_x;
+    float m_y;
+};
+
+struct CGGRLightPosition : CGGRLightPlane {
+    float m_z;
+};
+
 class CGGRLight {
 public:
     CGGRLight();
@@ -55,9 +64,7 @@ private:
     int m_4;
     float m_angle;
     int m_12;
-    float m_x;
-    float m_y;
-    float m_z;
+    CGGRLightPosition m_position;
     float m_28;
     double m_scale;
 };

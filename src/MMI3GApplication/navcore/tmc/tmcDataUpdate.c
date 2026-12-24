@@ -4,6 +4,7 @@
 
 extern TmcDataListener *s_listeners[3] __asm__("d_09a32bc0");
 extern int s_dataUsers __asm__("d_09c8e0ec");
+extern const char s_reservedLocation[] __asm__("s_09428678");
 extern short s_dataTraceLevel __asm__("d_09c909a0");
 extern const char s_time[] __asm__("s_094285e0");
 extern const char s_unusedChannel[] __asm__("s_094285ec");
@@ -222,6 +223,77 @@ int tmcStoreTermination(int id)
     if (!data->m_channels[id & 63].m_lists[12])
         return -1;
     return tmcStoreMessage(data, id, 12, 0, 31, 0, 0);
+}
+
+int tmcStoreMessage(TmcData *data, int id, unsigned list, int time, unsigned kind, unsigned event, unsigned location)
+{
+    if (!data)
+        return -1;
+    if (id <= 0)
+        return -1;
+    {
+        const unsigned channel = id & 63;
+        TmcChannel *const entry = &data->m_channels[channel];
+        unsigned index = entry->m_lists[list];
+        if (index) {
+            TmcDataMessage *message;
+            unsigned last;
+            do {
+                last = index;
+                message = &data->m_messages[index];
+                index = message->m_next;
+            } while (index);
+            if (kind == message->m_kind && event == message->m_event && location == message->m_location) {
+                if (entry->m_updateTime < time)
+                    entry->m_updateTime = time;
+                {
+                    const int stamp = entry->m_timeOffset + time;
+                    if (((event >> 15) & 1) && message->m_time < stamp)
+                        message->m_time = stamp;
+                }
+                return (((last << 6) | channel) << 4) | list;
+            }
+            last = data->m_free;
+            if (last) {
+                if (entry->m_updateTime < time)
+                    entry->m_updateTime = time;
+                message->m_next = last;
+                message = &data->m_messages[last];
+                data->m_free = message->m_next;
+                if (!data->m_free)
+                    data->m_lastFree = 0;
+                data->m_used++;
+                message->m_kind = kind;
+                message->m_event = event;
+                message->m_location = location;
+                message->m_time = entry->m_timeOffset + time;
+                message->m_next = 0;
+                return (((last << 6) | channel) << 4) | list;
+            }
+        }
+        return tmcAppendMessage(data, channel, list, time, kind, event, location);
+    }
+}
+
+int tmcIsMessageKind(unsigned kind) __attribute__((pure));
+
+static __inline__ int isHigh(const unsigned location)
+{
+    return location > 0xfbff;
+}
+
+int tmcStoreReceived(TmcData *data, int id, int time, unsigned kind, unsigned event, unsigned location)
+{
+    int result;
+    if (tmcIsMessageKind(kind)) {
+        result = tmcStoreMessage(data, id, 12, time, kind, event, location);
+    } else if (isHigh(location) && location <= 0xfffc) {
+        tmcTrace(&tmcTraceEvent, s_reservedLocation, location);
+        result = -1;
+    } else {
+        result = tmcAppendMessage(data, id & 63, 5, time, kind, event, location);
+    }
+    return result;
 }
 
 int tmcNextInterroadMessage(int id, int handle, TmcMessageData *message)

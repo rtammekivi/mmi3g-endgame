@@ -6,10 +6,12 @@
 extern const char s_CGMapStyleHandler_cpp[] __asm__("s_099fb2bc");
 
 extern const char s_099fb374[] __asm__("s_099fb374");
+extern const char s_099fb39c[] __asm__("s_099fb39c");
 extern const char s_099fb3a8[] __asm__("s_099fb3a8");
 extern const char s_099fb3cc[] __asm__("s_099fb3cc");
 
 extern const CHBTraceInfo traceCarsorCount __asm__("d_09d854ac");
+extern const CHBTraceInfo traceCarsorIcon __asm__("d_09d85530");
 extern const CHBTraceInfo traceVcardTarget __asm__("d_09d85518");
 extern const CHBTraceInfo traceAlertPoint __asm__("d_09d8550c");
 extern const CHBTraceInfo traceCity __asm__("d_09d85500");
@@ -25,6 +27,22 @@ int CGMapStyleHandler::carsorCount()
         count = 0;
     trace.info(s_099fb374, m_carsorCount, m_isCarsorVisible);
     return count;
+}
+
+CGMapNameIcon *CGMapStyleHandler::carsorIcon(unsigned index, SGMapStylePosition &anchor)
+{
+    CHBTrace trace(&traceCarsorIcon);
+    trace.info(s_099fb39c, index);
+    CGMapNameIcon *result = 0;
+    if (m_carsors && m_isCarsorVisible == 1) {
+        if (index > m_carsorCount)
+            index = 0;
+        const SGMapStyleCarsor *entry = &m_carsors[index];
+        anchor.m_x = entry->m_anchor.m_x;
+        anchor.m_y = entry->m_anchor.m_y;
+        result = m_images->m_cache.find(m_carsors[index].m_icon, m_device, &m_images->m_loader);
+    }
+    return result;
 }
 
 CGMapStyleTopTarget *CGMapStyleHandler::vcardTarget(unsigned type)

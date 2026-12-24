@@ -88,6 +88,38 @@ TmcIncomingJob *tmcReceiveJob(TmcJobQueue *queue) __asm__("FUN_0825f160");
 int tmcReleaseJob(TmcJobQueue *queue) __asm__("FUN_0825f1a0");
 void tmcSendSourceEvent(TmcMessageStorage *storage, const TmcSourceEvent *event) __asm__("FUN_0825ae30");
 
+void tmcUpdateLanguage(TmcMessageStorage *const storage)
+{
+    TmcLanguageJob job;
+    const int service = tmcActiveService();
+    const int country = tmcActiveCountry();
+    unsigned language = 0;
+    const char *name = s_noName;
+    if (service != -2 && country != 0) {
+        const unsigned char *const text = (const unsigned char *)tmcCountryName(country);
+        if (text && text[0]) {
+            name = (const char *)text;
+            language = (text[0] << 8) | text[1];
+        }
+    }
+    if (storage->m_language != language) {
+        if (s_languageTime == -1 || tmcTime() - s_languageTime > 1500) {
+            job.m_request = 0;
+            job.m_type = TMC_JOB_CURRENT_COUNTRY;
+            job.m_text[0] = 0;
+            job.m_language = language;
+            tmcTrace(&tmcTraceInfo, s_sendLanguage, TMC_JOB_CURRENT_COUNTRY, jobName(TMC_JOB_CURRENT_COUNTRY), name, job.m_text);
+            if (sendJob(storage->m_queue, &job, 260, 1)) {
+                const int now = tmcTime();
+                s_languageTime = now == -1 ? 0 : now;
+            } else {
+                s_languageTime = -1;
+                storage->m_language = language;
+            }
+        }
+    }
+}
+
 int tmcClearLocationTables(TmcMessageStorage *const storage)
 {
     TmcLocationTableJob job;

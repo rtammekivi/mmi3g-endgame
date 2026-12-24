@@ -2,6 +2,8 @@
 /* asmtree-syms: __movstrSI12_i4=0x0804d180 */
 #include "tmcDataManager.h"
 
+extern const char s_noHidden[] __asm__("s_0942d23c");
+extern const char s_unhide[] __asm__("s_0942d258");
 extern const char s_copyHidden[] __asm__("s_0942d1dc");
 extern const char s_noHiding[] __asm__("s_0942d26c");
 extern const char s_deleteHidden[] __asm__("s_0942d2a0");
@@ -12,6 +14,13 @@ extern const char s_hidingFailed[] __asm__("s_0942d34c");
 
 int compareKeys(const unsigned *priority, const TmcHiddenKey *key, const unsigned *otherPriority,
                 const TmcHiddenKey *otherKey) __asm__("FUN_0826431c");
+int tmcIsKeyLess(unsigned long long left, unsigned long long right) __asm__("FUN_082642f8");
+
+typedef struct TmcKeyFields {
+    unsigned m_place;
+    unsigned m_events : 31;
+    unsigned m_isRemote : 1;
+} TmcKeyFields;
 
 TmcHiddenKey *tmcKeyOf(TmcMessageStorage *const storage, TmcStoredMessage *const message)
 {
@@ -133,6 +142,64 @@ int tmcFindHiding(TmcMessageStorage *const storage, const int list, const unsign
     return 0;
 }
 
+int tmcUnhideMessage(TmcMessageStorage *const storage, const unsigned storageId)
+{
+    int onRoute = 0;
+    TmcMessageHeader *header;
+    const TmcHiddenKey *key;
+    unsigned best;
+    TmcStoredMessage *found;
+    int count;
+    TmcStoredMessage *message;
+    tmcGetOnRoute(storage, storageId, &onRoute);
+    header = tmcHeaderAt(storage, storageId);
+    if (header && storage->m_update.m_hasHidden)
+        key = &header->m_key;
+    else
+        key = 0;
+    best = 0;
+    found = 0;
+    count = 0;
+    if (header && key) {
+        if (tmcHasFlag(header, TMC_HEADER_HIDING)) {
+            message = tmcFirstMessage(storage, TMC_LIST_HIDDEN);
+            if (!message)
+                goto none;
+            do {
+                const TmcHiddenKey *const other = tmcKeyOf(storage, message);
+                if (other && other->m_location == key->m_location) {
+                    count++;
+                    if (other->m_priority > best) {
+                        best = other->m_priority;
+                        found = message;
+                    }
+                }
+                message = tmcMessageAt(storage, message->m_next);
+            } while (message);
+            if (!found) {
+            none:
+                tmcTrace(&tmcTraceInfo, s_noHidden);
+                return -1;
+            }
+            {
+                const unsigned id = tmcStorageIdOf(storage, found);
+                TmcMessageHeader *hiding;
+                tmcTrace(&tmcTraceInfo, s_unhide, id);
+                if (onRoute)
+                    header->m_flags |= TMC_HEADER_ON_ROUTE;
+                tmcMoveMessage(storage, TMC_LIST_NEW, TMC_LIST_HIDDEN, id, 0);
+                hiding = tmcHeaderAt(storage, id);
+                if (hiding) {
+                    if (count > 1)
+                        hiding->m_flags |= TMC_HEADER_HIDING;
+                }
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
 TmcStoredMessage *tmcFindKey(TmcMessageStorage *const storage, const TmcHiddenKey *const key)
 {
     TmcStoredMessage *message = tmcFirstMessage(storage, TMC_LIST_ACTIVE);
@@ -238,4 +305,42 @@ void tmcHideMessage(TmcMessageStorage *const storage, const int relation, const 
             tmcTrace(&tmcTraceInfo, s_hidingFailed);
         }
     }
+}
+
+int compareKeys(const unsigned *priority, const TmcHiddenKey *key, const unsigned *otherPriority,
+                const TmcHiddenKey *otherKey)
+{
+    int result;
+    const unsigned long long location = key->m_location;
+    const unsigned long long otherLocation = otherKey->m_location;
+    if (tmcIsKeyLess(location, otherLocation))
+        return -1;
+    if (tmcIsKeyLess(otherLocation, location))
+        return 1;
+    result = 1;
+    {
+        const unsigned events = ((const TmcKeyFields *)key)->m_events;
+        const unsigned otherEvents = ((const TmcKeyFields *)otherKey)->m_events;
+        if (events != otherEvents) {
+            const unsigned common = events & otherEvents;
+            const int covers = otherEvents == common;
+            int covered;
+            if (covers && *priority > *otherPriority)
+                result = 2;
+            covered = events == common;
+            if (covered && *priority < *otherPriority)
+                result = -2;
+            if (events < otherEvents) {
+                if (!covers) {
+                    if (!covered)
+                        result = -1;
+                }
+            }
+        } else {
+            if (*priority < *otherPriority)
+                return -2;
+            return *priority > *otherPriority ? 2 : 0;
+        }
+    }
+    return result;
 }

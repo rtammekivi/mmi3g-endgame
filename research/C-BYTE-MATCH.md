@@ -12042,3 +12042,110 @@ later object `const`.
 and `== false` give `tst` (`CGTexRenderer::render`).
 An inlined function's argument loads come in parameter order. Addresses of result slots formed before the inputs are loaded mean the
 output references are the leading parameters.
+- **A call address or constant scheduled one place off although the registers and the RTL order are right**: check the
+  stack parameters. Loading a `const` stack parameter (`const TmcChannelKey *const source`) reads an unchanging slot,
+  which depends on no earlier store; a non-const one hangs behind every store ahead of it and lengthens their
+  critical path, so sched2 ranks the constant of such a store above the load of the call address (`tmcChannelIdOf`).
+- **A result that seems to reuse a register "known to be zero"**: read the delay slot of the test before it. `bf.s end;
+  mov #1,r0` sets the value on both paths, so the default result is that constant (`return 1` then `result = 1`).
+- **`mov #63,r2; and r3,r2` where ours has `mov r3,r0; and #63,r0`**: the result's pseudo is not free to take `r0`. A fresh
+  local used only by the `and` prefers `R0_REGS`; a variable that already lives elsewhere does not. Here the loop counter
+  of the scan above is reused as the index (`i = id & 63;`), so it keeps the counter's register and reload loads the
+  mask (`tmcSetChannelName`). The same shows when the value is set ahead of a `return -3` test (conflict with `r0`).
+- **`add #6,r1` for the first field and `add #-5,r1`, `add #1,r1` for the next ones, where ours builds each address from
+  the parameter in a new register**: the same regmove rule as above from the other side. With `const T *const key`
+  the parameter is unchanging and regmove derives the later addresses from the first temporary (`tmcKeyCovers`).
+- **A stack argument loaded behind a call that only tests another argument**: the callee is `pure` (or `const`);
+  redeclare it so in the file. Nothing else lets sched2 move a load across a call (`tmcStoreReceived`).
+- **A member load scheduled after a store to another member of the same object, where ours hoists it (or a store that
+  ours keeps behind another although both go through `this`)**: sched2 drops the dependence between two accesses when
+  both are fields of one record (`nonoverlapping_component_refs_p`). Fields of a base class and fields of the derived
+  class have different contexts, so they stay ordered. `CHBList`'s `m_count` and `m_capacity` sit in a base with its own
+  member-wise copy constructor, `m_data` and `m_default` in the template: the copy constructors of the scalar lists
+  (`char`, `short`, `float`, `double`) match only that way (`hb/listCopyCtorScalars.cc`). A store through a pointer
+  (`*place = v`) keeps the load in place too, but then also orders the store behind every other store.
+- A chain of tests whose result register is zeroed at the top (`mov #0,r0` in the entry block, `movt r0` at the end) and
+  keeps `r0` while an operand goes to a callee-saved register: one `if (!(a > b)) return false;` per test and the last
+  compare as the return value. `a && b && c && d` and a result variable set in a nested `if` give the result the
+  callee-saved register (`SNavTreeArea::overlaps`).
+- A constructor whose constant loads sit ahead of the register saves, with one store out of offset order: those fields
+  are `volatile`. A volatile store waits for every earlier memory access and holds every later one, so the chain behind
+  the loads is long and sched2 takes them first. `CHBJob` has two (`m_cancelled`, `m_stoppable`), the constructor
+  assigns them in the body.
+- Two loads ahead of a compare in the wrong order: negate the test and swap the arms (`if (a != b->a) return X(0);
+  return X(this);`). Swapping the operands does not do it, the jump direction does: the loads are scheduled by the arm
+  that follows (`CGrammarTerminal::unify`).
+- A result variable in a register of its own (`mov #0,r6` ... `mov r6,r0` at every exit, a parameter moved to `r8` to
+  make room) where ours has it in `r0`: the failing arm is an `else return result;` behind the positive test
+  (`if (a && b) { ...; result = 1; } else return result;`), not `if (!a || !b) return result;` in front
+  (`CGManeuverTile::startPosition`).
+- Two values read from one object in swapped registers (`dr8` and `dr0`): read them through the accessors
+  (`point.x()`, `point.y()`) at each use instead of the fields or locals. The inlined accessor gives each read its own
+  temporary, and cse picks which one survives (`CGMapTransform::apply`).
+- A field read again behind a `strlen` call where ours keeps the first read in a callee-saved register: GCC knows
+  `strlen` as a pure builtin. Declare the callee under another name (`hbStrlen` with the `FUN_` label) and the field is
+  reloaded (`CGHydraServer::requestCreate`).
+- `tst rN,rN; subc rN,rN; add #1,rN` for `x != 0` where ours has `mov #-1,rN; negc rN,rN`: the value comes from an
+  inline helper with two returns (`if (m_enabled) return 1; return 0;`), which ifcvt turns into a store flag plus one.
+  Every expression form (`x != 0`, `!!x`, `x ? 1 : 0`, `1 - !x`) is folded by the front end into the `negc` form
+  (`CHBTraceScopeList::save`).
+- The address of a member object (`add #8,r9` for `&other.m_size`) formed at entry and used as the base of its fields:
+  the test is a member function of that object (`other.m_size.isEmpty()`), not a helper reading
+  `other.m_size.m_width` through the outer object (`CGProjectionViewport::operator&=`).
+- A load that sits in the delay slot of a call it does not feed, behind the argument moves (ours: load first, an
+  argument move in the slot): the callee is `pure`. A normal call waits for every pending load, which gives the load
+  the call's priority; a pure call does not, so the load ranks below the argument moves
+  (`SotWayPointMarker::colorName`, seen in `mark`).
+- A search loop inside an `if` entered with `bf` to the loop test and `bra` to the end (ours: `bt` to the end, `bra` to
+  the test): the loop only sets a flag and breaks (`isKnown = 1; break;`), and the two outcomes are an `if (isKnown)
+  ... else ...` behind it. Returns, `goto` or the outcome code inside the loop give the other entry
+  (`CLwtPoiResultHandlers::add`).
+- A placement new with a null test of the place in front of the constructor call (`tst r0,r0; bt` over the `jsr`)
+  where the firmware has none: the operator is declared `throw()` or the file has `-fcheck-new`. A global
+  `inline void *operator new(unsigned, void *place)` without `throw()`, called as `::new (place) T(...)` in a file
+  without `-fcheck-new`, drops the test (`CLwtNameListRequest::writeEntry`).
+- The same base and derived split orders plain stores: the third coordinate of `CGGRLight`'s position is stored behind
+  the first two only when x and y are fields of a base (`struct Position : Plane { float m_z; }`). One struct, an array
+  or a nested member struct let sched2 move the z store ahead.
+- Two loads feeding one operation in the wrong order while the operation's operands are right (`mov.l @r5,r2;
+  mov.l @r4,r1; mul.l r2,r1`): the first operand is a plain field, the second comes through an inline accessor
+  (`a.m_x * b.x()`). The accessor's load is emitted when it is expanded, the field's only when the operation needs a
+  register. A member function reading its own fields and the other object's accessors gives exactly this
+  (`TGeometryPoint` dot product, `operator+`, `operator==`).
+- `cmp/eq` with its two registers the other way round and no source order of `a != b` that gives it: the compare is
+  an inline helper whose body names the parameters in the opposite order to the call
+  (`isSame(char expected, char value) { return value == expected; }` called as `isSame(id[i], value)`). The arguments
+  are loaded in call order, the compare takes them in body order (`checkDatabaseId`).
+- A branch that goes to a repeated compare with the next test in its delay slot (`bt.s again; tst r5,r5` ... `again: cmp/eq #32,r0; bt`),
+  where ours goes behind the compare with an empty slot, is reorg filling the slot from the fall-through because the branch is predicted
+  not taken. The test is an inline helper with two constant returns (`if (code == ' ') return 1; return 0;`); `return code == ' ';`,
+  `? 1 : 0` and `bool` all predict it taken. `__builtin_expect(test, 0)` gives the same bytes and tells that prediction is the cause
+  (`joinSignNumber`).
+- A loop that ends `bt.s exit; ...; bra top+2` with the loop's first instruction in the `bra` slot, where ours ends
+  `bf.s top; bra exit`: the body ends in its own `if (!test) break;` with the same test as the `while` head
+  (`while (isInLine(*text)) { *line++ = *text++; if (!isInLine(*text)) break; }`). The head test is copied in front of the
+  loop and threaded away inside it, the `break` stays a conditional jump to the exit (`CTaggedText::getLine`).
+- `cmp/eq #1; subc; add #1` for the result of a flag that is known to be 0 or 1 (ours folds it to `movt; xor` or
+  `1 - flag`): two levels of two constant returns, `if (isDone(flag)) return 0; return 1;` with
+  `isDone(int flag) { if (flag == 1) return 1; return 0; }`. One level, in place or in a helper, is folded
+  (`CRBDiagIOSub::Impl::onRequest`).
+- A byte field that is zero-extended before it is stored (`mov.b @r1,r1; extu.b r1,r0; mov.b r0,@r2`) and then compared in the
+  same register, where ours stores the loaded byte and extends it at the compare: the value comes through an inline accessor
+  returning `unsigned char` (`m_pointBits = pointBitsOf(header); if (m_16 && m_pointBits == 32)`). A cast in place or a local
+  does not give it (`CGdbContentPointIterator::open`).
+- A branch around a block whose slot the firmware fills from the branch target and ours from the fall-through (or the other
+  way round): reorg asks the branch probability, and without any heuristic it is 50%, which tries the target first. The
+  heuristics come from the source: a block that starts with a call to a function that is not `pure` or `const` is predicted
+  not taken, as are a `return` of a constant other than 0 and 1, a negative `return`, `goto` and `continue`. Here the block
+  behind the skipped one starts with `isExternal(...)`; declared `pure` the call no longer counts and the slot is filled from
+  the target. `__builtin_expect` on the test tells first whether it is the prediction (`CRBDiagIOSub::Impl::set`).
+- A result variable and a parameter swapped between two saved registers while the result's `mov #0` is in the prologue in both:
+  the place of the result's declaration among the statements before its first use decides, here behind the trace call that
+  uses the other parameter (`trace.info(format, index); CGMapNameIcon *result = 0;`). Try every position; a wrapper inline
+  around the call that sets the result (`icon(key)` against `m_images->m_cache.find(...)`) hides the effect
+  (`CGMapStyleHandler::carsorIcon`).
+- The address of a global loaded once into a saved register in the middle of the function, ahead of the first branch that
+  reads it, where ours loads it again per use (and the firmware threads a jump between two tests of the global that ours
+  keeps): a reference or pointer local declared at that place, behind the statements before it
+  (`const int &mode = sensorMode;` behind the first `if`). Declared at the top it is loaded in the prologue
+  (`CSensorPhalanx::updateMode`).

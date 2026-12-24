@@ -27,6 +27,22 @@ CNavTreeReader::CNavTreeReader(const unsigned char *data, int x, int y, int widt
     init(data, x, y, width, height, visitor);
 }
 
+int SNavTreeArea::overlaps(const SNavTreeArea &other) const
+{
+    const int x = other.m_x;
+    const int y = other.m_y;
+    const int right = x + other.m_width;
+    const int bottom = y + other.m_height;
+
+    if (!(right > m_x))
+        return false;
+    if (!(bottom > m_y))
+        return false;
+    if (!(m_x + m_width > x))
+        return false;
+    return m_y + m_height > y;
+}
+
 int CNavTreeStack::current(SNavTreePosition &position)
 {
     if (m_size > 0 && m_depth < m_size) {

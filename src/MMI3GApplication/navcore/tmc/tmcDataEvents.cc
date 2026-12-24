@@ -46,6 +46,69 @@ int tmcMessageDuration(int time, unsigned duration, int longLasting)
     return 0;
 }
 
+struct SAcbsTime {
+    signed char m_hundredths;
+    signed char m_second;
+    signed char m_minute;
+    signed char m_hour;
+    signed char m_day;
+    signed char m_month;
+    signed char m_year;
+    signed char m_weekday;
+    signed char m_zoneHours;
+    signed char m_zoneMinutes;
+    signed char m_summerMinutes;
+    short m_extraMinutes;
+};
+
+extern const signed char s_monthDays[12] __asm__("d_09428ab4");
+void setTimeFromSeconds(SAcbsTime *time, int seconds) __asm__("FUN_08e84340");
+int getSeconds(const SAcbsTime *time) __asm__("FUN_08e8436c");
+
+int tmcMessageTime(int time, unsigned code)
+{
+    SAcbsTime date;
+    int midnight = time / 86400 * 86400;
+    if (code <= 95)
+        return midnight + code * 900;
+    if (midnight < time)
+        midnight += 86400;
+    if (code <= 200)
+        return midnight + code * 3600 - 345600;
+    setTimeFromSeconds(&date, midnight);
+    if (code <= 231) {
+        code -= 200;
+        if ((int)code <= date.m_day) {
+            date.m_month++;
+            if (date.m_month > 12) {
+                date.m_month = 1;
+                date.m_year++;
+            }
+        }
+        date.m_day = code;
+    } else {
+        if (code > 255)
+            code = 255;
+        code -= 232;
+        {
+            int month = code / 2 + 1;
+            if (!(code & 1))
+                date.m_day = 15;
+            else
+                date.m_day = s_monthDays[code >> 1];
+            if (!(month > date.m_month))
+                date.m_year++;
+            date.m_month = month;
+            if (month == 2 && date.m_day == 28) {
+                short year = date.m_year + 1980;
+                if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)
+                    date.m_day = 29;
+            }
+        }
+    }
+    return getSeconds(&date);
+}
+
 int tmcInitialiseEvent(TmcDataEvent *entry, unsigned event, int number)
 {
     short value;

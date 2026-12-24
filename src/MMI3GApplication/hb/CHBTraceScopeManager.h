@@ -36,7 +36,14 @@ public:
     int setScope(unsigned index, unsigned char text, unsigned char binary, unsigned char mode) __asm__("FUN_08095748");
     int load(const char *path) __asm__("FUN_08095484");
     int load(CHBTracePersistence *persistence, const char *name) __asm__("FUN_08095794");
+    int save(CHBTracePersistence *persistence, const char *name) __asm__("FUN_0809521c");
     int count() const { return m_count; }
+    unsigned char isEnabled() const
+    {
+        if (m_enabled)
+            return 1;
+        return 0;
+    }
 
     int m_count;
     int m_capacity;
