@@ -181,7 +181,11 @@ functions (`08074c68`-`0807fa18`).
 - `DSR_GetVersion` (`080ee0cc`, dsrservice: the `ret` chain of `DSR_StartTraining` around an inlined `SSDsr_GetVersion(dsr, &version, &info)`: guards on the router, `*version`, `*info` and `handle >= 0`, `DsrF_Initialize` (`080ac104`), `DsrI_Info` into `*info` with version `1.5.6`, `DsrF_Abort`, `handle = -1`, both freed on failure; then `080edc90(dsr, response, version, info)` and `getversion_error` `SSS_ERROR`/`SSS_OK` in two arms): 242 of 370, all of it one cse difference. The original's cse path ends after the second guard arm, so from the third on it reloads the `SSDsr_SetErrorMsg` address and uses the helper's own `dsr` (r8) and `info` pointer (r13); ours keeps the outer `dsr` and r12 to the end of the guards, which also swaps r8 and r10. Ruled out: early returns in the guard arms, `dsr == 0 ||` and pointer checks in the first guard. Draft in the handoff as `DSR_GetVersion.c`
 - `080ea360` (dsrservice: the service handler in front of `DSR_GetRecogResult` (`080ea25c`); message type 3 aborts under `audioLock`, type 1 creates the response and, unless a result is already active, takes `respLock` (now in `dsrservice.h`), calls `080ea25c` and parks the response in `dsr->response`): 1 insn of 388. The `getrec_error`/`parseres` reply is sent from two places (result active, and `080ea25c` failing after the unlock) and crossjumped into the second; as an inline helper `(dsr, &response, &fv)` or written out twice it gives the same code. Left: after `CDispatcher_SendGCFStruct2Router` the original has a plain `bt` to the final `mov #0,r0`, ours `bt.s` with that `mov` stolen into the slot. Ruled out: `== 0` test with `return 0` first, clearing `response` on success, testing the helper's result, an r0 keep-alive asm in the failure arm (worse), empty asm statements after the branch, the same test in the caller. Sending through a result variable
   (`ret = Send(); if (ret != 0) { ...; ret = 1; } return ret;`) gives the right size with the branch one insn further,
-  past the `mov`. Not a redundant insn (a call lies between) and r0 is not live on the fall-through. Draft in the handoff as `DSR_GetRecogResultService.c`
+  past the `mov`. Not a redundant insn (a call lies between) and r0 is not live on the fall-through. A plain
+  branch to an insn reorg could have copied is what is left when reorg undoes a far-branch split
+  (`gen_far_branch` hides the slot with `stuff_delay_slot`), so the branch was out of range when `sh_reorg`
+  shortened branches; lengthening the tail (as a test) never gives it, the branch then goes to another stub's near
+  label and still takes the `mov`. Draft in the handoff as `DSR_GetRecogResultService.c`
 
 ### Near misses
 
@@ -274,8 +278,10 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   original loads the `id`, `last` and `score` pointers before the first store and stores `*last` before `*id`.
   That needs the `id` store above the `last` store in priority while `last` is stored first; no order of the four
   statements with `score` as `int *` or as the union gives it, `first`/`last` through the union is worse (88).
-  Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
-  add), `CepstralTransform_Run` `0810b230` (14 aligned,
+  Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: the index of `trans[k]` is in r2 and
+  its factor 6 in r1, ours r1/r2 with the table in r0. In ours loop moves the 6 out of the inner loop (47 insns,
+  the threshold is about 67, 3 less per moved insn) and reload brings it back into the free r2; a longer loop
+  keeps it inside but the index still takes r1. A `for (;;)` with `break`, a label loop: no change), `CepstralTransform_Run` `0810b230` (14 aligned,
   size right), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
   bytes short).
 
