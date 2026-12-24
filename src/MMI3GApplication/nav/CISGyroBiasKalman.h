@@ -27,9 +27,12 @@ public:
     void range(int &from, int &current, int &to) const __asm__("FUN_0937aff8");
     void coefficients(float &c0, float &c1, float &c2, float &c3) const __asm__("FUN_0937b01a");
 
+    int setTemperature(short temperature) __asm__("FUN_0937adc4");
+    int isInRange() const __asm__("FUN_0937b3bc");
     int isUsed() const { return m_count > 0; }
     int isValid() const { return m_isValid; }
     float bias() const { return m_bias; }
+    float biasVariance() const { return m_covariance[0][0]; }
     short temperature() const { return m_temperature; }
 
 private:

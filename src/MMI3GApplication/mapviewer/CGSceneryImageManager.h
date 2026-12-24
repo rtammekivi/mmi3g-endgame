@@ -136,10 +136,14 @@ typedef CHBSortedList<CGSceneryImageTexture, CHBCompareEntries<CGSceneryImageTex
     CGSceneryImageTextureMap;
 template <> const CGSceneryImageTexture &CHBList<CGSceneryImageTexture>::operator[](int index) const;
 template <> void CHBList<CGSceneryImageTexture>::resize(int count, const CGSceneryImageTexture &fill);
+#ifndef CGSCENERYIMAGETEXTURE_SEARCHES
 template <> int CGSceneryImageTextureMap::insertSorted(const CGSceneryImageTexture &value);
+#endif
 template <> CGSceneryImageTexture::CHBMapEntry();
 template <> void CHBList<CGSceneryImageTexture>::remove(int first, int last);
+#ifndef CGSCENERYIMAGETEXTURE_SEARCHES
 template <> int CGSceneryImageTextureMap::find(const CGSceneryImageTexture &value) const;
+#endif
 
 class CGSceneryImageManager {
 public:

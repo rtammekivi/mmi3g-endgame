@@ -5941,3 +5941,7 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `readComment` 0938e200, 2 of 280: one `bf` where the source gives `bf/s`
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
+- `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
+  ours. The body: `INT_MAX` for different keys, the difference of the offsets, else the difference of the squared
+  distances to `m_route->point(first.m_key, first.m_offset)` in integers. Ruled out: `operator==` and `!=` with either
+  operand order, inline type getters and compare helpers by value and by reference.
