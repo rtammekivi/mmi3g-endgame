@@ -1544,6 +1544,7 @@
 080fe680 src/SSSProcess/starrec/StarRec_IsConv.c .rodata=0817957c
 080fe6bc src/SSSProcess/starrec/StarRecRef_Release.c
 080fe730 src/SSSProcess/starrec/StarRecFront_Free.c
+080fe7d4 src/SSSProcess/starrec/HwDsr_ReadBrdFile.c .rodata=08179584
 080fefe8 src/SSSProcess/starrec/StarRec_Free.c
 080ff0cc src/SSSProcess/starrec/HwDsr_ReadArdFile.c .rodata=081796e0
 080ffd28 src/SSSProcess/SAIPDevCBData_2356.c
