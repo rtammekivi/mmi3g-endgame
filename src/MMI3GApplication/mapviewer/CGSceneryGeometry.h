@@ -34,6 +34,11 @@ struct CGSceneryBox {
     CGSceneryBox() __asm__("FUN_093c6244");
     CGSceneryPoint size() const __asm__("FUN_093c6360");
     CGSceneryPoint centre() const __asm__("FUN_093c6324");
+    CGSceneryPoint &minimum() { return reinterpret_cast<CGSceneryPoint &>(m_minimum); }
+    CGSceneryPoint &maximum() { return reinterpret_cast<CGSceneryPoint &>(m_maximum); }
+    const CGSceneryPoint &minimum() const { return reinterpret_cast<const CGSceneryPoint &>(m_minimum); }
+    const CGSceneryPoint &maximum() const { return reinterpret_cast<const CGSceneryPoint &>(m_maximum); }
+    void include(const CGSceneryPoint &point) __asm__("FUN_093c6288");
     void add(const CGSceneryBox &other) __asm__("FUN_093c62f4");
 
     float m_minimum[3];
@@ -92,6 +97,8 @@ struct CGSceneryPoint {
     float z() const { return m_z; }
     int isSame(const CGSceneryPoint &other, float tolerance) const __asm__("FUN_093c73d4");
     CGSceneryPoint operator+(const CGSceneryPoint &other) const __asm__("FUN_093c7390");
+    CGSceneryPoint sum(const CGSceneryPoint &other) const __asm__("FUN_093c746c");
+    CGSceneryPoint operator*(float factor) const __asm__("FUN_093c7548");
     float length() const __asm__("FUN_093c75c0");
     void set(float x, float y, float z)
     {

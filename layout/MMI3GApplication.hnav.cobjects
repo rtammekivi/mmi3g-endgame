@@ -11206,3 +11206,4 @@ split src/MMI3GApplication/mapviewer/SGPolygonVertex.cc
 split src/MMI3GApplication/mapviewer/CG3DMatrix.cc
 split src/MMI3GApplication/mapviewer/CG3DVector3D.cc
 split src/MMI3GApplication/mapviewer/CG3DGeometryBuilder.cc
+split src/MMI3GApplication/mapviewer/CGSceneryBox.cc
