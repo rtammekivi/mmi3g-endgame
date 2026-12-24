@@ -32,7 +32,7 @@ typedef struct VGIStroker {
 
 extern int vgiArcSetup(float rx, float ry, float angle, const VGIVec *p0, const VGIVec *args, VGIVec *from, VGIVec *to, VGIMatrix9 *m, int op) __asm__("FUN_0002d9f4");
 extern int vgiArcToCubics(VGIVec *out, const VGIVec *p0, const VGIVec *args, const VGIVec *from, const VGIVec *to,
-    const VGIMatrix9 *m, int flip) __asm__("FUN_0002e01c");
+    const VGIMatrix9 *m, int flip);
 extern int vgiFloatToFixed(float v, int frac);
 extern VGIPair vgiNormalize(VGIPair v);
 extern void vgiStrokeLevels(VGIStroker *c, int n);

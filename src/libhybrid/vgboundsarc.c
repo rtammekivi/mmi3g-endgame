@@ -10,7 +10,7 @@ typedef struct VGIPathBox VGIPathBox;
 
 extern int vgiArcSetup(float rx, float ry, float angle, const VGIVec *p0, const VGIVec *args, VGIVec *from, VGIVec *to, VGIMatrix9 *m, int op) __asm__("FUN_0002d9f4");
 extern int vgiArcToCubics(VGIVec *out, const VGIVec *p0, const VGIVec *args, const VGIVec *from, const VGIVec *to,
-    const VGIMatrix9 *m, int flip) __asm__("FUN_0002e01c");
+    const VGIMatrix9 *m, int flip);
 extern void vgiBoundsCubic(VGIPathBox *b, int tight, const VGIVec *p0, const VGIVec *p1, const VGIVec *p2, const VGIVec *p3);
 extern void vgiBoundsExtend(VGIPathBox *b, int tight, const VGIVec *p);
 
