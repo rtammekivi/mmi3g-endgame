@@ -17,9 +17,9 @@ extern double sqrt(double);
         (v) = -3000.0f; \
 } while (0)
 
-void gain_track(Complex **rows, int channels, int size, int last, float f1, float f2, float f3, float f4,
-                int hold, float *floor0, float *level0, float *track0, float *floor1, float *level1,
-                float *track1, int *count, float *dev, float *mean, float *devHigh, float *meanHigh,
+void gain_track(Complex **rows, int channels, int size, int last, float floorMin, float devMin, int hold,
+                float highMin, float highDevMax, float *floor0, float *level0, float *track0, float *floor1,
+                float *level1, float *track1, int *count, float *dev, float *mean, float *devHigh, float *meanHigh,
                 int *active, float *limit, float *work)
 {
     float *mag[4];
@@ -55,7 +55,7 @@ void gain_track(Complex **rows, int channels, int size, int last, float f1, floa
         s += d * d;
     }
     *dev = (float)sqrt(s * inv1);
-    if (*dev > f2 && floor0[0] > f1)
+    if (*dev > devMin && floor0[0] > floorMin)
         *count = hold;
     for (i = 0; i < channels; i++) {
         s = 0.0f;
@@ -115,7 +115,7 @@ void gain_track(Complex **rows, int channels, int size, int last, float f1, floa
             s += d * d;
         }
         *devHigh = (float)sqrt(s * (s * inv1));
-        if (*meanHigh > f3 && f4 > *devHigh)
+        if (*meanHigh > highMin && highDevMax > *devHigh)
             *active = 1;
     } else {
         *meanHigh = 0.0f;

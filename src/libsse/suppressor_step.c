@@ -33,13 +33,16 @@ typedef struct {
     unsigned short countMax, smoothFrames;
     unsigned frames;
     unsigned short edges[8];
-    float *track;
-    float track1, track2;
-    int track3;
-    float track4, track5;
-    float *ptr[6];
-    float state[6];
-    int value;
+    int trackLast;
+    float floorMin, devMin;
+    int trackHold;
+    float highMin, highDevMax;
+    float *floor0, *level0, *track0;
+    float *floor1, *level1, *track1;
+    int trackCount;
+    float dev, mean, devHigh, meanHigh;
+    int trackActive;
+    float *trackLimit;
     int pad[5];
     float *work;
     Hooks *hooks;
@@ -53,7 +56,7 @@ typedef struct {
     unsigned char *flags;
 } Frame;
 
-extern void gain_track(Complex **, int, int, float *, float, float, int, float, float, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, int, float *);
+extern void gain_track(Complex **, int, int, int, float, float, int, float, float, float *, float *, float *, float *, float *, float *, int *, float *, float *, float *, float *, int *, float *, float *);
 extern void mul_rows(int, float **, Complex **, Complex **, int, int);
 extern void mix_rows(Complex *, Complex *const *, int, int, int);
 extern void copy_complex(Complex *, const Complex *, int);
@@ -88,7 +91,7 @@ int suppressor_step(Complex **rows, int track, Suppressor *o, Frame *s, float me
     int i;
 
     if (track)
-        gain_track(rows, o->channels, o->low, o->track, o->track1, o->track2, o->track3, o->track4, o->track5, o->ptr[0], o->ptr[1], o->ptr[2], o->ptr[3], o->ptr[4], o->ptr[5], &o->state[0], &o->state[1], &o->state[2], &o->state[3], &o->state[4], &o->state[5], o->value, o->work);
+        gain_track(rows, o->channels, o->low, o->trackLast, o->floorMin, o->devMin, o->trackHold, o->highMin, o->highDevMax, o->floor0, o->level0, o->track0, o->floor1, o->level1, o->track1, &o->trackCount, &o->dev, &o->mean, &o->devHigh, &o->meanHigh, &o->trackActive, o->trackLimit, o->work);
     if (o->bypass == 0) {
         mul_rows(o->channels, o->weights, rows, s->rows, o->low, o->size);
         sum_rows(o->channels, o->mix, s->rows, s->sum, o->low, o->size);
