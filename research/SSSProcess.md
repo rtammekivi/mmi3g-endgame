@@ -204,9 +204,11 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   both failed checks above their branches and postreload drops the second as redundant; the firmware keeps it. Tried:
   `else if` arms, `ret = 1` before the call, an early `goto`, both checks joined with `||`, `ret == 0` guards, the count
   query in an inline helper with its own result, the `stts != 0` arm first with `ret = 1` in the else (ce2 hoists it
-  as IF-CASE-2), `ret = 1` ahead of `stts != 0 && ...`, `int ret = 1` (344). postreload's cselib forgets r8 only at a
-  code label, so the firmware had a label between the `stts` branch and the count call, or its first `mov #1,r8` was
-  not hoisted and dbr took it from the branch target; joined with `||` neither set is hoisted (344).
+  as IF-CASE-2), `ret = 1` ahead of `stts != 0 && ...`, `int ret = 1` (344), `(ret = 1, call != 0)` inside the `||`
+  (the set is dead, 344). Without the `stts` test sched2 puts the surviving set exactly where the firmware has it, so
+  both sets were hoisted by ce2 and postreload did not know r8 was 1 at the second: its cselib forgets only at a code
+  label, so a label stood between the `stts` branch and the count call whose jump went away later. An unused named
+  label there is a deleted-label note from the start and changes nothing; ce3 does not try IF-CASE.
 - `080e6b40` (builds the path of a memory-mapped file from a directory and a file name and probes it with `fopen`;
   size 528 against 516). Structure: `volatile int ret = 3`, an `else if` chain of `CDispatcher_SendError2Router` for
   the missing arguments, both lengths, `malloc`, `strcpy`, then four `strcat` arms on whether the directory ends and
