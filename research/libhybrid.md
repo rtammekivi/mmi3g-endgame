@@ -368,6 +368,10 @@ Fourteenth pass (the twelve entries without a draft; drafts in out/wip/hyb14/d):
   rereads 1, 2, 4, 5, 7, 8 from the stack while 0, 3 and 6 come from registers (3 and 6 are never stored first); in the
   fill matrix 6 comes from the register too, in the stroke matrix 6, 7 and 8 are all reread. Copying six elements gives
   a reread of all nine, copying all nine a reread of none. Ruled out: row, struct and pointer helpers, column order.
+  Seen since: elements 3 and 6 have no store before the clean at all and the address of their one store is computed at
+  that store, the six reread elements keep their address in a register or a slot from the copy on; whether the cleaned
+  value is stored as a float or as the integer follows from where that address ended up, not from the source. The
+  alias rules that gave the same split in `vgmatrixinvert.c` (pointer set twice, named members) are untried here.
 
 Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
 - Stroker (`VGIStroker`, context block at `0xfc`..`0x224`), one file per function: `vgstrokestart.c` (`0x3a2a8`), `vgstrokeend.c`,
