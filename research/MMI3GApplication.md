@@ -4367,8 +4367,6 @@ Parked functions, with the best attempt and what was ruled out:
   or `&` ruled out.
 - Parked: `08252178` (selects the data messages, 145 of 286): the firmware puts two error exits in front of the inner loop and keeps `found` in
   `r10`. Manual inlining, `return` against `break` and ternaries ruled out.
-- Parked: `08251008` (message time, 7 of 180): midnight is in `r5` and the code in `r8`, ours `r2` and `r5`. Stepwise division, a helper, a variable
-  for the days and the operand order ruled out.
 - Parked: `082511e8` (combines events, 16 of 158): registers of the count, target and offset. Pointer target, `int` count, `memcpy`, `do ... while`
   and an extra index ruled out.
 - Parked: `0824b354` (adds a scout job, 1 of 88): `mov #1,r1; cmp/ge r1,r4` where ours has `cmp/pl r4`. Everything else matches with:
