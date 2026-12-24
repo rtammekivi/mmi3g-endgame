@@ -12439,3 +12439,7 @@ address is kept in a register, with named fields the frame offset is formed at e
   last store): reorg moves a load over a store only when its memory is unchanging, so the parameter is `T *const` in
   the definition (`CGMapStyleStreet::drawName`). The same holds in a loop that reloads a spilled pointer parameter
   ahead of a store through another pointer (`CLwtPoiDatabase::searchNumbers`, `int *const amount`).
+- **A float parameter copied to another register before its first use** (`fmov fr6,fr5` ahead of the multiply, ours
+  multiplies in place and copies later): the parameter is `const float` in the definition
+  (`CSensorInitialValues::set`). A sweep over the parameters (each pointer `*const`, all scalars `const`) is
+  cheap and worth running on every near miss with a load, copy or store order difference.

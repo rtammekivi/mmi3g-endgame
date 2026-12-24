@@ -5885,7 +5885,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CGyroKalman::addGyro` (`0937f44c`), 17 of 264, registers only: the elapsed periods and the remainder are in r6, the
   amount and the quotient in r7, ours the reverse. A telegram of the same period sets the known flag again (`goto` past the
   store); `||` folds the two tests. The last telegram is a 12-byte copy at 1736.
-- `CSensorInitialValues::set` 0937c10c, 12 lines: the firmware copies the gyro scale to fr5 before the multiply by 0.1; the draft multiplies in fr4 and copies later. Ruled out: order of the four stores, accessors, tolerance helper by value or by reference, a local for the tolerance.
 - `CGyroKalman::trace` 0937c29c (95 of 504): the standstill flag is computed after the call of `sensorPhalanx()` as `subc; add #1`; with a getter it is computed before the call, with `? 1 : 0`, `!= 0` or a cast it is `negc` with the -1 shared with `hasHeading()`. The reference to the counters at 1084 is right.
 - `CGyroKalman::load` 0937c8b0, 9 lines: the last `load() ? 1 : 0` is a branch in the firmware and a `negc` or `subc` in the draft, and one delay slot is filled from the epilogue. Ruled out: a result variable, an else-if chain, `!= 0`, inverted test.
 - `CGyroKalman::checkMovement` 0937df60, 3: the stack adjustment after the first trace is scheduled one instruction later
