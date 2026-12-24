@@ -5156,7 +5156,7 @@ split src/MMI3GApplication/hydra/CGAtlasGetSurfaceContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGAtlasGetContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CAtlasBaseContainer.cc
 split src/MMI3GApplication/hydra/CAtlasSurfaceContainer.cc
-080b0878 src/MMI3GApplication/hydra/CGHydraServerCreate.cc .rodata=093dc1c8
+split src/MMI3GApplication/hydra/CGHydraServerCreate.cc
 split src/MMI3GApplication/hydra/CGHydraServer.cc
 split src/MMI3GApplication/hydra/CGHydraServerTimer.cc
 split src/MMI3GApplication/hydra/CGLayerInfoList.cc
