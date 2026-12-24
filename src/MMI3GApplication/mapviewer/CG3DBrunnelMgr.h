@@ -303,10 +303,13 @@ public:
     ~CGBrunnelRouteSegment();
     const CHBList<SGBrunnelVertex> &points() const { return m_strip.m_left; }
     CHBList<SGBrunnelVertex> strip() const { return m_strip.m_left; }
+    CGBrunnelVertexList line() const { return m_strip.m_left; }
     SGBrunnelStrip wholeStrip() const { return m_strip; }
     SGBrunnelVertex start() const { return m_start; }
     SGBrunnelVertex end() const { return m_end; }
     int options() const { return m_options; }
+    SGBrunnelOffset offset() const { return m_offset; }
+    unsigned char width() const { return m_412; }
     void draw(CGVertexBufferManager *manager) __asm__("FUN_092daa48");
     void setStyle(const CGGRLineStyle *style) __asm__("FUN_092dbb58");
     void setRouteStyle(const CGGRLineStyle *style)
