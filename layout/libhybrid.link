@@ -298,6 +298,7 @@ object vgpaintobj .text 0002f2ac 0002f37c
 object vgpaintcopy .text 0002f37c 0002f4a4
 object vgpaintinit .text 0002f4a4 0002f580
 object vgpaintopaque .text 0002f580 0002f650
+object vgpaintramp .text 0002f650 0002fcb8
 object vgobject .text 0002fcb8 0002fdbc
 object vgcubictangent .text 0002fdbc 0002fe74
 object vgcubicparameter .text 0002fe74 000305c4
