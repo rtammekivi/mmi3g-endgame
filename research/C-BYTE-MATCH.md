@@ -11640,3 +11640,14 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
 - A helper over the inline limit needs `__attribute__((always_inline))`.
 - `T *s = param;` at the top changes which copy cse keeps and so the order of two loads through it; try it when only
   scheduling of a helper's first loads differs.
+- **An inlined helper stores its zeros from the caller's flag register, not from its own `ret = 0`**: cse makes the
+  register that lives past the block canonical, so the caller's variable is used again after the call. `res = 0; ...
+  if (res == 0) { ...; res = helper(); if (res != 0) ...` (one variable for the flag and the result) gives it; it also
+  lowers the helper's `ret` priority and shifts the whole callee-saved set (libscp_core GetPhonemeTagCallback).
+- **`and #1` at a loop entry but `movt; and; tst` at its back edge**: entry `if ((run = more) & (ret == 0)) do {...}
+  while (({ run = more; run; }) & ({ ret == 0; }))`; the entry's reload of a spilled flag into a second register that the
+  next loop tests again is that extra `run` variable.
+- **Zero stores to address-taken locals interleaved differently with the spills of their addresses**: sched2 orders
+  them by output dependences between equal alias sets, so the declared types matter (`char *` vs `unsigned char *`).
+- **One differing halfword with no differing line** is a branch to another of several identical tests: a block is
+  nested in an `else` where the original tests `ret == 0` after it.

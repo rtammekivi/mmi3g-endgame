@@ -510,6 +510,7 @@ object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
 object ll_drain .text 0002b120 0002b194
 object scfservice_deinit .text 0002b194 0002b204
 object scfservice_ctrlresetcb .text 0002b204 0002b2b0 .rodata 0004f098 0004f1dc
+object scfservice_getphonemetagcb .text 0002b2b0 0002bc08 .rodata 0004f1dc 0004f74c
 object gcfstruct_buildpair .text 0002bc08 0002bd0c
 object timerlist_free .text 0002bd0c 0002bda0
 object alive_cbsendevent .text 0002bda0 0002bec8 .rodata 0004f74c 0004f850
