@@ -286,6 +286,7 @@ object vgpointmid .text 0002d2f0 0002d514
 object vgbisect .text 0002d514 0002d610
 object vgfixed .text 0002d610 0002d64c
 object vgmatrixapply .text 0002d958 0002d9f4
+object vgarcsetup .text 0002d9f4 0002e01c
 object vgarctocubics .text 0002e01c 0002e7e4
 object vgscalevec .text 0002e7e4 0002e9b0
 object vgnormalize .text 0002e9b0 0002eaf0

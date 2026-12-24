@@ -354,10 +354,6 @@ Thirteenth pass (last sweep; each entry one compiled draft plus at most two shap
   The original has the second `abs` pair in `r7:r8`, `nx` in `r4`, `dx` in `r8` and `dy` in `r0`; ours `r3:r4`, `r9`, `r4`
   and `r1`. Ruled out: shift helper or macro, two-variable shifts, `long long` for the sign-extended slopes, the forms of
   the count's return, exponent updates in two steps.
-- 0x2d9f4 (`vgiArcSetup`): `out/drafts/vgarcsetup-best.c`, 26 of 788 halfwords, all in the half chord and its first
-  use. The original stores the half chord (`fmov fr2,@r14; mov r14,r1; add #4,r1; fmov fr1,@r1`), then rereads both floats
-  through a fresh `mov r14,r2`; ours forwards the stored y in its register. A direct field store, a store through a helper,
-  `do while (0)`, a constant-false test, a struct return and a zeroed target between the two do not stop that.
 - 0x2f650 (colour ramp table build: 0x24d8c allocation of 0xff8 bytes with the stop offsets and 14-bit colours at +0xf70/+0xe60, stops clamped and kept monotonic, default transparent to opaque pair when empty, 256 entries by 0x2a300 lerps, box-filtered levels, premultiply loop down from entry 0x1fe): draft 731 vs 820; the middle (segment search, level loop) approximated
 - 0x39790 (path stroke driver: lock the object, 0x38b7c setup, per segment byte (op = byte & 0x1e, bit 0 relative, count table by op) fetch coordinates through 0x314cc, resolve the end point (close to start, hline, vline), smooth reflections for ops 0xe/0x10, then per op 0x39f1c with 2/3/4 points and 0x3a598, 0x3a980, 0x3ac50 or the arc `vgiStrokeArc`, pending sub-path ends with 0x3a2a8/0x3a3bc): draft 577 vs 966; the segment geometry is approximated (floats, relative cases and the arc operand shuffling), the original zero-initialises about 18 pair locals
 
