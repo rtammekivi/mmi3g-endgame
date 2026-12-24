@@ -181,7 +181,7 @@ struct SGGlobeTile {
     unsigned m_vertexOffset;
     CScreenPoint m_40;
     int m_level;
-    int m_52;
+    int m_textureLevel;
     signed char m_isChanged;
 
     ~SGGlobeTile() {}
@@ -960,6 +960,7 @@ public:
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
     float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
+    void updateTextureLevels(double scale, const CGGlobeCamera &camera) __asm__("FUN_092e0fa0");
     void beginProjection(float distance, float left, float right, float bottom, float top, float near, float far) __asm__("FUN_092e1a6c");
     void cellAt(int &x, int &y, const SGGlobeVector &position, int level) const __asm__("FUN_092e091c");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
