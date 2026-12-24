@@ -68,6 +68,10 @@ typedef struct SMostOrder {
             int m_unused;
             SMostLocation m_location;
         };
+        struct {
+            SMostLocation m_goal;
+            int m_goalId;
+        };
     };
 } SMostOrder;
 
