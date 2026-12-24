@@ -11680,3 +11680,7 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   (libscp_core readFileThread).
 - **A pointer copied before each `*p++ = f(x)` and an extra or missing `extu.b`**: the bytes are appended by an inlined
   helper that takes `char **q` and an `unsigned` value (libscp_core GCFString_Escape).
+- **A stack parameter loaded late (after the first computations instead of in the prologue)**: the code uses a local copy
+  of it everywhere (`float *const w1 = w;`, then only `w1`), not the parameter. The copy has its own live range and its
+  own place in the allocation order, which also settles a register swap with another parameter (libsse
+  `limit_spectrum.c`).
