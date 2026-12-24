@@ -4417,9 +4417,6 @@ Parked functions, with the best attempt and what was ruled out:
   idle counter, ours the other way round. Ruled out: scopes and declaration order, `volatile`, sharing the zero.
 - `08264928` (TMC: format one event into a text): 151 of 152 instructions. The firmware keeps `size -= prefix length` in r9 and
   loads the unit before the first `mov #-1,r0`. Ruled out: early return, order of the target and length locals.
-- `0826431c` (TMC: compare two messages by weight and event set): 1 instruction too many; after the second `isLess` call the
-  firmware reuses the r0 that the test proved zero as the result. Ruled out: result taken from the call, ternaries,
-  the zero set before or inside the branch.
 - `082664bc` (`CTmcRouteList::copyMessages`): equal instructions; the lost messages and the bit of the first loop get each
   other's register pair. Ruled out: shared and separate locals, order of declaration, `continue`.
 - `08266d38` (TMC road expansion, close one road as a route segment): equal instructions; the open road gets r10 and its key r11,

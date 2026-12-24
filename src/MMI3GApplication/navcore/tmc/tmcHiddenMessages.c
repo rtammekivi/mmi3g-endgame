@@ -12,6 +12,13 @@ extern const char s_hidingFailed[] __asm__("s_0942d34c");
 
 int compareKeys(const unsigned *priority, const TmcHiddenKey *key, const unsigned *otherPriority,
                 const TmcHiddenKey *otherKey) __asm__("FUN_0826431c");
+int tmcIsKeyLess(unsigned long long left, unsigned long long right) __asm__("FUN_082642f8");
+
+typedef struct TmcKeyFields {
+    unsigned m_place;
+    unsigned m_events : 31;
+    unsigned m_isRemote : 1;
+} TmcKeyFields;
 
 TmcHiddenKey *tmcKeyOf(TmcMessageStorage *const storage, TmcStoredMessage *const message)
 {
@@ -238,4 +245,42 @@ void tmcHideMessage(TmcMessageStorage *const storage, const int relation, const 
             tmcTrace(&tmcTraceInfo, s_hidingFailed);
         }
     }
+}
+
+int compareKeys(const unsigned *priority, const TmcHiddenKey *key, const unsigned *otherPriority,
+                const TmcHiddenKey *otherKey)
+{
+    int result;
+    const unsigned long long location = key->m_location;
+    const unsigned long long otherLocation = otherKey->m_location;
+    if (tmcIsKeyLess(location, otherLocation))
+        return -1;
+    if (tmcIsKeyLess(otherLocation, location))
+        return 1;
+    result = 1;
+    {
+        const unsigned events = ((const TmcKeyFields *)key)->m_events;
+        const unsigned otherEvents = ((const TmcKeyFields *)otherKey)->m_events;
+        if (events != otherEvents) {
+            const unsigned common = events & otherEvents;
+            const int covers = otherEvents == common;
+            int covered;
+            if (covers && *priority > *otherPriority)
+                result = 2;
+            covered = events == common;
+            if (covered && *priority < *otherPriority)
+                result = -2;
+            if (events < otherEvents) {
+                if (!covers) {
+                    if (!covered)
+                        result = -1;
+                }
+            }
+        } else {
+            if (*priority < *otherPriority)
+                return -2;
+            return *priority > *otherPriority ? 2 : 0;
+        }
+    }
+    return result;
 }
