@@ -1558,6 +1558,7 @@
 08100e88 src/SSSProcess/starrec/StarRecTree_Create.c
 08100f74 src/SSSProcess/starrec/StarRecTree_Add.c .rodata=08179f0c
 081014a0 src/SSSProcess/starrec/StarRecTree_Finish.c
+08101650 src/SSSProcess/starrec/StarRecTree_Reopen.c
 081017c4 src/SSSProcess/starrec/StarRecCodes_Length.c
 081017dc src/SSSProcess/starrec/StarRecCodes_Swap.c
 0810180c src/SSSProcess/starrec/StarRecCodes_Rotate.c

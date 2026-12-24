@@ -11697,3 +11697,7 @@ same offset in one flat struct is loaded through r0.
   pass hoists the load; `volatile` gives the loads but takes r1 for the temp. Write the loop in the function with the
   cursor as a plain local initialised in its declaration at the top, which makes its life the whole function and its
   priority the lowest (`CepstralTransform_Run`).
+- **`mov r10,r2; add #64,r2` where ours has `add #64,r10`, the pointer being dead after it**: regmove rewrites
+  `tmp = p + 64` into `p += 64` when `p` dies there, except when `p` is unchanging. Declare the parameter or local
+  `const` (`struct StarRecTree *const tree`); the `.regmove` dump lists each `Fixed operand 1 of insn N`
+  (`StarRecTree_Reopen`).
