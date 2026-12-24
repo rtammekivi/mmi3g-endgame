@@ -12492,3 +12492,11 @@ address is kept in a register, with named fields the frame offset is formed at e
   two tests. An arm in between that ends in the statement following it, written in both arms
   (`if (c > 0xff) { text[n++] = c >> 8; text[n++] = c; } else text[n++] = c;`), gives that join two uses; cross
   jumping merges the stores afterwards (SSSProcess `StarRecPhone_Print`).
+- **A loop variable in a far register with a copy for each shift** (`mov r2,r4` in a branch slot, `mov r4,r1; shld
+  r5,r1` in the loop, ours one register): the variable was set before the test ahead of the loop,
+  `link = i; if (link < tree->nlinks) for (; link != -1; ...)`. cse puts `i` into the test, but the variable is
+  live across the temporary of that test and cannot share its register; reorg then moves the copy into the slot.
+- **`add base,product` where ours adds the product to the base** (the two registers swapped): the element is
+  indexed at each use, `net->cands[rule].node; net->cands[rule].end`, not through a pointer local; with a local the
+  parameter's own rule register is also reused when a field is assigned back to it, so give that field a variable
+  (SSSProcess `StarRecNet_CountCands`).
