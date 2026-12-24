@@ -34,7 +34,7 @@ int DSR_AbortRecog(struct SSDsr *handle, struct DsrMessage *msg)
     }
     if (StarRec_PAL_MutexWait(dsr->audioLock) != 0)
         CDispatcher_SendError2Router(dsr->router, s_0816b364);
-    if (SSDsr_HandleTimeout(dsr) != 0) {
+    if (SSDsr_AbortRecog(dsr) != 0) {
         if (StarRec_PAL_MutexSignal(dsr->audioLock) != 0)
             CDispatcher_SendError2Router(dsr->router, s_0816b3a0);
         if (GCFStruct_AppendIdentFV(response, s_0816b3dc, s_081688b8) != 0) {

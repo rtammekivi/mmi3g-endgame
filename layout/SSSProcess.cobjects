@@ -1316,6 +1316,7 @@
 080e9248 src/SSSProcess/dsrservice/DSR_StartRecog.c
 080e946c src/SSSProcess/dsrservice/SSDsr_EventCallback.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
+080e963c src/SSSProcess/dsrservice/SSDsr_AbortRecog.c
 080e9970 src/SSSProcess/dsrservice/SSDsr_Finish.c
 080e9bc0 src/SSSProcess/dsrservice/SSDsr_Reset.c
 080e9d74 src/SSSProcess/dsrservice/SSDsr_Initialize.c
@@ -1337,6 +1338,7 @@
 080ed0d0 src/SSSProcess/dsrservice/DSR_AbortTraining.c
 080ed298 src/SSSProcess/dsrservice/DSR_GetTrainingParams.c
 080ed6d0 src/SSSProcess/dsrservice/DSR_SetTrainingParams.c
+080edc90 src/SSSProcess/dsrservice/SSDsr_SetVersionListsInRespGCFStruct.c
 080ee3b8 src/SSSProcess/dsrservice/SSDsr_SetCheckDSRStrListsInRespGCFStruct.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c

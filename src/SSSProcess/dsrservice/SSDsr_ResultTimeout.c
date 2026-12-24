@@ -11,7 +11,7 @@ int SSDsr_ResultTimeout(void *timer, struct SSDsr *dsr)
         if (timer == 0)
             CDispatcher_SendError2Router(dsr->router, s_08169ab8);
         else
-            ret = SSDsr_CallWhenIdle(dsr, SSDsr_HandleTimeout, dsr) == 1 ? 0 : -1;
+            ret = SSDsr_CallWhenIdle(dsr, SSDsr_AbortRecog, dsr) == 1 ? 0 : -1;
     }
     return ret;
 }

@@ -68,7 +68,7 @@ int SSDsr_Initialize(const char *brd, const char *ard, struct SSDsr *dsr)
     if (dsr->handle >= 0) {
         if (StarRec_PAL_MutexWait(dsr->audioLock) != 0)
             CDispatcher_SendError2Router(dsr->router, s_08169294);
-        if (SSDsr_HandleTimeout(dsr) != 0) {
+        if (SSDsr_AbortRecog(dsr) != 0) {
             if (StarRec_PAL_MutexSignal(dsr->audioLock) != 0)
                 CDispatcher_SendError2Router(dsr->router, s_081692d0);
             return 3;

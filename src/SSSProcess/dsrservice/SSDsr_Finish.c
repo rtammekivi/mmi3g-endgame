@@ -7,7 +7,6 @@ int DsrF_AbortEnroll(int handle) __asm__("FUN_080af980");
 int DsrF_Abort(int handle) __asm__("FUN_080afa84");
 const char *DsrF_GetErrorText(int handle) __asm__("FUN_080aee48");
 int StarRec_Pdb_DeInit(void **pdb) __asm__("FUN_080a4a08");
-int SSDsr_AbortRecog(struct SSDsr *dsr) __asm__("FUN_080e963c");
 int SSDsr_Finish(struct SSDsr *dsr) __asm__("FUN_080e9970");
 
 extern char s_08168360[], s_081683fc[], s_08168de0[], s_08168e24[], s_08168e68[], s_08168eb0[], s_08168ee0[];
