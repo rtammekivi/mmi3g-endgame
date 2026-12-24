@@ -269,7 +269,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   loop), `ExportRemoteReadThread` `080e4920` (4 aligned: only a `mov #0,r12` for `fail` is missing; initialising it in
   the declaration changes the allocation), `STTS_PlayFile` `080e322c` (60 aligned, size right: the engine and the
   inlined helper's error code swap r9/r10, and the second inline sets its `ret` with its own `mov #0,r10`).
-- DSR (`starrec/`, `dsrservice/`): `SSDsr_StartRecog` `080e8be8` (7 of 816, size right), `DsrF_LoadParams` `080aaf0c` (16
+- DSR (`starrec/`, `dsrservice/`): `DsrF_LoadParams` `080aaf0c` (16
   aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
   254, size right: schedule of the loads of the pointer arguments. It is alias sets: in the found arm the `short`
   store `*id` must conflict with the load of `scores[index]`, which reading the score through a union member
