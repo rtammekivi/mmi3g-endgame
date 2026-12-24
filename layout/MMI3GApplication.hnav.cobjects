@@ -10923,3 +10923,4 @@ split src/MMI3GApplication/tvhi01/ITVHI01Manager.cc
 split src/MMI3GApplication/diag/CRBDiagBlockFactory_route.cc
 split src/MMI3GApplication/diag/CRBDiagTable_checkText.cc
 split src/MMI3GApplication/diag/CRBDiagPass_convert.cc
+split src/MMI3GApplication/nav/mmi_most_order_name.c
