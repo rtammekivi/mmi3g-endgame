@@ -789,6 +789,8 @@ object cc_input_processed .text 0002a800 0002a8a4
 object cc_start .text 0002a8a4 0002b064
 object cc_input_data .text 0002b064 0002b26c
 object cc_output_data .text 0002b26c 0002b54c
+object cc_input_processing .text 0002b54c 0002c9c4
+object cc_output_processing .text 0002c9c4 0002ddf4
 object base64 .text 0002ddf4 0002e008
 object codec_hex .text 0002e008 0002e198 .rodata 00079710 00079724
 object codec_none_encode .text 0002e198 0002e210

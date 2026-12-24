@@ -38,13 +38,21 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   and `goto` at `c < 0`, `continue` for the line end, a local pointer to the input buffer, inline helpers for the line end,
   `if (c >= 0) {...; continue; }` forms of the read loop (78 at best). The firmware's `bf.s`/`bt.s` with `mov #0,r0` say
   its `c < 0` exit is predicted taken while the loop stays hot; ours predicts it as a loop exit (5%).
-- `res_filedef_check_integrity` (`0x08052120`): the frame matches, the registers do not: the firmware keeps `ret` on the
-  stack and the two check flags in `r13`/`r14`, ours has `ret` in `r14` and one flag on the stack; everything else that
-  differs follows from it. An `asm` that keeps `ret` live over the check area loops gives the firmware's allocation, so
-  the original reads `ret` there in a way that leaves no code. Needed: a chain of `if (ret == 0)` blocks (`dir != NULL
-  && ret == 0` first, `(checks & 0x40) && ret == 0` last), both flags `= 0` at the top, set by the two strings and cleared
-  with `if (!(checks & 2))`, `percent = done; if (total / 100 != 0) percent = done / (total / 100)`, the limit read three
-  times, `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: ten loop forms, 48 ways to set and mask the flags.
+- `res_filedef_check_integrity` (`0x08052120`): 1208 of 2144 halfwords, 1038 of 1431 instructions equal; exact up to
+  `0x080521a6`, so the prologue and both flags in `r13`/`r14` match. Draft `out/drafts/vdev-logvolmgr/
+  res_filedef_check_integrity.c`. What the allocator says is still missing:
+  1. `ret` has to be live over the check area loops (it then conflicts with `r13`/`r14` and goes to the stack). The draft
+     does it with `else if (ret == 0)` ahead of the partial check, which leaves a test the firmware does not have.
+  2. The progress code is `last = percent; now = done; if (total / 100 != 0) now = done / (total / 100); percent = now;
+     if (last != now) ...`: `percent` in `r9` over the back edge, `last` at 980, the new value in `r13`. The new value
+     has 3 references (priority 3.33) and loses `r13` to the 64-bit `left` (2.14, times 2 for its size); a fourth
+     reference is enough, but regmove (`optimize_reg_copy_1`) turns the compare's into `percent`. With both forced by an
+     `asm`, `checks` still moves to `r14` and the area loops' offset stays 4 bytes low.
+  Needed: a chain of `if (ret == 0)` blocks (`dir != NULL && ret == 0` first, `(checks & 0x40) && ret == 0` last), both
+  flags `= 0` at the top, set by the two strings and cleared with `if (!(checks & 2))`, the limit read three times,
+  `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: `last = percent` behind the compare (gives `last` a register),
+  an inline function that takes `last` (the copy is propagated away), other forms of the `RES_BADOBJ` guard (a main path
+  at 45-47% would also free the registers, no guard gives that), 48 ways to set and mask the flags.
 - `res_filedef_if_ctl` (`0x080531e0`): 55 of 2304 halfwords at the exact size, block layout and callee-saved registers
   match; left are 16 of 263 rename chains, the first in `ACTIVATE`: the address of `basename` in `r9` (ours `r14`), then
   the trace's `printf` in `r13` (ours `r9`) and `links` in `r14` (ours `r13`), and the same turn carried on to the end.
@@ -61,11 +69,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
   `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases, about 7000 `if`/`else` arm swaps. The `strcpy` tails of `GET_NAME` and `4` merge
   after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
-- `res_filedb_if_ctl` (`0x0804f4c0`): frame 4 bytes too large (3212 against 3208), about 70 of 243 blocks differ. The
-  firmware keeps `from` of the `WRITE_ENABLE` arm in `r14` and `to` on the stack, ours the reverse; its package helper keeps
-  the signature target in `r8`, ours spills it. Needed: four inlined static helpers (unload by name, unload, integrate
-  foreign package, integrate foreign filedef), `ret = 0` before the buffers, `to`/`from`/`dir` local to the arm. Ruled
-  out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,

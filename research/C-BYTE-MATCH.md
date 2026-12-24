@@ -12335,3 +12335,98 @@ address is kept in a register, with named fields the frame offset is formed at e
 - A sum of three products with the first two added before the third is multiplied (`fmul; fmul; fadd; fmul; fadd`) is
   the plain expression `a * x + b * y + c * z`; three temporaries multiply first, nested add and multiply helpers change
   the registers.
+- **Reload registers as a map of the source order**: reload hands out `r0` to `r3` in turn over the whole function, in
+  insn order, which is source order whatever the final block layout is. List `reload_reg_rtx` per insn from `.greg` and
+  write the firmware's registers beside it; the first one that is a step off says that a spilled-variable access is
+  missing or extra before it, or that a block stands elsewhere in the source. An error block between two loads that the
+  firmware does not count is the `else` part (`if (key != NULL) { ... } else error`), an uncounted `case` comes later
+  in the `switch`: the predecessor of every case is fixed by the register it starts with. A reload that needs `r0`
+  itself starts the count again. This took `parse_line` of dev-sysregs from 2300 to 2503 of 2509 insns.
+- When variants are cheap (0.1 s per compile and compare in one process), score them by the address of the first insn
+  that differs and by the exact insns inside one region, not by the total: a correct change far up often lowers the
+  total because the registers below it rotate.
+- A priority tie in global-alloc goes to the lower pseudo number, so to the earlier declaration: two variables that the
+  firmware allocates behind all others are declared in an inner block (`uint16_t vid = vendor;` at its use).
+- A flag tested twice in a row without the second test being threaded away is `volatile`; a spilled pointer reloaded
+  behind every store through it is assigned more than once (`char *name = NULL;` ahead of the `malloc`).
+- **Equal code, blocks in another order: work the reorder pass backwards.** `.bbro` prints the key (frequency) of every
+  trace start and `.bp` the heuristics per jump. From the firmware's order get the condition (this arm under 20 %, that
+  block at least as frequent as the other), then look which heuristics give it: `x != -1` on an integer 71 %, on a
+  pointer 81 % (the pointer heuristic replaces the opcode one), a `goto` in an arm 30 %, `continue` 44 %, a guarded call
+  70 % when only one arm has one. The frequencies are scaled to the hottest block, so one probability at the top
+  moves every block and every `global.c` priority below it: `uint8_t *base` instead of `uintptr_t base` for the first
+  mapping of `dma_error_thread` (dev-sysregs) set two registers and three block positions 700 insns further down.
+- A register per phase that all hold the address of one global do not mean pointer variables: plain `state.field`
+  everywhere gives them, one per extended basic block, when the tests are nested the way the original had them
+  (`if (state.cpu != NULL) { ... } else error;` around the rest instead of an early `return`). Two tests of one value
+  followed directly by the default block are a `switch`, also for two cases.
+- A table lookup that tests `table[i]` by index and reads the rest through one pointer is `i = 0; while (table[i].id != 0)
+  { ...; i++; }`; the `for` form reduces the index away.
+- Global-alloc's order is priority times size: a `long long` counts double against an `int` (`left` at 2.14 beats 3.33).
+- A value copied at the loop top, stored to the stack and compared after a division is `old = cur; cur = f(); if (old !=
+  cur)`: `cur` must be overwritten ahead of the compare, or gcse propagates it and the copy is gone.
+- A compare that uses the source of a `mov rA,rB` next to it can still be written on `rB`: `cprop_registers` puts the older
+  register back after reload.
+- **Arm order of a large `switch` in seconds without compiling** (`res_filedb_if_ctl`, vdev-logvolmgr): take the chains of our
+  `.rnreg` in order, the firmware's register of each (insn uids from `-dp`, aligned asm) and as free set every register that
+  chain got in a few hundred compiled arm orders. Replaying our own picks breaks the least-recently-used rule about never;
+  anneal the arm order on the number of firmware picks that break it. The arms that still break it have a local source
+  difference, and the first one in the order is the one to fix: 70 later differences hung on three of them.
+- One extra `mov #-1,rN` into a register that already holds it: postreload deletes it only on a fall-through path with no
+  label between. The original has `if (x == A) return f(); if (x == B) return g();` where a two-case `switch` puts a label.
+- `break` to the `return -1` behind a `switch` and `return -1` in the arm differ in the branch prediction, and with it in
+  the order of the whole dispatch.
+- **Values loaded one after the other at the top in rotated saved registers (`fr14`, `fr15`, `fr13` for `fr13`, `fr14`,
+  `fr15`)**: with the same references their priorities differ only by the live length, which grows by the insns between
+  the loads, and the integer truncation of `floor_log2(refs) * 1000 * refs * 10 / length` decides which of them tie (ties
+  go out in pseudo order). Compute the three values from `.lreg` and count how many insns more or fewer make them
+  equal; a statement that leaves no code (`__asm__("");`) anywhere in the common range, away from delay slots, adds
+  one (libsse `wind_detect.c`).
+- **Hoisted constants of a loop in another order in the preheader (`mov #0`, `mov.w K`, `mov #0`, `mov #-8` for `mov #-8`,
+  `mov.w K`, `mov #0`, `mov #0`), registers and loop body equal**: loop.c runs twice and hoists a one-use constant only
+  while `threshold * savings * life >= insns of the loop`, the threshold dropping by 3 with each move. Constants the first
+  round leaves are hoisted by the second, behind the givs' initial values, in body order. `-dL` shows it (`not desirable`
+  in the first `Loop from`, `moved to` in the second), and `-dR -fsched-verbose=6` shows that sched2 keeps equal
+  insns in that order and only lifts pool loads. So the first round saw a longer body: write what cse folds only
+  between the rounds, here the element address per store (`p->list[i].a = ...; p->list[i].b = ...`) for a `rec = &p->list[i]`
+  local (SSSProcess `Spellm_FreeMatches`).
+- **A loaded field tested in r0 and then copied** (`mov.l @(8,r8),r0; tst r0,r0; bt; mov r0,r8` where ours loads into
+  r1): r1 is first in the allocation order, so r0 means a preference, and a loaded value has none of its own. It is
+  one variable with an earlier call result: `status = f(); if (status != 0) return 4; ... status = p->error;
+  if (status != 0) { error = status; ... }`. The call's copy from r0 gives the whole variable the preference
+  (SSSProcess `GdmRes_CreateStatic`).
+- **A parameter copied to its saved register only after its null check** (`tst r4,r4; bt; ...; mov r4,r9` where ours
+  has the `mov r4,r9` among the pushes): the original's local copy is its own pseudo and the parameter dies in it. With
+  `struct S *dsr; if (handle == 0) return 0; dsr = handle;` cse puts both in one quantity and keeps the parameter,
+  which then lives across the calls and is copied at entry. `struct S *dsr = 0;` at the declaration makes the copy the
+  canonical register: `make_regs_eqv` prefers the new one when it is first set before the block cse is in or last used
+  after it, and the zero is that earlier set; it is dead and leaves no code. Reload's cse still rewrites the first
+  uses after the copy to the parameter register (`mov r4,r9; add #64,r9; mov r4,r10`) (SSSProcess `SSDsr_SetId`,
+  `SSDsr_SendEvent2Router`).
+- **Two independent loads in the other order among the pushes** (`mov.l @r5,r2; mov.l @(12,r4),r1` for ours swapped),
+  whatever the statement order: sched2 ranks equal-priority insns by their relation to the last scheduled one, here a
+  push, and a load whose alias set cannot touch the stack counts as independent and goes first. Read the other one
+  through a type with the same standing: `char **ref = item; it = (struct Item *)*ref;` for `void ***` or
+  `struct Item **` made both loads equal and left the source order (SSSProcess `GdmResPool_Put`).
+- **A chain of `bt` to the call with `bra; mov #0,r0` between** (`tst; bt.s L; cmp/eq #3; bt.s L; cmp/eq #4; bt L;
+  bra end; mov #0,r0; L:`), which the null check ahead also jumps to: `a == 0 || a == 3 || a == 4` becomes
+  `movt`/`or` or `negc`, a `switch` a bit test, and a plain `goto` chain has its last branch inverted over the
+  `return 0`. The block stays when the null check shares it: `if (v != 0) { if (t == 0) goto call; if (t == 3) goto
+  call; if (t == 4) goto call; } return 0; call: ...` (SSSProcess `GdmRes_ResizeList`).
+- A call ahead of an early exit that stays `jsr; nop` with the whole epilogue behind it, while the last call of the
+  function is a sibling call: the exit is no `return`, `goto` or `else`. A flag set after the call and tested by a
+  second `if` (`int isDone = 0; if (...) { ...; set(143); isDone = 1; } if (!isDone) { ... }`) puts the flag's store
+  between the call and the block end when the sibling calls are chosen; jump bypassing removes flag and test later
+  (`CManeuverTarget::setManeuver`).
+- A `bf`/`bt` with an empty slot where ours takes the first insn of the target (or the reverse): the branch is
+  predicted the other way. The `.bp` dump lists the heuristics per jump. One of them counts a call in the block a branch
+  leads to (`call heuristics`, 30% taken), but not const or pure calls, and the `strncmp`, `strlen` and `memcmp`
+  builtins are pure. When `__builtin_expect` around a string compare repairs the slot, the file was built with
+  `-fno-builtin` (`CScoutVignette::isExcluded`).
+- Exits that reach a `bra end; mov #0,r0` behind the loop instead of going to the end themselves, with the last
+  `return 1` block between it and the epilogue: one `return 0` for the whole function and the hit behind it
+  (`return 0; found: ...; return 1;`).
+- Two call-saved registers swapped between two values that cross the same call: global orders by
+  `floor_log2(refs) * refs / live length`, and under `-Os` every reference weighs the same whatever its block. The
+  `.lreg` dump gives both numbers (`used 6 times across 16 insns`) and `.greg` the order (`regs to allocate`); a
+  pointer whose member stores regmove turns into in-place `add` counts two references more per store.

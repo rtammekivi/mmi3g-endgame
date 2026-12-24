@@ -243,7 +243,7 @@ void envelope_track(const Complex *in, float *fast, float *inverse, float *slow,
     int n, int frames, short step, const void *k, const SseFrame *state, float *work);
 void wind_detect(const Complex *a, const Complex *b, const Complex *c, float *gain, float over, float *level, float *step,
     const float *lim, short *hold, short inc, float *const *xh, float *const *yh, int *index, int from, int to,
-    const void *o, char *mask) __asm__("FUN_00010a48");
+    const void *o, char *mask);
 
 typedef struct {
     char pad0[228];
