@@ -196,3 +196,79 @@ int CGTextureAreaList::isCovered(const CGTextureCorners &outer, const CGTextureC
         isCovered = 1;
     return isCovered;
 }
+
+int CGTextureAreaList::subtractFrom(CHBList<CGTextureCorners> &parts)
+{
+    int isDone = 1;
+    if (!parts.m_count)
+        return 1;
+    for (int index = parts.m_count - 1; index >= 0; index--) {
+        CGTextureCorners part = parts[index];
+        for (int i = 0; i < m_count; i++) {
+            int isSplit = 0;
+            if ((*this)[i] == part || isCovered((*this)[i], part)) {
+                parts.remove(index, index);
+                break;
+            }
+            if (CGTextureCorners::isOverlapping(this, (*this)[i], part)) {
+                if (part.left() < (*this)[i].left()) {
+                    SGTextureCorner from(part.left(), part.top());
+                    SGTextureCorner to((*this)[i].left(), part.bottom());
+                    CGTextureCorners rest(from, to);
+                    if (rest.left() < rest.right() && rest.top() < rest.bottom()) {
+                        parts.insert(parts.m_count, 1, &rest);
+                        isDone = 0;
+                        isSplit = 1;
+                    }
+                }
+                if (part.top() < (*this)[i].top()) {
+                    CGTextureCorners rest;
+                    if (part.left() > (*this)[i].left())
+                        rest.add(SGTextureCorner(part.left(), part.top()));
+                    else
+                        rest.add(SGTextureCorner((*this)[i].left(), part.top()));
+                    if (part.right() > (*this)[i].right())
+                        rest.add(SGTextureCorner((*this)[i].right(), (*this)[i].top()));
+                    else
+                        rest.add(SGTextureCorner(part.right(), (*this)[i].top()));
+                    if (rest.left() < rest.right() && rest.top() < rest.bottom()) {
+                        parts.insert(parts.m_count, 1, &rest);
+                        isDone = 0;
+                        isSplit = 1;
+                    }
+                }
+                if (part.right() > (*this)[i].right()) {
+                    SGTextureCorner from((*this)[i].right(), part.top());
+                    SGTextureCorner to(part.right(), part.bottom());
+                    CGTextureCorners rest(from, to);
+                    if (rest.left() < rest.right() && rest.top() < rest.bottom()) {
+                        parts.insert(parts.m_count, 1, &rest);
+                        isDone = 0;
+                        isSplit = 1;
+                    }
+                }
+                if (part.bottom() > (*this)[i].bottom()) {
+                    CGTextureCorners rest;
+                    if (part.left() > (*this)[i].left())
+                        rest.add(SGTextureCorner(part.left(), (*this)[i].bottom()));
+                    else
+                        rest.add(SGTextureCorner((*this)[i].left(), (*this)[i].bottom()));
+                    if (part.right() > (*this)[i].right())
+                        rest.add(SGTextureCorner((*this)[i].right(), part.bottom()));
+                    else
+                        rest.add(SGTextureCorner(part.right(), part.bottom()));
+                    if (rest.left() < rest.right() && rest.top() < rest.bottom()) {
+                        parts.insert(parts.m_count, 1, &rest);
+                        isDone = 0;
+                        isSplit = 1;
+                    }
+                }
+                if (isSplit) {
+                    parts.remove(index, index);
+                    break;
+                }
+            }
+        }
+    }
+    return isDone;
+}

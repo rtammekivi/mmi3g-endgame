@@ -5449,6 +5449,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   a local column count give the frame. The firmware tests the spilled integer flag itself; ours needs `(...) & 1` to keep it an
   integer, a plain `if` keeps a byte (36 lines), a separate `int` is threaded away (232). Ruled out: inline helpers, `bool`, comma,
   conditional and `switch` forms, dead values beside the test, `-fno-gcse`.
+- `092f7b28` (`CG3DRenderer::makeDummyDrawArrays`: triangle strips of an empty tile): 78 of 588 lines, registers only. The firmware
+  keeps the address of the tile's cell in r11 and spills the column, ours keeps the column and spills the corner pointer. Ruled out:
+  about 3500 combinations of the cell as a reference or direct reads, counter types and places, and orders of the stores.
 - `0930fbe0` (`CG25DRenderer::renderCityModel`): everything but the projection matrix matches, 82 of 560 lines are order and registers
   of its float arithmetic. The firmware computes the third row before the second and spills one value, ours two. Ruled out: about
   3500 orders of the statements, locals or direct matrix reads, named quotients and sums, compound assignments.
