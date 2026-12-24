@@ -24,6 +24,7 @@ public:
     CGMapStyleSky(CGMapPointContext *context);
     virtual ~CGMapStyleSky();
     void update(int isStyleChanged, bool isForced) __asm__("FUN_092734dc");
+    void update(int isStyleChanged, int isForced) __asm__("FUN_092734dc");
 
 private:
     int m_kind;

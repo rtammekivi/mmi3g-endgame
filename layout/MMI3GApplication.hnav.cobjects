@@ -10557,6 +10557,7 @@ split src/MMI3GApplication/mapviewer/CGCollector_updateLayers.cc
 split src/MMI3GApplication/mapviewer/CGCollector_lifetime.cc
 split src/MMI3GApplication/mapviewer/CGCollector_setZoomLevels.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_dtor.cc
+0926cae0 src/MMI3GApplication/mapviewer/CGMapStyleHandler_updateStyles.cc .rodata=099fb1b8
 split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc

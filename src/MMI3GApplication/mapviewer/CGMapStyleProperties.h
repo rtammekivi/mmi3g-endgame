@@ -45,6 +45,7 @@ class CGMapStyleColor {
 public:
     CGMapStyleColor(unsigned rgb, unsigned alpha) : m_value(rgb | alpha << 24) {}
     ~CGMapStyleColor() {}
+    unsigned rgb() const { return m_value & 0xffffff; }
 
 private:
     unsigned m_value;
@@ -94,6 +95,9 @@ struct SGMapStreetPrimitivePoint;
 struct SGMapStyleAreaEntry;
 struct SGMapStyleEventEntry;
 struct SGMapStyleAreaNameEntry;
+struct SGMapStyleScaleRange;
+struct SGMapStyleOverlapRule;
+struct SGMapStyleMarker;
 
 class CGMapStyleProperties {
 public:
@@ -144,6 +148,12 @@ public:
     unsigned cityModelLight(const CGMapStylePath &path, const SGMapCityModelLight **light) const __asm__("FUN_08d1c950");
     unsigned cityModelDetails(const CGMapStylePath &path, const SGMapCityModelDetail **details) const __asm__("FUN_08d1c98c");
     unsigned cityModelLandUses(const CGMapStylePath &path, const SGMapCityModelLandUse **landUses) const __asm__("FUN_08d1c9d8");
+    unsigned scaleRanges(const CGMapStylePath &path, const SGMapStyleScaleRange **ranges) const __asm__("FUN_08d1c770");
+    unsigned namingDistances(const CGMapStylePath &path, const int **distances) const __asm__("FUN_08d1c604");
+    int angle(const CGMapStylePath &path, short *angle) const __asm__("FUN_08d1db0c");
+    unsigned overlapRules(const CGMapStylePath &path, const SGMapStyleOverlapRule **rules) const __asm__("FUN_08d1ce20");
+    unsigned markers(const CGMapStylePath &path, const SGMapStyleMarker **markers) const __asm__("FUN_08d1caac");
+    unsigned routeScroller(const CGMapStylePath &path, int *parameters) const __asm__("FUN_08d1d064");
 
 private:
     CGMapStylePropertyTree m_tree;
