@@ -47,7 +47,7 @@ void CG3DBrunnel::draw(CGVertexBufferManager *manager, CGBrunnelRoadList &roads)
     }
 }
 
-int CG3DBrunnel::findSegment(float x, float y, float angle, const CGBrunnelLimits &limits) const
+int CG3DBrunnel::findSegment(float x, float y, float angle, float &height) const
 {
     CHBTrace trace(&traceFind);
     trace.info(textPosition, x, y, angle);
@@ -57,13 +57,13 @@ int CG3DBrunnel::findSegment(float x, float y, float angle, const CGBrunnelLimit
     for (int i = 0; !result && i < m_segments.count(); i++) {
         if (segment(i)->isRoute() && segment(i)->bounds().contains(position)) {
             trace.info(textCheck, i, m_segments.count());
-            result = segment(i)->isOnRoad(x, y, angle, limits, &hint);
+            result = segment(i)->isOnRoad(x, y, angle, height, &hint);
         }
     }
     return result;
 }
 
-int CG3DBrunnel::checkSegment(unsigned long long tile, int element, const CGBrunnelLimits &limits, SGBrunnelNamingHint *hint, float x, float y) const
+int CG3DBrunnel::checkSegment(unsigned long long tile, int element, float &height, SGBrunnelNamingHint *hint, float x, float y) const
 {
     CHBTrace trace(&traceCheck);
     SGBrunnelPosition position(x, y);
@@ -72,7 +72,7 @@ int CG3DBrunnel::checkSegment(unsigned long long tile, int element, const CGBrun
     for (i = 0; !result && i < m_segments.count(); i++) {
         SGBrunnelKey key = segment(i)->key();
         if (key.m_tile == tile && key.m_element == element)
-            result = segment(i)->isOnRoad(x, y, -1, limits, hint);
+            result = segment(i)->isOnRoad(x, y, -1, height, hint);
     }
     if (result) {
         hint->m_segment = segment(i - 1);

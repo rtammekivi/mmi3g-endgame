@@ -10987,3 +10987,4 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_createTiles.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_createTiles.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_textureLevels.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_isOnRoad.cc

@@ -7,7 +7,6 @@
 #include "CGColor.h"
 
 class CGGRLineStyle;
-class CGBrunnelLimits;
 class CGVertexBufferManager;
 class CGBrunnelRouteSegment;
 
@@ -29,6 +28,8 @@ struct SGBrunnelVertex {
     SGBrunnelVertex operator+(const SGBrunnelVertex &other) const __asm__("FUN_093c746c");
     SGBrunnelVertex operator-(const SGBrunnelVertex &other) const __asm__("FUN_093c7390");
     SGBrunnelVertex &operator*=(float factor) __asm__("FUN_093c76ac");
+    SGBrunnelVertex cross(const SGBrunnelVertex &other) const __asm__("FUN_093c74b0");
+    float length() const __asm__("FUN_093c75c0");
 
     float m_x;
     float m_y;
@@ -309,7 +310,7 @@ public:
         m_routeStyle = style;
         m_isChanged = 1;
     }
-    int isOnRoad(float x, float y, float angle, const CGBrunnelLimits &limits, SGBrunnelNamingHint *hint) __asm__("FUN_092da51c");
+    int isOnRoad(float x, float y, float angle, float &height, SGBrunnelNamingHint *hint) __asm__("FUN_092da51c");
     int addStrip(CHBList<SGBrunnelVertex> points, const CGGRLineStyle *style) __asm__("FUN_092da174");
     SGBrunnelKey key() const { return m_key; }
     int isRoute() const { return m_isRoute; }
@@ -408,8 +409,8 @@ public:
     CGBrunnelRouteSegment *addRoute(CHBList<SGBrunnelVertex> points, const CGGRLineStyle *style) __asm__("FUN_092dcba8");
     int segmentCount() const { return m_segments.count(); }
     void collectKeys(CHBList<SGBrunnelKey> &keys) __asm__("FUN_092df50c");
-    int findSegment(float x, float y, float angle, const CGBrunnelLimits &limits) const __asm__("FUN_092dce4c");
-    int checkSegment(unsigned long long tile, int element, const CGBrunnelLimits &limits, SGBrunnelNamingHint *hint, float x, float y)
+    int findSegment(float x, float y, float angle, float &height) const __asm__("FUN_092dce4c");
+    int checkSegment(unsigned long long tile, int element, float &height, SGBrunnelNamingHint *hint, float x, float y)
         const __asm__("FUN_092dcd08");
 
 private:
