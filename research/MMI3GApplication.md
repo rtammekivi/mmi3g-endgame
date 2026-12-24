@@ -5964,6 +5964,12 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `080c3f04` (`CG3dJVDrawList::draw`), 884 of 885 instructions, about 100 lines differ: the pointer to the shadow colour is
+  hoisted out of the entry loop and gets the last spill slot (564) in the firmware, ours the one after the drawn colour,
+  which shifts the slots after it; `r9`/`r10` (the constant 12 and the pointer to the entry's amount) are swapped, and a few
+  float loads and stores are scheduled differently. Settled: vertices written per coordinate, separate variables for the inner
+  corners, one shared centre. Ruled out: aliasing, GCSE, regmove and unit-at-a-time flags, orders of the arrow corners.
+  Draft: `out/drafts/CG3dJVDrawList_draw.cc` (needs `const CG3dVertex *vertices() const` in `CG3dPolyline`).
 - `080cc62c` (`CG3dJVSymbolicFork::calculate`), same 972 instructions, 4 lines differ: in the block of the split lane the
   firmware stores `m_arrow[12]`'s x before `m_arrowAmount` and then loads `m_arrow[10]`'s y before `rightSide`'s, ours the
   other way round (sched2). Ruled out: about 60 orders and helpers for the six statements.
