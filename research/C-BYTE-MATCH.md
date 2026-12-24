@@ -12335,3 +12335,44 @@ address is kept in a register, with named fields the frame offset is formed at e
 - A sum of three products with the first two added before the third is multiplied (`fmul; fmul; fadd; fmul; fadd`) is
   the plain expression `a * x + b * y + c * z`; three temporaries multiply first, nested add and multiply helpers change
   the registers.
+- **Reload registers as a map of the source order**: reload hands out `r0` to `r3` in turn over the whole function, in
+  insn order, which is source order whatever the final block layout is. List `reload_reg_rtx` per insn from `.greg` and
+  write the firmware's registers beside it; the first one that is a step off says that a spilled-variable access is
+  missing or extra before it, or that a block stands elsewhere in the source. An error block between two loads that the
+  firmware does not count is the `else` part (`if (key != NULL) { ... } else error`), an uncounted `case` comes later
+  in the `switch`: the predecessor of every case is fixed by the register it starts with. A reload that needs `r0`
+  itself starts the count again. This took `parse_line` of dev-sysregs from 2300 to 2503 of 2509 insns.
+- When variants are cheap (0.1 s per compile and compare in one process), score them by the address of the first insn
+  that differs and by the exact insns inside one region, not by the total: a correct change far up often lowers the
+  total because the registers below it rotate.
+- A priority tie in global-alloc goes to the lower pseudo number, so to the earlier declaration: two variables that the
+  firmware allocates behind all others are declared in an inner block (`uint16_t vid = vendor;` at its use).
+- A flag tested twice in a row without the second test being threaded away is `volatile`; a spilled pointer reloaded
+  behind every store through it is assigned more than once (`char *name = NULL;` ahead of the `malloc`).
+- **Equal code, blocks in another order: work the reorder pass backwards.** `.bbro` prints the key (frequency) of every
+  trace start and `.bp` the heuristics per jump. From the firmware's order get the condition (this arm under 20 %, that
+  block at least as frequent as the other), then look which heuristics give it: `x != -1` on an integer 71 %, on a
+  pointer 81 % (the pointer heuristic replaces the opcode one), a `goto` in an arm 30 %, `continue` 44 %, a guarded call
+  70 % when only one arm has one. The frequencies are scaled to the hottest block, so one probability at the top
+  moves every block and every `global.c` priority below it: `uint8_t *base` instead of `uintptr_t base` for the first
+  mapping of `dma_error_thread` (dev-sysregs) set two registers and three block positions 700 insns further down.
+- A register per phase that all hold the address of one global do not mean pointer variables: plain `state.field`
+  everywhere gives them, one per extended basic block, when the tests are nested the way the original had them
+  (`if (state.cpu != NULL) { ... } else error;` around the rest instead of an early `return`). Two tests of one value
+  followed directly by the default block are a `switch`, also for two cases.
+- A table lookup that tests `table[i]` by index and reads the rest through one pointer is `i = 0; while (table[i].id != 0)
+  { ...; i++; }`; the `for` form reduces the index away.
+- Global-alloc's order is priority times size: a `long long` counts double against an `int` (`left` at 2.14 beats 3.33).
+- A value copied at the loop top, stored to the stack and compared after a division is `old = cur; cur = f(); if (old !=
+  cur)`: `cur` must be overwritten ahead of the compare, or gcse propagates it and the copy is gone.
+- A compare that uses the source of a `mov rA,rB` next to it can still be written on `rB`: `cprop_registers` puts the older
+  register back after reload.
+- **Arm order of a large `switch` in seconds without compiling** (`res_filedb_if_ctl`, vdev-logvolmgr): take the chains of our
+  `.rnreg` in order, the firmware's register of each (insn uids from `-dp`, aligned asm) and as free set every register that
+  chain got in a few hundred compiled arm orders. Replaying our own picks breaks the least-recently-used rule about never;
+  anneal the arm order on the number of firmware picks that break it. The arms that still break it have a local source
+  difference, and the first one in the order is the one to fix: 70 later differences hung on three of them.
+- One extra `mov #-1,rN` into a register that already holds it: postreload deletes it only on a fall-through path with no
+  label between. The original has `if (x == A) return f(); if (x == B) return g();` where a two-case `switch` puts a label.
+- `break` to the `return -1` behind a `switch` and `return -1` in the arm differ in the branch prediction, and with it in
+  the order of the whole dispatch.
