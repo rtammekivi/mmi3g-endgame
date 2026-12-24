@@ -12012,3 +12012,18 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - **Two locals of equal weight in swapped callee-saved registers**: global-alloc breaks the tie by live length, then
   by pseudo number. Move one declaration ahead of or behind unrelated ones to change its length by an insn or two
   (`x, u, v, y` instead of `u, v, x, y`) before reordering the uses.
+- **Two loops or inlined blocks: shared or separate variables**: blocks that use the same registers for the same roles
+  share function-level variables (one pseudo, references and life add up). A loop whose counter sits in another
+  register than the function's other loops has its own variable: that lowers the shared one's priority and can settle
+  hundreds of halfwords (libsse `mixer_step.c`, SSSProcess `Spellm_MatchWord`).
+- **A float temporary in the wrong `fr` register after a product**: local-alloc's pick for a one-block pseudo becomes a
+  preference through the first operand of the product; swap the operands (`w * a` for `a * w`, `mixer_step.c`).
+- **Parameter order of a helper**: scratch registers reloaded for a call's arguments are handed out in parameter order.
+  A wrong order of mixed float and integer parameters can match the callee and one caller; check it at all callers
+  (`follow_mag`, seen only in `core_step.c`).
+- fold distributes an operation over `MAX`, `ABS` and `?:`: one arithmetic insn per arm is `x / MAX(y, 1.0f)` or
+  `(c + MAX(a, b)) * 0.5f`, not a result local.
+- `c[k].f` in a loop gives one strength-reduced pointer per field and array; an inline helper taking struct pointers
+  gives one pointer with offsets.
+- cse clears its table after 1000 insns of an extended block. A value reloaded for no reason far into a long function
+  means that point lies elsewhere: a one-pass `while (error == 0) { ...; break; }` moves it (`DsrF_Initialize`).
