@@ -11592,3 +11592,7 @@ register first set to a constant as living twice as long. The order of the initi
 
 `switch (ret)` over two or three values and the same `else if` chain give different block orders; when only the block order
 or a repeated `tst` differs, try the other one.
+
+`bt fail; bra loop; fail: ...` where every `if`/`else` gives a single `bf loop`: the condition had more `||` terms that cse
+folded, tests of locals just copied from the tested parameter (`start = text; end = text;` then `start == NULL ||
+end == NULL || text == NULL`, `field_copy.c`).
