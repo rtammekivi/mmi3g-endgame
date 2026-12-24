@@ -478,6 +478,7 @@ struct CGDrawRoutePart {
 
 struct CGDrawRoutePartList {
     const CGDrawRoutePart &at(int index) const __asm__("FUN_09338a84");
+    int count() const { return m_count; }
 
     int m_count;
     int m_capacity;
@@ -518,7 +519,7 @@ public:
     {
         if (!m_data)
             hbAssertFailed(378, drawJobFile);
-        return m_data->m_parts.m_count;
+        return m_data->m_parts.count();
     }
     const CGDrawRoutePart &part(int index) const
     {
@@ -825,6 +826,7 @@ struct CGDrawRouteRangeList {
     CGDrawRouteRangeList(int capacity);
     ~CGDrawRouteRangeList();
     CGDrawRouteRange &at(int index) __asm__("FUN_09338c28");
+    int count() const { return m_count; }
     CGDrawRouteRange &last() { return at(m_count - 1); }
     void insert(int index, int n, const CGDrawRouteRange *ranges) __asm__("FUN_0933b95c");
     void append(const CGDrawRouteRange &range) { insert(m_count, 1, &range); }
