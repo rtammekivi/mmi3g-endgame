@@ -280,6 +280,8 @@ public:
         const CGGRLineStyle *style);
     ~CGBrunnelRouteSegment();
     const CHBList<SGBrunnelVertex> &points() const { return m_strip.m_left; }
+    CHBList<SGBrunnelVertex> strip() const { return m_strip.m_left; }
+    int options() const { return m_options; }
     void draw(CGVertexBufferManager *manager) __asm__("FUN_092daa48");
     void setStyle(const CGGRLineStyle *style) __asm__("FUN_092dbb58");
     void setRouteStyle(const CGGRLineStyle *style)
@@ -394,6 +396,7 @@ private:
     void collectKnots(int from, CGBrunnelIndexList &knots, SGBrunnelEdge edge) __asm__("FUN_092dd3f8");
     SGBrunnelRoute &route(CGBrunnelIndexList &knots, int index) { return m_routes[knots[index]]; }
     void interpolateHeights(CGBrunnelIndexList &knots) __asm__("FUN_092dc7a8");
+    int isConnected(CHBList<SGBrunnelVertex> &points, int options) __asm__("FUN_092dd05c");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {
         int isInside = 0;

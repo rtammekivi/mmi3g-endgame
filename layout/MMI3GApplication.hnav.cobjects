@@ -10974,3 +10974,4 @@ split src/MMI3GApplication/mapviewer/CG3DFrustum_depthPlanes.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_heights.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_heightAt.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_meshHeight.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnel_isConnected.cc
