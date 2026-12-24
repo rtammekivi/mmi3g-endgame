@@ -526,6 +526,7 @@ object iscore_abort .text 0002cfd8 0002d078
 object iscore_finish .text 0002d078 0002d148 .rodata 000503e8 00050400
 object iscore_setmode .text 0002d148 0002d1c4
 object integrity_send .text 0002d1c4 0002d27c .rodata 00050400 0005041c
+object iscore_finishthread .text 0002d27c 0002d62c
 object iscore_abortthread .text 0002d62c 0002d8b0 .rodata 0005041c 000505d0
 object cfgholder_collect .text 0002d8b0 0002d988
 object iscore_sendlistfvresp .text 0002d988 0002da90

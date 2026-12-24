@@ -11621,3 +11621,8 @@ Parameters and locals that live in consecutive frame slots and are loaded fresh 
 struct: the slots follow parameter and then declaration order, and caller-save slots come after them. A digit loop that reads
 `sts mach` twice after one `dmulu.l` is `c = n % 10; n /= 10; head[k] = c;` with an `unsigned int c`
 (`mqueue_senddata.c`).
+
+`mov.l #offset,r0; bsrf r0` is a call to a `void` function: with a return value the scratch register cannot be `r0`. An
+error code written after the call instead of before it, where our build hoists it, means the variable is live across the
+test: the call result went into the same variable (`ret = f(); if (ret == 0) ret = 7; else if (ret == 6) ...`)
+(`iscore_finishthread.c`).

@@ -237,7 +237,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 - `FUN_00029d6c` (`0x29d6c`, `sSCFService_AddDataLineCallback`): ours/original 616/612 insns, 62 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
 - `FUN_0002a264` (`0x2a264`, `sSCFService_StoreFileCallback`): ours/original 1354/1293 insns, 115 diff blocks; Ghidra-shaped draft, 61 insns long (26 gotos, duplicated cleanup tails).
 - `FUN_0002b2b0` (`0x2b2b0`, `sSCFService_GetPhonemeTagCallback`): ours/original 1160/1132 insns, 114 diff blocks; Ghidra-shaped draft, 28 insns long (extra copies and goto tails).
-- `FUN_0002d27c` (`0x2d27c`, ISCore thread loop: `GCFParse_Parse`, `sCheckList_AddElem`, `sIntegrity_Send`): ours/original 446/456 insns, 53 diff blocks; Ghidra-shaped draft, `negc`/`and #1` flag tests replace the original's `tst`/`bt` branches, `r10`/`r11` swapped.
 - `sISCore_CBCheck` (`0x2de60`): ours/original 688/694 insns, 116 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
 
 ## Sixteenth pass A
