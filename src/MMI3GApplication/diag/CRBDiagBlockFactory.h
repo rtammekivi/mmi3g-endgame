@@ -55,6 +55,10 @@ public:
         __asm__("FUN_093a7800");
     int submitData(CDiagDataBlocks *blocks, const CRBDiagConnection *service, CRBDiagExecInfo *execInfo) __asm__("FUN_093a770c");
 
+    unsigned char receive(CDiagDataBlocks *blocks, const CRBDiagServiceKey &key, int code) __asm__("FUN_093a8b5c");
+    unsigned char receiveData(CDiagDataBlocks *blocks, const CRBDiagServiceKey &key, int code) __asm__("FUN_093a8480");
+    unsigned char receiveBlocks(CDiagDataBlocks *blocks, const CRBDiagServiceKey &key, int code) __asm__("FUN_093a8024");
+
     void addBlock(CRBDiagBlock *block) __asm__("FUN_093a5d78");
 
 private:
