@@ -269,6 +269,7 @@ struct SGGlobeDevice {
 
 class CGGlobeSurface {
 public:
+    void setBuffered(int isBuffered) { m_isBuffered = isBuffered; }
     void prepare(const SGGlobePoint &size) __asm__("FUN_08d08be4");
     void deactivate() __asm__("FUN_08d07e38");
     int createBuffer(const SGGlobePoint &size, const SGGlobePoint *share) __asm__("FUN_08d07798");
@@ -277,6 +278,10 @@ public:
     void create(const SGGlobePoint &size) __asm__("FUN_08d08cd4");
     void resetConfiguration() __asm__("FUN_08d075d2");
     void release(const SGGlobePoint &size) __asm__("FUN_08d078dc");
+
+private:
+    int m_0[2];
+    int m_isBuffered;
 };
 
 struct SGGlobeNameState {
@@ -706,6 +711,7 @@ private:
 
 class CGGlobeTileList {
 public:
+    CGGlobeTileList();
     ~CGGlobeTileList();
 
 private:
