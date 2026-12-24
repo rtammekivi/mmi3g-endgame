@@ -10874,3 +10874,4 @@ split src/MMI3GApplication/mapviewer/CGCityTransparentBuildings.cc
 split src/MMI3GApplication/most/HBNalSys.cc
 split src/MMI3GApplication/most/HBNal.cc
 split src/MMI3GApplication/most/HBNalCallbacks.cc
+split src/MMI3GApplication/nav/CSensorWheel.cc
