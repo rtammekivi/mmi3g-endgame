@@ -421,12 +421,5 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
 - `vgpointmid.c` (`0x2d2f0`, bisector of two directions with a flip flag) is value helpers throughout: `vgiDot(ax, ay, bx, by)`,
   `hgAverage(p, q)` written `p = hgMul(p, 0.5f); p += hgMul(q, 0.5f);`, a setter `vgiSet(&t, x, y = ...)` whose second value is
   also kept in a local, the first output component kept in a local and the second read back, `hgNotEqual` for the zero test.
-- 0x3f8f0 (row loop over the raster jobs, looked at, not drafted; 0x110 frame: 64 job pointers at 0, then context, last row, active list head and
-  the context's `+0xfc` block): the first loop walks the `+0x134` jobs at `ctx + 0x10`, takes the minimum of `job[36]` and maximum of
-  `job[44]`, fills the job's `+64` block (`[0]` running pointer from `ctx[8]` advanced by `job[20] * 4`, `[20] = 0`, `[16] = 0x7fffffff - i`)
-  and links it into the row bucket at `ctx + 0x494`; per row the bucket is emptied into the active list sorted on `[16]`, jobs whose
-  `job[44]` is the row are unlinked, `0x41cb0` clears `(block[48] + 31) >> 5` words at `ctx + 0x394`, each job gets
-  `[20] = 0x3ee78(ctx, job, [20], row)` with `[8]` the running output pointer, the ones with `[12] != 0` are stacked and then called
-  last to first as `job[1](row, job[0], [8], [12])`; ends with `block[44] = block[56] = 0`, returns 0.
 
-Never drafted: `0x253fc`, `0x3f8f0`, `0x46420`. Every other function in asm has a draft and an entry above.
+Never drafted: `0x253fc`, `0x46420`. Every other function in asm has a draft and an entry above.

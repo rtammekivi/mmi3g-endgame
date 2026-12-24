@@ -1,6 +1,6 @@
 #include <string.h>
 
-extern int vgiFenceKick(void *r) __asm__("FUN_0003f8f0");
+extern int vgiRasterFlush(void *r);
 
 typedef struct VGIRaster {
     int unk00;
@@ -30,7 +30,7 @@ int vgiFenceWait(VGIRaster *r)
 {
     if (r == 0 || r->unk13c != 0)
         return 3;
-    return vgiFenceKick(r);
+    return vgiRasterFlush(r);
 }
 
 static __inline__ int vgiMin(int a, int b)
