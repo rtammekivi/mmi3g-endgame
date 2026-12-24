@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-optimize-sibling-calls -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 */
+/* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 memset=0x0804b7cc strcpy=0x08048cd0 strtol=0x0804a400 */
 #include "mmiMostOrder.h"
 
 typedef struct SMostStart {
@@ -24,7 +24,7 @@ typedef struct SMostRoute {
     short m_58;
     short m_isStarted;
     int m_options;
-    unsigned short m_serial;
+    short m_serial;
     int m_trip;
     int m_segment;
     int m_flags;
@@ -42,7 +42,50 @@ typedef struct SMostBasket {
     int m_12;
 } SMostBasket;
 
+typedef struct SMostGuidanceState {
+    short m_serial;
+    int m_state;
+    short m_isActive;
+    short m_10;
+    short m_answered;
+    char m_14[8];
+    short m_isJammed;
+    char m_24[48];
+    int m_details[60];
+} SMostGuidanceState;
+
+typedef struct SMostRouteTarget {
+    char m_0[28];
+    STmcPosition m_position;
+    char m_40[40];
+} SMostRouteTarget;
+
+typedef struct SMostRouteLink {
+    int m_values[4];
+} SMostRouteLink;
+
+typedef struct SMostLinkInfo {
+    int m_values[13];
+} SMostLinkInfo;
+
+typedef struct SMostSegment {
+    int m_0[2];
+    int m_kind;
+    int m_12;
+    char m_text[128];
+} SMostSegment;
+
+typedef struct SMostDetailPage SMostDetailPage;
+
+typedef struct SNavConfiguration {
+    int m_0[8];
+    int m_loadKind;
+} SNavConfiguration;
+
 enum { START_KNOWN = 2, ATTEMPTS = 50, GUIDANCE_BASKET = 5, BASKET_ROUTE = 100, BASKET_JAM = 105 };
+enum { STATE_IDLE = 1, STATE_GUIDING, STATE_ARRIVED, STATE_FAILED };
+enum { LOAD_NOTHING = 1, LOAD_AREA, LOAD_DESTINATION };
+enum { STATE_BASKET = 7, NO_NAME = 0x3ffff, SEGMENT_MASK = 0xffff7ffe, START_LIST = 60 };
 enum ERouteChange { CHANGED_INFORMATION = 1, REMOVED_DETAIL, ADDED_DETAIL, CHANGED_ROUTE };
 
 extern short basketSerial __asm__("d_09a605a0");
@@ -68,9 +111,74 @@ extern const char s_calculation[] __asm__("s_09a21c64");
 extern const char s_started[] __asm__("s_09a21c78");
 extern const char s_updatePage[] __asm__("s_09a21c80");
 extern const char s_watchPage[] __asm__("s_09a21c8c");
+extern const char s_line[] __asm__("s_09a21c9c");
+extern const char s_full[] __asm__("s_09a21d0c");
+extern const char s_status[] __asm__("s_09a21d38");
+extern const char s_owner[] __asm__("s_09a21ddc");
+extern const char s_noDestination[] __asm__("s_09a21de4");
+extern const char s_startTimer[] __asm__("s_09a21e34");
+extern const char s_localArea[] __asm__("s_09a21e44");
+extern const char s_loadDestination[] __asm__("s_09a21e50");
+extern const char s_notLoaded[] __asm__("s_09a21e5c");
+extern const char s_startAvailable[] __asm__("s_09a21e84");
+extern const char s_startCalculated[] __asm__("s_09a21ea0");
+extern const char s_noStart[] __asm__("s_09a21ec0");
+extern const char s_nameKinds[] __asm__("s_09a21ed4");
+extern const char s_unknown[] __asm__("s_09a21eec");
+extern const char s_demoStart[] __asm__("s_09a21ef8");
+extern const char s_notTracked[] __asm__("s_09a21f18");
+extern const char s_noDemo[] __asm__("s_09a21f2c");
+extern const char s_demoOn[] __asm__("s_09a21f40");
+extern const char s_demoAnswer[] __asm__("s_09a21f4c");
+extern const char s_demoActivated[] __asm__("s_09a21f60");
+extern const char s_wrongSegment[] __asm__("s_09a2207c");
+extern const char s_noTarget[] __asm__("s_09a22130");
+extern const char s_alreadyStopped[] __asm__("s_09a222c8");
+extern const char s_stopTimer[] __asm__("s_09a222ec");
+extern const char s_notRunning[] __asm__("s_09a222f8");
+extern const char s_waited[] __asm__("s_09a22310");
+extern const char s_notProcessed[] __asm__("s_09a22324");
+extern const char s_requestsFull[] __asm__("s_09a2234c");
+extern const char s_demoOff[] __asm__("s_09a22368");
+extern const char s_demoOffAnswer[] __asm__("s_09a22374");
+extern const char s_demoDeactivated[] __asm__("s_09a2238c");
+extern const char s_mainPage[] __asm__("s_09a223ac");
+extern const char s_initFailed[] __asm__("s_09a223b8");
+extern const char s_invalidSegment[] __asm__("s_09a223d0");
+extern const char s_onlyPosition[] __asm__("s_09a223ec");
+extern const char s_noPosition[] __asm__("s_09a22428");
+extern const char s_noStartVector[] __asm__("s_09a22460");
+extern const char s_noDestinationPosition[] __asm__("s_09a22478");
+extern const char s_segment[] __asm__("s_09a22494");
+extern const char s_processSegment[] __asm__("s_09a2249c");
+extern const char s_text[] __asm__("s_09a224ac");
+extern const char s_unknownKind[] __asm__("s_09a224b0");
+extern const char s_state[] __asm__("s_09a224d0");
+extern const char s_noRoute[] __asm__("s_09a224d8");
+extern const char s_arrived[] __asm__("s_09a224ec");
+extern const char s_leaveState[] __asm__("s_09a22504");
+extern const char s_clearStart[] __asm__("s_09a22534");
+extern const char s_guidanceTimer[] __asm__("s_09a2254c");
+extern const char s_killIgnored[] __asm__("s_09a225d4");
+extern const char s_killDelayed[] __asm__("s_09a22608");
+extern const char s_killRoute[] __asm__("s_09a2263c");
+extern const char s_alreadyKilled[] __asm__("s_09a22678");
+extern const char s_killStops[] __asm__("s_09a22690");
+extern const char s_stillWorking[] __asm__("s_09a226e0");
+extern const char s_stopNow[] __asm__("s_09a22700");
+extern const char s_newTrip[] __asm__("s_09a2271c");
+extern const char s_startWhileRunning[] __asm__("s_09a22758");
+extern const char s_startWhileStopping[] __asm__("s_09a2278c");
+extern const char s_newHandle[] __asm__("s_09a227b8");
+extern const char s_secondStart[] __asm__("s_09a227ec");
+extern const SMostDetailPage detailPage __asm__("s_09a22c0c");
+extern const SNavConfiguration navConfiguration __asm__("d_098749ac");
 
+void *memset(void *target, int value, unsigned size);
+char *strcpy(char *target, const char *source);
+long strtol(const char *text, char **end, int base);
 int assertFailed(const char *condition, const char *file, int level, int line) __asm__("FUN_08e787bc");
-int readCurrentPosition(int *segment, STmcPosition *position, int caller, int timeout) __asm__("FUN_08eabf00");
+short readCurrentPosition(int *segment, STmcPosition *position, int caller, int timeout) __asm__("FUN_08eabf00");
 int stopGuidance(void) __asm__("FUN_081fcd30");
 int navSleep(int milliseconds) __asm__("FUN_08e880d8");
 void mostSendTripInfo(SMostOwner *owner, int first, int second, int third, int fourth) __asm__("FUN_08ef5dd8");
@@ -90,7 +198,36 @@ void startGuidance(unsigned short handle, unsigned char segment, unsigned short 
 unsigned takeChanges(short *added, short *removed, short *unread) __asm__("FUN_08ed2c64");
 int getRouteLineRange(short *count, short *first) __asm__("FUN_08ed2080");
 void mostSendAnswer(SMostOwner *owner, int first, int second) __asm__("FUN_08ef6298");
+int readBasket(int basket, void *data, unsigned size) __asm__("FUN_08e82bdc");
+int getBasketCounter(int basket) __asm__("FUN_08e82c70");
+int navigationState(void) __asm__("FUN_082b9448");
+void initDetails(void *details) __asm__("FUN_082083f4");
+int readTarget(int number, SMostRouteTarget *target) __asm__("FUN_08ecb728");
+unsigned nearestTarget(int number, const STmcPosition *position) __asm__("FUN_08ecbb20");
+int readSegmentLink(unsigned segment, unsigned direction, SMostRouteLink *link) __asm__("FUN_082731a4");
+int getLinkDistance(const SMostRouteLink *link, SMostLinkInfo *info, const STmcPosition *position, STmcPosition *nearest)
+    __asm__("FUN_08ed8e64");
+int isValidId(int id) __asm__("FUN_08282790");
+int readSegmentName(unsigned segment, const char *kinds, int fallback, int *name) __asm__("FUN_08274c50");
+int readFullName(int name, char *text) __asm__("FUN_08279de8");
+int storeTwids(int number, int count, const int *twids) __asm__("FUN_08ed3c84");
+int startSegment(int trip, int segment, int isActivated) __asm__("FUN_08ed0eac");
+int kdvVersion(void) __asm__("FUN_08ed5fd8");
+int resetTargets(void) __asm__("FUN_08ed20ec");
+int deleteTarget(int number) __asm__("FUN_08ecb8b0");
+void waitForStart(int seconds) __asm__("FUN_08ed6000");
+const char *getModemText(const char *text, int size) __asm__("FUN_08e8542c");
+int showDetail(SMostOwner *owner, const SMostDetailPage *page) __asm__("FUN_0938d238");
+void mostPrepareJob(int options, int (*onWaiting)(void)) __asm__("FUN_09392440");
+int mostKillRoute(SMostOwner *owner, int handle, int id) __asm__("FUN_09394000");
+int mostChangeTrip(SMostOwner *owner) __asm__("FUN_0939407c");
+const char *mostSendText(SMostOwner *owner, int value, int id, int kind, const char *text) __asm__("FUN_08ef5d3c");
+int mostStartTargetSearch(SMostOwner *owner, SMostEvent *event, const char *name, int size, int isShort) __asm__("FUN_08ef9c4c");
+int mostStartCheck(SMostOwner *owner, SMostEvent *event, const char *name) __asm__("FUN_08ef9da0");
 
+int setModemLines(int lines) __asm__("FUN_0939a5b0");
+int clearModemLines(int lines) __asm__("FUN_0939a5dc");
+int findStartSegment(const STmcPosition *position) __asm__("FUN_0939a660");
 int mostReadStart(const SMostStart *start, int *segment, STmcPosition *position) __asm__("FUN_0939a608");
 unsigned short nextBasketSerial(void) __asm__("FUN_0939a678");
 void mostStartGuidance(SMostOwner *owner, SMostEvent *event, int options) __asm__("FUN_0939a6a0");
@@ -99,6 +236,21 @@ int mostSetJam(SMostOwner *owner, SMostRoute *route, int length) __asm__("FUN_09
 int mostSendRouteInfo(SMostOwner *owner) __asm__("FUN_0939a940");
 int mostInitRoute(SMostOwner *owner, SMostEvent *event, int isNew) __asm__("FUN_0939aa8c");
 int mostUpdateRouteInfo(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939ab5c");
+int mostOnJobsReady(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939b01c");
+int mostLoadDestination(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939b16c");
+int mostOnStartSegment(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939b220");
+int mostStopRoute(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939ba50");
+int mostAnswerStop(SMostOwner *owner) __asm__("FUN_0939bb34");
+int mostLeaveGuidance(SMostOwner *owner, SMostEvent *event, int isLast) __asm__("FUN_0939bbb0");
+int mostStartNextSegment(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939be7c");
+int mostSendDestinationPosition(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939c1f4");
+int mostSetDeviation(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939c3a8");
+int mostUpdateProgress(SMostOwner *owner, SMostEvent *event, const SMostGuidanceState *state) __asm__("FUN_0939c578");
+int mostCheckGuidance(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939c6c8");
+int mostOnKillRoute(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d098");
+int mostCheckStop(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d1c4");
+int mostOnNewTrip(SMostOwner *owner) __asm__("FUN_0939d240");
+int mostRestartGuidance(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d2bc");
 
 static inline int isInformationChanged(unsigned changes)
 {
@@ -307,5 +459,515 @@ int mostUpdateRouteInfo(SMostOwner *owner, SMostEvent *event)
         waitingAmount = 0;
         mostSendRouteInfo(owner);
     }
+    return 0;
+}
+
+int mostLoadDestination(SMostOwner *owner, SMostEvent *event)
+{
+    int error;
+    switch (navConfiguration.m_loadKind) {
+    case LOAD_NOTHING:
+        return mostOnJobsReady(owner, event, 0);
+    case LOAD_AREA:
+        return mostStartCheck(owner, event, s_localArea);
+    case LOAD_DESTINATION:
+        error = mostStartTargetSearch(owner, event, s_loadDestination, 72, 1);
+        if (error) {
+            navTrace(&mostNotice, s_notLoaded, error);
+            return mostOnJobsReady(owner, event, 0);
+        }
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+int mostOnStartSegment(SMostOwner *owner, SMostEvent *event, SMostEvent *answer)
+{
+    char text[224];
+    int name;
+    SMostContext *context = owner->m_context;
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    name = NO_NAME;
+    if (answer) {
+        switch (mostCheckAnswer(owner, answer)) {
+        default:
+            return -4;
+        case 0:
+            break;
+        case 1:
+        case 2:
+        case 3:
+            return 1;
+        }
+    }
+    if (route->m_32) {
+        navTrace(&mostInfo, s_startAvailable, route->m_32);
+    } else {
+        route->m_32 = findStartSegment(&route->m_position);
+        if (route->m_32) {
+            navTrace(&mostInfo, s_startCalculated, route->m_32);
+        } else {
+            navTrace(&mostWarning, s_noStart);
+            return -3;
+        }
+    }
+    if (!isValidId(name) && readSegmentName(route->m_32 & SEGMENT_MASK, s_nameKinds, NO_NAME, &name)) {
+        navTrace(&mostWarning, s_status, 1482, name);
+        name = NO_NAME;
+    }
+    if (isValidId(name)) {
+        if (readFullName(name, text)) {
+            navTrace(&mostNotice, s_status, 1487, name);
+            strcpy(text, s_unknown);
+        }
+        navTrace(&mostInfo, s_demoStart, 0, text);
+    }
+    storeTwids(START_LIST, 1, &route->m_32);
+    if (!context->m_isTracked) {
+        navTrace(&mostInfo, s_notTracked);
+        context->m_isTracked = 1;
+        if (!route->m_16) {
+            navTrace(&mostInfo, s_noDemo);
+            route->m_16 = START_KNOWN;
+            setModemLines(8);
+            navTrace(&mostInfo, s_demoAnswer, getModemText(s_demoOn, 0));
+            navTrace(&mostInfo, s_demoActivated);
+        }
+    }
+    return mostLoadDestination(owner, event);
+}
+
+int mostStopRoute(SMostOwner *owner, SMostEvent *event)
+{
+    SMostContext *context = owner->m_context;
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    if (route->m_4) {
+        mostSendText(owner, 202, context->m_order->m_id, -1, s_alreadyStopped);
+    } else {
+        if (navigationState() == 5)
+            context->m_6948 &= ~1;
+        int error = mostStopGuidance();
+        if (error)
+            navTrace(&mostError, s_status, 1537, 0);
+        route->m_isStarted = 0;
+        route->m_4 = context->m_order->m_id;
+        route->m_90 = 0;
+        startTimer(owner, event, s_stopTimer, 100, 0);
+    }
+    return 0;
+}
+
+int mostAnswerStop(SMostOwner *owner)
+{
+    SMostContext *context = owner->m_context;
+    SMostOrder *result = mostOpenResult(owner);
+    if (result) {
+        navTrace(&mostNotice, s_notRunning);
+        result->m_type = 203;
+        result->m_id = context->m_order->m_id;
+        result->m_values[0] = 0;
+        mostSendResult(owner);
+    } else {
+        navTrace(&mostError, s_full);
+    }
+    return 0;
+}
+
+static inline int waitForStop(void)
+{
+    SMostGuidanceState state;
+    int attempts = 0;
+    if (stopSerial != -1) {
+        initDetails(state.m_details);
+        do {
+            if (readBasket(STATE_BASKET, &state, sizeof(state)) <= 0)
+                navTrace(&mostNotice, s_status, 997, 0);
+            else if (state.m_state == STATE_IDLE || (unsigned short)stopSerial == state.m_serial)
+                break;
+            attempts++;
+            navSleep(10);
+        } while (attempts < ATTEMPTS);
+        if (attempts > 0)
+            navTrace(&mostNotice, s_waited, attempts * 100);
+    }
+    if (attempts >= ATTEMPTS)
+        navTrace(&mostWarning, s_notProcessed, (unsigned short)stopSerial);
+    stopSerial = -1;
+    return 0;
+}
+
+int mostLeaveGuidance(SMostOwner *owner, SMostEvent *event, int isLast)
+{
+    SMostContext *context = owner->m_context;
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    if (route->m_id) {
+        SMostOrder *result = mostOpenResult(owner);
+        if (!result) {
+            navTrace(&mostError, s_line, 1598, s_full);
+            return -4;
+        }
+        result->m_type = 201;
+        result->m_id = route->m_id;
+        result->m_values[0] = 0;
+        mostSendResult(owner);
+    }
+    if (route->m_isStarted) {
+        if (navigationState() == 5)
+            context->m_6948 &= ~1;
+        if (mostStopGuidance())
+            navTrace(&mostError, s_status, 1615, 0);
+    }
+    waitForStop();
+    mostPrepareJob(0, mostStopGuidance);
+    SMostOrder *request = mostOpenRequest(owner);
+    if (request) {
+        memset(request, 0xff, 40);
+        request->m_id = 0;
+        request->m_type = 268;
+        request->m_values[0] = 0;
+        request->m_values[1] = route->m_handle;
+        mostSendRequest(owner, request);
+    } else {
+        navTrace(&mostError, s_requestsFull);
+    }
+    if (isLast) {
+        mostSendTripInfo(owner, 0, 0, 0, 0);
+        if (route->m_16 == START_KNOWN) {
+            navTrace(&mostInfo, s_demoOffAnswer, getModemText(s_demoOff, 0));
+            clearModemLines(8);
+            navTrace(&mostInfo, s_demoDeactivated);
+        }
+    }
+    mostSendAnswer(owner, 1, 1);
+    if (route->m_4) {
+        SMostOrder *result = mostOpenResult(owner);
+        if (!result) {
+            navTrace(&mostError, s_line, 1661, s_full);
+            return -4;
+        }
+        result->m_type = 203;
+        result->m_id = route->m_4;
+        result->m_values[0] = 0;
+        mostSendResult(owner);
+    }
+    if (route->m_89)
+        mostKillRoute(owner, route->m_handle, route->m_8);
+    mostGlobals.m_memory->m_434640 = mostGlobals.m_memory->m_state;
+    mostGlobals.m_memory->m_state = 0;
+    return 0;
+}
+
+int mostStartNextSegment(SMostOwner *owner, SMostEvent *event)
+{
+    char text[224];
+    int name;
+    int result;
+    int trip;
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    name = NO_NAME;
+    int state = mostGlobals.m_memory->m_state & 0xff;
+    trip = state - 1;
+    int segment = currentTripIndex() + 1;
+    if (segment >= segmentCount(trip)) {
+        startSegment(trip, segment, 0);
+        openPage(owner, 0, s_mainPage);
+        return 0;
+    }
+    if (mostInitRoute(owner, event, 0)) {
+        navTrace(&mostError, s_line, 1708, s_initFailed);
+        return -3;
+    }
+    if (segment < 0) {
+        navTrace(&mostError, s_line, 1710, s_invalidSegment);
+        return -3;
+    }
+    if (startSegment(trip, segment, 1)) {
+        navTrace(&mostError, s_line, 1712, s_wrongSegment);
+        return -3;
+    }
+    result = mostLeaveGuidance(owner, event, 0);
+    mostGlobals.m_memory->m_state = state;
+    if (!result) {
+        if (kdvVersion() == -1) {
+            navTrace(&mostError, s_line, 1724, s_noDestination);
+            return -3;
+        }
+        resetTargets();
+        deleteTarget(START_LIST);
+        waitForStart(60);
+        if (route->m_16) {
+            unsigned known = mostReadStart((const SMostStart *)route, &route->m_32, &route->m_position);
+            if (known & 1) {
+                storeTwids(START_LIST, 1, &route->m_32);
+            } else if (isDemo(known)) {
+                navTrace(&mostNotice, s_onlyPosition);
+                route->m_32 = findStartSegment(&route->m_position);
+            } else {
+                navTrace(&mostWarning, s_noPosition);
+                return -3;
+            }
+            if (!route->m_32) {
+                navTrace(&mostWarning, s_noStartVector);
+                return -3;
+            }
+            if (!isValidId(name) && readSegmentName(route->m_32 & SEGMENT_MASK, s_nameKinds, NO_NAME, &name)) {
+                navTrace(&mostWarning, s_status, 1758, name);
+                name = NO_NAME;
+            }
+            if (isValidId(name)) {
+                if (readFullName(name, text)) {
+                    navTrace(&mostNotice, s_status, 1763, name);
+                    strcpy(text, s_unknown);
+                }
+                navTrace(&mostInfo, s_demoStart, segment, text);
+            }
+        }
+        mostStartGuidance(owner, event, 3);
+        mostGetProgress(&mostGlobals.m_memory->m_trips[trip], &route->m_trip, &route->m_segment);
+        startTimer(owner, event, s_startTimer, 50, 0);
+    }
+    mostSendTripInfo(owner, route->m_trip, route->m_flags, route->m_segment, route->m_84);
+    if (route->m_trip <= 0) {
+        navTrace(&mostError, s_line, 1780, s_noTarget);
+        return -4;
+    }
+    return result;
+}
+
+int mostSendDestinationPosition(SMostOwner *owner, SMostEvent *event)
+{
+    SMostRouteTarget target;
+    STmcPosition position;
+    STmcPosition start;
+    SMostRouteLink link;
+    SMostLinkInfo info;
+    if (!owner)
+        assertFailed(s_owner, s_file, 0, 1788);
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    int distance = -1;
+    position = tmcNoPosition;
+    SMostOrder *result = mostOpenResult(owner);
+    if (!result) {
+        navTrace(&mostError, s_line, 1799, s_full);
+        return -4;
+    }
+    readTarget(-2, &target);
+    if (target.m_position.m_x || target.m_position.m_y) {
+        position = target.m_position;
+    } else if (isDemo(mostReadStart((const SMostStart *)route, 0, &start))) {
+        unsigned way = nearestTarget(-2, &start);
+        if (readSegmentLink(way & SEGMENT_MASK, way & 1, &link))
+            navTrace(&mostError, s_status, 1817, way);
+        distance = getLinkDistance(&link, &info, &start, &position);
+    }
+    if (distance < 0)
+        navTrace(&mostError, s_status, 1836, distance);
+    result->m_id = owner->m_context->m_order->m_id;
+    result->m_type = 47;
+    if (position.m_x || position.m_y) {
+        mostAddPosition(&result->m_texts, &position, 0);
+    } else {
+        mostClearTexts(&result->m_texts);
+        navTrace(&mostWarning, s_noDestinationPosition);
+    }
+    mostSendResult(owner);
+    return 0;
+}
+
+static inline int processSegment(SMostOwner *owner, SMostRoute *route, const SMostSegment *segment)
+{
+    int result;
+    char *end;
+    if (!segment)
+        assertFailed(s_segment, s_file, 0, 1860);
+    navTrace(&mostInfo, s_processSegment);
+    result = 0;
+    if (segment->m_kind == 1) {
+        int length = strtol(segment->m_text, &end, 10);
+        if (end == segment->m_text || *end) {
+            navTrace(&mostNotice, s_status, 1874, 0);
+            navTrace(&mostNotice, s_text, segment->m_text);
+            result = -1;
+        }
+        if (length < 0) {
+            navTrace(&mostError, s_status, 1876, length);
+            length = 0;
+            result = -1;
+        }
+        mostSetJam(owner, route, length);
+    } else {
+        navTrace(&mostWarning, s_unknownKind);
+    }
+    return result;
+}
+
+int mostSetDeviation(SMostOwner *owner, SMostEvent *event)
+{
+    if (!owner)
+        assertFailed(s_owner, s_file, 0, 1892);
+    SMostContext *context = owner->m_context;
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    int handle = context->m_order->m_values[2];
+    switch (context->m_order->m_values[3]) {
+    case 2:
+        if (processSegment(owner, route, (const SMostSegment *)&owner->m_context->m_order->m_values[4]))
+            handle = 0;
+        break;
+    case 1:
+        mostSetJam(owner, route, context->m_order->m_values[4]);
+        break;
+    case 0:
+        mostSetJam(owner, route, 0);
+        break;
+    default:
+        navTrace(&mostError, s_status, 1917, context->m_order->m_values[3]);
+    }
+    SMostOrder *result = mostOpenResult(owner);
+    if (result) {
+        result->m_type = 60;
+        result->m_id = context->m_order->m_id;
+        result->m_values[2] = handle;
+        mostSendResult(owner);
+    } else {
+        navTrace(&mostError, s_full);
+    }
+    return 0;
+}
+
+int mostCheckGuidance(SMostOwner *owner, SMostEvent *event)
+{
+    SMostGuidanceState state;
+    if (!owner)
+        assertFailed(s_owner, s_file, 0, 1991);
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    int counter = getBasketCounter(STATE_BASKET);
+    if (route->m_58 != counter) {
+        initDetails(state.m_details);
+        route->m_58 = counter;
+        readBasket(STATE_BASKET, &state, sizeof(state));
+        mostUpdateProgress(owner, event, &state);
+        switch (state.m_state) {
+        case STATE_FAILED:
+            navTrace(&mostWarning, s_noRoute);
+            route->m_isStarted = 0;
+            openPage(owner, 0, s_mainPage);
+            break;
+        case STATE_ARRIVED:
+            navTrace(&mostNotice, s_arrived);
+            route->m_88 = 1;
+            route->m_isStarted = 0;
+            stopSerial = -1;
+            break;
+        case STATE_IDLE:
+            if (route->m_4) {
+                navTrace(&mostInfo, s_leaveState);
+                openPage(owner, 0, s_mainPage);
+            } else if (route->m_88) {
+                route->m_88 = 0;
+                showDetail(owner, &detailPage);
+            }
+            break;
+        case STATE_GUIDING:
+            if (!owner->m_context->m_isTracked && (owner->m_context->m_startPosition.m_x || owner->m_context->m_startPosition.m_y)) {
+                navTrace(&mostInfo, s_clearStart);
+                owner->m_context->m_startPosition = tmcNoPosition;
+            }
+            stopTimer(owner, event, s_startTimer);
+            startTimer(owner, event, s_guidanceTimer, 100, 0);
+            break;
+        }
+    }
+    return 0;
+}
+
+int mostOnKillRoute(SMostOwner *owner, SMostEvent *event)
+{
+    if (!owner)
+        assertFailed(s_owner, s_file, 0, 2512);
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    int handle = route->m_handle;
+    if (owner->m_context->m_order->m_values[0] > 0) {
+        if (handle != owner->m_context->m_order->m_values[0]) {
+            mostKillRoute(owner, owner->m_context->m_order->m_values[0], owner->m_context->m_order->m_id);
+            return 0;
+        }
+    } else {
+        navTrace(&mostNotice, s_killIgnored);
+        return 0;
+    }
+    navTrace(&mostNotice, s_killDelayed);
+    navTrace(&mostNotice, s_killRoute, owner->m_context->m_order->m_type, owner->m_context->m_order->m_id);
+    if (route->m_89) {
+        navTrace(&mostNotice, s_alreadyKilled);
+        int id = owner->m_context->m_order->m_id;
+        if (id)
+            mostSendText(owner, owner->m_context->m_order->m_type, id, -1, s_alreadyKilled);
+    } else {
+        route->m_89 = 1;
+        route->m_8 = owner->m_context->m_order->m_id;
+        navTrace(&mostInfo, s_killStops);
+        openPage(owner, 0, s_mainPage);
+    }
+    return 0;
+}
+
+int mostCheckStop(SMostOwner *owner, SMostEvent *event)
+{
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    navTrace(&mostNotice, s_stillWorking, route->m_90);
+    if (route->m_90++ >= 5) {
+        navTrace(&mostWarning, s_stopNow);
+        openPage(owner, 0, s_mainPage);
+    }
+    return 1;
+}
+
+int mostOnNewTrip(SMostOwner *owner)
+{
+    if (!owner)
+        assertFailed(s_owner, s_file, 0, 2596);
+    navTrace(&mostNotice, s_newTrip, owner->m_context->m_order->m_type, owner->m_context->m_order->m_id);
+    if (mostChangeTrip(owner))
+        return 0;
+    openPage(owner, 0, s_mainPage);
+    return 1;
+}
+
+int mostRestartGuidance(SMostOwner *owner, SMostEvent *event)
+{
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    SMostContext *context = owner->m_context;
+    navTrace(&mostInfo, s_startWhileRunning);
+    if (route->m_4) {
+        navTrace(&mostNotice, s_startWhileStopping);
+        return 1;
+    }
+    if (route->m_handle != context->m_order->m_values[0]) {
+        navTrace(&mostNotice, s_newHandle, context->m_order->m_values[0], route->m_handle);
+        return 1;
+    }
+    navTrace(&mostInfo, s_secondStart);
+    mostStartGuidance(owner, event, -1);
+    SMostOrder *result = mostOpenResult(owner);
+    if (!result) {
+        navTrace(&mostError, s_line, 2644, s_full);
+        return -4;
+    }
+    result->m_type = 201;
+    result->m_id = context->m_order->m_id;
+    result->m_values[0] = route->m_handle;
+    mostSendResult(owner);
+    mostSendAnswer(owner, 128, 1);
     return 0;
 }

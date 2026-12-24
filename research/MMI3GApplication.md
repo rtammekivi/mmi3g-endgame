@@ -5833,3 +5833,12 @@ Differences are the number of instructions of the best draft that differ. The fl
   forms of the result.
 - `093acd30` (`CRBDiagTimer::Impl::start`): 2 lines: the store of the running flag comes ahead of the literal load. Ruled out:
   temporaries, the count as an argument, the flag set in a helper.
+
+## MOST modules (0x9392000-0x93a4800, `nav/mmi_most_*`)
+
+- `0939c578` (progress of the route guidance): 2 lines: the firmware copies the guidance state's address ahead of the test of
+  its short at 8, ours adds 8 to the register itself. Ruled out: inline helper, `?:`, `&&`, `||`, switch, a pointer local.
+- `09394860` (editing a route): 5 lines: the order of the loads of the memory's address and of the spilled trip ahead of the
+  two stores of 434636. Ruled out: locals, unsigned and char trips, an inline setter, a pointer.
+- `09395040` (debug string): 5 lines: the size and target of the `strncpy` of the answer are set up around the load of the
+  order's id. Ruled out: locals, size types, no prototype, an inline copy, swapped statements.
