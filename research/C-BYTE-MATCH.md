@@ -11622,3 +11622,8 @@ loads `r4` in the branch's slot and has `nop` after the call. The object pointer
 result is a pseudo that code hoisting moves ahead of the branch. Reading the member itself (`input.m_input->values()`) loads the
 argument register directly, which is not hoisted: all diagnosis `onDispatch` functions, one of them parked before.
 An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the arm.
+
+`cmp/pl` on a flag that is only ever 0 or 1 (`mov #1,r3; cmp/pl r3; bt` past the body) is `if (x.isEmpty() != true)`; `!x.isEmpty()`
+and `== false` give `tst` (`CGTexRenderer::render`).
+An inlined function's argument loads come in parameter order. Addresses of result slots formed before the inputs are loaded mean the
+output references are the leading parameters.
