@@ -5431,6 +5431,11 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   strip, textures): same instructions, 16 lines of order. The original loads the strip pointer after widening the width, and
   the level before it stores the buffer's textures (`@(0,r1)`, which only an assignment in the body gives). Ruled out: `bool`,
   `char` and `unsigned char` widths, `const` values, strip as a pointer, key by constructor, other store orders.
+- `092dbed0` (`CGBrunnelRouteSegment::createCorners`: for each point of the left strip the normalized direction to the next one,
+  its cross product with (0, 0, 1) times 0.5 is appended to the right strip, point plus and minus normal go to all six layers;
+  then `setTextureCoords(layer, 31)` and the size of `m_corners`): same instructions, 67 of 384 lines are registers. The firmware
+  keeps the point index and index + 1 on the stack and rebuilds `&m_strip.m_left` after each layer loop. Best: a reference to the
+  left strip and one counter shared by all layer loops. Ruled out: accessors, reference per block, strip reference, `while`.
 - `092dd3f8` (`CG3DBrunnel::collectKnots`: walks the edges from a knot, collects the knots in a list, recursive; edge by value):
   same length and instructions, only callee-saved registers differ: the firmware keeps the address of the edge list's `operator[]`
   in r13 through the loop and rebuilds `&next` each time, ours keeps `&next`. Ruled out: passing the edge without a local, loop as
