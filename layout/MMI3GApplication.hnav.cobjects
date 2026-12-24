@@ -10885,3 +10885,6 @@ split src/MMI3GApplication/nav/CISGyroBiasKalman.cc
 split src/MMI3GApplication/nav/CSensorSum.cc
 split src/MMI3GApplication/nav/CSensorInitialValues.cc
 split src/MMI3GApplication/nav/CGyroKalman.cc
+split src/MMI3GApplication/nav/CSensorCorrelation.cc
+split src/MMI3GApplication/nav/CSensorWheelMotion.cc
+split src/MMI3GApplication/nav/CSensorGyroQuality.cc

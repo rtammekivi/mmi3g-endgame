@@ -1,0 +1,46 @@
+#ifndef CSENSORWHEELMOTION_H
+#define CSENSORWHEELMOTION_H
+
+class CSensorWheelMotion {
+public:
+    void invalidate() __asm__("FUN_09381964");
+    void initialize() __asm__("FUN_093818e0");
+    void add(int axisDifference, float distance, float time) __asm__("FUN_09381aa4");
+    void evaluate(float time) __asm__("FUN_09381984");
+
+    int isValid() const { return m_isValid; }
+    float distance() const { return m_isValid ? m_distance : 0; }
+    float angle() const { return m_isValid ? m_angle : 0; }
+
+    int m_isValid;
+    float m_distance;
+    float m_angle;
+
+private:
+    enum { SampleCount = 10 };
+
+    short m_12;
+    float m_speed;
+    float m_lastSpeed;
+    float m_acceleration;
+    int m_28;
+    int m_32;
+    float m_36;
+    float m_turnRate;
+    float m_distances[SampleCount];
+    int m_differences[SampleCount];
+    float m_times[SampleCount];
+    unsigned short m_sampleCount;
+    unsigned short m_nextSample;
+    int m_168;
+};
+
+class CSensorStandstill {
+public:
+    void update(const CSensorWheelMotion &motion) __asm__("FUN_09381850");
+
+private:
+    int m_state;
+};
+
+#endif

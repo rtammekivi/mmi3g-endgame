@@ -7,6 +7,7 @@ typedef __builtin_va_list va_list;
 #include "CGyroKalman.h"
 #include "CSensorDataReader.h"
 #include "CSensorWheel.h"
+#include "CSensorWheelMotion.h"
 
 enum {
     TRACE_ALWAYS = 1,
@@ -88,16 +89,30 @@ private:
     int m_580[3];
 };
 
-class CSensorGyroQuality {
+class CSensorGyroQuality : public CSensorStorage {
 public:
     void initialize() __asm__("FUN_09381f14");
     int quality() const __asm__("FUN_09381f84");
     void trace() const __asm__("FUN_09381e44");
+    void detect(int isReverse) __asm__("FUN_09381fc4");
+    int isInverted() const __asm__("FUN_09382088");
+    void report(const CSensorWheelMotion &motion) __asm__("FUN_093820c0");
+    virtual void clear() __asm__("FUN_09381e28");
+    virtual int load(CSensorDataReader &reader) __asm__("FUN_09381f24");
+    virtual int save(void *writer) const;
 
 private:
-    int m_0[7];
+    enum { SettledCount = 2 };
+
+    short m_direction;
+    int m_changeCount;
+    int m_isChanged;
+    float m_16;
     int m_isReverse;
-    int m_32[46];
+    int m_counter;
+    int m_wasReverse;
+    int m_reportedGear;
+    int m_reportedDirection;
 };
 
 class CSensorConsole {
@@ -134,6 +149,7 @@ public:
     void setDirection(float speed, float heading) __asm__("FUN_09376e40");
     void setPosition(float x, float y) __asm__("FUN_09376e8c");
     void setPositionTime(unsigned short time) __asm__("FUN_09376ea4");
+    float speed() const __asm__("FUN_09374d64");
     void update(int isGyro, int isWheel) __asm__("FUN_09377f24");
     int isGpsFar();
     int isGpsUsed() __asm__("FUN_0937867c");
@@ -163,7 +179,7 @@ public:
     virtual void onCalibrationState(int state);
     virtual void v15();
     virtual void v16();
-    virtual void v17();
+    virtual void onDirection(short gear, short direction);
     virtual void v18();
     virtual void v19();
     virtual int isStandstill();
@@ -191,6 +207,8 @@ public:
     CSensorGps m_gps;
     CSensorWheel m_wheel;
     CSensorGyroQuality m_quality;
+    CSensorWheelMotion m_motion;
+    CSensorStandstill m_standstill;
     CGyroKalman m_calibration;
     int m_3248;
     int m_3252[2];
