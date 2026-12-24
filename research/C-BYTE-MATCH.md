@@ -12487,3 +12487,8 @@ address is kept in a register, with named fields the frame offset is formed at e
   reorg takes the nearest insn before the branch, so the load was already ahead of the test: the source reads the
   field into a local before the `if` (`count = info->count; if (table != 0) ... calloc(count + 1, 4)`). The same
   move puts the `add` ahead of the constant argument in the arm (SSSProcess `RpsTable_Create`).
+- **A small constant loaded again for a repeated test while a larger one stays shared** (`mov #31,r1` twice, the
+  `0xff` once): cse follows a taken branch only to a label with one use, so the path ended at a join between the
+  two tests. An arm in between that ends in the statement following it, written in both arms
+  (`if (c > 0xff) { text[n++] = c >> 8; text[n++] = c; } else text[n++] = c;`), gives that join two uses; cross
+  jumping merges the stores afterwards (SSSProcess `StarRecPhone_Print`).
