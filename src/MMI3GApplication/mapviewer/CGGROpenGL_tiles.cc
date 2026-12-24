@@ -119,10 +119,10 @@ void CGGROpenGL::setMapType(const unsigned &type)
     if (m_renderer && m_renderer != renderer) {
         CGGRNameView *view = (CGGRNameView *)m_renderer->view();
         if (view) {
-            pthread_mutex_lock(view->m_names.m_mutex);
+            pthread_mutex_lock((CHBMutex *)view->m_names.m_mutex);
             CGGRNameContext &names = view->m_names;
             names.releaseNames(names.m_context);
-            pthread_mutex_unlock(view->m_names.m_mutex);
+            pthread_mutex_unlock((CHBMutex *)view->m_names.m_mutex);
         }
     }
     m_lastRenderer = m_renderer;

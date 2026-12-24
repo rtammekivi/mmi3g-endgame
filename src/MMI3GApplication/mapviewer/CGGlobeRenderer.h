@@ -567,6 +567,7 @@ struct SGGlobeStyles {
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
     int isStyleChanged() const __asm__("FUN_09312c6c");
     unsigned changes() const __asm__("FUN_09336de2");
+    void setPois(int pois) __asm__("FUN_09336daa");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 

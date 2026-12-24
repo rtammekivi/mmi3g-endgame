@@ -11198,6 +11198,7 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_loadScale.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle_setStyles.cc
 split src/MMI3GApplication/mapviewer/CGGRTileRenderer_setScale.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_buildTiles.cc
+split src/MMI3GApplication/mapviewer/CGGROpenGL_render.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_drawTerrain.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_triangulation.cc

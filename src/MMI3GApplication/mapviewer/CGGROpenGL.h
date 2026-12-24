@@ -3,25 +3,39 @@
 
 #pragma interface
 
+#include "CG3DRectangleSet.h"
 #include "CGGRTile.h"
 #include "CGMapLineStyles.h"
 #include "CHBSortedList.h"
 #include "CHBTrace.h"
 
-extern "C" int pthread_mutex_lock(int *mutex);
-extern "C" int pthread_mutex_unlock(int *mutex);
+class CHBMutex;
+extern "C" int pthread_mutex_lock(CHBMutex *mutex);
+extern "C" int pthread_mutex_unlock(CHBMutex *mutex);
 
 class CGGRLock {
 public:
-    CGGRLock(int *mutex) : m_mutex(mutex) { pthread_mutex_lock(m_mutex); }
+    CGGRLock(int *mutex) : m_mutex((CHBMutex *)mutex) { pthread_mutex_lock(m_mutex); }
     ~CGGRLock() { pthread_mutex_unlock(m_mutex); }
 
 private:
-    int *m_mutex;
+    CHBMutex *m_mutex;
 };
 
 class CGGRImage;
 class CGGRPixelBuffer;
+class CGGRSignSource;
+class CGGlobeCamera;
+struct CScreenRect;
+struct SGGlobeStyles;
+
+struct SGGRDirtyArea : CG3DRectangle {
+    int isEmpty() const { return left() >= right() && top() >= bottom(); }
+    void clear() __asm__("FUN_092d3674");
+    void grow(int margin) __asm__("FUN_092d5320");
+
+    int m_margin;
+};
 
 struct SGGRFillStyle {
     SGGRFillStyle();
@@ -60,7 +74,7 @@ public:
     virtual void unused15();
     virtual void releaseData();
     virtual void unused17();
-    virtual void unused18();
+    virtual int render(CGGRTile **tiles, int count, const CGGlobeCamera *camera, int mode, int isForced, SGGlobeStyles *styles);
     virtual void unused19();
     virtual void unused20();
     virtual void unused21();
@@ -105,7 +119,7 @@ public:
     virtual void drawShape(int, int, int, int, int, int, int, int, int);
     virtual void unused61();
     virtual void unused62();
-    virtual void unused63();
+    virtual void unused63(const CScreenRect &area);
     virtual void setHighlighted(int isHighlighted);
     virtual void unused65();
     virtual void unused66();
@@ -131,6 +145,7 @@ private:
 
 class CGGRTileList {
 public:
+    CGGRTileList();
     ~CGGRTileList();
     int count() const { return m_count; }
     CGGRTile *&operator[](int index) __asm__("FUN_092d4d88");
@@ -361,6 +376,9 @@ public:
     void setTransform(int, const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int coordinateSystem) __asm__("FUN_092d4ae4");
     void setTransform(CGGRTransform &transform, float scale, const SGGRPoint &center, float angle, int coordinateSystem) __asm__("FUN_092d3038");
     void setHighlighted(int isHighlighted) __asm__("FUN_092d5410");
+    void render(CGGRTile **tiles, int count, const CGGlobeCamera *camera, int mode, int isForced, SGGlobeStyles *styles)
+        __asm__("FUN_092d6a64");
+    unsigned tileCount() const __asm__("FUN_092d36a0");
     void capture() __asm__("FUN_092d4b74");
     int finish(int *result) __asm__("FUN_092d36bc");
     CGGRTile *tile(int index) __asm__("FUN_092d5154");
@@ -496,14 +514,16 @@ private:
     CGGRMutex m_frameMutex;
     int m_560[35];
     SGGRPosition m_windowSize;
-    int m_708[48];
+    int m_708[36];
+    double m_view[6];
     int m_type;
     CGGRMapStyles m_mapStyles;
     CGGRVertexStore *m_vertexStore;
     int m_924;
     CGGRFrameListener *m_frameOwner;
     CGGRFrameListener *m_frameListener;
-    int m_936[2];
+    CGGRSignSource *m_signSource;
+    int m_940;
     CGGRFrameQueue m_frames;
     CGGRSemaphore m_semaphore;
     int m_surfaceCount;
@@ -518,7 +538,9 @@ private:
     CGGRFrameListener *m_plainShader;
     CGGRFrameListener *m_texturedShader;
     CGGRFrameListener *m_smoothShader;
-    int m_1136[9];
+    int m_1136;
+    SGGRDirtyArea m_dirtyArea;
+    int m_1160[3];
     int m_hasBounds;
     CGGRSurfaceStyles m_surfaceStyles;
     int m_1304[2];
