@@ -24,7 +24,7 @@ typedef struct VGIPath {
 
 extern unsigned hgFloatCleanFinite(unsigned x) __attribute__((const));
 extern unsigned hgFloatRsqrt(unsigned x) __attribute__((const));
-extern int vgiPathCacheBuild(VGIPath *p, VGILenCache *c) __asm__("FUN_00032de0");
+extern int vgiPathCacheBuild(VGIPath *p, VGILenCache *c);
 extern float vgiLineAdvance(VGIVec *out, VGIVec *dir, float dist, const VGIVec *a, const VGIVec *b);
 extern float vgiCubicPointAlong(VGIVec *point, VGIVec *tangent, float length, const VGIVec *p0, const VGIVec *p1,
     const VGIVec *p2, const VGIVec *p3);

@@ -317,6 +317,7 @@ object vgpathupdatebounds .text 00031e68 00032918
 object vgpathbounds .text 00032918 00032bf0
 object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
+object vgpathcachebuild .text 00032de0 00033f3c
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathpoint .text 00033fd4 0003430c
 object vgpathappend .text 0003430c 000344a0
