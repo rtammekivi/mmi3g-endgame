@@ -107,6 +107,12 @@ public:
 
     unsigned short angle() const { return m_angle; }
     int hasHeading() const { return m_state != 0; }
+    float inverseCosine() const
+    {
+        if (hasHeading() && m_latitudeCosine != 0.0f)
+            return m_inverseCosine;
+        return 0.0f;
+    }
     void setWheelGap(float seconds) { m_wheelGap = seconds; }
     int invertedCount() const { return m_invertedCount; }
     int isSwitchRequested() const { return m_isSwitchRequested; }

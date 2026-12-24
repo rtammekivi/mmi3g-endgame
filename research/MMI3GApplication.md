@@ -5949,3 +5949,8 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   three heading fields at 3360, 3364 and 3368. The firmware stores the two ints relative to `this + 3324` and the short through that base
   plus 40, early in the block; ours stores the short through `@(r0,r8)`. Ruled out: a class with an inline constructor, a POD member with `()`
   (calls memset), a union, a 16-bit bitfield, a one-element array and a one-field struct.
+
+`09380610` `CSensorGps::readRecord(const CSensorGpsRecord *)` (reads the 56-byte receiver record; sibling of `readPosition`
+in `nav/CSensorGps_read.cc`): 6 lines differ, one place. The firmware loads `record->m_status` through a copy of the record
+pointer (`mov r10,r1; add #50,r1`), ours adds to the pointer itself, because it is dead after that load. Ruled out: bit
+fields, accessors, casts, a second pointer variable, a `default` case, the condition inside the `switch`.

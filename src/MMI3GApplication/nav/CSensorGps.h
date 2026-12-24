@@ -13,7 +13,10 @@ struct CSensorGpsData {
     int m_fix;
     int m_12[2];
     unsigned short m_time;
-    short m_22[6];
+    short m_22[3];
+    short m_year;
+    short m_month;
+    short m_day;
     short m_hour;
     short m_minute;
     short m_second;
@@ -43,9 +46,31 @@ struct CSensorGpsData {
 };
 
 struct CSensorGpsRecord {
-    int m_0[9];
+    signed char m_0;
+    signed char m_hour;
+    signed char m_minute;
+    signed char m_second;
+    signed char m_hundredths;
+    signed char m_day;
+    signed char m_month;
+    signed char m_year;
+    int m_latitude;
+    int m_longitude;
+    int m_height;
+    int m_altitude;
+    short m_24;
+    short m_heading;
+    short m_speed;
+    short m_30[3];
     int m_36;
-    int m_40[4];
+    int m_40;
+    short m_positionError;
+    short m_heightError;
+    short m_timeError;
+    signed char m_status;
+    unsigned char m_fix;
+    unsigned short m_52;
+    unsigned short m_time;
 };
 
 class CSensorWheel;
@@ -60,6 +85,7 @@ public:
     short time() const __asm__("FUN_09375eb2");
     float heading() const __asm__("FUN_09375ec8");
     int speed() const __asm__("FUN_09375f20");
+    void readRecord(const CSensorGpsRecord *record) __asm__("FUN_09380610");
     void readPosition(const char *data) __asm__("FUN_093808b4");
     void checkTimeout() __asm__("FUN_09380ea8");
     void forgetHeight() __asm__("FUN_09380224");
