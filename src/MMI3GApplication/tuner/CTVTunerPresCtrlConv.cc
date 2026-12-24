@@ -10,6 +10,7 @@ extern const CHBTraceInfo traceConvJ __asm__("d_09d08778");
 extern const char msgConvJ[] __asm__("s_09717cc8");
 extern const CHBTraceInfo traceConvI __asm__("d_09d0873c");
 extern const CHBTraceInfo traceConvH __asm__("d_09d08748");
+extern const CHBTraceInfo traceConvertVideoFormat __asm__("d_09d0876c");
 
 struct TVSel {
     int m_0;
@@ -27,6 +28,7 @@ public:
     int convertK(const int &v) __asm__("FUN_089b5c88");
     int convertH(const int &v) __asm__("FUN_089b5f68");
     int convertI(const TVSel &v) __asm__("FUN_089b5ee4");
+    int convertVideoFormat(const int &v) __asm__("FUN_089b5ddc");
 };
 
 int CTVTunerPresCtrl::convertB(const int &v)
@@ -316,5 +318,20 @@ int CTVTunerPresCtrl::convertK(const int &v)
         break;
     }
     trace.info(msgConvJ, (int)v, mode);
+    return mode;
+}
+
+int CTVTunerPresCtrl::convertVideoFormat(const int &v)
+{
+    CHBTrace trace(&traceConvertVideoFormat);
+    int mode;
+    if (v == 0)
+        mode = 2;
+    else if (v == 1)
+        mode = 1;
+    else if (v == 2)
+        mode = 0;
+    else
+        mode = 0;
     return mode;
 }
