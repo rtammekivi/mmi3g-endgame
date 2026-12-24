@@ -10916,3 +10916,5 @@ split src/MMI3GApplication/diag/CRBDiagConst.cc
 split src/MMI3GApplication/diag/CRBDiagBlock_ctor.cc
 split src/MMI3GApplication/diag/CRBDiagOutputs_compare.cc
 split src/MMI3GApplication/diag/CRBDiagMemoryKey.cc
+split src/MMI3GApplication/diag/CRBDiagQueue.cc
+split src/MMI3GApplication/diag/CRBDiagServiceEntry.cc

@@ -33,12 +33,14 @@ public:
         FunctionRotateRight32,
         FunctionShiftLeft,
         FunctionShiftRight,
-        FunctionRandom
+        FunctionRandom,
+        NoFunction = 0xffff
     };
 
     CRBDiagCalculate(int value, int second, int third, int fourth, short function, const char *name, const char *processor);
     CRBDiagCalculate(int value, short function, const char *name, const char *processor);
     virtual const char *functionName(int function) const;
+    virtual int functionId(const char *name) const;
     virtual int onDispatch(const CRBDiagInputRef &input, CDiagParameters **result);
 
     int get(CDiagParameters **result) __asm__("FUN_093ac1a8");

@@ -1,8 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZNK16CRBDiagCalculate12functionNameEi=0x093ac06c _ZN16CRBDiagCalculate10onDispatchERK15CRBDiagInputRefPP15CDiagParameters=0x093ac548 __udivsi3_i4=0x0804a33c */
+/* asmtree-syms: _ZNK16CRBDiagCalculate10functionIdEPKc=0x093abea4 _ZNK16CRBDiagCalculate12functionNameEi=0x093ac06c _ZN16CRBDiagCalculate10onDispatchERK15CRBDiagInputRefPP15CDiagParameters=0x093ac548 __udivsi3_i4=0x0804a33c */
 #include "CRBDiagCalculate.h"
 #include "diagConvert.h"
 #include "diagScale.h"
+
+int compareTextIgnoreCase(const char *a, const char *b) __asm__("FUN_0804bcd4");
 
 extern const char textGet[] __asm__("s_09a250c0");
 extern const char textSetSecond[] __asm__("s_09a250c4");
@@ -10,6 +12,7 @@ extern const char textSet[] __asm__("s_09a250cc");
 extern const char textAdd[] __asm__("s_09a250d0");
 extern const char textSubReverse[] __asm__("s_09a250d4");
 extern const char textSub[] __asm__("s_09a250dc");
+extern const char textDivReverse[] __asm__("s_09a250e0");
 extern const char textDiv[] __asm__("s_09a250e8");
 extern const char textMul[] __asm__("s_09a250ec");
 extern const char textScale[] __asm__("s_09a250f0");
@@ -35,6 +38,63 @@ extern const char textCalculateNoInput[] __asm__("s_09a251d8");
 extern const char textDivThroughZero[] __asm__("s_09a25208");
 extern const char textDivReverseThroughZero[] __asm__("s_09a2523c");
 extern const char textCalculateNoFunction[] __asm__("s_09a25270");
+
+int CRBDiagCalculate::functionId(const char *name) const
+{
+    if (!compareTextIgnoreCase(textGet, name))
+        return FunctionGet;
+    if (!compareTextIgnoreCase(textSetSecond, name))
+        return FunctionSetSecond;
+    if (!compareTextIgnoreCase(textSet, name))
+        return FunctionSet;
+    if (!compareTextIgnoreCase(textAdd, name))
+        return FunctionAdd;
+    if (!compareTextIgnoreCase(textSubReverse, name))
+        return FunctionSubReverse;
+    if (!compareTextIgnoreCase(textSub, name))
+        return FunctionSub;
+    if (!compareTextIgnoreCase(textDivReverse, name))
+        return FunctionDivReverse;
+    if (!compareTextIgnoreCase(textDiv, name))
+        return FunctionDiv;
+    if (!compareTextIgnoreCase(textMul, name))
+        return FunctionMul;
+    if (!compareTextIgnoreCase(textScale, name))
+        return FunctionScale;
+    if (!compareTextIgnoreCase(textNot, name))
+        return FunctionNot;
+    if (!compareTextIgnoreCase(textAnd, name))
+        return FunctionAnd;
+    if (!compareTextIgnoreCase(textOr, name))
+        return FunctionOr;
+    if (!compareTextIgnoreCase(textXor, name))
+        return FunctionXor;
+    if (!compareTextIgnoreCase(textNand, name))
+        return FunctionNand;
+    if (!compareTextIgnoreCase(textNor, name))
+        return FunctionNor;
+    if (!compareTextIgnoreCase(textNxor, name))
+        return FunctionNxor;
+    if (!compareTextIgnoreCase(textRotateLeft8, name))
+        return FunctionRotateLeft8;
+    if (!compareTextIgnoreCase(textRotateRight8, name))
+        return FunctionRotateRight8;
+    if (!compareTextIgnoreCase(textRotateLeft16, name))
+        return FunctionRotateLeft16;
+    if (!compareTextIgnoreCase(textRotateRight16, name))
+        return FunctionRotateRight16;
+    if (!compareTextIgnoreCase(textRotateLeft32, name))
+        return FunctionRotateLeft32;
+    if (!compareTextIgnoreCase(textRotateRight32, name))
+        return FunctionRotateRight32;
+    if (!compareTextIgnoreCase(textShiftLeft, name))
+        return FunctionShiftLeft;
+    if (!compareTextIgnoreCase(textShiftRight, name))
+        return FunctionShiftRight;
+    if (!compareTextIgnoreCase(textRandom, name))
+        return FunctionRandom;
+    return NoFunction;
+}
 
 const char *CRBDiagCalculate::functionName(int function) const
 {

@@ -31,6 +31,7 @@ public:
     };
 
     CRBDiagPass(CRBDiagBlockFactory *factory, const char *name, const char *processor);
+    CRBDiagPass(CRBDiagBlockFactory *factory, unsigned char format, const char *name, const char *processor);
     virtual const char *functionName(int function) const;
     virtual void addOutput(int output);
     virtual int functionId(const char *name) const;
