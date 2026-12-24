@@ -339,6 +339,7 @@
 08074088 src/SSSProcess/spm/SPM_GetVersionCB.c
 08074894 src/SSSProcess/spm/SPM_ResultListDeleteCB.c
 08074b6c src/SSSProcess/spm/SPM_DeInit.c
+08074c68 src/SSSProcess/spm/SPM_Init.c
 080758a8 src/SSSProcess/SPM_SetF28.c
 080758d8 src/SSSProcess/spm/SPMConvert_BiCompressEntryError.c
 080759f4 src/SSSProcess/spm/SPMConvert_CheckNextLineError.c
