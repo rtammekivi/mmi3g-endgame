@@ -12483,3 +12483,7 @@ address is kept in a register, with named fields the frame offset is formed at e
   sets decide that; a `void *` field read conflicts with the `void *` members of `va_list` (and any `void *`
   store), a `struct X *` field does not (SSSProcess `DsrF_CheckState`: `struct DsrMutex *mutex`).
   `-fsched-verbose=4` with `-da` prints the ready lists into `.sched2`.
+- **A field load in a `bt.s` slot although a store stands right before the branch** (ours puts the store there):
+  reorg takes the nearest insn before the branch, so the load was already ahead of the test: the source reads the
+  field into a local before the `if` (`count = info->count; if (table != 0) ... calloc(count + 1, 4)`). The same
+  move puts the `add` ahead of the constant argument in the arm (SSSProcess `RpsTable_Create`).

@@ -1680,6 +1680,7 @@
 081077fc src/SSSProcess/starrec/Lex_Get.c
 0810782c src/SSSProcess/starrec/LexFind_Next.c
 081078ac src/SSSProcess/starrec/Lex_Trace.c
+0810793c src/SSSProcess/starrec/DynBuf_AddItem.c
 08107a58 src/SSSProcess/DsrParam_2477.c
 08107b44 src/SSSProcess/starrec/DynBuf_InitString.c
 08107b98 src/SSSProcess/starrec/DynBuf_AddString.c
@@ -1765,6 +1766,7 @@
 0810e410 src/SSSProcess/starrec/IntLog2.c
 0810e440 src/SSSProcess/starrec/RpsState_Free.c
 0810e6a4 src/SSSProcess/DsrPhase_2579.c
+0810e6e0 src/SSSProcess/starrec/RpsTable_Create.c
 0810e760 src/SSSProcess/starrec/Feat_ToInt.c
 0810e7ec src/SSSProcess/DsrPhase_2582.c
 0810e800 src/SSSProcess/starrec/ExpFloat.c
