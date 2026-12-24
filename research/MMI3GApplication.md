@@ -5237,7 +5237,17 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `08f1cc3c` (`CLwtPoiSearchManager::handleRequest`), 13 lines: the virtual-bit test of the member pointer is a plain `and #1` in the firmware, `xor`/`and` in ours. Ruled out: `!= 0`, `*this.*`, a copy of `this`.
 - `08f1d84c` (`CLwtPoiSearchManager::startSearch`), 395 instructions against 388: the same/sorted/change tests are separate branches in the firmware and joined in ours. Ruled out: `bool` flags, reordered condition.
 - `08f1dc1c` (`CLwtPoiSearchManager::startNameSearch`), 9 lines: the firmware loads the width into a scratch register and copies it. Ruled out: ternary forms, inline helper.
-- `08f1ee08` (`CLwtListRequest::prepare`), 7 lines: `types >> 7 & 1 ? 1 : 0` on the 64-bit column flags adds an `extu.b`. Ruled out: `int` casts, an `int` local, `if`.
+- `08f1ee08` (`CLwtListRequest::prepare`), 2 instructions: the test of bit 7 of the 64-bit column flags is `and #1,r0; tst r0,r0`
+  with `subc`, ours has an `extu.b` between them (the `bool` of a 64-bit `x & 1`). Body: `int result = 0; CISLitColumns copy =
+  *columns; unsigned type = copy.m_type; copy.m_columns[type].m_text[0] = 0; int isSearching = 1; if (type == 7) { short i; for
+  (i = columns->m_type - 1; i >= 0; i--) if (columns->m_columns[i].m_text[0]) break; if (i >= 0) copy.m_type = i; else { result
+  = hasNumbers(getLwtLitAccess()->getColumnFlags()); isSearching = 0; } } else copy.m_type = type - 1; if (isSearching &&
+  m_pool->prepare(&copy, 1)) { unsigned long long types; if (m_pool->openResult(0, &copy, &types, 1, 0)) { unsigned long long
+  mask = 0; for (unsigned short bit = 7; bit <= 17; bit += 2) mask |= 1ULL << bit; if (types & mask) result = 1; else if
+  (types & 0xc00000) result = -1; } } return result;` with `hasNumbers` an inline of two returns on `flags >> 7 & 1`; a `goto`
+  to the return in place of the flag gives the same. Ruled out for the test: `?:` in place, `!= 0`, `== 1`, `% 2`, a mask
+  `1ULL << 7`, a signed parameter, a 64-bit local or helper for the bit (7 to 18 lines); every form with an `int` or `unsigned`
+  cast, local or helper folds the result to `and r0,r11` (12 lines).
 - `08f1ef58` (`CLwtListRequest::select`), 18 lines: register and order of -1 and the amount, order of the bases of the members at 3708 and 3738.
 - `08f1f168` (`CLwtListRequest::request`): as `08f19240`, the firmware copies the columns pointer before adding the offset at the second use.
 - `08f1f5a0` (`CLwtNameList::searchAll`), 118 instructions against 119: the firmware computes the base of the columns once per block and keeps the pool in a register.
