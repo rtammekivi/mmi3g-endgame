@@ -55,6 +55,11 @@ struct DsrResponse {
 
 struct DsrComponent {
     const char *name;
+    const char *amxName;
+    int f8[2];
+    const char **channels;
+    int f20[2];
+    int monitorWrite;
 };
 
 struct DsrGrammar {

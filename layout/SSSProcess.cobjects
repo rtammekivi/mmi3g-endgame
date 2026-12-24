@@ -1292,6 +1292,7 @@
 080e699c src/SSSProcess/dsrservice/SSDsr_StopAudio.c
 080e6a1c src/SSSProcess/dsrservice/SSDSR_GetConfigMMAPDirectory.c
 080e6d44 src/SSSProcess/dsrservice/SSDsr_Destroy.c
+080e70a0 src/SSSProcess/dsrservice/SSDsr_Init.c
 080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
