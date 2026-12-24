@@ -114,10 +114,16 @@ public:
     virtual void touch(int tile, int index, const SGGRPosition &position, int mode);
 };
 
+class CGGRJobBase;
+class CGGRTileRenderer;
+class CGVertexBufferManager;
+class CGGRVBOBackend;
+
 class CGGRTileCache {
 public:
     ~CGGRTileCache();
     void release() __asm__("FUN_0931dea0");
+    void append(CGGRJobBase *job) __asm__("FUN_0931ddb4");
 
 private:
     int m_0[8];
@@ -329,6 +335,8 @@ public:
     void detach(int device) __asm__("FUN_092ad3b0");
 };
 
+class CGGRMapView;
+
 class CGGROpenGL : public CGGRGraphicsDevice {
 public:
     int isVisible(int level, int tile) __asm__("FUN_092d3880");
@@ -358,6 +366,7 @@ public:
     CGGRTile *tile(int index) __asm__("FUN_092d5154");
     CGGRTile *createTile(const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int isNew, const SGGRTileInfo *info, int coordinateSystem)
         __asm__("FUN_092d5c4c");
+    void buildTiles(CGGRTileList &tiles, const CGGRMapView *view, int isSynchronous) __asm__("FUN_092d4dbc");
     void setMapType(const unsigned &type) __asm__("FUN_092d2dc0");
     CGGRTextureImage *createTexture(int width, int height, int hasAlpha, const void *pixels) __asm__("FUN_092d8740");
     CGGRTile **knownTiles(CGGRTile **tiles, unsigned &count) __asm__("FUN_092d5a30");
@@ -457,7 +466,8 @@ private:
 
     int m_4[4];
     int m_device;
-    int m_24[2];
+    int m_notifiesListener;
+    int m_28;
     CGGRPainter m_painter;
     SGGRPosition m_textureSize;
     CGGRMutex m_drawMutex;
@@ -519,7 +529,13 @@ private:
     int m_1352;
     CGGRMutexData m_captureMutex;
     CGGRCaptureTarget *m_capture;
-    int m_1368[7];
+    int m_1368;
+    int m_listener;
+    int m_1376;
+    CGGRTileRenderer *m_tileRenderer;
+    CGVertexBufferManager *m_vertexBuffers;
+    CGGRVBOBackend *m_backend;
+    int m_1392;
     CGGRCaptureList m_captures;
 };
 

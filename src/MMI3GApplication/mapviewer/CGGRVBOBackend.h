@@ -66,6 +66,7 @@ private:
 
 class CGGRVBOBackend : public CGGRBackend {
 public:
+    CGGRVBOBackend(CGVertexBufferManager *manager);
     virtual ~CGGRVBOBackend();
     virtual void nextRanges(int &firstVertex, int &vertexCount, int &firstIndex, int &indexCount, int size) __asm__("FUN_092eea3c");
 
