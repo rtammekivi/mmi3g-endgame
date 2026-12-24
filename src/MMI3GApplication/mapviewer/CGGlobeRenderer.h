@@ -759,7 +759,7 @@ public:
     virtual void unused76();
     virtual void unused77();
     virtual CScreenRect viewArea() const;
-    virtual void unused79();
+    virtual void renderGroup(CGGRImageInstanceGroup *group, const CScreenRect &area);
     void clipPolygon(SGPolygonVertex *&polygon, const SGPolygonTile *tile) const __asm__("FUN_0931d0e8");
     int isCovered(const SGPolygonVertex *polygon, const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_0931d274");
     void drawTile(CGGRTile *tile, int context) __asm__("FUN_0931b5a4");

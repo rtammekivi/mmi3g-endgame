@@ -9,5 +9,5 @@ CG2DRenderer::~CG2DRenderer()
         m_group = 0;
     }
     m_styles = 0;
-    m_projection = 0;
+    m_cancelFlag = 0;
 }

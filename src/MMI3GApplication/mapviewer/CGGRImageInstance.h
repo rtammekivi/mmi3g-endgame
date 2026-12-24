@@ -68,6 +68,8 @@ public:
     virtual ~CGGRImageInstanceGroup();
     int count() const { return m_instances.count(); }
     int kind() const { return m_kind; }
+    int isRedrawNeeded() const __asm__("FUN_0931ec0e");
+    void clearRedraw() __asm__("FUN_0931ec1e");
     int isDrawn() const __asm__("FUN_0931ebec");
     const CScreenRect &bounds() const __asm__("FUN_0931ebfc");
     void intersect(const CScreenRect &area) __asm__("FUN_0931ece8");

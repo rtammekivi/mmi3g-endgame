@@ -7,7 +7,7 @@ CG2DRenderer::CG2DRenderer(CGImageFactory *factory, void *bufferMutex, CGAGLQnx 
     int isBuffered, float tileScale)
     : CGGlobeRendererBase(factory, graphics, images, unknown, device, painter, listener, configurations, owner), m_bufferWidth(bufferWidth),
       m_972(0, 0), m_3532(0), m_3536(0), m_3636(0), m_3640(0, 0), m_3648(0), m_3656(0, 0), m_3664(0, 0), m_margin(margin), m_3692(0, 0), m_scroll(0, 0),
-      m_projection(0), m_3912(0), m_isBuffered(isBuffered), m_hasTiles(0), m_overlays(0), m_overlay(0), m_group(0), m_3996(0), m_vertices(2040),
+      m_cancelFlag(0), m_3912(0), m_isBuffered(isBuffered), m_hasTiles(0), m_overlays(0), m_overlay(0), m_group(0), m_3996(0), m_vertices(2040),
       m_areVerticesEmpty(1), m_buffer(bufferMutex), m_4052(0), m_4056(0), m_bufferKind(bufferKind),
       m_offset(0, 0), m_scale(-1.0f), m_tileScale(tileScale), m_coverage(0), m_groupCount(0), m_4088(0, 0)
 {

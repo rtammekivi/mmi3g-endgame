@@ -78,6 +78,7 @@ class CGGRTextureName;
 struct CG3DRectangle;
 class CG3DRectangleSet;
 class CGGRTileList;
+class CGGRCancelFlag;
 template <class T> class CHBList;
 
 class CG2DRenderer : public CGGlobeRendererBase {
@@ -86,6 +87,7 @@ public:
         CGSurfaceQnx *device, CGSurfaceQnx *painter, CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner, int isBuffered,
         float tileScale);
     virtual ~CG2DRenderer();
+    virtual void renderGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area);
     CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09313ab4");
     void releaseOverlay(CG2DOverlay *overlay) __asm__("FUN_0931741c");
     void releaseTexture(CGGRTextureName *texture) __asm__("FUN_09312f34");
@@ -117,8 +119,11 @@ public:
     void drawGroup(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312e70");
     void drawGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312ed0");
     void createSurface() __asm__("FUN_09312cb8");
-    void render(const CGGRTileList &tiles, const CScreenRect &area, CGGlobeProjection *projection, int mode, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
-    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, CGGlobeProjection *projection, int mode) __asm__("FUN_0931a3f0");
+    void render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, unsigned &changes, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
+    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, unsigned &changes) __asm__("FUN_0931a3f0");
+    void renderGroupsWithoutRedraw(const CG3DRectangleSet &areas, const CHBList<CGGRImageInstanceGroup *> &groups);
+    int renderOverlapped(CGGRImageInstanceGroup *group, int kind, const CScreenRect &area, CG3DRectangleSet &areas);
+    void drawTiles(const CGGRTileList &tiles, unsigned &changes, const CScreenRect &area) __asm__("FUN_09316e78");
     unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
     void includeTile(CGGRTile *tile, CG3DRectangle &area) const;
     void newTilesArea(CG3DRectangle &readyArea, CG3DRectangle &area, unsigned &changes) __asm__("FUN_09318244");
@@ -152,7 +157,7 @@ private:
     CGSyncMutex m_tileMutex;
     CG2DGroupMap m_groups;
     CScreenPoint m_scroll;
-    CGGlobeProjection *m_projection;
+    const CGGRCancelFlag *m_cancelFlag;
     int m_3912;
     int m_isBuffered;
     int m_hasTiles;
