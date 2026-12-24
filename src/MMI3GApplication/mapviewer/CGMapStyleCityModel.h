@@ -37,6 +37,8 @@ class CMapScaleRange {
 public:
     CMapScaleRange(const float &from, const float &to);
     ~CMapScaleRange();
+    float from() const { return m_from; }
+    float to() const { return m_to; }
     void set(const float &from, const float &to) { *this = CMapScaleRange(from, to); }
     CMapScaleRange &operator=(const CMapScaleRange &other) __asm__("FUN_09274330");
 
@@ -129,6 +131,9 @@ class CGMapStyleCityModel {
 public:
     CGMapStyleCityModel(CGMapStyleContext *context);
     void update(int isStyleChanged, int isForced) __asm__("FUN_09275138");
+    float from() const { return m_range.from(); }
+    float to() const { return m_range.to(); }
+    float height() const { return m_height; }
     const CGMapOpaqueColor &ambient() const { return m_32; }
     const CGMapOpaqueColor &diffuse() const { return m_36; }
     const CGMapOpaqueColor &specular() const { return m_40; }

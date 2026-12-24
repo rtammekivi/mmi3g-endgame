@@ -31,6 +31,13 @@ public:
         __asm__("FUN_093632cc");
     int intersects(const CGCityVector &centre, float radius) const __asm__("FUN_09363354");
     const CGCityPlane &nearPlane() const { return m_planes[4]; }
+    const CGCityPlane &farPlane() const { return m_planes[5]; }
+    float depth() const
+    {
+        float distance = farPlane().distance(eye());
+        distance += nearPlane().distance(eye());
+        return distance;
+    }
     CGCityVector eye() const { return m_eye; }
 
 private:

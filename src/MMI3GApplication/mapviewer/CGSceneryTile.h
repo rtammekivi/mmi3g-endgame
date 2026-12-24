@@ -62,10 +62,18 @@ struct CGSceneryPlace {
     int m_y;
 };
 
+struct CGSceneryGroundPoint {
+    CGSceneryGroundPoint(float x, float y) : m_x(x), m_y(y) {}
+    CGSceneryGroundPoint(const CGSceneryGroundPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    float m_x;
+    float m_y;
+};
+
 class CGSceneryTerrain {
 public:
     virtual ~CGSceneryTerrain();
-    virtual void v2();
+    virtual int findHeight(const CGSceneryGroundPoint &place, float &height, CGSceneryNamingHint &hint);
     virtual int findHeight(const CGSceneryPlace &place, float &height, CGSceneryNamingHint &hint);
 };
 

@@ -6,6 +6,8 @@
 extern const char cityModelRendererFile[] __asm__("s_09a178e8");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
+float squareRoot(float value) __asm__("FUN_08049788");
+
 struct CGCityVector {
     CGCityVector()
     {
@@ -38,6 +40,16 @@ struct CGCityVector {
                 (*this)[i] = other.m_values[i];
         }
         return *this;
+    }
+    float x() const { return m_values[0]; }
+    float y() const { return m_values[1]; }
+    float z() const { return m_values[2]; }
+    void normalize()
+    {
+        float length = squareRoot(m_values[0] * m_values[0] + m_values[1] * m_values[1] + m_values[2] * m_values[2]);
+        for (unsigned i = 0; i < 3; i++)
+            m_values[i] /= length;
+        m_values[3] = 1.0f;
     }
     float &operator[](unsigned index)
     {
