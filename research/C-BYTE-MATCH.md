@@ -12348,3 +12348,7 @@ address is kept in a register, with named fields the frame offset is formed at e
 - Exits that reach a `bra end; mov #0,r0` behind the loop instead of going to the end themselves, with the last
   `return 1` block between it and the epilogue: one `return 0` for the whole function and the hit behind it
   (`return 0; found: ...; return 1;`).
+- Two call-saved registers swapped between two values that cross the same call: global orders by
+  `floor_log2(refs) * refs / live length`, and under `-Os` every reference weighs the same whatever its block. The
+  `.lreg` dump gives both numbers (`used 6 times across 16 insns`) and `.greg` the order (`regs to allocate`); a
+  pointer whose member stores regmove turns into in-place `add` counts two references more per store.
