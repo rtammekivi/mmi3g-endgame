@@ -30,6 +30,11 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   slot, the null check moves the result to `r0`. reorg does not copy `mov #0,r1` from a shared block when the other
   path touches `r1`, so the second predecessor is not one of the visible branches. Open: what keeps ce2 from
   hoisting a one-instruction `return 0` there (two predecessors, more than one insn, or a set that is live).
+  Only the null check can be that second predecessor in the final code (reorg copies `mov #0,r1` into its slot, the
+  other branches would take an instruction of their fall-through path), but then no `result = 0` is hoisted at the top,
+  the result's live length drops from 72 to 34 insns and global gives it `r0` ahead of `chip` (priority 2.8 against
+  1.5). A block with a call-clobbered hard register set, a memory reference or more than two insns is not hoisted
+  either (dead_or_predicable, `BRANCH_COST` 2).
   Ruled out besides: a result variable in every style, an inline helper, `do { } while (0)`, narrower return types,
   `chip == 4 && empOption == 2` as its own arm, the last arm as `!= 9`, as `&&` or outside the chain.
 - `08044424` getVideoLayerPosition: the logic matches, 129 of 146 halfwords at best, in where the `return -1` blocks
@@ -39,11 +44,13 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `0804636c` calculateBounds: the logic matches, register allocation differs (original: node r10, y1 r11, x2 r12, w r13,
   h r6 spilled around the settings lookup, count and x1 on the stack; ours has count in r6 and node on the stack).
   Ruled out: declaration order, w/h order, `count = 1` against `++`, for against while, `continue`, split guards.
-- `08042714` dataWriteHandler: 5 halfwords off. The original ends the buffer with the zero register that initialised
-  `rest` (`r10`); ours reuses the known-zero xtype: for a constant in a narrower mode cse takes the newest register
-  of the equal class. Ruled out: declaration order and dead zero initialisers, switch or a variable for the xtype
-  test, char and int zeros, `xtype & MASK` without `!= NONE`, `rest = NULL` as a statement at three places.
-- `0804e6f4` parseOption: 23 instructions off. The original keeps the character in r0 (tested again after the skip loop)
-  and returns -1 through r1; the first test of the name scan and the order of the zero and pointer copies in the lookup
-  loop differ. Ruled out: `||` against separate guards, while/for/break loops, a switch on the delimiter, an entry
-  pointer against an index, nested else forms.
+- `0804e6f4` parseOption: 14 lines off at 356 of 360 bytes. Needed: each skip and scan loop on `*line`, `if (*line ==
+  '\0') return -1;` ahead of `text = line;` (the second skip loop's exits are then threaded into that `return -1`, which
+  keeps it a block of its own and gives the null checks their `bra` to branch to), `for (i = 0, entry = names; ...)` and
+  `found = i; *value = text;` in the hit. Left: the name scan. The firmware tests `(c != '\0') & (c != '=')`, space and
+  tab ahead of the loop and again behind `line++` (ours rotates the first test only and keeps the two breaks at the loop
+  top), and its entry test still compares with `'='`: ours has that folded to 1 by cse, because the two `return -1`
+  tests stand in the same extended block. With the first skip loop on an `int c` (`while ((c = *line) != '\0' && ...)`,
+  tests on `c`) nothing is folded and the size is 360, but the scan loop reloads the character and the result moves to
+  `r0`. Ruled out for the scan: all four tests in one `while`, a `for`, `do`, `goto` and `continue` forms, `c` in the
+  scan loop too, both `return -1` tests in one `if`, `name = line` ahead of them.

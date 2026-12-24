@@ -2,6 +2,7 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include "conn.h"
 #include "mc_log.h"
 #include "starter.h"
 #include "file_watch.h"
@@ -306,4 +307,66 @@ int starter_expand(char **argv)
         }
     }
     return 0;
+}
+
+static inline int starter_blocked(starter_t *st)
+{
+    if ((mc_signals & 1) != 1)
+        return 1;
+    if ((st->flags & 0x40000000) && !(mc_signals & 4))
+        return 1;
+    if ((st->flags & 0x80000000) && !(mc_signals & 8))
+        return 1;
+    return 0;
+}
+
+int starter_start_pending(void)
+{
+    unsigned int next = 0xffffffff;
+    int pending = 0;
+    unsigned int now = mc_time_ms();
+    starter_t *st;
+
+    for (st = starters.first; st != NULL; st = st->next) {
+        if (!(st->flags & 0x140)) {
+            MC_DEBUG(1, 0x10, "    flags %08x, %s\n", st->flags, st->argv[0]);
+            if (st->flags & 0x1000) {
+                if (st->flags & 0x808001)
+                    continue;
+            }
+            if ((st->flags & 0x10000000) && starter_blocked(st))
+                continue;
+            if (st->flags & 0x2000) {
+                if (file_watch_test() == NULL || (st->flags & 0x2000))
+                    continue;
+            }
+            if (st->env == NULL) {
+                st->env = environ;
+                st->flags |= 0x1000000;
+            }
+            if (st->start_time > now) {
+                MC_DEBUG(3, 8, "pending %s, t=%09d\n", st->argv[0], st->start_time);
+                if (st->start_time < next)
+                    next = st->start_time;
+                pending++;
+                continue;
+            }
+            if (st->flags & 0x40000) {
+                if (st->console != NULL) {
+                    if (starter_run(st) != 0) {
+                        mc_signals |= 0x4000;
+                        st->flags |= 0x800000;
+                    }
+                } else if (starter_run_dyna(st) != 0) {
+                    st->flags |= 0x800000;
+                }
+            } else {
+                if (starter_run_dyna(st) != 0)
+                    st->flags |= 0x800000;
+            }
+        }
+    }
+    if (next != 0xffffffff && now < next && (next < starters.next_start || starters.next_start <= now))
+        starters.next_start = next;
+    return pending;
 }

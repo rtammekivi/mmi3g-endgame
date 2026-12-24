@@ -12149,3 +12149,30 @@ output references are the leading parameters.
   keeps): a reference or pointer local declared at that place, behind the statements before it
   (`const int &mode = sensorMode;` behind the first `if`). Declared at the top it is loaded in the prologue
   (`CSensorPhalanx::updateMode`).
+- **A zero byte stored from a saved register that was set to zero at the entry, where ours reuses the register of a
+  test that just proved zero (`extu.b r1,r10; tst r10,r10` against `extu.b r1,r1` and `mov #0,r10` at the top)**: when
+  cse learns `x == 0` from a branch it joins `x` with the registers already known to be zero, and the one that
+  stays canonical is the one whose last use is latest and beyond the current extended block. A temporary's zero dies
+  at its store; a zero-initialised variable that is assigned again far below wins. The register's later contents name
+  the variable: here one function-level `int id = 0;` declared ahead of `char *rest = NULL;` and assigned by all three
+  `strtol` calls, instead of an `int` per block (layermanager `dataWriteHandler`).
+- **Reload registers one step round in a loop with spilled variables (`done`, `size` reloaded into `r0`, `r1`, ours
+  `r2`, `r0`) while a large constant nearby loads into the register that was skipped (`mov.l K,r2; or r2,r1`)**: the
+  constant is a pseudo without a hard register, loaded by reload at each use, and that reload takes one turn of the
+  round-robin; a constant set right before its use is local and takes none. loop.c hoists a constant only when
+  `threshold * uses * lifetime >= insns`, which a single use next to its set never reaches in a big loop with calls.
+  The original named it: one function-level `unsigned int failed = 0x1000000;` used by every arm (`log->flags |=
+  failed;`). To find the missing reload, list the `reload_reg_rtx` lines of `.greg` in insn order against the
+  firmware's registers (multicored `log_write`).
+- **A loop whose first skip test is not predicted (a block of the body out of line ahead of the advance, the head
+  test after both)**: `if (skip) continue;` gets the continue predictor (56 % to the advance), so bb-reorder's first
+  trace is head, advance and it rotates there. With `if (!skip) { body }` the head test is 50/50, the trace runs on
+  through the body until a `continue` block that falls into the advance, and the rotation puts that block and the
+  advance ahead of the head. In `.bbro` compare `Trace 1` with the firmware's block order before trying other forms
+  of the inner tests (multicored `starter_start_pending`).
+- **One early `return` that keeps its own block (`mov #-1,r1; bra` behind the test) where its neighbours have the value
+  in the branch's slot**: ce2 hoists a one-insn return block only when it has a single predecessor. Here the loop before
+  it exits on the same condition (`*line == '\0'`) and cfgcleanup threads those exits straight to the return, which
+  needs the test's block free of live sets: `if (*line == '\0') return -1; text = line;`, not the assignment first.
+  The block's `bra` is also what far conditional branches of the same return use (`bt` to a `bra` in range instead
+  of `bf .+4; bra`), a second sign of it (layermanager `parseOption`, 33 to 14).

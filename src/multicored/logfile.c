@@ -11,6 +11,7 @@
 
 extern unsigned int mc_features_enabled __asm__("d_080602c8");
 extern int mc_exiting __asm__("d_08060364");
+extern char log_marks[] __asm__("d_0805fb08");
 
 int log_block_reset(log_block_t *block)
 {
@@ -235,4 +236,71 @@ int log_write_block(logfile_t *log)
     }
     log_block_reset(log->block);
     return log->block_size;
+}
+
+int log_write(logfile_t *log, int id, const char *data, int size)
+{
+    int done = 0;
+    unsigned int pos = log->block->used;
+    const char *p;
+    int left;
+    int escape;
+    int n;
+    unsigned int failed = 0x1000000;
+
+    if ((mc_features_enabled & 0x80) && (log->flags & 0x100)) {
+        if (log_put_timestamp(log) > 0) {
+            pos += 10;
+            log->flags ^= 0x100;
+            log->block->used += 10;
+        }
+    }
+    if (log->f21e != log_marks[id]) {
+        if (pos < (unsigned int)log->block->data_size) {
+            log->block->data[pos++] = 0xe6;
+            log->block->used++;
+        }
+        for (;;) {
+            if (pos < (unsigned int)log->block->data_size) {
+                MC_DEBUG(1, 0x20000, "conn %d:E6 %c, pos % 4d, used % 4d\n", id, log_marks[id], pos - 1,
+                         log->block->used);
+                break;
+            }
+            if (log_write_block(log) < 0) {
+                log->flags |= failed;
+                mc_print(0, "FAILED\n");
+                return -1;
+            }
+            pos = 0;
+        }
+        log->block->data[pos] = log_marks[id];
+        pos++;
+        log->block->used++;
+        log->f21e = log_marks[id];
+    }
+    while (done < size) {
+        p = data + done;
+        left = size - done;
+        escape = log_find_escape(p, left);
+        n = escape < 0 ? left : escape + 1;
+        n = n > (int)(log->block->data_size - pos) ? log->block->data_size - pos : n;
+        memcpy(log->block->data + pos, p, n);
+        pos += n;
+        log->block->used += n;
+        done += n;
+        if (pos < (unsigned int)log->block->data_size) {
+            if (escape < 0)
+                continue;
+            log->block->data[pos++] = 0xe6;
+            log->block->used++;
+        }
+        if (pos >= (unsigned int)log->block->data_size) {
+            if (log_write_block(log) < 0) {
+                log->flags |= failed;
+                return -1;
+            }
+            pos = 0;
+        }
+    }
+    return done;
 }

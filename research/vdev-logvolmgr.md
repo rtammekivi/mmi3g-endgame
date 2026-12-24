@@ -78,3 +78,4 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   checks = 0; pkg->base.info.checks = 0;` in the recalculation. Left: `DESTROY` keeps `i` in `r11` and the lookup's address
   in `r14` (ours `r13`, `r11`), `GET_DIGEST` tests its byte in `r0`, `INSTALL` has a zero register for each 64-bit half.
   Ruled out for `DESTROY`: `i` local, declaration orders, loop forms, `continue`, nested tests, a separate reference count.
+  The epilogue's stack adjustment takes its scratch from the same renamer ticks: `r3` in the firmware, `r9` in ours.
