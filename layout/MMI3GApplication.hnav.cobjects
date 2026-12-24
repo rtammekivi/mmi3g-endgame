@@ -11211,3 +11211,4 @@ split src/MMI3GApplication/most/CHBIpcDecoder.cc
 split src/MMI3GApplication/most/CHBIpcProtocol.cc
 split src/MMI3GApplication/nav/StaticVarDeque.cc
 split src/MMI3GApplication/most/ns_cb_mh.cc
+split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed_triangle.cc

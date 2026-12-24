@@ -12051,3 +12051,15 @@ output references are the leading parameters.
 - A value loaded into `r7` and copied to a call-saved register at once, where ours uses `r5`: it is also the last argument of a
   variadic trace call. Count the conversions of the format string; a missing argument leaves the call itself unchanged when the
   value is already in its register.
+
+## A load the compiler hoists over a store of the same struct type
+
+Under `-Os` GCC 3.4 hoists loads both arms of an `if` share. `to.m_point.m_x = ...` followed by a load of `from.m_ground.m_y`
+never conflicts for it: two different fields of one struct type are taken as not overlapping. When the firmware keeps
+the later loads behind the store, the store went through an `int &` or `int *` (a small inline `assign(int &to, int from)`).
+
+## The last registers of a block differ by one step
+
+Reload picks its registers in rotation, so one operand order much earlier (`base + product` against `product + base` in
+an inlined helper) shows as a different register in a later copy of the same helper. Try the helper's operand orders
+before the control flow around it.
