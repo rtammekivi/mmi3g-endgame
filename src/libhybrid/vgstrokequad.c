@@ -72,7 +72,7 @@ extern void vgiStrokeDegenerate(VGIStroker *c);
 extern void vgiStrokeStep(VGIStroker *c, VGIPair p, VGIPair n) __asm__("FUN_0003ce70");
 extern void vgiStrokeBegin(VGIStroker *c, VGIPair a, VGIPair p1, VGIPair p2, VGIPair p3);
 extern void vgiStrokeFlush(VGIStroker *c, int n);
-extern void vgiQuadWalk(VGIStroker *c, VGIPair o, VGIPair a, VGIPair b, int depth) __asm__("FUN_0003c3ec");
+extern void vgiQuadWalk(VGIStroker *c, VGIPair o, VGIPair a, VGIPair b, int depth);
 extern void vgiStrokeJoin(VGIStroker *c, VGIPair n);
 extern void vgiStrokeJoinEnd(VGIStroker *c) __asm__("FUN_0003d904");
 

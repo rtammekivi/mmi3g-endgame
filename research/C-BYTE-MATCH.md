@@ -11616,3 +11616,8 @@ the arguments does: when only that order differs, move the float ones in the pro
   out in the function body instead of calling a helper lowers its priority and pushes it to the frame (`vgstrokedegenerate.c`).
 - When only the register rotation of call-address and constant reloads is off by one from some point on, a spilled variable is read there
   through an inherited reload. Pass the variable itself (`step`) and drop a copy that lets cse use another register for it.
+- A copy before a shift (`mov r2,r8; shad r1,r8`) is a separate temporary (`d = x * y - z * w; cross = d >> 14;`); a shift in place is
+  the same variable or one expression. Which products share the temporary changes the registers of everything after them, so try each
+  subset. A sibling function that matches gives the shapes: `vgcubicwalk.c` gave the last registers of `vgquadwalk.c`.
+- Spilled locals get their frame slots in declaration order (pseudo number), so the slots of the original give the order of the
+  declarations, also for a loop-hoisted pointer: declare first, assign later when the two orders differ.
