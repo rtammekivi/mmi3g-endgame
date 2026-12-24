@@ -2892,6 +2892,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     differ, the original has `mov r8,r5` before the `jsr` and the map load in the slot, ours the reverse (33 lines).
     Ruled out: other initialiser orders and sets, `int` keys, named strings, a map reference, inner blocks, strict
     aliasing, `-fno-gcse`, `-fno-regmove`, `-frename-registers` and the cse flags.
+    In sched2 the move and the load have the same priority; ours picks the load for its dependents (7 against 5) and
+    its earlier position. Best draft: `out/drafts/CADBView_ctor.cc`.
   - `0888edb0` (`CSPHNetworkMasterDtcCollector` constructor): the original keeps `this + 252` in `r13` throughout and
     recomputes `this + 256` and `this + 272` for the attach calls; ours recomputes `this + 252` after the first join
     (23 lines, first null check nested, the other two not). Ruled out: every nesting of the three asserts, ternary
@@ -5948,3 +5950,12 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
 - `082837ac` (`xacSearchTypedName`, sibling of `xacSearchName.c`), 1 of 480 differs: the branch on the name kind (`name & 0xc0000000`) has its delay slot filled with the following `type > -1` compare; the firmware leaves the slot empty. Ruled out: `&&`/`||` forms, inline kind test, `switch`, `__builtin_expect`, empty asm between the two tests (that moves the reload of the name or the register of the type).
 - `08284240` (`xacGetPoiLinks`), 20 of 880 instructions differ: the pointer to the local tables struct is spilled in the firmware and the base `tables + 124` of the version 5 branch has `r13`, `tables + 64` has `r7` (ours `r4`). Needs two launders of the pointer so far, one of them after the links assertion. Ruled out: extra assertions, order of the offset, last and count computations, loop forms, split of the packed data reads.
 - `08241b3c` (`scoutJoinTraffic`), 29 of 570 instructions differ with the lead search in an inline helper: the exits ahead of the loop go to the `tst` of the cost instead of past it. Without the helper, with an empty asm behind the loop, the exits and registers fit, but the comparison of `m_previousLink` with the spilled `link` takes `r6` as a reload register (the firmware `r5`), which rotates every later reload. The kind of the lead is read again from `leads + 72 + index` in the `switch`; only a volatile read gave that so far. Ruled out: `-fno-gcse`, field and local types, order of the comparison operands, a found flag, the link test in an inline function.
+
+## Junction view (0x80b0000-0x80cffff, `mapviewer/CGMapJV*`)
+
+- `080c1f04` (`CGMapJVView::onMessage`), 2 of 599 instructions differ: in the loop that clears the scenes, the first
+  `m_maneuver` of the obsolete test is read as `@(852,scene)` in the firmware and through the reduced pointer of
+  `hasManeuver` in ours (`mov.w @r10,r1`). The loop pass finds the read because it follows the definition of `scene`
+  without a branch between them. Ruled out: `scene` at the top of the loop, declared outside it or stepped as a pointer,
+  helpers and accessors by value, reference or index for either test, flags between the two tests.
+  Draft: `out/drafts/CGMapJVView_messages.cc`.

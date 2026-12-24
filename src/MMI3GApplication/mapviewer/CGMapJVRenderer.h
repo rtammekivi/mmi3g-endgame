@@ -667,7 +667,7 @@ public:
     virtual void setWindowClient(CGMapWindowClient *client);
     virtual void setText(const CHBString &text) __asm__("FUN_080bdea4");
     virtual void setTile(CG3dJVScene *scene, const CGManeuverTile *tile, unsigned short id) __asm__("FUN_080be39c");
-    virtual void setCamera();
+    virtual void setLanes(const CHBList<CGLaneData> &lanes);
     virtual void setRotation(int axis, float angle) __asm__("FUN_080bdd78");
     virtual void setScale(float scale) __asm__("FUN_080bdd30");
     virtual void setTranslation(float x, float y, float z) __asm__("FUN_080bdce0");

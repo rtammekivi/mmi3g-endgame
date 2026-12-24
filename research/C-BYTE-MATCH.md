@@ -12256,3 +12256,10 @@ returns 1 from the inner `if` and 0 behind it.
 Loops of one function that share `r8` and `r10` for the counter and the sum have these variables at the top of the function; one
 that sits elsewhere in one of the loops only is declared in its block. Moving every variable to the top is as wrong as none
 (`tmcSelectSources`).
+
+A member loaded for a `switch` and loaded again straight into the argument register of the `default` arm's call, where ours keeps
+the first value: the accessor returns a reference (`const unsigned &id() const`), so the argument is read through a plain pointer
+and expands into the hard register, which gcse leaves alone.
+
+`mov.w #568,r8; mov.l @(r0,r1),r1; cmp/eq #2,r0; bf.s; add r2,r8`, the address of a member formed around the test of another one:
+the state is read into a local first and the reference bound after it, both ahead of the `if`.
