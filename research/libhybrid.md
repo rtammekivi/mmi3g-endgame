@@ -282,6 +282,9 @@ Parked in the sixth pass:
   with `mov r9,r10` in the original and `mov r5,r10` in ours. That is `cprop-registers` taking the older copy;
   `-fno-cprop-registers` keeps `r9` but then loses the original's `tst r0,r0` after `malloc`, so the pass ran and did
   not see `r5` there, as if a basic block started after the parameter moves (the same sign as `0x3eb24`).
+  Ruled out for that: `const`, `register`, `unsigned long` and narrower types for `n` (the narrow ones give
+  `mov r9,r10` but extend at the entry), an old-style definition, an unused label ahead of the length, GCC 3.3 and
+  `-O1`/`-O2`, and switching off peephole2, if-conversion2, crossjumping, jump threading or block reordering.
 - Not tried: `0x47570` (send with timeout, 64-bit time math).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
