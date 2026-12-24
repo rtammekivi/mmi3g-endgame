@@ -124,7 +124,7 @@ struct SG3DTile {
         m_position = other.m_position;
         m_flags = other.m_flags;
         m_state = other.m_state;
-        m_vertices = other.m_vertices;
+        m_textureState = other.m_textureState;
         m_28 = other.m_28;
         m_32 = other.m_32;
         m_36 = other.m_36;
@@ -142,7 +142,7 @@ struct SG3DTile {
     SGGlobePosition m_position;
     unsigned m_flags;
     int m_state;
-    void *m_vertices;
+    int m_textureState;
     int m_28;
     int m_32;
     int m_36;
@@ -277,6 +277,7 @@ class CG3DVertexCounts {
 public:
     ~CG3DVertexCounts();
     int count() const { return m_count; }
+    float &operator[](int index) __asm__("FUN_081139e0");
 
 private:
     int m_count;
@@ -447,6 +448,7 @@ public:
     void removeImage(SGRendererImage *image) __asm__("FUN_092ff834");
     float scaleToLoadData(float scale) const __asm__("FUN_092f6b64");
     int allocateTexture(const SGTextureSize &size) __asm__("FUN_092f6ab4");
+    void drawTerrain() __asm__("FUN_092f7fc4");
 
 private:
     CGGlobeSurfaces m_surfaces;

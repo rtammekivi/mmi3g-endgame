@@ -58,7 +58,7 @@ void CG3DRenderer::reset(SG3DTile &tile) const
     tile.m_position = viewDistance;
     tile.m_flags = 0;
     tile.m_state = 0;
-    tile.m_vertices = 0;
+    tile.m_textureState = 0;
     tile.m_28 = -1;
     tile.m_32 = -1;
     tile.m_cell = SG3DPoint(Maximum, Maximum);

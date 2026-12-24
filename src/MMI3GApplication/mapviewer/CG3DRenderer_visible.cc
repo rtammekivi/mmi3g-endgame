@@ -56,14 +56,14 @@ void CG3DRenderer::setVisible(const SGGlobePosition &topLeft, const SGGlobePosit
 {
     for (int i = 0; i < m_grid.count(); i++) {
         SG3DTile &tile = m_tiles[i];
-        if ((tile.isUnlocked() || isVisible) && m_tiles[i].m_level == m_level && m_tiles[i].m_vertices
+        if ((tile.isUnlocked() || isVisible) && m_tiles[i].m_level == m_level && m_tiles[i].m_textureState
             && topLeft.x() <= tile.m_position.x() + m_tileWidth && bottomRight.x() >= tile.m_position.x()
             && topLeft.y() <= tile.m_position.y() + m_tileHeight && bottomRight.y() >= tile.m_position.y()) {
             if (!isVisible) {
-                tile.m_vertices = 0;
+                tile.m_textureState = 0;
                 tile.m_flags &= ~SG3DTile::Hidden;
             } else {
-                if (!tile.m_vertices)
+                if (!tile.m_textureState)
                     hbAssertFailed(1119, fileCG3DRenderer);
                 tile.m_flags |= SG3DTile::Hidden;
             }
