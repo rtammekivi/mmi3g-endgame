@@ -5,13 +5,14 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "mc_log.h"
+#include "cmd_args.h"
 #include "conf_parser.h"
 
 typedef struct commands {
     int count;
     int f4;
     char *names[32];
-    int (*handlers[32])(const char *arg, const char *arg2);
+    int (*handlers[32])(const char *arg, const char *arg2, int last);
     int f108[32];
     int f188[32];
 } commands_t;
@@ -21,7 +22,7 @@ typedef struct console {
     int (*parse_command)(struct console *con, char c);
     int (*current)(struct console *con, char c);
     char buf[0x400];
-    int length;
+    unsigned int length;
     conf_parser_t *parser;
 } console_t;
 
@@ -30,9 +31,9 @@ extern console_t *console __asm__("d_080606c4");
 extern unsigned int mc_signals __asm__("d_08060360");
 
 unsigned int verbose_parse(unsigned int *flags, const char *options, int single) __asm__("FUN_0804bb60");
-int cmd_verbosity(const char *arg, const char *arg2) __asm__("FUN_08057dc0");
-int cmd_vopts(const char *arg, const char *arg2) __asm__("FUN_08057e40");
-int cmd_list(const char *arg, const char *arg2) __asm__("FUN_08057f60");
+int cmd_verbosity(const char *arg, const char *arg2, int last) __asm__("FUN_08057dc0");
+int cmd_vopts(const char *arg, const char *arg2, int last) __asm__("FUN_08057e40");
+int cmd_list(const char *arg, const char *arg2, int last) __asm__("FUN_08057f60");
 int console_parse(console_t *con, char c) __asm__("FUN_08058020");
 int console_parse_command(console_t *con, char c) __asm__("FUN_08058340");
 int console_init(void) __asm__("FUN_08058460");
@@ -40,7 +41,7 @@ int console_shift(char *buf, int size, int n) __asm__("FUN_08058560");
 int console_input(console_t *con, char *buf, int size) __asm__("FUN_08058600");
 int console_run_file(const char *path) __asm__("FUN_08058720");
 
-int cmd_verbosity(const char *arg, const char *arg2)
+int cmd_verbosity(const char *arg, const char *arg2, int last)
 {
     unsigned int level;
 
@@ -55,7 +56,7 @@ int cmd_verbosity(const char *arg, const char *arg2)
     return 0;
 }
 
-int cmd_vopts(const char *arg, const char *arg2)
+int cmd_vopts(const char *arg, const char *arg2, int last)
 {
     const char *p = NULL;
     unsigned int flags = 0;
@@ -77,7 +78,7 @@ int cmd_vopts(const char *arg, const char *arg2)
     return 0;
 }
 
-int cmd_list(const char *arg, const char *arg2)
+int cmd_list(const char *arg, const char *arg2, int last)
 {
     char buf[0x80];
     int n;
@@ -96,6 +97,62 @@ int cmd_list(const char *arg, const char *arg2)
     buf[n - 1] = '\n';
     buf[n] = '\0';
     mc_print(0, "%s", buf);
+    return 0;
+}
+
+int console_parse(console_t *con, char c)
+{
+    char **argv;
+    unsigned int length;
+    int argc;
+    int j;
+    int i = 0;
+
+    if (c == '{') {
+        MC_DEBUG(3, 0x100000, "start parsing command\n");
+        console->parser = conf_parser_create();
+        console->current = console_parse_command;
+        return console->current(con, '{');
+    }
+    if (con->length > sizeof(con->buf) - 1) {
+        MC_DEBUG(0, 0x100000, "command too long (max %d), skipped\n", sizeof(con->buf));
+        con->length = 0;
+        return 0;
+    }
+    con->buf[con->length] = c;
+    length = con->length + 1;
+    if (c == '\r' || c == '\n') {
+        if (length > 1) {
+            con->length = length;
+            argv = cmd_parser(NULL, con->buf, con->length);
+            for (argc = 0; argv[argc] != NULL; argc++)
+                ;
+            for (; commands.names[i] != NULL; i++) {
+                if (commands.names[i] != NULL && strcmp(commands.names[i], argv[0]) == 0) {
+                    if (argv[1] != NULL) {
+                        MC_DEBUG(1, 0x100000, "cmd 1: %s\n", argv[1]);
+                        if (argv[2] != NULL) {
+                            MC_DEBUG(1, 0x100000, "cmd 2: %s\n", argv[2]);
+                            commands.handlers[i](argv[1], argv[2], 0);
+                        } else {
+                            commands.handlers[i](argv[1], NULL, 0);
+                        }
+                    } else {
+                        commands.handlers[i](NULL, NULL, 0);
+                    }
+                    break;
+                }
+            }
+            for (j = 0; argv[j] != NULL; j++)
+                free(argv[j]);
+            free(argv);
+            con->length = 0;
+        } else {
+            con->length = 0;
+        }
+    } else {
+        con->length = length;
+    }
     return 0;
 }
 
