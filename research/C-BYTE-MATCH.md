@@ -12780,3 +12780,8 @@ A constant pool two insns too early with all code equal: a test through a helper
 - Reload registers off by one from some point on: count the constants stored just before it. A `#0` or `#1` that is a reload
   there and a pseudo in yours was set much earlier (`int startStep = 1;` before a few calls, used for several counters).
 - 4-byte float slots after all aggregates in the frame are separate `float`s passed by reference, not a struct.
+- An array filled through a stepping pointer (`add #8,r3` per element, members read again for each) is an aggregate
+  initialiser of constructed elements: `SG3DPoint corners[4] = { SG3DPoint(..), ... };`.
+- `add #8,r15` after the last call, before a destructor: that object's scope ends in an inner block ahead of `return`
+  (a `return` in the same block throws the pending pops away).
+- `x == 2 || x == 3` left as two compares goes through an inline accessor; on a plain member GCC folds it to a range.

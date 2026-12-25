@@ -78,7 +78,7 @@ void CG3DRenderer::setVisible(const SGGlobeWindow &window)
                SGGlobePosition(window.m_x + window.m_size.m_x, window.m_y + window.m_size.m_y), 1);
 }
 
-void CG3DRenderer::unlockTiles()
+void CG3DRenderer::unlockTiles(double scale, const CG3DCamera *camera)
 {
     for (int i = 0; i < m_grid.count(); i++) {
         SG3DTile &tile = m_tiles[i];

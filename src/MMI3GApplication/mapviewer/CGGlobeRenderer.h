@@ -473,7 +473,9 @@ struct SGGlobeStyle {
     float m_lightRatio;
     int m_992;
     int m_lightAngle;
-    int m_1000[56];
+    int m_1000;
+    float m_terrainScales[2];
+    int m_1012[53];
     int m_highlightSpeed;
     int m_1228[44];
     unsigned m_carsorCount;
@@ -488,7 +490,8 @@ struct SGGlobeStyle {
     CGGlobeScaleLevels m_modelScales;
     int m_2184[23];
     int m_isCarsorVisible;
-    int m_2280[19];
+    int m_2280[18];
+    float m_meshScale;
     float m_heightScale;
     int m_2360[5];
     unsigned m_terrainLevels;
@@ -516,6 +519,7 @@ struct SGGlobeTransform {
     }
     SGGlobeTransform inverse() const __asm__("FUN_092b2498");
     SGGlobePosition operator*(const SGGlobePosition &position) const __asm__("FUN_092b2114");
+    SGGlobeVector operator*(const SGGlobeVector &point) const __asm__("FUN_092e0da0");
 
     double m_values[2][3];
 };
