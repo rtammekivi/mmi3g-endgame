@@ -66,6 +66,29 @@ unsigned CValue::asUInt()
     return mValue;
 }
 
+bool CValue::asBool()
+{
+    bool ret = false;
+    switch (type()) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+        ret = (mValue != 0);
+        break;
+    case 8: {
+        float f = 0.0f;
+        getBytes(4, &f);
+        ret = (f != 0.0f);
+        break;
+    }
+    }
+    return ret;
+}
+
 unsigned CValue::getBytes(unsigned n, void *buf)
 {
     unsigned ret = 0;
