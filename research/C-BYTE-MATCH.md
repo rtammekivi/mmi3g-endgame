@@ -12639,3 +12639,11 @@ A constant pool two insns too early with all code equal: a test through a helper
   (`list.at(i)`, `edgeOf(i, 0)`) on each argument the original evaluates early and keep the plain `list[i]` on the rest.
 - An address (`this + 16`) that ours computes once at the top although only loops use it is code hoisting. `if (x == 1) n++`
   in place of `n += x == 1` changed the first loop enough to keep it inside.
+- Loads from a table that move ahead of stores: the original reads a local `const T table[n] = {...}` directly
+  (`table[i].m_x`), so the loads count as unchanging. A non-const table, `memcpy` or a pointer to it does not do this.
+- A call to `strcpy` with a literal where ours copies inline: declare the function under another name
+  (`char *copyText(char *, const char *) __asm__("strcpy")`).
+- `exts.w` kept before a test of the lowest bit: `offset - (offset >> 1) * 2` instead of `offset & 1`.
+- Spill slots are given out in the order the pseudos were made: read the declaration order of the variables from the
+  frame offsets. Where values get computed again shows how far cse followed a path (at most 10 conditions);
+  `--param max-cse-path-length=n` tells whether the draft has too few conditions before that point. For diagnosis only.

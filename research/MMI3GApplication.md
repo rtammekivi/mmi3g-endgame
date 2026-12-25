@@ -6055,3 +6055,13 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   `r11` and the scrolled area in `r12`, and copies the loop value in the delay slot of the bottom test; the draft has `this` in `r11`.
   The y offset for `translate` is loaded and converted after the x offset. Ruled out: `translate` with `int`, `double`,
   `const double &` and point parameters (the point gives the size), offsets in locals.
+- `09395338` `mostHandleLine` (draft `09395338.c` with its header patch): same size (3772), 16 lines differ, all in the "msk"
+  command: the firmware has the argument pointer in `r11` and the number of words in `r10`, the draft the other way round
+  (allocation priorities 2182 and 2174). Ruled out: a helper for counting, the loop shapes, operand orders, types and
+  declaration order of both variables, extra pointers, initialisers of the result.
+- `0939f4f0` `mostAddNextDestination` (draft `0939f4f0.cc` with its header patch, which moves the class into `CMostTrail.h`):
+  calls and blocks agree, 4152 against 4052 bytes and about 500 lines. In the firmware cse stops at the test
+  `point.m_speed == UNKNOWN_SPEED` in `addWayPoint`: the addresses of the scale and of `trip->m_target` are computed again after it.
+  In the draft cse goes on (`--param max-cse-path-length=7` brings the count to 436), and the frame is 20 bytes too big.
+  Ruled out: `?:`, `switch` and `else` for the speed, helpers for the position, the result forms of `loadDestination`
+  (`< 0` gives 367 lines, but the firmware tests for zero), one to three more conditions before the call.
