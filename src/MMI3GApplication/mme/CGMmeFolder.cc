@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringC1EPKc=0x08078040 __get_errno_ptr=0x0804acc0 _ZTV11CGMmeFolder=0x0950178c _ZN11CGMmeFolderC1ERK9CHBStringjP15CGMmeFolderListi=0x083eee6c __udivdi3_i4=0x0804ab70 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringC1EPKc=0x08078040 __get_errno_ptr=0x0804acc0 _ZTV11CGMmeFolder=0x0950178c _ZN11CGMmeFolderC1ERK9CHBStringjP15CGMmeFolderListi=0x083eee6c __divdi3_i4=0x0804ab70 */
 #include "CReMoveHelper.h"
 
 struct CDirent {
@@ -122,8 +122,8 @@ int CGMmeFolder::searchForSubDir()
     long long elapsed = 0;
     long long maxTime = (long long)getWatchdogTimeout() * 1000000;
     if (maxTime > 0) {
-        maxTime = (unsigned long long)(maxTime * 8) / 10;
-        trace.info(sWatchdogLimit, (unsigned long long)maxTime / 1000000);
+        maxTime = maxTime * 8 / 10;
+        trace.info(sWatchdogLimit, maxTime / 1000000);
     } else {
         trace.info(sNoWatchdog);
     }
@@ -199,8 +199,8 @@ int CGMmeFolder::searchForSubDir()
                 break;
             }
             elapsed = hbElapsed(startTime);
-            trace.info(sMaxTime, (unsigned long long)maxTime / 1000000);
-            trace.info(sElapsed, (unsigned long long)elapsed / 1000000);
+            trace.info(sMaxTime, maxTime / 1000000);
+            trace.info(sElapsed, elapsed / 1000000);
         } while (withinTime(maxTime, elapsed) && entry);
 
         m_directoryOffset = tellDirectory(directory);
