@@ -984,13 +984,7 @@ they wait for a separate agent with a fresh approach.
   (right before its use, the asm also delays the post-increment copy behind a constant load).
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
-  tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_08134180` (IOD
-  createFromInputStream, `park/mp4_iod_read.cc`, 96): the URL path's own copy of the loop test as in
-  `mp4_object_desc_read.c` (145 to 96); left are self/is in r8/r9 swapped and the profile path, where the original
-  also tests the incremented `bytes_read` in place (another copy there, or a `while`, moves the prologue).
-  b23: that copy (either sense, with or without a `for (;;)`/`while` loop as in the ES read) lets gcse PRE copy
-  the `mp4_parse_desc` address onto both loop entry edges, where it lives across the loop in r10 (210-230;
-  116-145 with `-fno-gcse`).
+  tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge.
   Harman changed MP4GetMediaSample and
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream

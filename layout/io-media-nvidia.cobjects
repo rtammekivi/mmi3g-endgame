@@ -1112,6 +1112,7 @@
 08133700 src/io-media-nvidia/mp4_list.cc
 081339a0 src/io-media-nvidia/mp4_iod.cc
 08133d60 src/io-media-nvidia/mp4_iod_serialize.cc
+08134180 src/io-media-nvidia/mp4_iod_read.cc
 081343c0 src/io-media-nvidia/mp4_od_destroy.cc
 081346c0 src/io-media-nvidia/mp4_handle.cc
 08134960 src/io-media-nvidia/mp4_handle_stream.cc
