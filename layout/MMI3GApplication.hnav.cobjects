@@ -10752,6 +10752,7 @@ split src/MMI3GApplication/mapviewer/CGGR2DFramebufferBackendFixed_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_position.cc
 split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed.cc
+split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGTexTileLists.cc
 split src/MMI3GApplication/mapviewer/CGRouteDataLists.cc

@@ -5587,7 +5587,7 @@ Differences are the number of instructions of the best draft that differ. The fl
     address of the pitch matrix after the pitch angle, ours before. Ruled out: rotation classes, functions returning the
     matrix, named matrices, `Pi` in a local, reference and `const` parameters.
   - `CGGR25DFramebufferBackendFixed`: `09329488`, `09329600` (clipping) keep the clip
-    codes in stack slots, about 78 and 130 lines; `0932a318` (constructor) about 41.
+    codes in stack slots, about 78 and 130 lines.
   - `0932d06c` (float triangle fill, twin of `CGGRFixedTriangleRasterizer`): 142 lines; the original reads the points' `y`
     again after the clip codes, ours shares the loads. The codes are `(x < left ? 1 : 0) | ...` in an inline function.
   - `0933878c` (`CGDrawJob::createStreetLayers`): 10 lines. The style copies read the border colour into a `const` local
