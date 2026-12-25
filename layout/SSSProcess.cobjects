@@ -1742,6 +1742,7 @@
 08107c08 src/SSSProcess/starrec/DynBuf_AddStringInclNull.c
 08107c88 src/SSSProcess/starrec/LexNet_Free.c
 08107d98 src/SSSProcess/starrec/Lexicon_Free.c
+08108144 src/SSSProcess/starrec/PNet_GetLastChild.c
 0810816e src/SSSProcess/DsrParam_2487.c
 08108184 src/SSSProcess/starrec/PNet_AddText.c
 0810835c src/SSSProcess/starrec/PNet_GetBit.c
