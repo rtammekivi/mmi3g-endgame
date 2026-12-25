@@ -22,6 +22,10 @@ struct CMapTypeZoomList {
     CMapTypeZoom *m_data;
     CMapTypeZoom m_default;
 
+    CMapTypeZoomList();
+    CMapTypeZoomList(const CMapTypeZoomList &other);
+    ~CMapTypeZoomList();
+
     int count() const { return m_count; }
     CMapTypeZoom &operator[](int index) __asm__("FUN_081213bc");
     CMapTypeZoomList &operator=(const CMapTypeZoomList &other) __asm__("FUN_08121778");
@@ -55,6 +59,10 @@ struct CMapTypeScalesList {
     int m_capacity;
     CMapTypeScales *m_data;
     CMapTypeScales m_default;
+
+    CMapTypeScalesList();
+    CMapTypeScalesList(const CMapTypeScalesList &other);
+    ~CMapTypeScalesList();
 
     int count() const { return m_count; }
     CMapTypeScales &operator[](int index) __asm__("FUN_08120954");
@@ -127,9 +135,11 @@ struct CGMapFeatureInfo;
 struct CGMapRouteDescriptor;
 struct CGMapManeuverInfo;
 
+class CGMapEventListener;
+
 class CGNavPosition {
 public:
-    virtual void slot0();
+    virtual void setListener(CGMapEventListener *listener);
     virtual void requestLocation(const CNavLocation &location);
     virtual void requestPosition(const CNavGeoPosition &position, int isPoi, const CHBString &name);
     virtual void slot12();
@@ -155,6 +165,7 @@ public:
 class CGManoeuverZoomCtrl : public CGMapViewCtrl {
 public:
     CGManoeuverZoomCtrl(int instance, unsigned char role);
+    CGManoeuverZoomCtrl(CGNavPosition *position);
     virtual void processEvent(const CHBEventBase &event);
 
     int processEvent(const unsigned &id, float scale) __asm__("FUN_08120b88");
@@ -175,6 +186,7 @@ public:
 class CGAutoZoomCtrl : public CGMapViewCtrl {
 public:
     CGAutoZoomCtrl(int instance, unsigned char role);
+    CGAutoZoomCtrl(CGNavPosition *position, CHBList<float> *scales);
     virtual void processEvent(const CHBEventBase &event);
 
     int processEvent(float scale) __asm__("FUN_081214d0");

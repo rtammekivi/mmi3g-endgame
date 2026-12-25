@@ -10,24 +10,24 @@ void CGMapViewerApp::configureViews()
             switch ((*m_views)[i]->m_type) {
             case 0:
                 if (settings->m_isActive == 1 || m_activeView == i)
-                    ((CGMap2DCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_isMapConfigured);
-                if (m_isMapConfigured == 0)
+                    ((CGMap2DCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_settings.m_isMapConfigured);
+                if (m_settings.m_isMapConfigured == 0)
                     ((CGMap2DCtrl *)(*m_views)[i]->m_ctrl)->showObjectStates(m_objectFlags);
                 break;
             case 1:
-                ((CGMapRgsCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_isMapConfigured);
+                ((CGMapRgsCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_settings.m_isMapConfigured);
                 break;
             case 2:
-                ((CGISZoomCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_isMapConfigured);
+                ((CGISZoomCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_settings.m_isMapConfigured);
                 break;
             case 3:
-                ((CGMapJctCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_isMapConfigured);
+                ((CGMapJctCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_settings.m_isMapConfigured);
                 break;
             case 4:
-                ((CGMapCompassCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_isMapConfigured);
+                ((CGMapCompassCtrl *)(*m_views)[i]->m_ctrl)->applySettings(m_settings.m_isMapConfigured);
                 break;
             case 5:
-                ((CGMapScaleSource *)(*m_views)[i]->m_ctrl)->setListener(m_isMapConfigured);
+                ((CGMapScaleSource *)(*m_views)[i]->m_ctrl)->setListener(m_settings.m_isMapConfigured);
                 break;
             }
             handleEventViewInterface((unsigned char)i, 7, 3);

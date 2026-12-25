@@ -88,6 +88,8 @@ struct CGMapUpdateEvent {
     ~CGMapUpdateEvent() __asm__("FUN_08126c6c");
 };
 
+class CGMapEventListener;
+
 class CGMapViewCtrl {
 public:
     CGMapViewCtrl(int instance, unsigned char role);
@@ -99,7 +101,9 @@ public:
     void notifyMap(int id) __asm__("FUN_081225f8");
     void notify(int id) __asm__("FUN_0811e570");
 
-    int m_listeners;
+    void setListener(CGMapEventListener *listener) { m_listener = listener; }
+
+    CGMapEventListener *m_listener;
     int m_instance;
     unsigned char m_role;
 };

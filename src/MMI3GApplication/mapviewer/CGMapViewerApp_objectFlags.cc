@@ -65,9 +65,9 @@ void CGMapViewerApp::handleDistanceEvents(int id)
             }
         }
         m_observer->restoreObjectFlags(flags);
-        m_observer->restoreSelectedView(m_selectedView);
-        requestAutoZoom(m_isAutoZoomEnabled);
-        requestManoeuverZoom(m_isManoeuverZoomEnabled);
+        m_observer->restoreSelectedView(m_settings.m_selectedView);
+        requestAutoZoom(m_settings.m_isAutoZoomEnabled);
+        requestManoeuverZoom(m_settings.m_isManoeuverZoomEnabled);
         updateCameraState();
         requestObjectFlags(flags);
     }

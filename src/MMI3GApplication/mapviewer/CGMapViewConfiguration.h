@@ -36,6 +36,9 @@ public:
     static CGMapViewConfiguration *createView(const char *role, unsigned char instance, int width, int height, CGMapWindowState *settings);
     static CGMapViewConfiguration *createCompassView(const char *role, unsigned char instance, int width, int height, void *settings);
 
+    const int &type() const { return m_type; }
+    CHBString role() const __asm__("FUN_0810f6d0");
+
     int m_type;
     CGMapViewCtrl *m_ctrl;
     void *m_proxy;
