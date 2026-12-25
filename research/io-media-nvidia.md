@@ -1859,34 +1859,7 @@ they wait for a separate agent with a fresh approach.
   `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
   slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`
   multiplier and the list offset into the original's r13/r4.
-  **Hard-parked.** Rounds h2, h4, h12, hp9, hp24, hp25, hp28, hp34. hp24, 123 (was 180, ld -n 34): two `"+r"` launders of `af_len` after its read (launder sweep). `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
-  through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
-  layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it
-  there). Left: cse follows the scrambling test's jump around the pid test (skip-block) and reuses the `afc` load in
-  the `afc == 2 || afc == 3` test, where the original reloads it; the `afc == 0` test reuses it in both. Separate
-  `return 0`s with `(afc != 1 && pid == 0x1fff) || afc == 0` give exactly that cse (the `&&` false label has two
-  uses, so the path stops), but their return blocks then get different reload registers for the `-1` call-site and
-  the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
-  `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
-  prologue (rename ticks). hp9: `-fno-cse-skip-blocks` (a flag other files of this binary use) with the test nested
-  as `if (afc != 1) { if (pid == 0x1fff) break; if (afc == 0) break; }` gives the original's tests without the
-  clobber: `afc == 1` jumps past the `afc == 0` test, `afc` is reloaded for `afc == 2 || afc == 3` and `this` is
-  reloaded r0-indexed (now the park draft, ld -n 56 against 58 for the old draft without its clobber). Left: the
-  payload sum, where ours adds 188 into `buf - len` (r0) and the original adds `buf - len` into the 188 constant in r0
-  (`buf + (188 - len)`, `&buf[188 - len]`, `buf - len + 188` and `(buf + 188) - len` fold to the same RTL), and
-  scheduling in the PCR block. The pool words differing in `sbs.py` are relocations, not a different pool.
-  h12, 97 (119 over the whole span; was 232): the `goto bad` tests as `do { ... break; ... } while (0); return 0;`,
-  `__asm__ ("" ::: "memory")` before the scrambling test (cse then reloads `this` and `afc` in the `len` block
-  as the original does) and the PCR block without the sweep's `"+r"` launders of `base`/`ext`, with `ext =
-  (unsigned long long)br.Read(1) << 8` (each launder added a stack round trip of the SjLj-resident 64-bit local).
-  Left: the prologue's parameter spill order (`buf`, `n`, `this` in the original), the payload block reloading
-  `this` through an `sp + 64` base where the original keeps the test block's `r3` (so `buf` loses its r0 fold),
-  and renames. A `volatile` read, `"+m"` on `afc` or the clobber at any other place add 32 bytes in the PCR
-  block; payload spellings (`&buf[188 - len]`, `buf + (188 - len)`, ...) are the same RTL; `const` on `n` or none
-  on `buf` 236-283. hp25: `const unsigned char *buf` (no `* const`) on the current draft gives the original's
-  prologue spill order (raw 175 to 163, ld -n 56 unchanged); left, the pid and constant `-1` chains renamed one
-  step off (rnreg "orig reg busy" in bb17) and the PCR block's scheduling; pid-test spellings don't help. hp28: with hp24's two `"+r"` launders of `af_len` on top of hp25's draft it is 129 over the whole span (ld -n 31; without them 192/56, one launder 146/28); the launders store `af_len` two extra times, so they are priority hacks, not the source. The return blocks differ: the original sets the final `return 1`'s value (`mov #1,r13`) before the Unregister call and stores it to the result slot in that block, ours sets it after the call and crossjumps the slot store with the `return 0` block. A local for `af_len`, an assignment in the test, `int r` return shapes and 14 single `-fno-*` flags are no better; `* const buf` is 123 raw but ld -n 34. hp34: g++ 3.3 expands a constant `return 1` under the reader's cleanup as the destructor call first and the result set after it; a non-constant return expression is computed into a pseudo before the call and copied after, which is the original's shape (`mov #1,r13` live across the call), so its value was not a constant cse could fold. Every spelling cse can fold stays 129 (`int ret` set early, at `len = 184`, in the block, `true`, a `bool` flag of the payload test and `!pl`/`pl ^ 1`/`pl | 1`/`1 - pl` of it); `ret = 0` before the loop with `ret = 1` at its end and `return ret` after it, `afc == 2`, `afc >> 1`, `afc != 3` and the like put a real pseudo there but move the blocks (154-375).
-  `CNvTransportParser` section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  `CNvTransportParser` section handlers (0x81abf80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. The C2/C1 constructor is
   `nv_ts_parser_ctor.cc`: its member list (NIT/SDT/PAT/PMT infos, the two `new[]` tables as a `CNvArray<T>` whose
   `operator T *()` gives the `this + 0x5c` loads) is the full parser layout; an unused `char[4]` local supplies a

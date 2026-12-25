@@ -13104,3 +13104,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   there comes from a reload register taken once more or less earlier in the function: `sh.field = 0; skip = 0;` against
   `skip = 0; sh.field = 0;`, the order of the initialisers after a call, then `void` against `int` callees
   (`nv_h264p_slice_data.cc`, 111 to 0; ranked by first difference, 117 to 124 halfwords on the way).
+- **Reloads that look like a `-fno-cse-*` flag, and a constant result set ahead of a destructor call in one of several
+  `return`s**: one `if (a || (b && c) || ... )  return 0;` holding all the checks instead of separate `if`s. The false labels
+  inside it have two uses, which stops cse's path, and the shared `return 0` block keeps its own registers
+  (`nv_ts_packet_parse.cc`, 129 to 0 without flags, `goto`s or launders). With `if (len != 0) return 1; return 0;`
+  ahead of the final `return 1;`. Before anything else, try 4 or 5 ways of combining the guards over 4 or 5 return shapes.
