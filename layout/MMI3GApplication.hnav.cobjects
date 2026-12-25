@@ -2661,6 +2661,7 @@ split src/MMI3GApplication/audio/saRequestFlag.cc
 split src/MMI3GApplication/hb/stubRequestInst.cc
 split src/MMI3GApplication/hb/stubRequestInst2.cc
 split src/MMI3GApplication/hb/stubRequestInstNoFp.cc
+split src/MMI3GApplication/hb/CStubRequestHandler_accept.cc
 split src/MMI3GApplication/hb/proxyCtorMembers.cc
 split src/MMI3GApplication/hb/proxyCtorEmptyMember.cc
 split src/MMI3GApplication/audio/proxyCtorVptrMembers.cc
@@ -4658,6 +4659,7 @@ split src/MMI3GApplication/nav/CWhereAmISearch.cc
 split src/MMI3GApplication/nav/CWhereAmICandidates.cc
 split src/MMI3GApplication/nav/CNavRectangle.cc
 split src/MMI3GApplication/nav/CNavResultCommand.cc
+split src/MMI3GApplication/nav/CNavResultRangeList.cc
 split src/MMI3GApplication/nav/CGrmTask.cc
 split src/MMI3GApplication/nav/CGrmRouteCalculate.cc
 split src/MMI3GApplication/nav/CGrmJobPool.cc
@@ -6356,6 +6358,7 @@ split src/MMI3GApplication/nav/CCISSotGpsMost_changeRearGear.cc
 split src/MMI3GApplication/nav/CHBNavRSPDispatcher.cc
 split src/MMI3GApplication/nav/CLim_init.cc
 split src/MMI3GApplication/nav/speechStaticInitForward.cc
+split src/MMI3GApplication/nav/CNavSpeech_clear.cc
 split src/MMI3GApplication/nav/CGyroKalman_check.cc
 split src/MMI3GApplication/nav/CGyroKalman_scale.cc
 split src/MMI3GApplication/nav/CLimInterface_dispatch.cc
@@ -8468,6 +8471,7 @@ split src/MMI3GApplication/gps/CDay.cc
 split src/MMI3GApplication/gps/CSentenceReader.cc
 split src/MMI3GApplication/gps/CUbxNavMessages.cc
 split src/MMI3GApplication/fuf/CPatBranchNode.cc
+split src/MMI3GApplication/fuf/CPatternRef.cc
 split src/MMI3GApplication/fuf/CConstituentNode.cc
 split src/MMI3GApplication/fuf/fufPatternLists.cc
 split src/MMI3GApplication/hb/tmcFilterListInsert.cc
@@ -9813,6 +9817,7 @@ split src/MMI3GApplication/mapviewer/CGMapJVRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapJVViewStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerManagerImplStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManagerStaticInit.cc
+split src/MMI3GApplication/mapviewer/coordinateLimitsStaticInit.cc
 split src/MMI3GApplication/mapviewer/pathTablesStaticInit.cc
 split src/MMI3GApplication/mapviewer/CMapDrawParamsStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapWindowStaticInit.cc
