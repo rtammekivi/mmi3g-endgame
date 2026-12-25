@@ -659,6 +659,7 @@
 08099d60 src/SSSProcess/saip/SAIPDbgData_ResetChannels.c
 08099dac src/SSSProcess/saip/SAIPDbgData_ParseMode.c
 08099e88 src/SSSProcess/saip/SAIPDbgData_FreeRequests.c
+08099f0c src/SSSProcess/saip/SAIPDbgData_SSECallback.c
 0809a018 src/SSSProcess/saip/SAIPDbgData_Init.c
 0809a144 src/SSSProcess/SAIP_1242.c
 0809a188 src/SSSProcess/saip/SAIPDbgData_AddRequest.c

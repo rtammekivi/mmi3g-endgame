@@ -12665,3 +12665,13 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   functions. The compare masks relocated words, so read the pool of `out/build-hnav/<name>/asm/.../FUN_<addr>.S`: the
   "unknown mode" message of `SAIP_AmxPostModeSwitchCB` goes to `SAIP_SendInfo`, its other five to `SAIP_SendError`. The note
   had it as a scheduling difference after 120 declaration orders.
+- **A load through a parameter scheduled behind stack-argument stores it does not depend on** (`dbg->trace` loaded last,
+  right ahead of its `jsr`, where ours loads it first): the pointer is a local copy of the parameter (`struct SAIPDbgData
+  *dbg = self;`). The copy insn of a parameter pseudo stands ahead of `NOTE_INSN_FUNCTION_BEG` and gets the argument's base
+  value in `init_alias_analysis`; a copy in the body (`mov r7,r9` either way) has no base value after reload, so sched2 sees
+  every load through it as depending on the pending `@(n,r15)` stores. The code is otherwise the same with or without the
+  copy, so try it on any sched2-only difference around a call with stack arguments (`SAIPDbgData_SSECallback`, 9 to 0).
+- **A conditional branch left unfilled where ours takes the fall-through's `mov rA,rB` into the slot**: look further down
+  for a call whose own delay slot sets the same register. dbr fills call slots first, and `mark_target_live_regs` then
+  counts a register set in a call's slot as live at the branch target (the call kills, then the slot sets). Fix the later
+  call's slot and the branch follows; it is one difference, not two (same function).
