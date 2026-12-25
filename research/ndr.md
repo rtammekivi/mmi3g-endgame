@@ -410,8 +410,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
   match, the original keeps `this` in `r11` and the counter in the zero register of the `v` local (`r9`); counter
   placement, the `msg` copy and loop forms tried.
-- The `CProcessCh5` constructor (0x805c56c) is identical but for its
-  register choices (62 of 146, as in `CProcessCh5_hfs`).
 - `CProcessCh5::processTEMPERATURE` (0x805e374, draft `src/ndr/park/CProcessCh5_processTemperature.cc`; needs
   `#define CVALUE_IMPL`, `_ZN6CValueC1Es=0x080485b4` in the unit's asmtree-syms and `char m8c[4]; int mRevErrors;
   int mTempErrors; char m98[0x10]` for `char m8c[0x1c]`): 250 of 332. The error counter is `mTempErrors`

@@ -1,5 +1,5 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops */
-/* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
+/* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5C1EiPKcS1_=0x0805c56c _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN6CValueC1Ev=0x08048910 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
 #define CVALUE_IMPL
 #include <string.h>
 #include "CContainer.h"
@@ -77,7 +77,13 @@ public:
     int processRainSens(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
         __asm__("FUN_0805dcc4");
 
-    char m8c[0x1c];
+    int m8c;
+    int m90;
+    int m94;
+    int m98;
+    int m9c;
+    int ma0;
+    int ma4;
     int mPulseIds[4];
     int mAccInit;
     Ch5Acc mAcc;
@@ -88,7 +94,8 @@ public:
     float mAccFactor;
     unsigned mTime;
     unsigned short mTime10;
-    char m11e[6];
+    short m11e;
+    int m120;
     int mExtGyroInit;
     unsigned short mExtGyroTicks;
     short m12a;
@@ -114,6 +121,26 @@ const char *CProcessCh5::className()
     if (n == 0)
         n = "unknown";
     return n;
+}
+
+CProcessCh5::CProcessCh5(int id, const char *name, const char *b)
+    : CContainer(id, name, b),
+      m8c(0), m90(0), m94(0), m98(0), m9c(0), ma0(0), ma4(0),
+      mAccInit(0), mAccScale(0), mTime(0), mTime10(0), m120(0),
+      mExtGyroInit(0), mExtGyroTicks(0), mExtGyroTime(0), mExtGyroVal(0),
+      m134(1), m135(1)
+{
+    mPulseIds[0] = 0x200d2;
+    mPulseIds[1] = 0x200d3;
+    mPulseIds[2] = 0x200d4;
+    mPulseIds[3] = 0x200d5;
+    memset(&mAccRec, 0, sizeof mAccRec);
+    CIOSObject *o1 = rootObject()->member(0x2021b);
+    o1->addListener(this, -1);
+    m134 = o1->value(-1).ucharValue();
+    CIOSObject *o2 = rootObject()->member(0x2025f);
+    o2->addListener(this, -1);
+    m135 = o2->value(-1).ucharValue();
 }
 
 CProcessCh5::~CProcessCh5()
