@@ -4717,6 +4717,7 @@ split src/MMI3GApplication/nav/scoutProtocol.cc
 split src/MMI3GApplication/nav/CRouteStreetName.cc
 split src/MMI3GApplication/nav/CGtmTourVisibility.cc
 split src/MMI3GApplication/nav/scoutQueue.cc
+split src/MMI3GApplication/nav/scoutLinkUpdate.cc
 split src/MMI3GApplication/nav/CGtmDirectory_delete.cc
 split src/MMI3GApplication/nav/CRouteSectionList.cc
 split src/MMI3GApplication/nav/CRouteTextQuery.cc
