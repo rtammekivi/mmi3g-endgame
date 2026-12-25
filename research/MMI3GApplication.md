@@ -5587,8 +5587,6 @@ Differences are the number of instructions of the best draft that differ. The fl
     codes in stack slots, about 78 and 130 lines.
   - `0932d06c` (float triangle fill, twin of `CGGRFixedTriangleRasterizer`): 142 lines; the original reads the points' `y`
     again after the clip codes, ours shares the loads. The codes are `(x < left ? 1 : 0) | ...` in an inline function.
-  - `0933878c` (`CGDrawJob::createStreetLayers`): 10 lines. The style copies read the border colour into a `const` local
-    first and store it before the colour; the first and third copy then match, the second has `r2`/`r3` swapped.
   - `09337758` (`CGDrawJob::findSplitPoint`): 35 lines, `r10`/`r11` swapped between the tile and the split position, the
     rest follows. The helpers are in `CGDrawJob.h` (`locate`, `readPoint`), the outputs are references.
   - `0933f420` (`CGProvider::overviewBoxAndScale`): 305 lines, mostly renamed registers. The original keeps the pointer to
