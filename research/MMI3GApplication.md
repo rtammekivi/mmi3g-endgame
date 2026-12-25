@@ -5240,9 +5240,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
   rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
   layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
-- `0927131c` (`CGMapStyleTrail::update`): 2 of 438 lines, the symptom of `0926af54`: without traces the firmware stores
-  `m_lines[1].m_isEnabled` between the address of `m_lines[2]` and its store. Ruled out: all store orders, chained stores, references,
-  pointers, loops, a local zero.
 - `09270c20` (`CGNamingTexturedInitializer::initialize`): 34 of 513 lines. The counter's zero in `r8` is reused for the glyph
   constructor's zeros (the firmware has a separate `r3`), and the first parameter spill and the arguments of the last `upload` call are
   ordered differently. Ruled out: about 40 single flags, places and types of the counter, length helpers, `?:`.
