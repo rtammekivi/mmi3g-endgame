@@ -199,7 +199,7 @@ struct CGManeuverTile {
     void getLanes(unsigned short maneuver, CGManeuverLanes *lanes) const __asm__("FUN_08d58f98");
     short angleBetween(unsigned street, int direction, unsigned nextStreet, int nextDirection) const __asm__("FUN_08d58990");
     void updateAngle(unsigned street) const;
-    unsigned short restrictedStreet(unsigned street, int *direction) const __asm__("FUN_08d58624");
+    unsigned short restrictedStreet(unsigned short street, int *direction) const __asm__("FUN_08d58624");
     unsigned char restrictionAmount(unsigned street, int direction, int node) const __asm__("FUN_08d5870c");
     int forkSymbol(unsigned street, int direction, const CGManeuverConnections *connections) const __asm__("FUN_08d59110");
     void classifyFork(int node, int street, int direction) __asm__("FUN_08d58b0c");

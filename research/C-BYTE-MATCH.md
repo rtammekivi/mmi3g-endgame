@@ -13089,3 +13089,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - Before writing a parked loop by hand, try an instantiation of the project's own template on it (`hbListLowerBound` matched `092747ac` at once).
 - **`flag ? n : n | 0x8000` stored to a `short`, kept in a third register with a `mov.w` constant:** an inline helper `unsigned short f(unsigned n, int
   flag)`; the narrow return type cuts the constant to `HImode`, the wide parameter saves the `extu.w` (`CGraIZVectorList::add`, `08f327cc`).
+- **`cmp/eq #1; bf; ..; cmp/eq #2` on a bit field read once, the second compare not threaded:** pass the field as an `int` argument to the predicate
+  (`isRestricted(street.m_restriction, street, node)`) and compare it in a further inline function (`isDirection(restriction, 1)`); a local in the
+  predicate gives the same compares but other address registers (`CGManeuverTile::restrictionAmount`, `08d5870c`).
+- `extu.w` of a returned value that the firmware lacks: the parameter it came from is `unsigned short` too (`CGManeuverTile::restrictedStreet`, `08d58624`).
+- Two early `return 0` that must share one exit block: one `if (!a || (b && c)) return 0;` instead of two `if`s (`CCurNode::isFree`, `08e71080`).

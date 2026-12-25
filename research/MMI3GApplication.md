@@ -4757,9 +4757,6 @@ Differences are the number of instructions of the best draft that differ.
 - Parked `08d57330` (constructor of `CGIZTextBuffer`, reads the whole file): one inverted branch around the read loop.
 - Parked `08d5b4d0` (`CGMapLayerManagerImpl::requestSaveScreenshot`, 19 lines): the seconds are an `unsigned long long` multiplied in full by
   1000000, and the firmware loads them a second time into an unused register pair. Ruled out: local, helper function, constant as variable.
-- Parked `08d58624`, `08d5870c` (`CGManeuverTile`: next restricted street, number of restricted streets at a node, 24 and 6 lines): only
-  registers differ, in the loop. The test is `m_restriction` 1 with the last node or 2 with the first node, read once and compared in
-  inline functions; `m_streets[street]` written out and references to the street ruled out.
 - Parked `08d59110` (`CGManeuverTile`: symbol for a fork, one insn): the delay slot of the first ramp test holds the next comparison, ours
   a copy of the branch target. Needs the bit fields of `CGManeuverStreet`; five bodies for `isRamp` ruled out.
 - Parked `08d58b0c` (`CGManeuverTile::classifyFork`, 21 lines): only registers differ (`street` in `r12`, step counter in `r13`, ours swapped).

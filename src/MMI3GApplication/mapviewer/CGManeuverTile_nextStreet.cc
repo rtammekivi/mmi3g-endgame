@@ -24,3 +24,58 @@ int CGManeuverTile::nextStreet(int street, int *direction) const
     }
     return next;
 }
+
+enum { MaximumStreets = 20, NoStreet = 0xffff };
+
+static inline int isDirection(int restriction, int direction)
+{
+    return restriction == direction;
+}
+
+static inline int isRestricted(int restriction, const CGManeuverStreet &street, int node)
+{
+    return (isDirection(restriction, 1) && street.m_lastNode == node)
+        || (isDirection(restriction, 2) && street.m_firstNode == node);
+}
+
+unsigned short CGManeuverTile::restrictedStreet(unsigned short street, int *direction) const
+{
+    if (m_streets) {
+        int node = *direction ? m_streets[street].m_firstNode : m_streets[street].m_lastNode;
+        if (isRestricted(m_streets[street].m_restriction, m_streets[street], node))
+            return street;
+        unsigned short start = street;
+        street = (unsigned short)nextStreet(street, direction);
+        if (street != start) {
+            for (int i = MaximumStreets - 1; i >= 0; i--) {
+                if (isRestricted(m_streets[street].m_restriction, m_streets[street], node))
+                    return street;
+                street = (unsigned short)nextStreet(street, direction);
+                if (street == start)
+                    break;
+            }
+        }
+    }
+    return NoStreet;
+}
+
+unsigned char CGManeuverTile::restrictionAmount(unsigned street, int direction, int node) const
+{
+    int amount = 0;
+    unsigned start = street;
+    if (m_streets) {
+        if (isRestricted(m_streets[street].m_restriction, m_streets[street], node))
+            amount++;
+        street = (unsigned short)nextStreet(street, &direction);
+        if (street != start) {
+            for (int i = MaximumStreets - 1; i >= 0; i--) {
+                if (isRestricted(m_streets[street].m_restriction, m_streets[street], node))
+                    amount++;
+                street = (unsigned short)nextStreet(street, &direction);
+                if (street == start)
+                    break;
+            }
+        }
+    }
+    return amount;
+}
