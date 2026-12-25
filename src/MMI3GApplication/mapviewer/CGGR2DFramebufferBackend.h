@@ -117,6 +117,7 @@ public:
     void loadMatrix(const CGMatrix3 &matrix) __asm__("FUN_0932ce54");
     void multMatrix(const CGMatrix3 &matrix) __asm__("FUN_0932cebe");
     void drawArrays(int mode, int first, int count) __asm__("FUN_0932d508");
+    void drawElements(int mode, int count, int type, const void *indices) __asm__("FUN_0932d35c");
 
 private:
     void selectLineDrawer()
