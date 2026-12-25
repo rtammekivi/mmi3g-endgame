@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-cse-follow-jumps */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: s_082b2f70=0x082b2f70 */
 typedef unsigned u32;
 typedef unsigned char u8;
@@ -78,45 +78,44 @@ int mp4_iod_create_from(Mp4Desc *s, Mp4Stream *is)
         if (err)
             goto bail;
         self->bytes_read += self->url_len;
-        if (self->bytes_read < self->size)
-            goto body;
-        goto bail;
+        goto test;
     } else {
         GET8(od_profile);
         GET8(scene_profile);
         GET8(audio_profile);
         GET8(visual_profile);
         GET8(graphics_profile);
+        if (self->bytes_read >= self->size)
+            goto bail;
     }
-next:
-    if (self->bytes_read >= self->size)
-        goto bail;
-body:
-    err = mp4_parse_desc(is, &desc);
-    __asm__ volatile ("" : : "r" (err));
-    if (err)
-        goto bail;
-    if (desc->tag >= 0x40 && desc->tag <= 0x5f)
-        err = mp4_list_add(desc, self->oci);
-    else
-        switch (desc->tag) {
-        case 3:
-            err = mp4_list_add(desc, self->es);
-            break;
-        case 14:
-            err = mp4_list_add(desc, self->es_inc);
-            break;
-        case 10:
-            err = mp4_list_add(desc, self->ipmp);
-            break;
-        default:
-            err = mp4_list_add(desc, self->ext);
-            break;
-        }
-    if (err)
-        goto bail;
-    self->bytes_read += desc->size;
-    goto next;
+    for (;;) {
+        err = mp4_parse_desc(is, &desc);
+        if (err)
+            goto bail;
+        if (desc->tag >= 0x40 && desc->tag <= 0x5f)
+            err = mp4_list_add(desc, self->oci);
+        else
+            switch (desc->tag) {
+            case 3:
+                err = mp4_list_add(desc, self->es);
+                break;
+            case 14:
+                err = mp4_list_add(desc, self->es_inc);
+                break;
+            case 10:
+                err = mp4_list_add(desc, self->ipmp);
+                break;
+            default:
+                err = mp4_list_add(desc, self->ext);
+                break;
+            }
+        if (err)
+            goto bail;
+        self->bytes_read += desc->size;
+    test:
+        if (self->bytes_read >= self->size)
+            goto bail;
+    }
 bail:
     return err;
 }

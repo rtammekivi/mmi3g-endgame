@@ -1,9 +1,9 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
 /* asmtree-syms: _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 _ZdlPv=0x08045420 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+#include <string.h>
 #include <vector>
 
 extern const char s_thread_name[] __asm__("s_082b5b5c");
-extern const char s_localhost[] __asm__("s_082b5b78");
 
 struct INvRefCount {
     virtual int AddRef() = 0;
@@ -41,7 +41,6 @@ struct INvSocket : virtual INvRefCount {
 };
 
 int nv_socket_create_instance(INvSocket **out) __asm__("FUN_0816fe80");
-int nv_socket_inet_addr(unsigned *out, const char *str) __asm__("FUN_0816e8c0");
 
 struct hc_Mutex {
     int d[2];
@@ -69,11 +68,6 @@ struct CNvThread {
     virtual int IsSelf();
     virtual void t14();
     void Begin() { Start(0); }
-    void StopWait()
-    {
-        if (IsSelf() == 0)
-            Join();
-    }
     int d[15];
 };
 
@@ -97,13 +91,13 @@ struct NvSpyRect {
     int x;
     int y;
     int w;
-    int h;
+    long h;
     NvSpyRect() : x(-1), y(-1), w(-1), h(0) {}
 };
 
 struct NvSpyMode {
-    int on;
-    int paused;
+    long on;
+    long paused;
     int value;
     NvSpyMode() : on(0), paused(0), value(-1) {}
 };
@@ -115,15 +109,6 @@ struct NvSpyInfo {
     int d;
     int e;
     NvSpyInfo() : a(-1), b(0), c(0), d(-1), e(0) {}
-};
-
-struct NvSpyStats {
-    int a;
-    int b;
-    int c;
-    char d;
-    int e;
-    NvSpyStats() : a(0), b(0), c(0), d(0), e(0) {}
 };
 
 struct CNvSpyRequestListenerThread : CNvWorkerThread<NvSpyRequestListenerPacket, 32> {
@@ -138,7 +123,10 @@ struct CNvSpyRequestListenerThread : CNvWorkerThread<NvSpyRequestListenerPacket,
     NvSpyRect m_rect;
     NvSpyMode m_mode;
     NvSpyInfo m_info;
-    NvSpyStats m_stats;
+    int m_targetA;
+    int m_targetB;
+    unsigned char m_addr[5];
+    unsigned long m_port;
 };
 
 __asm__(".set _ZN8hc_MutexC1Ev, FUN_08165320");
@@ -149,13 +137,16 @@ __asm__(".set _ZN9CNvThreadD2Ev, FUN_08167780");
 __asm__(".set _ZN8hc_QueueI26NvSpyRequestListenerPacketED1Ev, FUN_0816cd40");
 __asm__(".set _ZTV15CNvWorkerThreadI26NvSpyRequestListenerPacketLi32EE, 0x082b5eb0");
 __asm__(".set _ZTV27CNvSpyRequestListenerThread, 0x082b5adc");
+__asm__(".global FUN_08168ba0\n.set FUN_08168ba0, _ZN27CNvSpyRequestListenerThreadC2Ev");
 __asm__(".global FUN_08168de0\n.set FUN_08168de0, _ZN27CNvSpyRequestListenerThreadC1Ev");
 
 CNvSpyRequestListenerThread::CNvSpyRequestListenerThread()
     : CNvWorkerThread<NvSpyRequestListenerPacket, 32>(s_thread_name, NvThreadPriority(45)), x112(0), m_bQuit(0)
 {
+    m_targetA = 0;
+    m_targetB = 0;
+    m_port = 0;
+    memset(m_addr, 0, 5);
     nv_socket_create_instance(&m_pSocket);
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     Begin();
 }
-
