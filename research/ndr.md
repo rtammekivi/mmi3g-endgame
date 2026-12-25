@@ -393,9 +393,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (frame 0x16c). The counter as `&&` tests (folds to `movt`/`and`), other field types and cse flags were tried.
 - `CGpsLog::instance` (0x8062540): the original reloads the guard and pointer addresses after the `new` call where
   ours keeps the guard address in `r8`; an explicit guard, a function-local static, an early return and
-  `__builtin_expect` give the same. `CGpsLog::putUbx` (0x80625d0): 51 of 66; the original keeps a `4` in `r12` for
-  the loop bound `n + 4 + 2` and tests the loop at the top, ours jumps to a bottom test (bound forms and an `end`
-  local tried).
+  `__builtin_expect` give the same.
 - `CDummyCh5::process` (0x8060864): 121 of 154 at best; the original lets the third `member()` result take `this`'s
   register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
   register. Separate result locals and the call orders around `setUShort` tried.
