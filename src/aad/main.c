@@ -1075,6 +1075,10 @@ static void event_cb(void *ctx, const char *what, int value)
 	logmsg("event %s %d", what, value);
 	if (!strcmp(what, "discovery"))
 		usb_kept();
+	else if (!strcmp(what, "video_focus_request")) {
+		if (value == AA_VIDEO_NATIVE || value == AA_VIDEO_NATIVE_TRANSIENT)
+			hmi_send("HIDE\n");
+	}
 	else if (!strcmp(what, "audio_focus")) {
 		if (g.native && value == 4)
 			source_want(0);

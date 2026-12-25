@@ -64,6 +64,7 @@ struct phone {
 	int64_t gear;
 	int64_t parking_brake;
 	int audio_open, audio_setup, audio_acks, mic_open_resp, mic_bytes, focus_state[4], nfocus;
+	int video_focus[8], nvideo_focus;
 	uint64_t mic_ts;
 	uint8_t rx[1 << 17];
 	size_t rx_len;
@@ -73,7 +74,7 @@ static struct aa_session *hu;
 static size_t video_bytes;
 static uint8_t video_last[64];
 static size_t audio_bytes[AA_CH_MAX];
-static int mic_event = -1;
+static int mic_event = -1, video_request = -1;
 
 static uint64_t now_us(void *ctx)
 {
@@ -130,6 +131,8 @@ static void event_cb(void *ctx, const char *what, int value)
 	printf("  hu event %s %d\n", what, value);
 	if (!strcmp(what, "mic"))
 		mic_event = value;
+	else if (!strcmp(what, "video_focus_request"))
+		video_request = value;
 }
 
 static int p_bio_send(void *ctx, const unsigned char *p, size_t n)
@@ -333,6 +336,12 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 			p_send(3, 0, 0x0000, v, vn + 8, 0x4000);
 			free(v);
 		}
+	} else if (ch == 3 && id == 0x8008) {
+		uint64_t mode = 0;
+
+		pb_find_uint(m, n, 1, &mode);
+		if (phone.nvideo_focus < 8)
+			phone.video_focus[phone.nvideo_focus++] = (int)mode;
 	} else if (ch == 3 && id == 0x8004) {
 		phone.acks++;
 	} else if (ch == 4 && id == 8) {
@@ -551,6 +560,33 @@ static int audio_test(void)
 	       audio_bytes[AA_CH_MEDIA_AUDIO] == 2 * (sizeof(pcm) - 8) && phone.nfocus == 2 &&
 	       phone.focus_state[0] == AA_FOCUS_GAIN && phone.focus_state[1] == AA_FOCUS_LOSS && mic_event == 1 &&
 	       phone.mic_open_resp && phone.mic_bytes == (int)sizeof(mic) && phone.mic_ts == 0x0102030405060708ULL;
+}
+
+static int ask_video(int mode)
+{
+	uint8_t b[16];
+	pbw w;
+
+	phone.nvideo_focus = 0;
+	video_request = -1;
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 2, (unsigned)mode);
+	p_send(3, 0, 0x8007, w.buf, w.len, 0x4000);
+	pump();
+	return video_request == mode;
+}
+
+static int video_focus_test(void)
+{
+	int ok = ask_video(AA_VIDEO_NATIVE) && phone.nvideo_focus == 0;
+
+	aa_video_focus(hu, 0);
+	pump();
+	ok &= phone.nvideo_focus == 1 && phone.video_focus[0] == 2;
+	ok &= ask_video(AA_VIDEO_NATIVE_TRANSIENT) && phone.nvideo_focus == 0;
+	ok &= ask_video(1) && phone.nvideo_focus == 1 && phone.video_focus[0] == 1;
+	printf("video focus: %s\n", ok ? "ok" : "FAILED");
+	return ok;
 }
 
 static char hmi_lines[64][24];
@@ -992,7 +1028,7 @@ int main(int argc, char **argv)
 	       (unsigned long long)phone.time_ms);
 
 	nav_ok = nav_test() && rgi_test();
-	audio_ok = audio_test();
+	audio_ok = audio_test() && video_focus_test();
 	focus_ok = focus_test() && resample_test() && media_test();
 	rc = audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&

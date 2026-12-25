@@ -55,6 +55,11 @@ enum {
 	AA_FEAT_MEDIA_BROWSER = 1 << 8,
 };
 
+enum aa_video_mode {
+	AA_VIDEO_NATIVE = 2,
+	AA_VIDEO_NATIVE_TRANSIENT = 3,
+};
+
 enum aa_focus {
 	AA_FOCUS_GAIN = 1,
 	AA_FOCUS_GAIN_TRANSIENT = 2,

@@ -808,6 +808,8 @@ static int handle_av(struct aa_session *s, int ch, int id, const uint8_t *p, siz
 		aalog(s, "video focus request mode %u", (unsigned)v);
 		if (s->io.event)
 			s->io.event(s->io.ctx, "video_focus_request", (int)v);
+		if (v == AA_VIDEO_NATIVE || v == AA_VIDEO_NATIVE_TRANSIENT)
+			return 0;
 		return aa_video_focus(s, 1);
 	case MSG_AV_INPUT_OPEN_REQUEST:
 		pb_find_uint(p, n, 1, &v);
