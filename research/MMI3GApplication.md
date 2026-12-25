@@ -4418,8 +4418,6 @@ Parked functions, each complete in logic; the differences are what is left after
     Best is `__builtin_abs` with both sides widened to `long long` locals. The firmware computes the first absolute value in a
     copy and the second in place. Ruled out: written-out sign form, parameters reused, inline square, summing in one variable.
 - Gdb (`CGdb*.cc`):
-  - `08cac020` `CGdbTile::layerNumber` (9 lines): `r2`/`r3` of number and tile swapped, zero set before the test. Ruled out:
-    return forms, conditional shift, tile types, copied id.
   - `08cad594` `CGdbRefTableCache::addReference` (7 lines): `r8`/`r9` of `this` and the count swapped. Ruled out: count types,
     decrement, reference, next-index local.
   - `08cadbb8` `CGdbRefCache::addItem` (7 lines): `r9`/`r10` of the trace info and the id swapped. Ruled out: index declared
