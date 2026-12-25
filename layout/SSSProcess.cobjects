@@ -458,6 +458,7 @@
 080826e0 src/SSSProcess/SCLList_970.c
 08082710 src/SSSProcess/spm/SPMResultItem_IsMarked.c
 0808273a src/SSSProcess/SCLList_972.c
+08082768 src/SSSProcess/spm/SPMResult_GetStrings.c
 0808287c src/SSSProcess/spm/SPMResult_CompareFlags.c
 080828b0 src/SSSProcess/spm/SPMResult_CompareF8.c
 080828e4 src/SSSProcess/spm/SPMResult_CompareStrings.c
@@ -848,6 +849,7 @@
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
 080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
+080a7694 src/SSSProcess/gdmres/GdmRes_ResizeString.c
 080a78b0 src/SSSProcess/gdmres/GdmResPool_Grow.c
 080a7910 src/SSSProcess/gdmres/GdmResPool_Create.c
 080a7988 src/SSSProcess/gdmres/GdmResPool_Destroy.c

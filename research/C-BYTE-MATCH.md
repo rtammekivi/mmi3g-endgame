@@ -12675,3 +12675,17 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   for a call whose own delay slot sets the same register. dbr fills call slots first, and `mark_target_live_regs` then
   counts a register set in a call's slot as live at the branch target (the call kills, then the slot sets). Fix the later
   call's slot and the branch follows; it is one difference, not two (same function).
+- **An inlined helper keeps its own copy of a pointer in one arm only** (`mov r9,r11` at its head, the stores behind the
+  `calloc` through r11, everything else through r9), and `-fno-cse-skip-blocks` gets nearer: the clamp ahead of that call
+  is an `if`/`else` diamond (`if (count <= 2) size = 3; else size = count;`), not `size = 3; if (count > 2) size = count;`.
+  cse1 and cse2 both stop at a diamond's join and forget that the copy equals the original; ce2 (IF-CASE, which needs
+  life data, so not ce1) then hoists one arm and leaves exactly the code of the skip form. The arm written first is the
+  one hoisted (`mov #3,r8` in the `bf.s` slot). The skip form of the other arm (`if (size < count) size = count;` on a
+  memory field) is followed (`SPMResult_GetStrings`, 62 to 0, with one `||` of all four null tests and `item = first;`
+  ahead of `if (ret == 1)` for the `bf.s` slot).
+- **A parameter copied twice at entry (`mov r4,r8` … `mov r8,r12`) and an address-taken pointer parameter that is also
+  kept in a register** (`mov.l r9,@r14` behind the first call, then `tst r9,r9`, reads of the slot only after the next
+  call): the body is an inlined helper and the function a wrapper. The helper's parameter copies are the second moves, its
+  address-taken parameter is the slot, and cse forwards the caller's register into the helper's reads up to the helper's
+  first call. `GdmRes_ResizeString` is `pos = GdmRes_StrLen(value); return GdmRes_InsertString(res, value, pos, len - pos);`
+  beside its matched list twin `GdmRes_ResizeList` (105 to 0). `a >= b ? a + n : b + n` gives the add in both arms.
