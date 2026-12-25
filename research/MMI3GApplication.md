@@ -4626,11 +4626,7 @@ Differences are the number of instructions of the best draft that differ.
   a plain int merges `priority || isVisible` into an `or`), the entry built by `hbMapEntry` and passed through an inline
   `find(const Entry &)`, `(areas - i) << 1` as the distance and the image bounds taken from the map entry. Tried: the shift in
   its own variable (moves registers), const variables, an inline colour helper, `margin - 1`.
-- `CGMapStylePropertyTree::find` (08d1dc68), registers only: the child node and the remaining depth swap r8/r9. Depth 0 returns the
-  node (or 0), then the subtree, then the `'*'` child with the path shortened step by step, the loop written out in both branches;
-  the test for missing children or path is an inline int helper. A depth kept in its own variable next to a `const` parameter with
-  `if (node) { loop }` blocks gives the right registers but fills two delay slots (5 lines left). Tried: an inline wildcard helper
-  (reuses registers), one or two node variables, `for` loops, `return node` for the null returns.
+
 - `CGMapStyleResourceParser::findGroup` (08d1d698) and `findTable` (08d1d704), loop addressing: the offsets follow the ids in one word
   array. The firmware keeps the index and adds `count * 4` per hit, GCC makes a second pointer for the offsets. The rest is the
   same with the assert as `if`, the search in the `else` and one return. Reading the count through an accessor each time brings
