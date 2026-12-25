@@ -252,7 +252,7 @@ public:
     void collectShapes(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, int width, const SGMapNamePoint &position,
                        const SGMapNamePoint &geoPosition) __asm__("FUN_0928bbd0");
     int findPoiPositions(CGMapNameContext *view) __asm__("FUN_0928a564");
-    int updateNames(int type, CGMapNameContext *view) __asm__("FUN_09289408");
+    int updateNames(unsigned type, CGMapNameContext *view) __asm__("FUN_09289408");
     void collectItems(CGMapNameContext *view, SGMapNameKinds kinds) __asm__("FUN_0928c1e4");
     int selectNearest(CGMapProjection *projection, CGMapViewSurface &surface, const SGMapNamePoint &position, int size, unsigned kinds)
         __asm__("FUN_0928ce90");
@@ -296,6 +296,7 @@ private:
     int isPoiState() const { return m_state == StatePoi || m_state == StateRoute; }
     inline void markSource(const SGMapNameSource &source, int isPlaced);
     SGMapCollisionState &collisionState() { return *(SGMapCollisionState *)m_384; }
+    CGMapNameCollection *const &collection() const { return m_collection; }
     CGMapNameDrawContext *device() const { return m_device; }
     void markShown(CGMapName *name)
     {
@@ -313,6 +314,17 @@ private:
         if (name->isShown())
             m_names[name->m_type].m_shownCount--;
         name->m_flag1 = 0;
+    }
+    void setShown(CGMapName *name, int isShown)
+    {
+        if (isShown) {
+            if (!name->isShown())
+                m_names[name->m_type].m_shownCount++;
+        } else {
+            if (name->isShown())
+                m_names[name->m_type].m_shownCount--;
+        }
+        name->m_flag1 = (unsigned char)isShown;
     }
 
     int m_vtables[4];

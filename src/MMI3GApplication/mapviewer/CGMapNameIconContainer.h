@@ -41,6 +41,7 @@ public:
     void setStyle(CGMapStylePOI *style) __asm__("FUN_0929c0d0");
     CGMapStylePOI *firstStyle() const __asm__("FUN_0929c290");
     void addIcon(CGMapNameContext *view, CGMapNameIcon *icon, int isPlaced) __asm__("FUN_0929d1a4");
+    int updatePosition(CGMapNameContext *view, int mode) __asm__("FUN_0929c064");
     int indexOf(int globalHigh, int globalLow) const __asm__("FUN_0929c8f0");
     int indexOf(unsigned long long tile, unsigned short element) const __asm__("FUN_0929c94c");
     CGMapNameIcon *iconAt(int index) __asm__("FUN_0929c24c");

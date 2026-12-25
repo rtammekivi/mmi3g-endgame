@@ -12647,3 +12647,9 @@ A constant pool two insns too early with all code equal: a test through a helper
 - Spill slots are given out in the order the pseudos were made: read the declaration order of the variables from the
   frame offsets. Where values get computed again shows how far cse followed a path (at most 10 conditions);
   `--param max-cse-path-length=n` tells whether the draft has too few conditions before that point. For diagnosis only.
+- The reload registers rotate differently in the whole function: compare which registers are ever used for spills. One
+  that only ours uses comes from a single insn (`Using reg 3 for reload` in `.greg` names it); fix that insn's source.
+- `extu.b` of a flag before it is or-ed into a bitfield, where ours masks with 1: the setter takes an `int` and stores
+  `(unsigned char)flag`.
+- All values of a call loaded into registers before the first push: the original copies them to locals first
+  (`int low = icon->m_globalLow;`).
