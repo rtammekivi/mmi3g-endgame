@@ -3769,15 +3769,6 @@ calls of any other. Parked:
     the event data through a reference, pointer, getter or copied event pointer, a wrapped or `volatile` byte.
 - Telephony devctrl, 0x841:
 - Video management, 0x843:
-  - `0843641c` (`CVideoChannel::setVideoWatchdog`): only r9 and r10 (`enable`, `this`) are swapped; with an inline
-    that picks enable or disable the registers are right and `tst r0; mov r0,r8` against `mov r0,r8; tst r8` is left.
-    Ruled out: result by value and by reference, `const` parameters, connection and control in locals, `switch`.
-    The result is one `int` set to 0 at the start, assigned by either call, then 1 or 0 at the end (the firmware
-    returns it unchanged when there is no active connection). Declared before the trace object it takes r10 and `this`
-    r8 (37 lines); declared after it, r8 is right and `this`/`enable` swap (25). Also ruled out: a separate status
-    variable for the calls, `result = 1` before the error test, the inverted error test, `register`, the error
-    declared before the trace, free and member inline helpers returning the call result or storing it through a
-    reference, `?:`, a copy of `enable`, explicit `!= 0` tests, swapped arms on any of the three tests.
   - `08431dc0` (`CVideoControlInterface::getStatus(connection, int &activity, int &lock, int &standard)`: finds the
     viewport of feature 7, reads `{viewport, status}` with devctl `0xc0080506`, maps the control result like
     `setFeatureAtVP` and decodes bits 4, 5, 8, 9 of the status): 221 instructions on both sides; only r11 and r13 are
