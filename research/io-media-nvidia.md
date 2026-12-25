@@ -2576,15 +2576,12 @@ they wait for a separate agent with a fresh approach.
   (37..63 fall through to `default: break;`, matching the jump table and placing `default:` after `case 34:`);
   writing `c->p.ref` before `register unsigned m __asm__("r11") = 0xffff0000; unsigned v = sp->shape & m; __asm__("" : "+r" (v));`
   matches `v` in `r2`, the `mov #1,r1` crossjump hoist, and `r10..r14` (`#3`, `0xffff0000`, `0x08080000`, `104`, `0x5c0`) without `__builtin_expect`.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
-  halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
-  before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result
-  needs `if (get(...) < 0) {}` to flush the argument pop, and `dequant8` runs on both paths (`memset` otherwise).
-  Left: the luma header issues the `c[1]` chain before `y`; the second header's `0` is set before the second `get()`
-  in r12; the chroma `i` (r11 in the original) and the `dc` giv (r12) are swapped, the giv outranking `i` (7 uses
-  over 186 insns). Ruled out: a shared `k`, `"+r"` on `i`, x/y order and types, statement and ring orders, `z = 0`
-  locals, `unsigned k`, `unsigned x`, an `int o` for `put8`, `b4` at the top, the chroma `i` declared at the top,
-  any `int`/`void` mix of the ten called virtuals.
+- Parked `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 22 of 608 halfwords, no asm).
+  Levers: the chroma header reuses `c` instead of a second pointer, `fl` and the first header byte go through a struct
+  (their stores then don't order each other). Left: in the 8x8 loop the `k >> 1` temporary and the
+  `<< 3` count swap r1 and r2 (the count's reload register would have to be the temporary's), which also moves its last
+  shift; in the chroma loop `i` and the `dc` giv swap r11 and r12 (priorities 657 against 699). Ruled out: every order and
+  split of `x`, `y` and the header bytes, `x`/`y`/`k` shared by both loops, forms of the chroma index expressions.
 - Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
   residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
   call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
