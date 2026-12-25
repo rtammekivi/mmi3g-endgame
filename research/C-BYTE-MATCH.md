@@ -12713,3 +12713,9 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   r13,@(12,r14)` with r13 the counter): the one in the register is declared first. **A spilled `i` loaded twice at a loop
   head (`mov.l @r14,r8; mov.l @r14,r10`) where ours copies `mov r8,r10`**: `j = i + 1;` stands ahead of `kept = i;`,
   before cse knows the two as equal (same function, 190 to 0).
+- **A call result copied to the return register (`mov r0,r8`), zeros stored from it in the arms, and still `mov #0,r8`
+  in each arm**: the result has its own variable (`set = SetFV(...)`), and `ret` is dead across it. Both land in one
+  register, cse cannot fold `ret = 0` into the known-zero result, and the `ret = 0` of the failing arm ahead of it is
+  hoisted by ce2 into the call's delay slot. With `ret = SetFV(...)` the later `ret = 0` disappears and `ret` drops to
+  the last callee-saved register (`SPMAddEmptyResult`, 111 to 0). Identical `switch` arms must be written identically,
+  or crossjumping gives two shared tails.

@@ -182,7 +182,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
   split state test bring it down from 29),
-  `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
+  `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code; a second variable for the converted text, copied at four places, is 16 to 60 off),
   `ExportChannel_SendMsg` `080e38e8`
   (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
   `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
@@ -224,7 +224,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   40 s permuter run tried).
 - SPM and DSR: `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
   `0808306c` (70), `08077d68` (14),
-  `0807d830` (52), `08083934` (`SCLFile_GetCollation`, 10 lines: the original zeroes a register of its own after the null tests (`mov #0,r12` in the `bf.s` slot) and stores it as `str = 0` after the failed ReadString8, and copies `collation` early; ours takes the zero from the StrLen result (`mov r0,r11`). An extra zeroed local assigned there is folded back to the result register by cse; `if (ret != 1)` after StrLen moves it to the FindTag result; sequential `if (ret == 1)` blocks are further off; draft `out/drafts/SCLFile_GetCollation.c`).
+  `08083934` (`SCLFile_GetCollation`, 10 lines: the original zeroes a register of its own after the null tests (`mov #0,r12` in the `bf.s` slot) and stores it as `str = 0` after the failed ReadString8, and copies `collation` early; ours takes the zero from the StrLen result (`mov r0,r11`). An extra zeroed local assigned there is folded back to the result register by cse; `if (ret != 1)` after StrLen moves it to the FindTag result; sequential `if (ret == 1)` blocks are further off; draft `out/drafts/SCLFile_GetCollation.c`).
 - Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
   the heap. The original allocates `child` before the two heap values; ours has `child` at 7 references across 83
   insns (0.169), `a` 7 across 78 (0.179) and `b` 4 across 39 (0.205), so `b` takes r9. Ruled out: the comparison as
