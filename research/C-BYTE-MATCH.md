@@ -12622,3 +12622,17 @@ A stack parameter the firmware loads in the prologue and then keeps in a frame s
 parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
 to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
 the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
+
+A result variable one or two callee-saved registers too late (`ret` in r13 where the firmware has r10) with every shape right:
+count its references. Each test of `a || b || c` written as its own `else if` arm with the same `ret = 2;` adds a set that
+crossjumping merges again after allocation, which lifts `ret` over the pseudos between (`SaopChunk_Create`). The same goes for
+`ret = 0;` in each failing arm of a chain against one `ret = 0;` ahead of it (`SCLFile_GetDBIDSize`). The other way round, arms
+the firmware lays out inline with the store in the `bra` slot are one `if (a || b || c)` (`SPMGetPath`).
+
+Address-taken locals in the wrong slots while only one cleanup call takes the address of the first: the first test of the `||`
+chain has its own arm with the cleanup repeated (`else if (a) { ret = 3; DeInit(&event); } else if (b || c ...) { ret = 3;
+DeInit(&event); }`), so `&event` escapes ahead of the later calls' `&local` arguments; the arms merge again later
+(`SaipEventLists_Add`).
+
+A range test whose compare and sign shift are scheduled the other way round: swap the operands of the `||`
+(`word >= total || word < 0`, `StarRecNet_GetState`).

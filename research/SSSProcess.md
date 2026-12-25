@@ -181,8 +181,8 @@ Drafts with the right calls and blocks, by differing lines of the disassembly. F
 orders and split conditions were tried; "swap" is two callee-saved registers exchanged throughout.
 
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
-  split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register), `STTS_FindVoice`
-  `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
+  split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register),
+  `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
   `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `ExportChannel_SendMsg` `080e38e8`
   (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
   `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
@@ -218,7 +218,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   the loop; the table indexed inside the loop keeps the copy and loses the walk; a result variable takes r3. Also
   open: the original keeps `code` in r4 in the class 11 arm (`mov r4,r1; add #-40,r1`), ours adds in place; draft
   `out/drafts/StarRecPhone_IsClass.c`),
-  `08100c18` (23), `08103440` (13), `08107ab0` (18), `081080e4` (11),
+  `08100c18` (23), `08103440` (`StarRecNet_ResetFlags`, 15 halfwords, registers only: `i = net->nlocal; end = net->nglobal + net->nshared + i;` gives the original's loads; left is `i` in r11 for r9, `net` in r9 for r10 and the loop offset in r10 for r11; while and guarded do loops, a range pointer, `flag = 1` at the loop and 60 declaration orders tried; draft `out/drafts/StarRecNet_ResetFlags.c`), `08107ab0` (18), `081080e4` (`PNet_AddNode`, 7 halfwords: an `int i = net->count - 1;` index keeps the `add #-1` ahead of the multiply and `if (err == 0) {...} return err;` gets everything but the `mov #0,r0` the original has after the stores, which use r0 as their zero. `return 0;` after an early `return err;` gives the constant, but IF-CASE-1 in ce2 then hoists `ret = err` over the test and `err` moves to r7 (32); `err = 0;` at the end is deleted by cse; an inline initialiser changes nothing; draft `out/drafts/PNet_AddNode.c`),
   `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20).
 - Dialog interpreter (`gdmres/`): `080a7694` (41), `080a7774` (76),
   `080fc144` (20), `080fcf88` (41).
