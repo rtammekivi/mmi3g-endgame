@@ -10690,6 +10690,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameManager_response.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_event.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_lookup.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_collect.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_shapes.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_poi.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_items.cc

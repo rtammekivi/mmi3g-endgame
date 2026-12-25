@@ -5288,9 +5288,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   points. The firmware computes the address `r14 + 24` of the item's name count into a register at each use, ours stores through `@(r0,r14)`;
   the order around the address of the points before `readPoints` differs too. Ruled out: `volatile`, helpers, references,
   declaration orders, `-fno-gcse`, `-fno-cse-*`, `-O2`.
-- `0928bbd0` (`collectShapes`): 2 of 489 lines: the address for the tile pointer's destructor is `mov r14,r4; add #24,r4`, ours is
-  `mov #24,r4; add r14,r4`. Ruled out: loop shapes, `continue` against nested `if`, forms of the tile declaration, scope of the limits, `const`
-  counters, 40 flag sets.
 - `09283aa0` (`CGMapNameCollection::nextPoi`): 48 of 1011 lines with `-fno-defer-pop`, same control flow. From the test `tile < 150` in the last
   block the scratch registers rotate differently, and in the block of the created POI the state is stored before the address of the type is
   computed. Ruled out: store orders, element and tile locals, loop and index types, references, literal zeros in the inline
