@@ -2281,15 +2281,6 @@ they wait for a separate agent with a fresh approach.
   free register (tick 15); the original's r7 (tick 26) needs r2, r3, r6, r8 and r9 all unavailable, and no
   block walk order replays that, so the original's address load overlaps more of the block (computing `h`
   before the `mbaff` store or from `slice->field` breaks the rest, 225+).
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
-  of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
-  r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
-  `bra` to the shared `extu.b`). No `s` local, a `const` or pinned `s`/`c`, extra uses and `__builtin_expect` don't
-  move it.
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_nbr_b.cc` has the twin (top neighbour, `a` unsigned for the `shlr2`): the flow and size match, but
-  the original moves `c` to r8 and `y` to r4 at entry where ours keeps `c` in r4 and `y` in r9, so every register
-  after differs. `const int x` (142 of 151 lines left), `*const` parameters and locals, index operand orders and the
-  single `-fno-*` flags don't move `c`.
 - **Hard-parked.** Rounds h2, h4, h13, hp24. hp24, 455 (was 522): launder sweep, `xn` x2, `mc` x1, `l` x3. Parked `park/nv_h264_nbr_abc.cc` (`FUN_081e3be0`, the A/B/C neighbours of a partition in one function, C falling
   back to D; the caller is `nv_h264_mv_nbrs.cc`): 538 of 1200 halfwords, size, flow and block layout match.
   What placed it: the partition tables as structs (`blk[4][4]` gives the `ym & 12` row first), the zero stores in

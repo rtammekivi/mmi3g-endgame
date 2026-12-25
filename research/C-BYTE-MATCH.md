@@ -13094,3 +13094,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   and `idx << 19` give the same instructions but different reference counts, so different allocation. Try both, and both operand
   orders of the sum it goes into. A 64-bit temporary's frame slot shows its place among the declarations: `fence` of a loop
   body was declared at the top of the function (`nvma_dev_copy.cc`, 158/174 to 0).
+- **Two registers swapped between a pointer and a value loaded right after it, equal reference counts**: their live lengths
+  decide, so an initialisation placed between the two loads (`int blk = 0;`) or ahead of the first flips them. Members spelled
+  out at each use (`c->s.mbs[n].type`) instead of a named element pointer keep the original's registers through a lookup
+  function (`nv_h264_nbr_ab.cc`, 132/134 to 0). `(x & 4) >> 2` is not shared with an earlier `x >> 2`, `(x >> 2) & 1` is.
