@@ -135,6 +135,25 @@ int CGGR25DFramebufferBackendFixed::verticalCode(const CGGRPoint &point) const
     return point.m_y > m_clipRange.m_far ? Far : point.m_y < m_clipRange.m_near ? Near : 0;
 }
 
+void CGGR25DFramebufferBackendFixed::drawLine(CGGRPerspectiveVertex &from, CGGRPerspectiveVertex &to)
+{
+    if ((from.m_verticalCode | to.m_verticalCode) == 0) {
+        from.m_point.copy(from.m_ground);
+        to.m_point.copy(to.m_ground);
+        project(from);
+        project(to);
+        if (from.m_horizontalCode == 0 && to.m_horizontalCode == 0)
+            drawVisibleLine(from.m_point, to.m_point);
+        else if (clipHorizontally(from, to))
+            drawVisibleLine(from.m_point, to.m_point);
+    } else if (clipVertically(from, to)) {
+        project(from);
+        project(to);
+        if (clipHorizontally(from, to))
+            drawVisibleLine(from.m_point, to.m_point);
+    }
+}
+
 int CGGR25DFramebufferBackendFixed::isInside(const CGGRPerspectiveVertex &vertex, unsigned plane) const
 {
     switch (plane) {
