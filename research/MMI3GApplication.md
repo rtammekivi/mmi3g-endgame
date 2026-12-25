@@ -4025,8 +4025,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08087940` (`addServices`): the original loads the constant 1 into `r11` at the top of the loop and again in the
   `state() != Reassigning` branch, and stores it as the argument of `setPower(1)`. A flag set to 1 there, as `int` or
   `bool`, with three forms of the branch, gives no second load.
-- `08087bc4` (`replaceServices`): `const int state` gives the original's slot copy; 8 lines are left: where `add #-4,r15` is scheduled,
-  and `&services`, which the original keeps in `r8` from before the loop. GCC 3.3 gives 16, a reference or temporary for the address no change.
 - `0808d530` (event forwarded to a handler): `r7` and `r3` and the order of two loads. Helper, reference, pointer and `volatile` forms do not
   change it.
 - `080ab8e4` (`canCreateSessionRESULTMessage`) has `this` and the parameter set in swapped registers, `080ae940` its result in `r11` instead

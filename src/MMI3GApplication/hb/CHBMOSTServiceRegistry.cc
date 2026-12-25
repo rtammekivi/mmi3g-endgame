@@ -493,3 +493,51 @@ void CHBMOSTServiceRegistry::handleTimer(CHBTimerMessage *message)
     }
     update(0);
 }
+
+void CHBMOSTServiceRegistry::replaceServices(const CHBMOSTFBlockKeyList &fblockKeys, int contextId, int deviceId, const int state,
+                                             int suspended)
+{
+    int j = 0;
+    for (int i = 0; i < m_entries.count(); i++) {
+        CHBMOSTServiceEntry &entry = m_entries.at(i);
+        if (deviceId == entry.m_address.m_deviceId) {
+            for (j = 0; j < fblockKeys.count(); j++)
+                if (entry.m_address.m_fblockKey == fblockKeys.at(j))
+                    break;
+            if (j == fblockKeys.count() && entry.state() != CHBMOSTServiceEntry::Removed) {
+                stopTimer(entry);
+                CHBMOSTServiceAddress &place = entry.m_address;
+                if (entry.m_address.m_deviceId == 0) {
+                    CHBMOSTServiceAddress address(place.m_contextId, place.m_fblockKey, 0, 1);
+                    m_pending->remove(address);
+                }
+                if (entry.state() == CHBMOSTServiceEntry::Registered) {
+                    entry.setState(CHBMOSTServiceEntry::Removed);
+                } else if (entry.state() == CHBMOSTServiceEntry::Reassigning) {
+                    for (j = 0; j < fblockKeys.count(); j++) {
+                        if (entry.requestedKey() == fblockKeys.at(j)) {
+                            stopTimer(entry);
+                            onTimeout(entry);
+                            break;
+                        }
+                    }
+                    if (j >= fblockKeys.count()) {
+                        m_entries.remove(entry);
+                        i--;
+                    }
+                } else {
+                    m_entries.remove(entry);
+                    i--;
+                }
+            }
+        }
+    }
+    CHBMOSTServiceAddressList services;
+    CHBMOSTServiceAddressList &list = services;
+    for (j = 0; j < fblockKeys.count(); j++) {
+        unsigned short key = fblockKeys.at(j);
+        CHBMOSTServiceAddress address(contextId, key, deviceId, state);
+        list.insert(address);
+    }
+    addServices(list, suspended);
+}
