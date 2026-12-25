@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 /* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV9CDirEntry=0x080975a8 _ZN9CDirEntryC1EPKcP5CNodePS_i=0x080870b0 _ZN9CDirEntryD1Ev=0x08087148 _ZN9CDirEntryD0Ev=0x080871ac _ZTV10CHfsObject=0x080974c0 _ZN10CHfsObjectC1Ev=0x08086edc _ZN10CHfsObjectD1Ev=0x08086f18 _ZN10CHfsObjectD0Ev=0x08086f38 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
 #include <errno.h>
 #include <stdlib.h>
@@ -169,6 +170,19 @@ CIDNodeList *CIDNodeList::instance()
         atexit(idNodeListDestroy);
     }
     return &idNodeList;
+}
+
+CIDNode *CIDNodeList::find(int id)
+{
+    CIDNode *n = mHead;
+    int i = 0;
+    while (i < mCount) {
+        if (n->mId == id)
+            return n;
+        n = n->mNext;
+        i++;
+    }
+    return n;
 }
 
 CIDNode *CIDNodeList::at(int i)

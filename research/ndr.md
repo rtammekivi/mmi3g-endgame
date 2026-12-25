@@ -600,8 +600,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CInLVM::split` (0x8053e8c, `strtok_r` into an array): 54 of 74; the original reloads the separator (a stack
   argument) for each call where ours keeps it in r13, and tests `(tok != 0) & (max > 0)` as `negc`/`movt`/`tst`.
   An `ok` local, `(...) != 0` forms and a pointer walk tried.
-- `CIDNodeList` (`CHfsNodes.cc`, a singleton list of `CIDNode`s linked through +20): `find` (0x8085a88) 6 of 20,
-  the original loads the count after `sts.l pr` and copies it to r4 for the loop; `add` (0x8085ab0) tests the
+- `CIDNodeList` (`CHfsNodes.cc`, a singleton list of `CIDNode`s linked through +20): `add` (0x8085ab0) tests the
   `new` result (`_Znwj`) and lays the constructor call out of line, which a plain `new` does not give (a `throw()`
   class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66); `dump`
   (0x8085b6c) 42 of 64, the null-node branch order. `for`/`while` and early-return forms tried.
