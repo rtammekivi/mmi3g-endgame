@@ -1400,22 +1400,12 @@ they wait for a separate agent with a fresh approach.
   `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence. The mixer render at 0x8148a40
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
-- Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
+- Left in asm: `FUN_081490a0` (large). Parked in `park/`:
   **Hard-parked.** Rounds h1, h2, h3, h4, h5, h6, h7, h8, h10, hp25, hp28, hp34. `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
   each arm give the original's frame and pitch/`ret` registers; left, `fourcc`/`rect`/`s` sit in r10/r8/r9 where
   the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328; h5, 100: the entry picks now match; launders
   of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
-  don't move the arms' scheduling; hp25: the dejunk drop-all pass is ld -n 43 against 48, the arms still scheduled apart; hp28: the default arm is the first block that differs: the original builds `nvma_error` in r13/r14 (`ret`'s and `pitch`'s registers, dead there), ours in r10/r8 (regrename's least-recently-used pick). Dropping every subset of the five asm lines (97 at best, none dropped), `const` masks and a virtual base on each struct are no better); hp34, 72 (ld -n 28): the `default` arm last in the switch with the `upload32`-less case reaching it by `goto bad`, which gives the original's `nvma_error` registers (r13/r14) without the `"=z"` dummy; each `src +=` split into its `y * pitch` and `x` terms with no launders; the YUV arm's `s->mem.addr + off` offset in an `int off` before the `src` updates. Left: `r.y0`/`rect->y0` in each other's r3/r4 in the 8-bit arm, and the YUV arm's scheduling; locals for either subtrahend, `dy`, the term order, `pitch * (...)` and the 729 launder/form combinations are no better), **Hard-parked.** Rounds h1, h2, h4, h8, hp12, hp28, hp34. `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
-  draft, frame 68 vs 52; hp28: `const unsigned int flags` and no `*const` on `spts`, 337 to 328 over the
-  whole span; the closest twin, `FUN_0814a5e0` (0.77), is still asm and too large to match jointly; hp34, 323
-  (ld -n 170 to 113): the original calls `memcpy` for each 4-byte point move of the rotation loop, which ours
-  inlined; `-fno-builtin` keeps the calls (a `memcpy` declared with another size type does the same), and `p[4]`
-  declared before `k[4]` puts the points at sp+8 and the keys at sp+24 as in the original. Left: the prologue's
-  loads and spills (`dst`/`src`/`dev` slots) and the key rotation's registers; dropping the asm lines, the
-  expects or `const` on `flags` is no better),
-  `nvma_dma_download.cc` **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m12. `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation).
-  Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
-  hp12: `FUN_0814a2e0` with two expected-true tests and `k[4]` declared first, 248 to 235 ld.py lines.
+  don't move the arms' scheduling; hp25: the dejunk drop-all pass is ld -n 43 against 48, the arms still scheduled apart; hp28: the default arm is the first block that differs: the original builds `nvma_error` in r13/r14 (`ret`'s and `pitch`'s registers, dead there), ours in r10/r8 (regrename's least-recently-used pick). Dropping every subset of the five asm lines (97 at best, none dropped), `const` masks and a virtual base on each struct are no better); hp34, 72 (ld -n 28): the `default` arm last in the switch with the `upload32`-less case reaching it by `goto bad`, which gives the original's `nvma_error` registers (r13/r14) without the `"=z"` dummy; each `src +=` split into its `y * pitch` and `x` terms with no launders; the YUV arm's `s->mem.addr + off` offset in an `int off` before the `src` updates. Left: `r.y0`/`rect->y0` in each other's r3/r4 in the 8-bit arm, and the YUV arm's scheduling; locals for either subtrahend, `dy`, the term order, `pitch * (...)` and the 729 launder/form combinations are no better),   `nvma_dma_download.cc` **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m12. `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation).
 
 ## NVMA device, errors and objects (0x8150160 on)
 

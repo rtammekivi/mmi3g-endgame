@@ -13086,3 +13086,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`(x1 - x0) << 2` against `(x1 - x0) * 4` for an `unsigned short` argument**: only the shift keeps the operands as
   separate 16-bit registers (`mov.w @r15,r8; exts.w r8,r3`), which changes the spills and every callee-saved register of the
   function (`nvma_rgb_surf_io.cc`, 56 to 0). `src += a; src += b;` differs from `src += a + b` in the same way.
+- **`-1` stored through two alternating registers, or a zero through a pair, for an `int[4]`**: `memset(k, 0xff, sizeof(k))`
+  expanded inline (`DImode` pieces). **`memcpy` calls of 4 bytes**: assignments of a struct of `short`s, whose alignment of 2
+  keeps them out of line. An array walked through a pointer set up ahead of a loop: the loop is an inline helper taking it
+  (`nvma_surface_blit.cc`).
