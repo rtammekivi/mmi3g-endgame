@@ -12959,3 +12959,62 @@ arm stood: `mov.w K,r12; add r2,r12` for a second pointer (ours `mov r2,r12; mov
 through `r1` behind `mov.w K,r0` say that the constant of the plain arm was hoisted with the other arms' (three
 matching sets are worth moving, two are not), did not get a register and is rebuilt by reload at both uses. Then the
 plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL, 0); }` (`console_parse`, 47 to 0).
+- `add #4,r15` after a call that pushed an argument comes only after the next calls: those next calls are `const` or
+  `pure` (every other call pops pending arguments first). Usually a helper defined earlier in the same file, which GCC
+  marks itself; declare it `__attribute__((const))`.
+- Reload registers off by one from some point on: count the constants stored just before it. A `#0` or `#1` that is a reload
+  there and a pseudo in yours was set much earlier (`int startStep = 1;` before a few calls, used for several counters).
+- 4-byte float slots after all aggregates in the frame are separate `float`s passed by reference, not a struct.
+- An array filled through a stepping pointer (`add #8,r3` per element, members read again for each) is an aggregate
+  initialiser of constructed elements: `SG3DPoint corners[4] = { SG3DPoint(..), ... };`.
+- `add #8,r15` after the last call, before a destructor: that object's scope ends in an inner block ahead of `return`
+  (a `return` in the same block throws the pending pops away).
+- `x == 2 || x == 3` left as two compares goes through an inline accessor; on a plain member GCC folds it to a range.
+- One index `int i` declared ahead of several loops against `for (int i ...)` in each: with separate ones GCC gives every
+  loop its own pseudo and the callee-saved registers of the whole function move. Try it first when many lines differ by registers.
+- Address pointers that overlap where yours follow each other (`mov r14,r2; add #60,r2` with `mov.w =128,r1` between):
+  both were arguments of one inline helper (`advance(offset, drawn, position, size, step)`).
+- `@(r0,r14)` against `@r9` for the same stack address: at `-Os` GCSE reuses an address only when a single computation of it
+  reaches. A reference to the array element (`const Point &course = deltas[1]`) declared before the loops, or two separate
+  values instead of a two-member object, decides which form comes out.
+- The prologue stores the last register argument in the delay slot of the first call (`mov.l r7,@(16,r0)` after `jsr`): that
+  argument is a class passed by value (by invisible reference), not a `const &`.
+- An address computed after a call inside the assigned value: the assignment is a setter (`next.setY(value(..))`); `next.m_y = ..`
+  computes it before the call.
+- `and rA,rB; extu.b; tst` where the firmware has only `tst rA,rB` for `a != 0 && a != 4`: the condition has a name
+  (`bool isUnknown = a != 0 && a != 4; if (isUnknown)`).
+- Maximum loop whose guard is `tst rN,rN` (or compares with the maximum's own zero) where ours loads a second zero: the index is
+  cleared before the maximum (`for (i = 0, last = 0; ..)`).
+- Loop counters that sit in one register all through a long function, also as the count of a counting loop: one `unsigned i` at the top.
+- Code right but reload registers (`r0`-`r3`) one off from some point on: reload hands them out in turn, and an `fpul` reload is last in
+  the turn. Check the calls just before that point: a double computed from a float and an object loaded from the stack swap when the
+  parameter order of the callee is the other way round (`f(object, scale)`), which its own code does not show.
+- A load the firmware moves over a store in the same block (`fmov fr3,@r3; fmov @r1+,fr4; fmov fr2,@r4`): both are fields of one struct
+  type, `m_x` against `m_y`, read directly and not through a `const float &`. Give the two objects the same type.
+- `mov #0,rN` long before a 64-bit variable is computed: `unsigned long long v = 0;` at the top of the block, assigned later.
+- **A bit test on an `int` that ends in `shlr; xor #1; and #1; tst`** where the original has `mov #N; and; tst` (and
+  reuses the masked value as the 0 it stores next): `!(flags & 2)` and `(flags & 2) && ...` are folded to a shift. An
+  inline helper returning `int` keeps the mask. `hasFlag(flags, 2)` and one helper per flag (`isPartial(flags)`) differ:
+  the parameter leaves the constant in a register that later stores of the same value pick up (`handleDbmJobs`).
+- **One register holds a 0 for a `char` and an `int` store, or two stores of 0 each load their own**: an inline setter
+  `setFlag(char &flag, int value)` stores from an `int` pseudo; a plain `flag = 0` uses a `char` one. Mix both forms.
+- **`bt/bf` over `bra end; mov #0,r0`** where ours has `bt.s` with the `mov` in the slot and `bra; nop`: it is one long
+  conditional branch to the last `return 0`. Nest the body (`if (a) { ... } return 0;`) instead of returning early.
+- **`(mode == 2 && a) || (mode == 3 && b)` that loads `mode` again for the second half**: an inline function with one
+  `if (...) return 1;` per case; the `||` chain threads the jump past the second compare (`sorge_fuer_so_und_route`).
+- **`subc rN,rN; not rN,rN; and #1` for `x == K ? 0 : 1`**: `int v = 1; if (x == K) v = 0;`.
+- `&local` recomputed (`mov.w #off; add r14`) in the middle of what looks like one straight block, with the result of a
+  call in it unused: a branch stood there and folded away late. `bool isX = call(); if (isX && isY) ...` with `isY` a
+  local that is still `false` gives this; an `int isX`, or the call inside the condition, does not.
+- Spill slots follow pseudo numbers, so in a big C function the slots above the arrays give the declaration order of the
+  top-level locals; a local whose slot lies past the later temporaries is declared in an inner block.
+- `code.m_kind = flag ? 1 : 2` gives `xor #1; add #1` without `and #7` once every set of `flag` is known to be 0 or 1.
+  A bitfield read straight into `flag` is not (the shift is a set of its own): read it through an inline function's local.
+  The branch, gone after if-conversion, also keeps the address of `code` apart between the stores on its two sides, which
+  `(flag ^ 1) + 1` does not (one shared address register, no `mov.w rN,@(r0,r14)`).
+- The last few lines differ only in reload registers (`r0` base against `r1`): check the return type of the called
+  function pointers; `int` against `void` shifts them (`tmcVisitLocations`).
+- **Which of several zero variables a store of 0 reuses:** cse takes the one whose last mention in the whole function
+  comes latest (`make_regs_eqv` compares `REGNO_LAST_UID`), so a store in one branch depends on code far below it. When
+  the original loads another local than ours, that local is mentioned once more further down, for example by a dead
+  assignment on a later path (`isValid = 0` next to `status = 0`, `end = 0` after the last use of a range).

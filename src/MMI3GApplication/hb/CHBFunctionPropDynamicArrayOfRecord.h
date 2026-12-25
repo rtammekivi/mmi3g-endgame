@@ -108,6 +108,8 @@ public:
     virtual void statusSent() __asm__("FUN_080a25b4");
     virtual void beforeStatus() __asm__("FUN_080a2544");
     virtual int canCreateSTATUSMessage() __asm__("FUN_080a5648");
+    virtual void readSETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a38cc");
+    virtual void readSETGETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a29ec");
     virtual void readGETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a2020");
     virtual void readINCMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a1e7c");
     virtual void readDECMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a1cd8");

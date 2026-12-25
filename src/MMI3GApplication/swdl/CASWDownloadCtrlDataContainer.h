@@ -234,7 +234,7 @@ class CSwdlMetaInfo {
 public:
     int isSet(const CSwdlString &key) const __asm__("FUN_086e19e4");
     bool hasKey(const CSwdlString &key) const __asm__("FUN_086e19e4");
-    CSwdlString sectionName(const CSwdlString &section) const __asm__("FUN_086dfaa8");
+    CSwdlString baseName(int section) const __asm__("FUN_086dfaa8");
     CSwdlString sectionName(int section) const __asm__("FUN_086dfb38");
     CSwdlString findApplicationVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e1760");
     CSwdlString findBootloaderVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e17e0");

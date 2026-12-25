@@ -11,6 +11,8 @@ double squareRoot(double value) __asm__("FUN_08048dcc");
 
 extern const char s_CGRCamera_cpp[] __asm__("s_09a0f820");
 
+struct SGPolygonVector;
+
 const double Pi = 3.14159265358979323846;
 
 struct CGProjectionPoint {
@@ -57,8 +59,17 @@ struct CGProjectionScale {
     float m_y;
 };
 
+struct CGProjectionPosition {
+    CGProjectionPosition(int x, int y) : m_x(x), m_y(y) {}
+    CGProjectionPosition(const CGProjectionPosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    int m_x;
+    int m_y;
+};
+
 struct CGProjectionViewport {
     CGProjectionViewport();
+    CGProjectionViewport(const CGProjectionPosition &position, const CGProjectionSize &size);
     CGProjectionViewport(const CGProjectionViewport &other);
     CGProjectionViewport &operator=(const CGProjectionViewport &other) __asm__("FUN_080bbd40");
     CGProjectionViewport &operator&=(const CGProjectionViewport &other) __asm__("FUN_08d51ac0");
@@ -118,6 +129,7 @@ struct CGMapTransform {
     void stretch(const double &x, const double &y) __asm__("FUN_08d597b4");
     int hasSameScale(const CGMapTransform &other) const __asm__("FUN_092b2072");
     CGMapTransform inverse() const __asm__("FUN_092b2498");
+    CGProjectionPoint operator*(const CGProjectionPoint &point) const __asm__("FUN_092b2114");
     void translate(const CGProjectionPoint &point)
     {
         m_values[0][2] += point.x();
@@ -186,6 +198,9 @@ public:
     float pitch() const __asm__("FUN_09334eda");
     float fovy() const __asm__("FUN_09334eea");
     float distance() const __asm__("FUN_09335018");
+    float nearPlane() const __asm__("FUN_09334ec8");
+    const CGMapTransform &transform() const __asm__("FUN_09334d26");
+    void visibleCorners(SGPolygonVector *corners, int isFlat) const __asm__("FUN_09335f64");
     void toMap(CGProjectionPoint &point) const __asm__("FUN_093359cc");
     void toMap(CGProjectionPoint &point, int isFlat) const __asm__("FUN_093359e4");
     CGProjectionScale scale() const __asm__("FUN_09335788");

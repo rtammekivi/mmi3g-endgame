@@ -577,6 +577,7 @@ public:
     void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
     const CGGRTileData &data() const { return m_data; }
     const SGGRTileInfo &info() const { return m_info; }
+    int loadState() const { return m_info.m_isEmpty; }
     void loadBuffers(SGGRDrawContext *context) __asm__("FUN_092cf858");
     void loadPlainData() __asm__("FUN_092cf490");
     void loadTexturedData() __asm__("FUN_092cf4c4");
@@ -587,6 +588,7 @@ public:
         m_styles = styles;
     }
     int isReady() const __asm__("FUN_092d0450");
+    int isFixed() const __asm__("FUN_092d0650");
     CGGRTileJob *job(unsigned index) const __asm__("FUN_092d04b8");
     void highlight(int index, int color, CGGROpenGL *renderer) __asm__("FUN_092d053c");
     void unhighlight(int index, int color, CGGROpenGL *renderer) __asm__("FUN_092d04f0");

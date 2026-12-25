@@ -10,6 +10,7 @@ class CGMapStylePOI : public CGMapStylePoint {
 public:
     enum { TypeNone = 0xffff, TypeDefault = 0xfffe, TypeTunnel = 0xfffd };
 
+    CGMapStylePOI(CGMapPointContext *context, int event, const SGMapStyleShadow **shadow);
     CGMapStylePOI(CGMapPointContext *context, unsigned short type, const SGMapStyleShadow **shadow, int isGdbType);
     CGMapStylePOI(CGMapPointContext *context, unsigned short type, unsigned short subType,
                   const SGMapStyleShadow **shadow, int isGdbType);

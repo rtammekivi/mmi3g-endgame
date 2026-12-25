@@ -168,10 +168,10 @@ CSwdlString CASWDLFileCopyManager::numberedSection(const CSwdlString &section, i
     return result;
 }
 
-int CASWDLFileCopyManager::newestLicensedSection(const CSwdlString &section)
+int CASWDLFileCopyManager::newestLicensedSection(int section)
 {
     const CSwdlMetaInfo *metaInfo = CASWDownloadCtrlDataContainer::instance()->metaInfo();
-    CSwdlString base = metaInfo->sectionName(section);
+    CSwdlString base = metaInfo->baseName(section);
     int newest = -1;
     CSwdlString name;
     unsigned char number = 1;

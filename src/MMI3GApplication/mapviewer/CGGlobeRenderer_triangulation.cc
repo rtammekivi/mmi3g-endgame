@@ -36,15 +36,15 @@ inline void CGGlobeRenderer::unbindBuffer()
 
 inline void CGGlobeRenderer::upload(SGGlobeTile *tile)
 {
-    if (tile && m_hasBuffer && tile->hasVertices() && tile->m_vertexCount) {
+    if (tile && m_hasBuffer && tile->needsUpload() && tile->m_vertexCount) {
         if (m_hasBufferObjects)
             glBufferSubDataOES(GL_ARRAY_BUFFER, tile->m_vertexOffset * 4, tile->m_vertexCount * 32, tile->m_vertices);
         if (--tile->m_state == 0)
-            tile->setFlags(SGGlobeTile::Uploaded);
+            tile->clearFlags(SGGlobeTile::NeedsUpload);
     }
 }
 
-void CGGlobeRenderer::doTriangulation(const CHBList<SGGlobeTile *> &tiles, int isForced)
+void CGGlobeRenderer::doTriangulation(float, const CHBList<SGGlobeTile *> &tiles, int isForced)
 {
     CHBTrace trace(&traceDoTriangulation);
     CHBList<SGGlobeTile *> triangulated;
@@ -65,7 +65,7 @@ void CGGlobeRenderer::doTriangulation(const CHBList<SGGlobeTile *> &tiles, int i
         SGGlobeTile *tile = tiles[i];
         if (!tile)
             continue;
-        if (tile->isVisible() && m_hasBuffer && tile->hasVertices()) {
+        if (tile->isVisible() && m_hasBuffer && tile->needsUpload()) {
             if (isForced ? tile->m_state == 2 : tile->m_state == 1) {
                 if ((renderOptions & SplitTriangulation) <= 0)
                     triangulate(tile);

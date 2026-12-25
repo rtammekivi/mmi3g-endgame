@@ -156,12 +156,18 @@ int operator==(const CGManeuverAppearance &first, const CGManeuverAppearance &se
 
 struct CGMapJVViewport {
     CScreenRect m_rect;
-    int m_10[4];
+    CScreenRect m_area;
     const char *m_image;
     CScreenPoint m_imagePosition;
-    int m_2c[3];
+    int m_hasBackground;
+    int m_30[2];
     unsigned m_state;
     unsigned m_stateMask;
+};
+
+struct CGMapJVClearArea {
+    CScreenRect m_rect;
+    int m_alpha;
 };
 
 struct CGMapJVOverlay {
@@ -380,6 +386,23 @@ public:
         return 0.0f;
     }
     int tunnelTexture() const { return m_tunnelTexture; }
+    int hasTunnels() const { return m_tunnels != 0; }
+    int hasRanges() const { return m_rangeAmount > 1; }
+    unsigned rangeAmount() const { return m_rangeAmount; }
+    int hasBackground() const { return m_viewports && m_viewports[m_viewport].m_hasBackground; }
+    void getDrawingArea(CScreenRect *area) const
+    {
+        if (m_viewports)
+            *area = m_viewports[m_viewport].m_area;
+    }
+    void loadBackground() const __asm__("FUN_080bf614");
+    void loadTunnelTexture(unsigned texture) const __asm__("FUN_080bf678");
+    const CGMapJVClearArea *clearAreas(unsigned *amount) const __asm__("FUN_08d5544c");
+    const CGLineColor *backgroundColor() const { return reinterpret_cast<const CGLineColor *>(m_backgroundColor); }
+    int hasTitle() const { return m_titleOverlay || m_viewports; }
+    unsigned imageAmount() const { return m_imageAmount; }
+    const void *material() const { return &m_arrow.m_colors; }
+    void setBorderWide(int isWide) { m_isBorderWide = isWide; }
     unsigned short configurationIndex(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
         __asm__("FUN_080bf088");
     void getTransformation(CGMapJVTransformation *transformation, unsigned short index, unsigned type, int mode) const
@@ -407,7 +430,7 @@ public:
     unsigned m_rangeAmount;
     CGLineColor m_lineColor;
     CGLineColor m_stippleColor;
-    float m_1b4[4];
+    float m_backgroundColor[4];
     float m_stippleWidth;
     float m_laneWidth;
     float m_borderWidth;
@@ -655,6 +678,7 @@ public:
     int animate(CGMapJVTransformation *transformation) __asm__("FUN_080c05b0");
 
     CGMapJVAnimation();
+    int isRunning() const { return m_steps; }
 
 private:
     CGMapJVTransformation m_current;
@@ -776,10 +800,10 @@ private:
     int m_isAnimated;
     CGMapJVAnimation m_animation;
     int m_mode;
-    int m_2864;
-    int m_isDemo;
-    int m_2872;
-    int m_isDemoSet;
+    unsigned m_background;
+    int m_isBackgroundChanged;
+    unsigned m_tunnelTexture;
+    int m_isTunnelTextureChanged;
     CGLConfigurationList m_configurations;
     CGMapWindowId m_window;
     int m_isUpdating;

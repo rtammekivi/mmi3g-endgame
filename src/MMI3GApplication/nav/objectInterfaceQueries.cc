@@ -5,6 +5,7 @@ struct SInterfaceId {
 };
 
 extern const SInterfaceId bitmapId __asm__("d_09d11424");
+extern const SInterfaceId styledFontId __asm__("d_09d114d4");
 extern const SInterfaceId fontId __asm__("d_09d11554");
 extern const SInterfaceId imageId __asm__("d_09d1151c");
 extern const SInterfaceId textId __asm__("d_09d115f4");
@@ -41,6 +42,18 @@ void *CQueryableFont::queryInterface(const SInterfaceId &id)
     if (&id == &fontId)
         return this;
     return CQueryableFontBase::queryInterface(id);
+}
+
+class CQueryableStyledFont : public CQueryableFont {
+public:
+    void *queryInterface(const SInterfaceId &id) __asm__("FUN_08e69f04");
+};
+
+void *CQueryableStyledFont::queryInterface(const SInterfaceId &id)
+{
+    if (&id == &styledFontId)
+        return this;
+    return CQueryableFont::queryInterface(id);
 }
 
 class CQueryableImage {
