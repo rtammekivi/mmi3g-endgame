@@ -13087,3 +13087,5 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **A width added to an edge is loaded before the arguments pushed ahead of it:** bind it to a reference (`const int &width = size.m_x;`); an `int`
   local or an accessor keeps the argument order (`CG3DRectangleSet::splitColumns`, `08d0bbd8`).
 - Before writing a parked loop by hand, try an instantiation of the project's own template on it (`hbListLowerBound` matched `092747ac` at once).
+- **`flag ? n : n | 0x8000` stored to a `short`, kept in a third register with a `mov.w` constant:** an inline helper `unsigned short f(unsigned n, int
+  flag)`; the narrow return type cuts the constant to `HImode`, the wide parameter saves the `extu.w` (`CGraIZVectorList::add`, `08f327cc`).
