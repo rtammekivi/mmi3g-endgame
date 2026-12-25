@@ -12653,3 +12653,9 @@ A constant pool two insns too early with all code equal: a test through a helper
   `(unsigned char)flag`.
 - All values of a call loaded into registers before the first push: the original copies them to locals first
   (`int low = icon->m_globalLow;`).
+- A dead `mov rN,r5` (or r6/r7) well before a virtual call with `nop` in its delay slot is an argument the prototype
+  misses: give the callee that parameter.
+- Free stack below later temporaries means a named object: a temporary's slot is reused by the next statement, a named
+  local's is not.
+- `ceilf`/`sqrtf` as real calls after which every member is read again mean `-fno-builtin`; as builtins they are const
+  and values stay in registers across them.

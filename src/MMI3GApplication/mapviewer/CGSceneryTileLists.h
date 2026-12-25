@@ -131,6 +131,17 @@ struct CScreenRect {
     int y() const { return m_origin.y(); }
     int right() const { return m_origin.x() + m_size.width(); }
     int bottom() const { return m_origin.y() + m_size.height(); }
+    void setWidth(int width)
+    {
+        m_size.m_width = width;
+        normalize();
+    }
+    void setHeight(int height)
+    {
+        CScreenSize &size = m_size;
+        size.m_height = height;
+        normalize();
+    }
 
     CScreenRect(const CScreenPoint &origin, const CScreenSize &size) __asm__("FUN_080bc2a0");
     CScreenRect() __asm__("FUN_080bbd60");
