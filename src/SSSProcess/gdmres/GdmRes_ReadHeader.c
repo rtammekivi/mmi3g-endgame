@@ -17,7 +17,8 @@ int GdmRes_ReadHeader(struct GdmRes *res, const void *data)
     ret = GdmResStream_ReadInfo(s, &res->info);
     if (ret != 0)
         return ret;
-    if (res->info.version[4] != res->info.minVersion[0] || res->info.version[5] > res->info.minVersion[1]) {
+    if (res->info.runtimeVersion.major != res->info.minVersion.major ||
+        res->info.runtimeVersion.minor > res->info.minVersion.minor) {
         res->error = 4;
         return 4;
     }

@@ -1606,6 +1606,7 @@
 080fd4ec src/SSSProcess/gdmres/GdmResStream_FindBlock.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
 080fd570 src/SSSProcess/gdmres/GdmRes_ReadNumbers.c
+080fd600 src/SSSProcess/gdmres/GdmResStream_ReadInfo.c
 080fd6d4 src/SSSProcess/gdmres/GdmRes_FreeNumbers.c
 080fd6fc src/SSSProcess/gdmres/GdmRes_FreeCode.c
 080fd860 src/SSSProcess/gdmres/GdmRes_ReadHeader.c
