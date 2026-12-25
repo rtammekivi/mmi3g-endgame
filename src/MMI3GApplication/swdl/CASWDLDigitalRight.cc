@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringD1Ev=0x08609ae0 _ZN10CSWKeyListC1Eii=0x0860f3d4 _ZN10CSWKeyListD1Ev=0x0860c7a4 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN9CHBStringC1EPKc=0x08078040 _ZN7CSWLockC1EPv=0x086eb0e4 _ZN7CSWLockD1Ev=0x086eb108 _Znaj=0x0807e760 _ZN13CSWByteBufferC1EPhb=0x0860aac4 _ZN13CSWByteBufferD1Ev=0x0860cae4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1ERKS_=0x08609b84 _ZN9CSWStringD1Ev=0x08609ae0 _ZN10CSWKeyListC1Eii=0x0860f3d4 _ZN10CSWKeyListD1Ev=0x0860c7a4 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN9CHBStringC1EPKc=0x08078040 _ZN7CSWLockC1EPv=0x086eb0e4 _ZN7CSWLockD1Ev=0x086eb108 _Znaj=0x0807e760 _ZN13CSWByteBufferC1EPhb=0x0860aac4 _ZN13CSWByteBufferD1Ev=0x0860cae4 */
 #include "CASWDLDigitalRight.h"
+#include "CASWDownloadCtrlDataContainerCore.h"
 #include "CHBTrace.h"
 #include "CSWDeviceList.h"
 #include "CSWFile.h"
@@ -43,6 +44,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
 void *fillMemory(void *memory, int value, unsigned size) __asm__("FUN_0804b7cc");
 void *copyMemory(void *target, const void *source, unsigned size) __asm__("FUN_08049910");
+int printLog(const char *format, ...) __asm__("FUN_08048fc4");
 
 extern CSWPublicKey s_publicKey __asm__("d_09ce4984");
 extern CHBString s_error __asm__("d_09ce4994");
@@ -81,6 +83,14 @@ extern const char s_byteFormat[] __asm__("s_095bf9f0");
 extern const char s_checkSignFailed[] __asm__("s_095bfa04");
 extern const char s_decryptFailed[] __asm__("s_095bfa24");
 extern const char s_decryptFailedTrace[] __asm__("s_095bfa48");
+extern const char s_fscPrefix[] __asm__("s_095bfa6c");
+extern const char s_keyFile[] __asm__("s_095bfa74");
+extern const char s_logSeparator[] __asm__("d_095bfa80");
+extern const char s_logExtension[] __asm__("s_095bfa84");
+extern const char s_replaceFrom[] __asm__("d_095bfa94");
+extern const char s_replaceTo[] __asm__("d_095bfa98");
+extern const char s_logError[] __asm__("s_095bfa9c");
+extern const char s_writeError[] __asm__("s_095bfac0");
 
 unsigned CASWDLDigitalRight::id() const
 {
@@ -276,4 +286,56 @@ bool CASWDLDigitalRight::verify(const CHBString &path, const CSWKeyList &signatu
     s_error.format(s_decryptFailed, error);
     trace.error(s_decryptFailedTrace, s_name);
     return false;
+}
+
+void CASWDLDigitalRight::log(const CHBString &name, const CHBString &reason)
+{
+    CSWFileWriter writer;
+    CSWString path;
+    CSWFileReader reader;
+    int number = nextLogNumber();
+    int i = 0;
+    for (i = number; i <= number + 1; i++) {
+        path = CSWString(s_empty);
+        ((path += CSWString(s_logDirectory)) += CSWString(s_slash)) << i;
+        if (reader.directoryExists(path, 0)) {
+            writer.removeFiles(path);
+            writer.removeDirectory(path);
+        }
+    }
+    CASWDownloadCtrlDataContainer *container = swdlContainer();
+    CSWString stamp = container->trainName();
+    path = CSWString(s_empty);
+    ((path += CSWString(s_logDirectory)) += CSWString(s_slash)) << number;
+    CSWString fscPath(path);
+    (fscPath += CSWString(s_fscPrefix)) += CSWString(name);
+    CSWString keyPath(path);
+    keyPath += CSWString(s_keyFile);
+    ((((path += CSWString(s_slash)) += CSWString(reason)) += CSWString(s_logSeparator)) += stamp) +=
+        CSWString(s_logExtension);
+    path = path.replace(CSWString(s_replaceFrom), CSWString(s_replaceTo));
+    int failed = !writer.create(path) || !writer.open(path, 0) || !writer.writeLine(CSWString(s_error)) || !writer.close();
+    if (failed) {
+        hbAssertFailed(410, s_file);
+        printLog(s_logError, s_error.c_str());
+    }
+    CSWKeyList key(128, 1);
+    if (s_publicKey.count() != 128)
+        hbAssertFailed(415, s_file);
+    for (i = 0; i < s_publicKey.count(); i++) {
+        const char &byte = (const char &)s_publicKey.at(i);
+        key.append(byte);
+    }
+    if (key.count() == 128) {
+        if (!writer.open(keyPath, 1) || !writer.write(key) || !writer.close()) {
+            hbAssertFailed(426, s_file);
+            printLog(s_writeError);
+        }
+    }
+    if (m_valid) {
+        if (!writer.open(fscPath, 1) || !writer.write(&m_content, 202) || !writer.close()) {
+            hbAssertFailed(436, s_file);
+            printLog(s_writeError);
+        }
+    }
 }

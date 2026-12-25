@@ -289,7 +289,7 @@ public:
     void setMedia(int present) __asm__("FUN_087d8904");
     void setSource(const CFolderMediumKey &key) __asm__("FUN_087d7904");
     void setTypeFlags(const int &flags) __asm__("FUN_087d791c");
-    void setFolderPath(const CFolderPath &path) __asm__("FUN_087d7b48");
+    int setFolderPath(const CFolderPath &path) __asm__("FUN_087d7b48");
     int setMediaId(const int &mediaId) __asm__("FUN_087d864c");
 
 private:

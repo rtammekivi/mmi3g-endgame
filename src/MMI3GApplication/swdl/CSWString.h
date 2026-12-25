@@ -20,6 +20,7 @@ public:
     char charAt(int index) const __asm__("FUN_086e3694");
     CSWString from(int index) const __asm__("FUN_08609c34");
     CSWString middle(int from, int to) const __asm__("FUN_08609bb0");
+    CSWString replace(const CSWString &from, const CSWString &to) const __asm__("FUN_086e3924");
     bool operator!=(const char *text) const __asm__("FUN_08609d74");
     bool operator!=(const CSWString &other) const __asm__("FUN_08609d08");
     bool operator==(const CSWString &other) const __asm__("FUN_08609cf4");

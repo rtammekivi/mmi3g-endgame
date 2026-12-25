@@ -1718,6 +1718,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_undervoltage.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_playbackUpdate.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playerModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_devices.cc
+split src/MMI3GApplication/mme/CPMediaListCtrl_mediastores.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playableFiles.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_capacity.cc
 split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_blockedOperations.cc
@@ -1731,6 +1732,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerLastModesManager_mediumChange.cc
 split src/MMI3GApplication/mme/CLastModesQueryExecutor_select.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_updates.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_setPath.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_skipFolder.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_parentTypeFlags.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_cachedFolder.cc
@@ -1836,6 +1838,7 @@ split src/MMI3GApplication/video/CSGVideoManagementDispatch.cc
 split src/MMI3GApplication/video/CSGVideoManagement_switchVideo.cc
 split src/MMI3GApplication/video/CVideoChannel_print.cc
 split src/MMI3GApplication/video/CVideoChannel_requestFocus.cc
+split src/MMI3GApplication/video/CVideoChannel_setVideoWatchdog.cc
 split src/MMI3GApplication/video/CVideoChannel_switchVideoPath.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrlFld.cc
 split src/MMI3GApplication/tuner/CSPHDABTunerEngineeringStubFld.cc
@@ -7273,6 +7276,7 @@ split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_voice.cc
+split src/MMI3GApplication/speech/CDiagnoseSpeechApi_version.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_error.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_record.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_saip.cc
@@ -9042,6 +9046,7 @@ split src/MMI3GApplication/tts/CTTSPresCtrl_callback.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_check.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_ctor.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_event.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_init.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_job.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_language.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_parameter.cc
@@ -11184,6 +11189,9 @@ split src/MMI3GApplication/nav/CLimListSlots.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_openTextEditor.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_onOffEvent.cc
 split src/MMI3GApplication/hb/CSGNetworkMasterDiagnosticsClientBaseMessage.cc
+split src/MMI3GApplication/hb/CSGBrowserClientBaseMessage.cc
+split src/MMI3GApplication/hb/CSGAudioManagementClientBaseMessage.cc
+split src/MMI3GApplication/hb/CSPHPersistenceClientBaseMessage.cc
 split src/MMI3GApplication/nav/CGMap2DClientBaseMessage.cc
 split src/MMI3GApplication/nav/CDeadReckoningStatistics.cc
 split src/MMI3GApplication/mapviewer/SGTmcMessageEntry.cc

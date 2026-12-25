@@ -95,7 +95,7 @@ private:
     CHBString m_nfsPath;
     int m_mounting;
     CHBString m_directory;
-    CSWThreadId m_thread;
+    unsigned short m_thread;
     CASWDLSourceHandler *m_handler;
     int m_device;
     CSWString m_path;
