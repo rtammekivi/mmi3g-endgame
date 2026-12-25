@@ -38,8 +38,7 @@ if [ -z "$fwdir" ]; then
   fwdir=$FW_OUT/fw/card
   [ -f "$fwdir/metainfo2.txt" ] || fwdir=$FW_PKG_LINK
 fi
-emu=out/emu
-[ "$fw_id" = hnav ] || emu=out/emu-$fw_id
+emu=out/emu-$fw_id
 ifs=${1:-$fwdir/$FW_MU/ifs-root/41/default/ifs-root.ifs}
 boot=(${1:+-kernel "$1"})
 if [ "$fwdir" = "$FW_PKG_LINK" ]; then flash=$emu/flash.bin; else flash=$emu/flash-card.bin; fi

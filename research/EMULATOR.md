@@ -6,7 +6,7 @@ boots the High or the BNav; without a name it asks in a terminal and fails in a 
 (`out/build-hnav/fw/card`, `FW=` another firmware directory; the stock `fw/` or `fw-bnav/` when no card is built) with the
 console on SCIF1 at stdio; Ctrl-A x quits. Without an `ifs` argument (or with `''`) the board boots what the flash
 holds, as the IPL does: each reset loads ifs-root from 0x780000, or ifs-emg from 0x1c0000 when ifs-root has no
-valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
+valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu-hnav/flash-card.bin` (`out/emu-hnav/flash.bin` for stock),
 which `emu/mkflash.py` builds from the firmware's partitions on first run and again when the card's efs-system is
 newer, so `make fw hnav` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
 writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
@@ -27,18 +27,18 @@ real hardware and is the reference for what each step should print.
 
 ## Testing the card locally
 
-`make fw hnav` builds the card into `out/build-hnav/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
-run `out/emu/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
+`make fw hnav` builds the card into `out/build-hnav/fw/card`; `emu/run.sh` builds `out/emu-hnav/flash-card.bin` (and on the first
+run `out/emu-hnav/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
 QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 
-    mkdir -p out/emu/wav
+    mkdir -p out/emu-hnav/wav
     PHONE=18d1:4ee7 emu/run.sh hnav '' -monitor unix:/tmp/mon.sock,server,nowait \
       -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off \
       -chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off \
       -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
-      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav [-global mmi3g-fpga.audio-in=MIC.raw]
-    python3 emu/btphone.py -s /tmp/bt.sock -c /tmp/btctl.sock --keys out/emu/btkeys.txt \
-      --pcm /tmp/btpcm.sock --wav-dir out/emu/wav [--voice downlink.wav]
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu-hnav/wav [-global mmi3g-fpga.audio-in=MIC.raw]
+    python3 emu/btphone.py -s /tmp/bt.sock -c /tmp/btctl.sock --keys out/emu-hnav/btkeys.txt \
+      --pcm /tmp/btpcm.sock --wav-dir out/emu-hnav/wav [--voice downlink.wav]
 
 - The console is the shell (`cat /tmp/aad.log`, `cat /tmp/adblink.log`, `sloginfo`; no pipes). The HMI is up
   about 2 minutes into a boot; the Telephone screen shows the Bluetooth state some 45 s later.
@@ -61,7 +61,7 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
   the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
   btphone paces the stream by the guest clock from `--pcm`.
-- Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
+- Audio lands in `out/emu-hnav/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
   amplifier sink N adds to it (1 radio, 2 phone, ringtone and other announcements, 4 SDS), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
   `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
@@ -105,8 +105,8 @@ clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WA
 
     emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most \
-      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav -global mmi3g-fpga.audio-in=MIC.raw
-    out/aa-host/aa-phone -o out/emu/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu-hnav/wav -global mmi3g-fpga.audio-in=MIC.raw
+    out/aa-host/aa-phone -o out/emu-hnav/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
       voice:1 mic:4 guide:3:700 wait:8 voice:0 stop:media focus:4 wait:4 quit
 
 - With the radio playing, on the console: `touch /tmp/aad.hold`, `slay aad`, then
@@ -139,9 +139,9 @@ config size and context fixes above, the graph failed with `MME:_play: Could not
 
 The card goes onto a stock unit the way FLASHING.md does it on the car:
 
-    rm -f out/emu/flash.bin out/emu/flash.secsi
+    rm -f out/emu-hnav/flash.bin out/emu-hnav/flash.secsi
     emu/mksd.sh
-    FW=fw SD=out/emu/sd-card.img emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+    FW=fw SD=out/emu-hnav/sd-card.img emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -monitor unix:/tmp/mon.sock,server,nowait
 
 With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187;
@@ -1070,7 +1070,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   two eject cycles, with and without an SD card): the track plays again about 1 s after the store comes back.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
-  sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
+  sparse 40 GB `out/emu-hnav/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
   `mkqnx6fs`, as `format-hdd` does, under `-icount shift=2,sleep=on` (about 4 minutes on devbox). Without
