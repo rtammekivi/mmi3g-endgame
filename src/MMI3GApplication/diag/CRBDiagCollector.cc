@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZdaPv=0x0807e79c _Znaj=0x0807e760 _ZN16CRBDiagCollector9addOutputEi=0x093aab2c _ZN16CRBDiagCollector9onConnectEiiP15CDiagParameters=0x093abcac _ZN16CRBDiagCollector10onDispatchERK15CRBDiagInputRefPP15CDiagParameters=0x093abb70 _ZN7CHBListIcEixEi=0x0835cd80 _ZN7CHBListIcE6appendERKc=0x0832bf24 */
 #include "CRBDiagCollector.h"
 
+extern const char textBadChannel[] __asm__("s_09a25014");
 extern const char textUnknownFunction[] __asm__("s_09a25040");
 
 void CRBDiagCollector::addOutput(int output)
@@ -137,4 +138,43 @@ void CRBDiagCollector::onConnect(int function, int channel, CDiagParameters *val
         }
     }
     m_size = m_valueCount + m_eventCount;
+}
+
+int CRBDiagCollector::collect(CRBDiagExecInfo *execInfo, CDiagParameters *values, int channel,
+                              CDiagParameters **const result, int isEvent)
+{
+    char hasDenial;
+    if (!m_values && m_received.count() > 0)
+        setCount(m_received.count());
+    if (channel < 0)
+        return error(514, textBadChannel);
+    int hasValues = (m_values != 0);
+    int hasInput = (values != 0);
+    int hasBoth = hasValues & hasInput;
+    if (hasBoth && values->valueCount() > 0 && isEvent == 1) {
+        if (m_values[m_places[channel]])
+            delete m_values[m_places[channel]];
+        unsigned slot = (unsigned)(m_places[channel] * 4) + (unsigned)m_values;
+        *(CDiagParameters **)slot = values->clone();
+    }
+    if (isEvent == 1) {
+        m_received[m_places[channel]] = isEvent;
+    } else {
+        m_required[m_kinds[channel]] = 1;
+    }
+    if (isComplete() == 1) {
+        if (m_isSorted == 1) {
+            *result = flush();
+        } else {
+            *result = merge(&hasDenial);
+            if (hasDenial) {
+                sendOutput(FunctionDenial, m_factory, execInfo, *result);
+                return ResultNone;
+            }
+        }
+        sendOutput(FunctionCollect, m_factory, execInfo, *result);
+    } else {
+        sendOutput(FunctionNotComplete, m_factory, execInfo, *result);
+    }
+    return ResultNone;
 }

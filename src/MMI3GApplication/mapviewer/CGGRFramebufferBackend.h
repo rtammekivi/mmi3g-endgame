@@ -37,12 +37,17 @@ struct CGGRPoint {
     }
     void copy(const CGGRPoint &other)
     {
-        m_x = other.m_x;
-        m_y = other.m_y;
+        m_v[0] = other.m_v[0];
+        m_v[1] = other.m_v[1];
     }
 
-    int m_x;
-    int m_y;
+    union {
+        struct {
+            int m_x;
+            int m_y;
+        };
+        int m_v[2];
+    };
 };
 
 struct CGGRPointF {

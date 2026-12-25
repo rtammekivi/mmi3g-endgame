@@ -101,3 +101,30 @@ void CLevenshteinMatcher::initialize()
         m_ligatureAmount = 4;
     }
 }
+
+int CLevenshteinMatcher::countCharacters(const char *text, int *reason)
+{
+    if (!text)
+        return 0;
+    unsigned offset = 0;
+    unsigned sepSize = getCharacterSize(m_separator);
+    unsigned termSize = getCharacterSize(m_terminator);
+    unsigned charSize = getCharacterSize(text);
+    int count = 0;
+    while (charSize && text[offset]) {
+        if (!text[offset]) {
+            charSize = 0;
+        } else if (isSameCharacter(text + offset, charSize, m_separator, sepSize)) {
+            *reason = m_separatorReason;
+            charSize = 0;
+        } else if (isSameCharacter(text + offset, charSize, m_terminator, termSize)) {
+            *reason = m_terminatorReason;
+            charSize = 0;
+        } else {
+            offset += charSize;
+            count++;
+            charSize = getCharacterSize(text + offset);
+        }
+    }
+    return count;
+}

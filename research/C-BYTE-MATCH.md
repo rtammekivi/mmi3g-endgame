@@ -13065,3 +13065,18 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   `int r = 0;` leaves the T-bit known-set in `cse` (`nv_spu_set_out.cc`).
 - **Virtual/callee `jsr @rN` picking caller-saved vs callee-saved in `rnreg`**: `void` return gets caller-saved,
   non-`void` (`int`) gets callee-saved (`nv_h264dec_set_param.cc`, `nv_nav_spu.cc`, `nv_dev_fwd3.cc`).
+- **Direct array store vs inline setter helper flips LHS/RHS evaluation order:** calling an inline `select(detail)` evaluates
+  `detail` before reading `m_amount`, whereas writing `m_selected[m_amount] = detail; m_amount++;` directly lets `expand_assignment`
+  evaluate the LHS index before the RHS expression, cleanly flipping `r1`/`r2` across every block (`CLwtDetailsWriter::select`, `0938b124`).
+- **Non-addressable two-`int` struct allocates as a `DImode` register pair:** declaring `CGGRPoint p; p.m_x = 0; p.m_y = 0;`
+  without taking `&p` or calling a member method on `p` allocates `p` as a `DImode` pair `r8:r9` ahead of scalar locals, spilling
+  the scalars that follow (`CGGR25DFramebufferBackendFixed::clipHorizontally`/`clipVertically`, `09329488`/`09329600`).
+- **Inline `&&` guard blocks `03.cse` `cse_follow_jumps` across `if`/`else`:** testing `if (!entry->isReady())` (inline returning
+  `int` with `&&`) stops `cse1` from propagating a null/zero test and base address from the guard into the `else` arm
+  (`CGRouteData::collectBlockageMarkers`, `093438d8`).
+- **Operand order across a libcall (`call(...) + x` vs `x + call(...)`):** putting the scalar on the RHS evaluates `x` after the
+  call in a scratch register, whereas putting it on the LHS forces `x` into a callee-saved register across the call
+  (`CGGR25DFramebufferBackendFixed::clipVertically`, `09329600`).
+- **`const float` parameters set `RTX_UNCHANGING_P` (`/u`) to stop `combine` reuse:** marking a `float` parameter `const float`
+  prevents `combine` from reusing its pseudo as the destination of a derived subtraction (`far - distance`), lowering its ref count
+  so it does not steal a callee-saved FP register from a shared `0.0f` constant (`CGGlobeRenderer::updateVisibleArea`, `092e3c98`).

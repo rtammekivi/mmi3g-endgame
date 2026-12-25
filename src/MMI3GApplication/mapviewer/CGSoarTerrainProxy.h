@@ -20,8 +20,8 @@ private:
 };
 
 struct CGClientNotification {
-    int getType() const { return m_type; }
-    unsigned getId() const { return m_id; }
+    const int &getType() const { return m_type; }
+    const unsigned &getId() const { return m_id; }
 
     int m_type;
     unsigned m_id;
