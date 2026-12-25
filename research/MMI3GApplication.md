@@ -5245,8 +5245,13 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   ordered differently. Ruled out: about 40 single flags, places and types of the counter, length helpers, `?:`.
 - `09286a5c` (`CGMapNameManager::setVisible`): 4 of 109 lines. When nothing is selected the firmware stores `m_isSelectionChanged` before
   `m_selection.m_number`. Ruled out: all orders of the five stores, chained assignments, an inline `set` on the key.
-  Draft `out/drafts/09286a5c.cc`. Also ruled out: the result assigned from `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one
-  chained assignment, returning the member.
+  Draft `out/drafts/09286a5c.cc` (best draft `out/drafts/neon15b/MMI3GApplication/09286a5c.cc`). Also ruled out: the result assigned from
+  `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one chained assignment, returning the member; all 720 permutations
+  of `result` with the five stores, moving `result = 1` in the target branch, `const int number`, `bool isChanged`, `volatile`/pointer casts,
+  member inline helpers, and single GCC 3.4 flags / GCC 3.3. In `.lreg`/`.sched2`, placing `m_isSelectionChanged` inside the three `m_selection`
+  stores grows the `this + 0x43c` base's live length from 16 to 18 (18/6 > 4/2, swapping `r1`/`r2` with `999`) and `number`'s from 56 to 57
+  (tying `type` and swapping `r9`/`r10`); placing it after `m_selection` matches all registers and pool order, leaving `m_selection.m_number`
+  ahead of `m_isSelectionChanged` at `t=27` solely by LUID tiebreak.
 - `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
   the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
 - `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
