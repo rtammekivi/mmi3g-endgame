@@ -68,7 +68,7 @@ int res_filedb_cleanup(res_filedb_t *db, unsigned int flags)
                             } else {
                                 config = malloc(sizeof(*config));
                                 if (config != NULL) {
-                                    ret = res_config_read_filedef(name, config);
+                                    ret = loader_filedef_read(name, config);
                                     if (ret == -12) {
                                         LVM_TRACE(LVM_LOG_ERROR, 142, "Damaged configuration file, freeing space\n");
                                         broken = 1;

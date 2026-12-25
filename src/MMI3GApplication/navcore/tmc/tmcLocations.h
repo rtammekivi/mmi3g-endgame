@@ -33,7 +33,8 @@ typedef struct TmcLocationName {
     unsigned char m_table;
     unsigned short m_code;
     unsigned short m_line;
-    short m_reserved6[2];
+    unsigned short m_negative;
+    unsigned short m_positive;
     unsigned short m_previous;
     unsigned short m_next;
     short m_reserved14;
@@ -55,7 +56,7 @@ int tmcReadLocation(unsigned countryCode, unsigned tableNumber, unsigned locatio
     __asm__("FUN_0824d7f0");
 int tmcReadCoordinates(unsigned countryCode, unsigned tableNumber, unsigned location, TmcCoordinates *first,
                        TmcCoordinates *second) __asm__("FUN_0824d8f8");
-int tmcLocationNames(const TmcMessage *message, TmcLocationName *names, int capacity) __asm__("FUN_0824e504");
+int tmcLocationNames(const TmcMessage *message, TmcLocationName *names, unsigned capacity) __asm__("FUN_0824e504");
 int tmcIsRoad(unsigned short type) __asm__("FUN_08275a24");
 int tmcIsArea(unsigned short type) __asm__("FUN_08275a50");
 int tmcSplitType(int type, unsigned short *locationClass, unsigned short *locationType, unsigned short *subtype)

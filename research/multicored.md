@@ -32,17 +32,6 @@ Halfwords that differ in brackets.
   the jump with such a trace-end key and the first two prints and the arm without one (`-702`, `-679`), so the
   scope test blocks of the first two prints and the `sock == first->next` test did not end a trace there: their
   fall-through edge (1638 of 4680) passed the 50 % threshold of round 1, or the tail was laid out in round 2.
-- `console_parse` `08058020` (74): the firmware strength-reduces the command loop: `commands + i * 4` is carried round it (`r8`, `r11`)
-  with a second pointer into `handlers` (`r12`). With plain indexing gcse moves `i * 4` alone and loop.c finds no giv worth it; a
-  byte offset gives the second pointer but folds `names` into the symbol. Needed: the new length in a local, stored in each
-  arm, the `argv[1] == NULL` arm first, the `argv[2] != NULL` arm ahead of the `NULL` one, `commands.handlers[i]` at each call.
-  Ruled out: about 700 forms of the loop test, body, index and pointers.
-  loop.c (`-dL`) finds `i * 4`, `base + i * 4` and the address, but leaves all three: a `DEST_REG` giv with one use may
-  not combine, so each has benefit 4 against an add cost of 4. The firmware's `mov r8,r11` at the loop end is the copy
-  gcse's PRE leaves when `base + i * 4` as a whole is redundant at the loop top; that copy is the second use which lets
-  the address combine. Ours has PRE on `i * 4` alone, since the sum's operand is set anew at each site. `handler++`
-  as a second counter gives `add #4,r12` but starts at the folded `commands + 136` (the firmware adds 136 to the base
-  register); `-fno-gcse` does not give the firmware's loop either.
 - `listener_receive` `08057600` (33 with the diagnostic build): `client` and `new` swap `r11`/`r12`. Needed: both `accepted` arms
   falling into one `free(client); return 0;`. Ruled out: declaration orders and initialisers.
 - `addr_trace_add` `08055700` (298 with the diagnostic build): only a first draft.
@@ -72,6 +61,11 @@ Halfwords that differ in brackets.
   wrap step in the `for` increment, the `conn->state == 1` test nested, the `sock` advance arm first, `switched` tested first with
   `if (++count < 3) continue; break;`, `NO CLIENT` last. Ruled out: all exit forms, nestings and outer arm orders, eight forms of the
   last arm with seven escape tests and four `switched` tests.
+  Behind the function the firmware has `n < 0`, `n == 0`, `switched`, the two lock failures and the escape write failure, each
+  by itself; ours joins `n == 0` with the escape failure (the unlock address is in one register for both, `r2` and `r1` in the
+  firmware) and has lock failure, `n < 0`, the `0x1000` arm, `switched`, lock failure. Also ruled out: `NOT TIMED OUT` as the first arm
+  (297), the `0x1000` test inverted with its arm last in the loop (299), the arm as `if`/`else` ahead of one `break` (no change), a
+  `do`/`while (count < 3)` loop (622). Draft `out/drafts/multicored/send_loop.c` (208).
 - `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
   in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
   the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.

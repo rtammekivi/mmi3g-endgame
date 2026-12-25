@@ -70,7 +70,7 @@ void CGMapViewerApp::updateObserver()
             }
         }
         m_observer->objectFlagsChanged(m_objectFlags);
-        m_observer->selectedViewChanged(m_selectedView);
+        m_observer->selectedViewChanged(m_settings.m_selectedView);
         m_observer->update();
     }
 }
@@ -97,7 +97,7 @@ void CGMapViewerApp::requestAutoZoom(const int &isEnabled)
         setRecommendedScale(0.0f);
     if (m_zoomListMode == 0 && isEnabled == 1)
         setZoomListMode(1);
-    m_isAutoZoomEnabled = isEnabled;
+    m_settings.m_isAutoZoomEnabled = isEnabled;
 }
 
 void CGMapViewerApp::requestManoeuverZoom(const int &isEnabled)
@@ -111,7 +111,7 @@ void CGMapViewerApp::requestManoeuverZoom(const int &isEnabled)
         setRecommendedScale(0.0f);
     if (m_zoomListMode == 0 && isEnabled == 1)
         setZoomListMode(1);
-    m_isManoeuverZoomEnabled = isEnabled;
+    m_settings.m_isManoeuverZoomEnabled = isEnabled;
 }
 
 void CGMapViewerApp::requestSelectView(const unsigned char &view)
@@ -130,10 +130,10 @@ void CGMapViewerApp::requestSelectView(const unsigned char &view)
             m_activeView = view;
             m_mapCtrl = (CGMap2DCtrl *)configuration->m_ctrl;
             m_camera = m_mapCtrl;
-            m_mapCtrl->applySettings(m_isMapConfigured);
+            m_mapCtrl->applySettings(m_settings.m_isMapConfigured);
             setActiveView(m_activeView);
             updateCameraState();
-            m_selectedView = m_activeView;
+            m_settings.m_selectedView = m_activeView;
         }
     }
 }
