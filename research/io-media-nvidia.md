@@ -671,12 +671,9 @@ they wait for a separate agent with a fresh approach.
   after the register call and builds both `io` and `ev` from it, and hoists `nv_ev_seek`'s address into r8 ahead of
   the register call; ours reloads `s` and is 2 bytes longer there. A local `ev`, a `d = io->data` copy, `bool`
   `nv_mpa_hdr_same` and dropping the virtual base change nothing or are worse; no twin (masked twins.py under 0.45).
-  **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp12. `FUN_080f1040` (frame header parse, `nv_mpa_hdr_parse.cc`, SjLj `nv_parse` reads into bitfields, then the table
-  lookups after the `try`): same size and block layout, 413 lines of renames. The original reloads `h` with
-  `mov #80,r0; mov.l @(r0,r15)` for each bitfield store and loads the next `bits` address before it; ours stores
-  through the `r15+64` reload. `NvMpaHdr *const h` fixes the prologue; the bitfields in a union with `unsigned w`
-  and `unsigned char *const buf` don't help.
-  hp12: the generic sweep found nothing (193 ld.py lines).
+  Matched `FUN_080f1040` (`nv_mpa_hdr_parse.cc`, LSDA `0837bd30`): inline `h->version == 3 ? 0 : 1` in each table
+  lookup (no `int lsf` local), store order `layer_n`, `channels`, `samplerate`, `bps`, `samples`, `size`, `side`,
+  and `const unsigned long nv_mpa_srate[4][3]` (distinct alias set from `int channels`).
 - libstdc++ 3.3 templates (`nv_set_list.cc`, `nv_set_tree.cc`): iterators need a user-written copy constructor to get
   return-value elision into r2 and by-reference iterator arguments; build with `-fpcc-struct-return`.
 - NV ASF source (`CDemuxAsf`, vtable 0x82b02ac, `nv_asf_*.cc`): ctl 0x8c, queue 0x2a4, NvPtr bufs 0x30c-0x318, start

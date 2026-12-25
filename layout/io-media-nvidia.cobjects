@@ -804,6 +804,7 @@
 080f0aa0 src/io-media-nvidia/nv_mpa_src_step.cc
 080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
+080f1040 src/io-media-nvidia/nv_mpa_hdr_parse.cc .gcc_except_table=0837bd30
 080f1560 src/io-media-nvidia/nv_mpa_hdr_same.cc
 080f15e0 src/io-media-nvidia/nv_mpa_vbri.cc .gcc_except_table=0837bd44
 080f1920 src/io-media-nvidia/nv_mpa_vbri_seek.cc
