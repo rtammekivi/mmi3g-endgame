@@ -540,37 +540,6 @@ it scored nothing; it was not started this round.
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- **Hard-parked.** Rounds a25, a26, a27, a35, a43. sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
-  copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
-  rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
-  The draft in out/wip is 157 of 192 halfwords; `break` instead of the early `return 1` (the `return 1` after the
-  do-while serves both) gives the original's `bt`/`bra` over the return and an `__asm__ volatile ("" : : "r" (in))`
-  at the top brings it to 61 (out/wip/be2.c). Still ours reuses the compare's loaded `len`/`pos` (cse follows the
-  taken branch) where the original reloads them, and keeps `in` in r5 where the original copies it to r4; single asm
-  uses of every variable at every statement change nothing more.
-  Asm-run sweep: 61 to 58.
-  Flag/expect sweep: no change.
-  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
-  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
-  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
-  Round a26 (out/wip/unpark-pss-a26/sml_b64Encode.c, 151 raw, 8 aligned lines, all in the copy loop's preheader):
-  the outer loop is a `goto top` loop (`if (in) goto top;` at the end, `goto out` to the final `return 1`), not a
-  do-while. A do-while's LOOP_BEG note makes its first insn a sched2 barrier, so the `in == 0` test stays after the
-  prologue; with no loop notes it moves up between the pushes like the original's, and `out`/`in`/3 take r9/r4/r8
-  (with an `__asm__ volatile ("" : : "r" (in))` in the copy loop instead of the top, and an empty asm after the
-  `goto out` that keeps the `bt; bra; mov #1,r0` slot). Left: cse2 turns both hoisted copy-loop addresses into copies
-  of the earlier `in + 10` and `sv + 4` pseudos, so `sv + 4` takes r7 and `&pos` is `mov r0,r8`; the original copies
-  only `sv + 4` (`mov r0,r5`) and recomputes `in + 10` into r7. Flushing asms after the test or after `d`, volatile
-  struct fields, a `&sv->cnt` pointer local (with and without `-fno-rerun-cse-after-loop`), six copy-loop forms and
-  the flag sweep don't separate the two. Base64_Encode is no sibling (other signature, no shared return block in a
-  loop).
-  Round a27: `in + 10` and `pos`-pointer forms of the copy loop are unchanged; `"+r" (in)` is worse.
-  Round a35: an `__asm__ ("" : "+r" (in));` right before the copy loop does give the original's preheader (`in +
-  10` recomputed into r7, `sv + 4` in r0 and copied), but `in` then lives in r5 with no entry `mov r5,r4` (2 bytes
-  short, 182 raw); with `m = 3 - *(volatile unsigned char *)&sv->cnt` as well the size is right (56 raw, 24
-  aligned) only because the second `cnt` load pads it. A laundered `ip` copy for the loop, `unsigned short *pp =
-  &in->pos` with `"+r"`, raw `(char *)in + 10`, and `in` pinned to r4 (172) don't keep both. So the original's `in
-  + 10` is not in cse2's table at the preheader while `sv + 4` is.
 - **Hard-parked.** Rounds pss-r3d, a29, a30, a31. WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
