@@ -12724,3 +12724,53 @@ reload (`strcpy(arg, name); return (int)name;`) has its one chain with the later
 stand ahead. Then try every single case move and keep the furthest first difference (`res_filedef_if_ctl`: `4` and
 `GET_NAME` ahead of `ACTIVATE` took it from chain 81 to 109 of 263 with 124 halfwords off instead of 55, and the
 write enable arm behind the quick check gave the match).
+A stack parameter loaded late, behind stores to a member of a local object, where the firmware loads it first: the member is reached
+through a base class (`((Base *)&local)->m_x`, an indirect reference), which hides that the two cannot overlap. Declare the class
+flat, with the members its own (`CGMapObjectSelection`).
+
+Two call-saved registers swapped and every variant without effect: print `refs`, live length and priority from `.lreg` and `.greg`
+(`floor(log2(refs)) * refs / length`). On an exact tie the lower pseudo number goes first, so declare the variable that should win
+earlier, ahead of the block of the other one, and assign it later. A variable that is spilled or ranks wrong by a few insns wants its
+initialisation moved over a call (`CGMapNameManager::insertCircle`).
+
+A constant pool two insns too early with all code equal: a test through a helper returning `int` where the original is `bool`.
+- Call arguments that are all evaluated before the first push (`add #-N,r15` after the last inner call), with references
+  loaded only at the end and a struct argument copied to a stack slot first and from there to the outgoing area: some
+  argument goes through an inline accessor. GCC evaluates exactly those arguments first, in order, so put the accessor
+  (`list.at(i)`, `edgeOf(i, 0)`) on each argument the original evaluates early and keep the plain `list[i]` on the rest.
+- An address (`this + 16`) that ours computes once at the top although only loops use it is code hoisting. `if (x == 1) n++`
+  in place of `n += x == 1` changed the first loop enough to keep it inside.
+- Loads from a table that move ahead of stores: the original reads a local `const T table[n] = {...}` directly
+  (`table[i].m_x`), so the loads count as unchanging. A non-const table, `memcpy` or a pointer to it does not do this.
+- A call to `strcpy` with a literal where ours copies inline: declare the function under another name
+  (`char *copyText(char *, const char *) __asm__("strcpy")`).
+- `exts.w` kept before a test of the lowest bit: `offset - (offset >> 1) * 2` instead of `offset & 1`.
+- Spill slots are given out in the order the pseudos were made: read the declaration order of the variables from the
+  frame offsets. Where values get computed again shows how far cse followed a path (at most 10 conditions);
+  `--param max-cse-path-length=n` tells whether the draft has too few conditions before that point. For diagnosis only.
+- The reload registers rotate differently in the whole function: compare which registers are ever used for spills. One
+  that only ours uses comes from a single insn (`Using reg 3 for reload` in `.greg` names it); fix that insn's source.
+- `extu.b` of a flag before it is or-ed into a bitfield, where ours masks with 1: the setter takes an `int` and stores
+  `(unsigned char)flag`.
+- All values of a call loaded into registers before the first push: the original copies them to locals first
+  (`int low = icon->m_globalLow;`).
+- A dead `mov rN,r5` (or r6/r7) well before a virtual call with `nop` in its delay slot is an argument the prototype
+  misses: give the callee that parameter.
+- Free stack below later temporaries means a named object: a temporary's slot is reused by the next statement, a named
+  local's is not.
+- `ceilf`/`sqrtf` as real calls after which every member is read again mean `-fno-builtin`; as builtins they are const
+  and values stay in registers across them.
+- A spilled pointer parameter whose reloads stay behind the stores to other spill slots (yours move ahead) has a slot
+  without a declaration: the argument is a class with a copy constructor passed by value (`CGMeshArea area`), which
+  arrives as an invisible reference. A `const T &` or `T *` parameter names its slot and the scheduler moves the loads.
+- A stack argument evaluated before every other argument (its call comes first, then the stack adjustment) contains an
+  inline accessor. Reached through plain members (`m_context.m_surface->kind()`) it is evaluated last, in place.
+- An inline constructor stores its float arguments from fr1, fr2, fr3 where yours uses fr2, fr3, fr4: a constant argument
+  gets its register too early. `const float w` on that parameter substitutes the constant at its use.
+- A constant offset loaded into its own register for a store through a pointer just loaded (`mov.w =424,r1`,
+  `mov.l @r0,r0`): the store sits in an inline member function of the pointed-to class (`segment(i)->invalidate()`).
+- A float expression whose operands sit in swapped registers, with its loads in another order: give the subexpression a
+  `const float` local (`farHeight`) instead of trying operand orders. `const` on a local limit (`const float limit = 5.0f`)
+  also decides whether the constant is substituted at each use.
+- A dead `mov rN,r4` far ahead of a call is that call's object, moved up by the scheduler: a wrong source register means the
+  method is called on another object with the same value (`camera->angle()`, not `m_projection.angle()`).

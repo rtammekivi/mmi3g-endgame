@@ -141,7 +141,7 @@ public:
     virtual int refresh(CGMapNameContext *view, int changes, SGMapStreetSignSource *source, CGMapNameDrawContext *context, CGMapNameTileSource *tiles,
                         int mode) __asm__("FUN_092938b8");
     virtual void sign24() __asm__("FUN_092925ce");
-    virtual int collectNames(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09293c60");
+    virtual int collectNames(const SGMapNamePoint &point, int radius, CGMapObjectSelection *hits) __asm__("FUN_09293c60");
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092929bc");
     virtual int releaseUnused(CGMapNameDrawContext *context, int pass) __asm__("FUN_09292284");
     virtual int refreshFaces(CGMapNameContext *view, int changes, CGMapNameDrawContext *context, CGMapNameTileSource *tiles, int mode)

@@ -6026,7 +6026,9 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
 - `0931c4dc` `CGGlobeRendererBase::draw3DCarsor` (draft `CGRenderer_draw3DCarsor.cc` with its header patch): same size
   (2092), 4 lines differ. The firmware stores the depth of the bitmap face two instructions later and loads
   `styles->m_direction` before the constant 180. Ruled out: every order of the four statements around it, setters by
-  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction.
+  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction, a `const` field,
+  `-fstrict-aliasing` (364 lines), `-fargument-noalias`. The order fits a load that does not depend on the depth store.
+  Draft and patch rebased on the present headers: `0931c4dc.cc`, `0931c4dc.patch`.
 - `09314ed8` `CG2DRenderer::computeExtension` (draft `CG2DRenderer_computeExtension.cc` with its header patch): same size
   (2740), 25 lines differ in three places. The firmware's cse forgets addresses after every condition: `&m_surface.m_visibleSize` and the
   second `&area` are computed again, and `&m_3640` is in `r2`, not `r0`. The draft needs `-fno-cse-follow-jumps`, probably not
@@ -6042,3 +6044,25 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   `r11` and the scrolled area in `r12`, and copies the loop value in the delay slot of the bottom test; the draft has `this` in `r11`.
   The y offset for `translate` is loaded and converted after the x offset. Ruled out: `translate` with `int`, `double`,
   `const double &` and point parameters (the point gives the size), offsets in locals.
+- `09395338` `mostHandleLine` (draft `09395338.c` with its header patch): same size (3772), 16 lines differ, all in the "msk"
+  command: the firmware has the argument pointer in `r11` and the number of words in `r10`, the draft the other way round
+  (allocation priorities 2182 and 2174). Ruled out: a helper for counting, the loop shapes, operand orders, types and
+  declaration order of both variables, extra pointers, initialisers of the result.
+- `092fe028` `CG3DRenderer::finishRender` (draft `092fe028.cc` with its header patch): same size (4512), 6 lines differ, all
+  FP register numbers in the call of `findHeight` (`FUN_092a6cf4`): firmware keeps x, the view scale and y in fr1, fr2
+  and fr3, the draft in fr4, fr1 and fr2. Local allocation takes the view scale first (shorter life); firmware takes x
+  first. Ruled out: parameter order, casts, locals, inline wrappers with float/int/double/reference parameters, nested
+  `if`s instead of `int isInside`. The patch holds facts for the headers: `m_layers` + `m_4200` are one
+  `CGGlobeFrustum`, `m_tunnels` is a `CG3DBrunnelMgr`, `draw3DCarsor` takes the flag before the two floats.
+- `0930e7d4` `CG25DRenderer::setCamera` (draft `0930e7d4.cc` with its header patch): same size (4912), 9 lines differ, all from
+  the `1.0f` of `sqrtf(1.0f - ratio * ratio)` in the light block: the firmware loads it from the pool again, the draft reuses
+  the register that `ratio >= 1.0f` compared with. Ruled out: `--param max-cse-path-length` 2 to 14 (no change), literals as
+  `1`/`1.0`/`const float`, inline helpers for the clamp, the height and the whole block, a checked `operator[]`. Nine folded
+  range checks before the clamp do give the second load, but the light's stack address is then computed again too. The patch
+  holds facts for the headers: `m_projection` is a `CGGlobeCamera`, and its 126 includers still match with it.
+- `0939f4f0` `mostAddNextDestination` (draft `0939f4f0.cc` with its header patch, which moves the class into `CMostTrail.h`):
+  calls and blocks agree, 4152 against 4052 bytes and about 500 lines. In the firmware cse stops at the test
+  `point.m_speed == UNKNOWN_SPEED` in `addWayPoint`: the addresses of the scale and of `trip->m_target` are computed again after it.
+  In the draft cse goes on (`--param max-cse-path-length=7` brings the count to 436), and the frame is 20 bytes too big.
+  Ruled out: `?:`, `switch` and `else` for the speed, helpers for the position, the result forms of `loadDestination`
+  (`< 0` gives 367 lines, but the firmware tests for zero), one to three more conditions before the call.

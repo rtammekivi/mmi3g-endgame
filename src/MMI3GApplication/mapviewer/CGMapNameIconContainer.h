@@ -32,7 +32,7 @@ public:
     virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_0929bf08");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929c68c");
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_0929c620");
-    virtual int collectNames(SGMapNameHits *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929ccac");
+    virtual int collectNames(CGMapObjectSelection *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929ccac");
     virtual void removeFrom(CGMapCollision *collision, void *names) __asm__("FUN_0929c9b4");
     virtual void trace() __asm__("FUN_0929cab0");
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_0929ca20");
@@ -41,6 +41,7 @@ public:
     void setStyle(CGMapStylePOI *style) __asm__("FUN_0929c0d0");
     CGMapStylePOI *firstStyle() const __asm__("FUN_0929c290");
     void addIcon(CGMapNameContext *view, CGMapNameIcon *icon, int isPlaced) __asm__("FUN_0929d1a4");
+    int updatePosition(CGMapNameContext *view, int mode) __asm__("FUN_0929c064");
     int indexOf(int globalHigh, int globalLow) const __asm__("FUN_0929c8f0");
     int indexOf(unsigned long long tile, unsigned short element) const __asm__("FUN_0929c94c");
     CGMapNameIcon *iconAt(int index) __asm__("FUN_0929c24c");

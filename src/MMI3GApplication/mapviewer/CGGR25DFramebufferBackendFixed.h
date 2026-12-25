@@ -149,6 +149,9 @@ static inline void assignCoordinate(int &to, int from)
 }
 
 struct CGGRPerspectiveVertex {
+    enum EUninitialized { Uninitialized };
+
+    CGGRPerspectiveVertex(EUninitialized) {}
     CGGRPerspectiveVertex()
     {
         m_ground.m_x = 0;
@@ -157,6 +160,11 @@ struct CGGRPerspectiveVertex {
         m_horizontalCode = 0;
     }
 
+    void setGround(int x, int y)
+    {
+        m_ground.m_x = x;
+        m_ground.m_y = y;
+    }
     void setGround(CGGRPerspectiveVertex &other)
     {
         assignCoordinate(m_point.m_x, other.m_ground.m_x);
@@ -215,6 +223,8 @@ public:
     void fillTriangle(CGGRPerspectiveVertex &first, CGGRPerspectiveVertex &second, CGGRPerspectiveVertex &third)
         __asm__("FUN_0932a714");
     void setViewport(int x, int y, int width, int height) __asm__("FUN_09329ec0");
+    void updateTable() __asm__("FUN_0932ad2c");
+    void drawArrays(int mode, int first, int count) __asm__("FUN_0932b21c");
     void drawSky(unsigned color, const void *gradient, int mode) __asm__("FUN_09329f28");
     void setProjection(const CGMapProjection &projection) __asm__("FUN_09329f9c");
 
@@ -241,6 +251,11 @@ private:
         int y = m_transform.m_y + fixedProduct(m_transform.m_b, vertex.m_ground.m_x) + fixedProduct(m_transform.m_d, vertex.m_ground.m_y);
         vertex.m_ground.m_y = y;
         vertex.m_ground.m_x = x;
+    }
+    void transformPoint(CGGRPerspectiveVertex &vertex) const
+    {
+        transform(vertex);
+        classify(vertex);
     }
     void setPolygon(CGGRPerspectiveVertex &first, CGGRPerspectiveVertex &second, CGGRPerspectiveVertex &third)
     {

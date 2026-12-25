@@ -66,7 +66,7 @@ public:
     virtual void setViewport(int x, int y, int width, int height);
     virtual void unused27();
     virtual void unused28();
-    virtual void unused29();
+    virtual void setCamera(const CGGlobeCamera &camera);
     virtual void unused30();
     virtual void unused31();
     virtual void clear(unsigned from, unsigned to, int isGradient);
@@ -472,7 +472,9 @@ struct SGGlobeStyle {
     unsigned m_carsorCount;
     int m_1408[31];
     void *m_skyStyle;
-    int m_1536[127];
+    int m_1536[88];
+    float m_horizonScale;
+    int m_1892[38];
     SGGlobeLighting m_lighting;
     int m_2100[13];
     float m_highlightWidth;
@@ -521,6 +523,7 @@ public:
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
     float farPlane() const __asm__("FUN_09335018");
+    float nearPlane() const __asm__("FUN_09334ec8");
     SGFacePosition eye() const __asm__("FUN_09335e7c");
     SGFacePosition direction() const __asm__("FUN_093358c0");
     void visibleCorners(SGPolygonVector *corners, int isFlat) const __asm__("FUN_09335f64");

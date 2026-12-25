@@ -34,6 +34,27 @@ public:
     int m_level;
 };
 
+class CGMeshCells {
+public:
+    CGMeshCells(const CGMeshCells &other) : m_position(other.m_position), m_size(other.m_size) {}
+
+    CGMeshPosition m_position;
+    CGMeshPosition m_size;
+};
+
+class CGMeshArea {
+public:
+    CGMeshArea(const CGMeshArea &other)
+        : m_x(other.m_x), m_y(other.m_y), m_width(other.m_width), m_height(other.m_height)
+    {
+    }
+
+    float m_x;
+    float m_y;
+    float m_width;
+    float m_height;
+};
+
 struct CGMeshVertex {
     float m_x;
     float m_y;
@@ -55,6 +76,8 @@ public:
     int contains(const CGMeshIndex &index) const __asm__("FUN_093535c4");
     void remove(const CGMeshIndex &index) __asm__("FUN_09353640");
     void insert(const CGMeshIndex &index) __asm__("FUN_093536c4");
+    int triangulateEdgeFlip(float *vertices, const CGMeshCells &cells, CGMeshArea area, const CGMeshArea &texture,
+        float edgeY, float edgeX) const __asm__("FUN_093526d8");
     float &at(int x, int y) { return m_heights[(x & m_columnMask) + (y & m_rowMask) * m_size.m_x]; }
 
 private:
