@@ -511,6 +511,7 @@
 08084a64 src/SSSProcess/SCLList_ReadF82.c
 08084a8c src/SSSProcess/spm/SCLList_Clear.c
 08084b24 src/SSSProcess/memorecorder/recorder_prepare.c
+08085ad0 src/SSSProcess/memorecorder/sRecorder_AmxMsgGetAudio.c
 08085ccc src/SSSProcess/memorecorder/recorder_store.c
 0808684c src/SSSProcess/memorecorder/recorder_encode.c
 08086f88 src/SSSProcess/memorecorder/recorder_recording.c

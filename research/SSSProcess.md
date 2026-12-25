@@ -118,11 +118,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   r12/r10/r11 where the original has r10/r11/r12 (24 of 438 halfwords). Not moved by: declaration order of `ret`
   and `c`, setting `ret = 1` before `c = 0`, a local copy of `size`, `return ret` in the null tests (an `||` of the
   null tests breaks the structure).
-- `sRecorder_AmxMsgGetAudio` (08085ad0): 3 of 254 halfwords. The original divides twice (`size % channels != 0`, then a
-  second `__udivsi3`). `size /= channels; *audio = msg + header + (channel - 1) * size; *audioSize = size;` gives that
-  code, but keeps the quotient in the register of `size` (r7) where the original has r2. Any separate local for the
-  quotient is folded into the first division. Ruled out: other spellings of the remainder check, an inline helper,
-  `if (ret == 0)` after the check, dividing in place in a copy or in `*audioSize`.
 - `sRecorder_Thread` (08087ccc): the code shape matches, register allocation does not. The original keeps the main
   `rec` in a stack slot (`@(28,r14)`) and gives r12/r13 to `pause`/`blocks` of the inlined `sRecorder_SegInit`; ours
   gives r12 to `rec` (65 refs, live over the whole function) and spills `blocks`. Settled: `if (param == 0)` passes
