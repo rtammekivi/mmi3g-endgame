@@ -815,12 +815,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
   `append` (0x8064c80) 58 of 72: the result
   variable and argument registers are allocated differently (early-return and `int r` forms tried).
-- `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CSenProxy::SetDirection`/`SetVec`
-  (0x8064f88, 0x8064fc4) 25 of 28 and 29 of 31; the original spills both incoming arguments to their home slots and
+- `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CSenProxy::SetDirection`
+  (0x8064f88) 25 of 28; the original spills both incoming arguments to their home slots and
   copies them as a block, ours spills only the first (`*(SenPair *)&a`, a local struct, an array and struct
-  parameters tried). `Save`/`Load` (0x8065b88,
-  0x8065c2c) 76 of 84 and 71 of 98: the original keeps the path literal in a register only for the error trace and
-  reloads it for the success trace (a macro, a local and a static array tried). `CDrLogCodec`'s constructor, `Begin`
+  parameters tried). `CDrLogCodec`'s constructor, `Begin`
   and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
   three registers in the original, `Begin` keeps `&mBits` apart for the first call. `Send`
   (slot 30, 0x8065a74) 39 of 42: the original dispatches types 1-10 through a jump table, ours compares (empty

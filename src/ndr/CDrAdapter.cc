@@ -235,6 +235,18 @@ void CSenProxy::SetX(int v)
     Send(&c);
 }
 
+void CSenProxy::SetVec(float x, float y, float z)
+{
+    SenVec v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    SenCmd c;
+    c.type = 5;
+    c.vec = v;
+    Send(&c);
+}
+
 void CSenProxy::Set24(int v)
 {
     SenCmd c;
