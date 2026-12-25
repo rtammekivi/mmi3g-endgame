@@ -414,16 +414,12 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
-- `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
-  `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
   match, the original keeps `this` in `r11` and the counter in the zero register of the `v` local (`r9`); counter
-  placement, the `msg` copy and loop forms tried. `processBrakeLightESP` (0x805d6a8): 95 of 154, the original walks
-  `msg` with a post-increment copy and saves `r13`; `processWiper` (0x805db54): 164 of 180, the original spills the
+  placement, the `msg` copy and loop forms tried. `processWiper` (0x805db54): 164 of 180, the original spills the
   three flags to the frame, the second twice, and prints the copies (helper calls per use and locals tried).
 - `CProcessCh5::processTIMEDATE`
-  (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
-  `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
+  (0x805e748) and `processExternalGYRO` (0x805d084) keep extra `msg` copies (`r10`, frame slots). The `CProcessCh5` constructor (0x805c56c) is identical but for its
   register choices (62 of 146, as in `CProcessCh5_hfs`).
 - `CProcessCh5::processTEMPERATURE` (0x805e374, draft `src/ndr/park/CProcessCh5_processTemperature.cc`; needs
   `#define CVALUE_IMPL`, `_ZN6CValueC1Es=0x080485b4` in the unit's asmtree-syms and `char m8c[4]; int mRevErrors;

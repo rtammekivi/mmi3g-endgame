@@ -162,6 +162,58 @@ int CProcessCh5::processOutsideTemp(unsigned char id, const unsigned char *msg, 
     return 0;
 }
 
+struct Ch5StrAngle {
+    unsigned short a;
+    unsigned char b;
+};
+
+struct Ch5Brake {
+    unsigned char a;
+    unsigned char b;
+};
+
+int CProcessCh5::processSteeringAngle(unsigned char id, const unsigned char *msg, unsigned short len,
+                                      unsigned char flags)
+{
+    if (len != 3) {
+        debugErr("CProcessCh5::processSTR_ANGLE length error data/length received %i/%i\n", len, 3);
+        return -1;
+    }
+    const Ch5StrAngle *p = (const Ch5StrAngle *)msg;
+    m138.assign(mTime10);
+    member(0x20367)->update(m138, -1);
+    m138.assign(p->a);
+    member(0x20366)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 3, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %04X %02X\n", getTimeMs(), "StWhe", ts, p->a, p->b);
+    else
+        debugStd("[%010lu]!%s %04X %04X %02X\n", getTimeMs(), "StWhe", ts, p->a, p->b);
+    return 0;
+}
+
+int CProcessCh5::processBrakeLightEsp(unsigned char id, const unsigned char *msg, unsigned short len,
+                                      unsigned char flags)
+{
+    if (len != 2) {
+        debugErr("CProcessCh5::processBrakeLightESP length error %i/%i\n", len, 2);
+        return -1;
+    }
+    const Ch5Brake *p = (const Ch5Brake *)msg;
+    m138.assign(p->a);
+    member(0x20395)->update(m138, -1);
+    m138.assign(p->b);
+    member(0x20396)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 2, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
+    return 0;
+}
+
 int CProcessCh5::processProtocol(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
 {
     if (len != 4) {
