@@ -242,14 +242,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   those three (`stts` 21 references across 750 insns, the error code 7 across 92, `ret` 24 across 800) and the zero of
   `status`, which the firmware loads on its own and ours shares with the `playing` flag).
 - DSR (`starrec/`, `dsrservice/`): `DsrF_LoadParams` `080aaf0c` (16
-  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
-  254, size right: schedule of the loads of the pointer arguments. It is alias sets: in the found arm the `short`
-  store `*id` must conflict with the load of `scores[index]`, which reading the score through a union member
-  (`union { int value; short half; } *scores`, alias set 0) gives: 5 left, all in the not-found arm, where the
-  original loads the `id`, `last` and `score` pointers before the first store and stores `*last` before `*id`.
-  That needs the `id` store above the `last` store in priority while `last` is stored first; no order of the four
-  statements with `score` as `int *` or as the union gives it, `first`/`last` through the union is worse (88).
-  Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: the index of `trans[k]` is in r2 and
+  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `Phones_AddLength` `081026ec` (6 of 136, size right: the index of `trans[k]` is in r2 and
   its factor 6 in r1, ours r1/r2 with the table in r0. In ours loop moves the 6 out of the inner loop (47 insns,
   the threshold is about 67, 3 less per moved insn) and reload brings it back into the free r2; a longer loop
   keeps it inside but the index still takes r1. A `for (;;)` with `break`, a label loop: no change), `Feat_Compute` `0810e4fc` (25 aligned, 4

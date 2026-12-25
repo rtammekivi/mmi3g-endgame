@@ -914,6 +914,7 @@
 080b09b4 src/SSSProcess/starrec/DsrF_GetResult.c
 080b1450 src/SSSProcess/starrec/DsrF_StartSpeakerTraining.c
 080b1554 src/SSSProcess/starrec/DsrF_ContinueTraining.c
+080b1628 src/SSSProcess/starrec/DsrF_RequestResultAlternativeEx.c
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
 080b18c4 src/SSSProcess/starrec/DsrF_StartTraining.c
 080b19a0 src/SSSProcess/starrec/DsrF_LoadSpeaker.c
