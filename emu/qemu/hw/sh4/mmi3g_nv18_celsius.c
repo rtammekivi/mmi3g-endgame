@@ -7,6 +7,7 @@
 
 #define NR_MTHDS (0x2000 / 4)
 #define MAX_VERTS 65536
+#define CHUNK 64
 #define VTX_WORDS 32
 
 #define M(a) (s->m[(a) / 4])
@@ -67,7 +68,14 @@ enum {
     K_YUV,
     K_LUMA,
     K_CHROMA,
+    K_GLYPH,
+    K_IMAGE,
+    K_SOLID,
 };
+
+typedef float V4 __attribute__((vector_size(16)));
+typedef int32_t V4i __attribute__((vector_size(16)));
+typedef uint8_t V4b __attribute__((vector_size(4)));
 
 typedef struct {
     float x, y, z, rw;
@@ -403,11 +411,9 @@ static inline QEMU_ALWAYS_INLINE uint32_t texel(TexUnit *t, int x, int y)
     return p ? tex_load(t->pf, p) : 0;
 }
 
-static inline QEMU_ALWAYS_INLINE void tex_sample(TexUnit *t, float sc,
-                                                 float tc, float out[4])
+static inline QEMU_ALWAYS_INLINE void tex_sample(TexUnit *t, float u,
+                                                 float v, float out[4])
 {
-    float u = t->rect ? sc : sc * t->w, v = t->rect ? tc : tc * t->h;
-
     if (!t->on) {
         memset(out, 0, 4 * sizeof(float));
         return;
@@ -720,15 +726,10 @@ static void put_col(DrawState *d, uint8_t *p, float col[4], int x, int y)
     }
 }
 
-static void shade(DrawState *d, const Vtx *in, int x, int y)
+static void shade_col(DrawState *d, const Vtx *in, float col[4])
 {
     float reg[NR_VARS][4] = { { 0 } };
-    float col[4];
-    uint8_t *p = gr_px(&d->sf, x, y, true);
 
-    if (!p) {
-        return;
-    }
     memcpy(reg[V_CONST0], d->cst, sizeof(d->cst));
     memcpy(reg[V_PRIMARY], in->a[A_COL0], sizeof(reg[0]));
     memcpy(reg[V_SECONDARY], in->a[A_COL1], sizeof(reg[0]));
@@ -740,10 +741,86 @@ static void shade(DrawState *d, const Vtx *in, int x, int y)
             continue;
         }
         q = tc[3] ? tc[3] : 1;
-        tex_sample(&d->tex[i], tc[0] / q, tc[1] / q, reg[V_TEX0 + i]);
+        tex_sample(&d->tex[i], tc[0] / q * (d->tex[i].rect ? 1 : d->tex[i].w),
+                   tc[1] / q * (d->tex[i].rect ? 1 : d->tex[i].h),
+                   reg[V_TEX0 + i]);
     }
     combine(d, reg, col);
-    put_col(d, p, col, x, y);
+}
+
+static void shade(DrawState *d, const Vtx *in, int x, int y)
+{
+    float col[4];
+    uint8_t *p = gr_px(&d->sf, x, y, true);
+
+    if (p) {
+        shade_col(d, in, col);
+        put_col(d, p, col, x, y);
+    }
+}
+
+static inline V4 v4_unpack(uint32_t c)
+{
+    V4b b;
+
+    memcpy(&b, &c, 4);
+    return __builtin_convertvector(b, V4) / 255.0f;
+}
+
+static inline V4 v4_clamp01(V4 v)
+{
+    V4i pos = v > 0, big = v >= 1, one = (V4i) (V4) { 1, 1, 1, 1 };
+
+    return (V4) (((V4i) v & pos & ~big) | (one & big));
+}
+
+static inline uint32_t v4_pack(V4 v)
+{
+    V4b b = __builtin_convertvector(
+        __builtin_convertvector((v4_clamp01(v) * 255.0f + 8388608.0f) -
+                                8388608.0f, V4i), V4b);
+    uint32_t c;
+
+    memcpy(&c, &b, 4);
+    return c;
+}
+
+static bool tint_blend(const DrawState *d)
+{
+    return d->pf == PF_A8R8G8B8 && d->blend && d->bf_src == 1 &&
+           d->bf_dst == 0x303 && d->beq != 0x8007 && d->beq != 0x8008 &&
+           d->beq != 0x800a && d->beq != 0x800b && !d->alpha_test &&
+           !d->keep && unorm8_exact;
+}
+
+/* Premultiplied tint of a texture (its alpha only for a glyph), over dst */
+static void tint_row(const DrawState *d, uint8_t *p, const uint32_t *tx,
+                     unsigned n, const float col[4])
+{
+    const float *c0 = d->cst[0];
+    float a = col[3];
+    V4 tint = { col[2] * a, col[1] * a, col[0] * a, a };
+    V4 c = { c0[2], c0[1], c0[0], 1 };
+    bool glyph = d->kern == K_GLYPH;
+
+    for (unsigned i = 0; i < n; i++, p += 4) {
+        float ta = unorm8[tx[i] >> 24];
+        V4 src;
+
+        if (!ta) {
+            continue;
+        }
+        if (glyph) {
+            src = tint * (c * (V4) { ta, ta, ta, ta });
+        } else {
+            src = v4_unpack(tx[i] | 0xff000000) * (V4) { ta, ta, ta, ta };
+            src = tint * src;
+        }
+        if (src[3] != 1) {
+            src += v4_unpack(ldl_le_p(p)) * (1 - src[3]);
+        }
+        stl_le_p(p, v4_pack(src));
+    }
 }
 
 static float edge(const Vtx *a, const Vtx *b, float x, float y)
@@ -919,12 +996,11 @@ static bool over_cut(const DrawState *d)
            !d->load_old;
 }
 
-static uint32_t near_texel(TexUnit *t, const float tc[2])
+static uint32_t over_px(uint32_t t0, uint32_t t1)
 {
-    float u = t->rect ? tc[0] : tc[0] * t->w;
-    float v = t->rect ? tc[1] : tc[1] * t->h;
+    V4 a = v4_unpack(t0);
 
-    return texel(t, ifloor(u), ifloor(v));
+    return v4_pack(a + v4_unpack(t1) * (1 - a[3]));
 }
 
 typedef struct {
@@ -969,19 +1045,70 @@ static void edge_span(const EdgeRow *e, float r, int *x0, int *x1)
     }
 }
 
+typedef struct {
+    EdgeRow er[3];
+    float r[3], area;
+} RowSetup;
+
+static void tex_coords(const RowSetup *w, const TexUnit *t, unsigned a,
+                       const Vtx *const v[3], int x, unsigned n, float *u,
+                       float *tv)
+{
+    V4i xi = { x, x + 1, x + 2, x + 3 };
+    float su = t->rect ? 1 : t->w, sv = t->rect ? 1 : t->h;
+
+    for (unsigned i = 0; i < n; i += 4, xi += 4) {
+        V4 px = __builtin_convertvector(xi, V4) + 0.5f;
+        V4 w0 = (w->r[0] - w->er[0].dy * (px - w->er[0].ax)) / w->area;
+        V4 w1 = (w->r[1] - w->er[1].dy * (px - w->er[1].ax)) / w->area;
+        V4 w2 = (w->r[2] - w->er[2].dy * (px - w->er[2].ax)) / w->area;
+        V4 rw = w0 + w1 + w2;
+        V4 cu = (w0 * v[0]->a[a][0] + w1 * v[1]->a[a][0] +
+                 w2 * v[2]->a[a][0]) / rw * su;
+        V4 cv = (w0 * v[0]->a[a][1] + w1 * v[1]->a[a][1] +
+                 w2 * v[2]->a[a][1]) / rw * sv;
+
+        memcpy(u + i, &cu, sizeof(cu));
+        memcpy(tv + i, &cv, sizeof(cv));
+    }
+}
+
+static void near_row(TexUnit *t, const float *u, const float *v, unsigned n,
+                     uint32_t *out)
+{
+    if (t->direct && t->pf == PF_A8R8G8B8) {
+        for (unsigned i = 0; i < n; i++) {
+            int x = ifloor(u[i]), y = ifloor(v[i]);
+
+            if ((unsigned)x < t->w && (unsigned)y < t->h) {
+                out[i] = ldl_le_p(t->sf.base + (size_t)y * t->sf.pitch +
+                                  (size_t)x * 4);
+            } else {
+                out[i] = texel(t, x, y);
+            }
+        }
+        return;
+    }
+    for (unsigned i = 0; i < n; i++) {
+        out[i] = texel(t, ifloor(u[i]), ifloor(v[i]));
+    }
+}
+
 static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
                             const Vtx *v2, const Vtx *pv)
 {
     const Vtx *e[3][2] = { { v1, v2 }, { v2, v0 }, { v0, v1 } };
+    const Vtx *const v[3] = { v0, v1, v2 };
     float area = edge(v0, v1, v2->x, v2->y);
     bool ccw = area > 0, raw = tex0_raw(d), lc = luma_cached(d);
     bool plain = !d->alpha_test && !d->load_old, over = over_cut(d);
+    bool tint = d->kern == K_GLYPH || d->kern == K_IMAGE;
     float ay[3], dx[3];
     int bx0, by0, bx1, by1;
     unsigned attrs[4], na = 0, bpp = d->sf.bpp;
     unsigned ntex = d->kern == K_OVER || d->kern == K_YUV ? 2 : 1;
-    bool tl[3];
-    EdgeRow er[3];
+    RowSetup w = { .area = area };
+    float solid[4];
     Vtx f;
 
     if (area == 0 || !isfinite(area)) {
@@ -992,10 +1119,10 @@ static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
     bx1 = MIN(d->x1, (int)ceilf(MAX(v0->x, MAX(v1->x, v2->x))));
     by1 = MIN(d->y1, (int)ceilf(MAX(v0->y, MAX(v1->y, v2->y))));
     for (int i = 0; i < 3; i++) {
-        tl[i] = top_left(e[i][0], e[i][1], ccw);
         ay[i] = e[i][0]->y;
         dx[i] = e[i][1]->x - e[i][0]->x;
-        er[i] = (EdgeRow) { e[i][0]->x, e[i][1]->y - e[i][0]->y, area, tl[i] };
+        w.er[i] = (EdgeRow) { e[i][0]->x, e[i][1]->y - e[i][0]->y, area,
+                              top_left(e[i][0], e[i][1], ccw) };
     }
     attrs[na++] = A_COL0;
     attrs[na++] = A_COL1;
@@ -1004,31 +1131,26 @@ static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
             attrs[na++] = A_TEX0 + i;
         }
     }
+    if (d->kern == K_SOLID) {
+        shade_col(d, pv, solid);
+    }
     for (int y = by0; y < by1; y++) {
         float py = y + 0.5f;
-        float r0 = dx[0] * (py - ay[0]), r1 = dx[1] * (py - ay[1]);
-        float r2 = dx[2] * (py - ay[2]);
         uint64_t row = (uint64_t)y * d->sf.pitch;
-        int lo = INT_MAX, hi = -1, sx0 = bx0, sx1 = bx1;
+        int sx0 = bx0, sx1 = bx1;
 
-        edge_span(&er[0], r0, &sx0, &sx1);
-        edge_span(&er[1], r1, &sx0, &sx1);
-        edge_span(&er[2], r2, &sx0, &sx1);
-        for (int x = sx0; x < sx1; x++) {
-            float px = x + 0.5f;
-            float w0 = (r0 - er[0].dy * (px - er[0].ax)) / area;
-            float w1 = (r1 - er[1].dy * (px - er[1].ax)) / area;
-            float w2 = (r2 - er[2].dy * (px - er[2].ax)) / area;
-            float rw, tc[2][2], col[4];
-            uint64_t off;
-            uint8_t *p;
+        for (int i = 0; i < 3; i++) {
+            w.r[i] = dx[i] * (py - ay[i]);
+            edge_span(&w.er[i], w.r[i], &sx0, &sx1);
+        }
+        if (d->kern == K_AFFINE) {
+            for (int x = sx0; x < sx1; x++) {
+                float px = x + 0.5f;
+                float w0 = (w.r[0] - w.er[0].dy * (px - w.er[0].ax)) / area;
+                float w1 = (w.r[1] - w.er[1].dy * (px - w.er[1].ax)) / area;
+                float w2 = (w.r[2] - w.er[2].dy * (px - w.er[2].ax)) / area;
+                float rw = w0 + w1 + w2;
 
-            if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !tl[0]) ||
-                (w1 == 0 && !tl[1]) || (w2 == 0 && !tl[2])) {
-                continue;
-            }
-            rw = w0 + w1 + w2;
-            if (d->kern == K_AFFINE) {
                 for (unsigned i = 0; i < na; i++) {
                     unsigned a = attrs[i];
                     bool flat = d->flat && (a == A_COL0 || a == A_COL1);
@@ -1040,53 +1162,85 @@ static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
                     }
                 }
                 shade(d, &f, x, y);
-                continue;
             }
-            off = row + (uint64_t)x * bpp;
-            if (y < 0 || off + bpp > d->sf.len) {
-                continue;
-            }
-            p = d->sf.base + off;
-            lo = MIN(lo, x);
-            hi = x;
-            for (unsigned i = 0; i < ntex; i++) {
-                for (int k = 0; k < 2; k++) {
-                    unsigned a = A_TEX0 + i;
-
-                    tc[i][k] = (w0 * v0->a[a][k] + w1 * v1->a[a][k] +
-                                w2 * v2->a[a][k]) / rw;
-                }
-            }
-            if (raw || lc || over) {
-                uint32_t tx = near_texel(&d->tex[0], tc[0]);
-
-                if (over && tx && tx >> 24 != 0xff) {
-                    kern_col(d, tc, col);
-                    tx = pack_argb(col);
-                } else if (over && !tx) {
-                    tx = near_texel(&d->tex[1], tc[1]);
-                } else if (lc) {
-                    tx = luma_px(tx);
-                }
-                store_px(d->pf, p, tx);
-                if (d->rec) {
-                    d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
-                }
-                continue;
-            }
-            kern_col(d, tc, col);
-            if (plain) {
-                store_px(d->pf, p, pack_argb(col));
-                if (d->rec) {
-                    d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
-                }
-                continue;
-            }
-            put_col(d, p, col, x, y);
+            continue;
         }
-        if (hi >= 0) {
-            gr_px(&d->sf, lo, y, true);
-            gr_px(&d->sf, hi, y, true);
+        if (y < 0 || row >= d->sf.len || sx0 >= sx1) {
+            continue;
+        }
+        sx1 = MIN((uint64_t)sx1, (d->sf.len - row) / bpp);
+        if (sx0 >= sx1) {
+            continue;
+        }
+        gr_px(&d->sf, sx0, y, true);
+        gr_px(&d->sf, sx1 - 1, y, true);
+        if (d->kern == K_SOLID) {
+            uint8_t *p = d->sf.base + row + (uint64_t)sx0 * bpp;
+            uint32_t px = pack_argb(solid);
+
+            for (int x = sx0; x < sx1; x++, p += bpp) {
+                if (plain) {
+                    store_px(d->pf, p, px);
+                } else {
+                    float col[4] = { solid[0], solid[1], solid[2], solid[3] };
+
+                    put_col(d, p, col, x, y);
+                }
+            }
+        }
+        if (plain && d->rec) {
+            memset(d->rec + (size_t)(y - d->ry0) * d->rw + sx0 - d->rx0, 1,
+                   sx1 - sx0);
+        }
+        if (d->kern == K_SOLID) {
+            continue;
+        }
+        for (int x = sx0; x < sx1; x += CHUNK) {
+            unsigned n = MIN(CHUNK, sx1 - x);
+            uint8_t *p = d->sf.base + row + (uint64_t)x * bpp;
+            float u[2][CHUNK], tv[2][CHUNK];
+            uint32_t t0[CHUNK], t1[CHUNK];
+
+            for (unsigned i = 0; i < ntex; i++) {
+                tex_coords(&w, &d->tex[i], A_TEX0 + i, v, x, n, u[i], tv[i]);
+            }
+            if (raw || lc || over || tint) {
+                near_row(&d->tex[0], u[0], tv[0], n, t0);
+            }
+            if (tint) {
+                tint_row(d, p, t0, n, pv->a[A_COL0]);
+                continue;
+            }
+            if (over) {
+                near_row(&d->tex[1], u[1], tv[1], n, t1);
+            }
+            for (unsigned i = 0; i < n; i++, p += bpp) {
+                float tc[2][2] = { { u[0][i], tv[0][i] } }, col[4];
+
+                if (raw || lc || over) {
+                    uint32_t tx = t0[i];
+
+                    if (over && !tx) {
+                        tx = t1[i];
+                    } else if (over && tx >> 24 != 0xff) {
+                        tx = over_px(tx, t1[i]);
+                    } else if (lc) {
+                        tx = luma_px(tx);
+                    }
+                    store_px(d->pf, p, tx);
+                    continue;
+                }
+                if (ntex == 2) {
+                    tc[1][0] = u[1][i];
+                    tc[1][1] = tv[1][i];
+                }
+                kern_col(d, tc, col);
+                if (plain) {
+                    store_px(d->pf, p, pack_argb(col));
+                } else {
+                    put_col(d, p, col, x + i, y);
+                }
+            }
         }
     }
 }
@@ -1115,12 +1269,17 @@ static unsigned pick_kernel(NV18Celsius *s, DrawState *d)
                          0 } },
         { K_OVER, 2, { 0x20201811, 0x181c193d, 0x20201811, 0x080c092d, 0xcd,
                        0xc00, 0xcd, 0x20000c00, 0x0c, 0x1c00 } },
+        { K_GLYPH, 1, { 0x14181010, 0, 0x04140118, 0, 0xc0, 0, 0xcd, 0,
+                        0x0f, 0x0c0d1c80 } },
+        { K_IMAGE, 1, { 0x14181010, 0, 0x04140818, 0, 0xc0, 0, 0xcd, 0,
+                        0x0f, 0x0c0d1c80 } },
     };
     static const uint16_t regs[10] = {
         0x260, 0x264, 0x268, 0x26c, 0x278, 0x27c, 0x280, 0x284, 0x288, 0x28c,
     };
-    bool persp = false, proj = false;
+    bool persp = false, proj = false, tint;
 
+    tint = tint_blend(d) && d->flat && d->tex[0].on && !d->tex[0].linear;
     for (unsigned i = 0; i < s->nv; i++) {
         const Vtx *v = &s->v[i];
 
@@ -1130,9 +1289,15 @@ static unsigned pick_kernel(NV18Celsius *s, DrawState *d)
         for (int t = 0; t < 2; t++) {
             proj |= d->tex[t].on && v->a[A_TEX0 + t][3] != 1;
         }
+        for (int k = 0; k < 4; k++) {
+            tint &= v->a[A_COL0][k] >= 0 && v->a[A_COL0][k] <= 1;
+        }
     }
     if (persp) {
         return K_PERSP;
+    }
+    if (!d->tex[0].on && !d->tex[1].on && d->flat) {
+        return K_SOLID;
     }
     if (proj) {
         return K_AFFINE;
@@ -1144,7 +1309,8 @@ static unsigned pick_kernel(NV18Celsius *s, DrawState *d)
             match = (d->stages == 2 || !(r & 1)) ? M(regs[r]) == tab[i].r[r]
                                                  : true;
         }
-        if (match) {
+        if (match && (tint || (tab[i].kern != K_GLYPH &&
+                               tab[i].kern != K_IMAGE))) {
             return tab[i].kern;
         }
     }

@@ -595,7 +595,7 @@ static void ioc_receive(void *opaque, const uint8_t *buf, int size)
 
             stq_le_p(r + 2, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
             qemu_chr_fe_write_all(s->chr, r, sizeof(r));
-        } else {
+        } else if (s->in[0] < CHANNELS && s->clients[s->in[0]]) {
             mmi3g_ioc_send(s, s->in[0], s->in + 2, s->in[1]);
         }
         memmove(s->in, s->in + n, s->in_len - n);
