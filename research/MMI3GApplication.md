@@ -4393,6 +4393,13 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
+- `0x08ed22d4` (`updateRouteLines`, the lines of the route list): 5 lines, one thing. For `if (s_changes == 0) s_changes = 2;` at the end
+  of the last case the firmware loads the 2 again, ours takes the register of the switch's `> 2` (first cse, along the path of taken
+  jumps). It belongs into `navcore/kdv/rtlSections.cc` between `closeSection` and `takeChanges`: only with `nextFreeSection` defined
+  there is `s_sectionCount++` right. Ruled out: a `short`/`int` local, `|=`, `?:`, inline helpers with one or two returns around the test
+  and the block ahead of it, `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`. A label with two uses between the two would do it.
+  Draft `out/drafts/08ed22d4.cc` is the whole `rtlSections.cc`.
+- `_init` (`08048b50`) and `_start` (`0804d300`) are the C runtime's (`crti`/`crtn`, `crt1`), not functions to convert.
 - `0x0823a090` (match scout links): 7 lines, all one thing. In the branch that starts from the next way, the firmware forms `&wayCount`
   afresh to limit the count for the result, ours reuses the pointer that the reads were given (`r13`). Settled: the reads and the cache go
   through a `short *` set behind `result->m_count = 2`, everything after the branches names the variables. Ruled out for the last read:
@@ -5936,7 +5943,8 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   table loop. The local `CGGRPerspectiveVertex` for the horizon is the open part: the firmware stores `m_point` at the frame address,
   reads it back through the pointer the constructor used and never forwards the values, ours forwards the 0 and the table entry. Only
   `volatile` accesses gave that. In the loop the index and the first row have `r2` and `r6` swapped. Ruled out: a copied, returned or
-  initialized `CGGRPoint`, an array of one, references, `do while (0)`, types and order of the loop's locals.
+  initialized `CGGRPoint`, an array of one, references, `do while (0)`, types and order of the loop's locals. Also a separate point next to the
+  vertex, `set`, `setGround` and tests of the codes the constructor cleared. Draft `out/drafts/0932ad2c.cc` with its header beside it.
 - `092faa84` (`CG3DRenderer::makeDrawArraysFromSoar`, the vertices of a terrain tile): 183 lines, 1480 against 1464 bytes. All
   calls, constants and conditions are there; the texture rectangle and the vertex area are one type (one constructor
   address, `092e54c8`, kept in `r11`). Open: the firmware has the pixel rectangle at 44, its two offsets at 60 and 68 and the
