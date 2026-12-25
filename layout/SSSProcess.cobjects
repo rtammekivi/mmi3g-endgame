@@ -1287,6 +1287,7 @@
 080e37e4 src/SSSProcess/ExportChannel_2024.c
 080e381c src/SSSProcess/stts/ExportChannel_Send.c
 080e3878 src/SSSProcess/stts/ExportChannel_SendInfo2Router.c
+080e38e8 src/SSSProcess/stts/ExportChannel_SendMsg.c
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
 080e39b8 src/SSSProcess/stts/ExportChannel_Shut.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
