@@ -661,8 +661,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `mVar2`, `mQuality`, `mVar`; the original builds the range flag first, with `cmp/hi; subc; not` (`-(x <= 9)`),
   ours with `cmp/hs`/`movt`. The range test written first gives the original's order but still `movt` (86); `!`,
   `== 0`, `^ 1`, `-(...)`, `!= 0` and `if (...) ok = 0;`/`r = 0` store-flag forms tried (86-119).
-  `CAccum::Add` (0x8074158, a float accumulator returned by value): 23 of 46, the original copies `*this` out with
-  `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
   `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
   where ours keeps the element addresses in registers for the later reads; first draft only.
   `GyroKalman::SaveData` (0x80748f4): 265 of 364; `this` and the block sit one callee-saved register higher in the
