@@ -10752,6 +10752,7 @@ split src/MMI3GApplication/mapviewer/CGGR2DFramebufferBackendFixed_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_position.cc
 split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed.cc
+split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGTexTileLists.cc
 split src/MMI3GApplication/mapviewer/CGRouteDataLists.cc
@@ -11229,11 +11230,13 @@ split src/MMI3GApplication/nav/nameCacheSearch.c
 split src/MMI3GApplication/nav/nameCacheMove.c
 split src/MMI3GApplication/lwt/CAbbreviationList_entries.cc
 split src/MMI3GApplication/nav/CTargetNumbers.cc
+split src/MMI3GApplication/nav/CTargetNumbers_ctor.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTileVbo_load.cc
 split src/MMI3GApplication/mapviewer/splitText.c
 split src/MMI3GApplication/navcore/acbs/debprotBinaryPrefix.cc
 split src/MMI3GApplication/mapviewer/drawPath.cc
 split src/MMI3GApplication/lwt/expandWords.c
+split src/MMI3GApplication/lwt/CInputExpander_expand.cc
 split src/MMI3GApplication/lwt/CTaggedText_getLine.cc
 split src/MMI3GApplication/nav/CCrossingSearch_distance.cc
 split src/MMI3GApplication/mapviewer/CGMapDrawSurface.cc

@@ -67,6 +67,12 @@ void CGGR25DFramebufferBackendFixed::loadIdentity()
     m_current->m_isChanged = 1;
 }
 
+void CGGR25DFramebufferBackendFixed::loadMatrix(const CGMatrix3 &matrix)
+{
+    m_current->m_matrix.set(matrix);
+    m_current->m_isChanged = 1;
+}
+
 void CGGR25DFramebufferBackendFixed::matrixMode(int mode)
 {
     switch (mode) {
@@ -105,8 +111,8 @@ void CGGR25DFramebufferBackendFixed::multMatrix(const float *values)
     for (unsigned row = 0; row < 4; row++) {
         for (unsigned column = 0; column < 4; column++) {
             const float *factors = values + 4 * column;
-            m_current->m_matrix.set(row, column, matrix.at(row, 0) * factors[0] + matrix.at(row, 1) * factors[1]
-                + matrix.at(row, 2) * factors[2] + matrix.at(row, 3) * factors[3]);
+            m_current->m_matrix.set(matrix.at(row, 0) * factors[0] + matrix.at(row, 1) * factors[1]
+                + matrix.at(row, 2) * factors[2] + matrix.at(row, 3) * factors[3], row, column);
         }
     }
     m_current->m_isChanged = 1;
@@ -118,9 +124,34 @@ void CGGR25DFramebufferBackendFixed::scale(float x, float y, float z)
     m_current->m_isChanged = 1;
 }
 
+void CGGR25DFramebufferBackendFixed::translate(float x, float y, float z)
+{
+    m_current->m_matrix = m_current->m_matrix * CGTranslationMatrix::create(CGProjectionVector(x, y, z));
+    m_current->m_isChanged = 1;
+}
+
 int CGGR25DFramebufferBackendFixed::verticalCode(const CGGRPoint &point) const
 {
     return point.m_y > m_clipRange.m_far ? Far : point.m_y < m_clipRange.m_near ? Near : 0;
+}
+
+void CGGR25DFramebufferBackendFixed::drawLine(CGGRPerspectiveVertex &from, CGGRPerspectiveVertex &to)
+{
+    if ((from.m_verticalCode | to.m_verticalCode) == 0) {
+        from.m_point.copy(from.m_ground);
+        to.m_point.copy(to.m_ground);
+        project(from);
+        project(to);
+        if (from.m_horizontalCode == 0 && to.m_horizontalCode == 0)
+            drawVisibleLine(from.m_point, to.m_point);
+        else if (clipHorizontally(from, to))
+            drawVisibleLine(from.m_point, to.m_point);
+    } else if (clipVertically(from, to)) {
+        project(from);
+        project(to);
+        if (clipHorizontally(from, to))
+            drawVisibleLine(from.m_point, to.m_point);
+    }
 }
 
 int CGGR25DFramebufferBackendFixed::isInside(const CGGRPerspectiveVertex &vertex, unsigned plane) const

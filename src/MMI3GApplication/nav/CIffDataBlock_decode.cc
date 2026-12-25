@@ -1,5 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
+/* asmtree-syms: memcpy=0x08049910 */
 #include "CSensorPhalanx.h"
+
+extern "C" void *memcpy(void *dst, const void *src, unsigned n);
 
 extern const char g_illegalSize[] __asm__("s_09a1c1e0");
 extern const char g_illegalHead[] __asm__("s_09a1c218");
@@ -7,6 +10,7 @@ extern const char g_illegalChecksum[] __asm__("s_09a1c24c");
 extern const char g_blockSize[] __asm__("s_09a1c280");
 extern const char g_alignment[] __asm__("s_09a1c2c8");
 extern const char g_illegalLength[] __asm__("s_09a1c2f4");
+extern const char g_addAlignment[] __asm__("s_09a1c334");
 
 struct SIffField {
     unsigned short m_kind;
@@ -28,6 +32,7 @@ class CIffDataBlock {
 public:
     int decode(const SIffBlockHead *head, unsigned size) __asm__("FUN_093815bc");
     int next() __asm__("FUN_093816ac");
+    int add(unsigned short kind, unsigned short length, const void *data) __asm__("FUN_0938178c");
 
 private:
     enum { FieldHeadSize = 4 };
@@ -115,5 +120,29 @@ int CIffDataBlock::next()
     }
     m_position = start + finishField(m_field);
     m_index++;
+    return 1;
+}
+
+int CIffDataBlock::add(unsigned short kind, unsigned short length, const void *data)
+{
+    if (!m_data)
+        return 0;
+    if (m_capacity - m_size < (unsigned)length + FieldHeadSize) {
+        m_isComplete = 0;
+        return 0;
+    }
+    char *position = m_data + m_size;
+    unsigned offset = (unsigned)position & 1;
+    if (offset) {
+        sensorPhalanx()->trace(TRACE_WARNING, g_addAlignment);
+        position += 2 - offset;
+    }
+    SIffField *field = (SIffField *)position;
+    field->m_kind = kind;
+    field->m_length = length;
+    memcpy(field->m_data, data, length);
+    m_size += finishField(field);
+    m_head->m_fieldAmount++;
+    m_head->m_size = m_size;
     return 1;
 }
