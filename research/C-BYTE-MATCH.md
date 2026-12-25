@@ -13094,3 +13094,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   predicate gives the same compares but other address registers (`CGManeuverTile::restrictionAmount`, `08d5870c`).
 - `extu.w` of a returned value that the firmware lacks: the parameter it came from is `unsigned short` too (`CGManeuverTile::restrictedStreet`, `08d58624`).
 - Two early `return 0` that must share one exit block: one `if (!a || (b && c)) return 0;` instead of two `if`s (`CCurNode::isFree`, `08e71080`).
+- **4 unused bytes in the frame below the first object:** an empty class with a constructor and destructor (`CGHydraScope scope;`), as in the
+  siblings of the class; with it `clrt; movt` for a member's 0 is a second test of the same limit (`if (isFull()) return 0;` then the plain
+  compare) (`CAtlasSurfaceModule::createSurfaceLevels`, `08ca6e50`).
+- An element address computed ahead of a constructor call, while the count is read directly: read the count through an accessor of the owner
+  (`m_table.items().count()`) and the elements through the member (`CPatType::rebuild`, `08e691a8`).

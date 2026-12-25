@@ -4408,8 +4408,6 @@ Parked functions, each complete in logic; the differences are what is left after
   - `08ca16d4` `requestGetSingleContainer` (-16 +15): the firmware keeps `&accessor` in `r9` from the block's start. Ruled out:
     references, pointers, inline setters, destructor forms.
 - Atlas (`CAtlasSurfaceModule.cc`, `CAtlasContainerJob.cc`):
-  - `08ca6e50` `createSurfaceLevels` (6 lines): the zero of a new reference sits in the T bit (`clrt`, `movt`), ours in `r1`.
-    Ruled out: flag types, constructor forms, early and late returns.
   - `08ca777c` `CAtlasContainerJob::execute` (-6 +7): the firmware leaves `this` in `r4` through the first tests and has the mutex
     in `r5`. Ruled out: inline token accessors, member `abandon`, statement order.
 - Geometry (`coordinateDistance.cc`):
