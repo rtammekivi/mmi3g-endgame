@@ -2024,6 +2024,7 @@
 08208ba0 src/io-media-nvidia/nv_vplay_rx.cc
 08209080 src/io-media-nvidia/nv_vplay_load.cc
 08209200 src/io-media-nvidia/nv_vplay_rx2.cc
+08209340 src/io-media-nvidia/nv_vplay_span.cc
 08209500 src/io-media-nvidia/nv_vplay_span5.cc
 082095e0 src/io-media-nvidia/nv_vplay_find.cc
 08209680 src/io-media-nvidia/nv_vplay_span7.cc
