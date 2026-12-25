@@ -12622,3 +12622,8 @@ A stack parameter the firmware loads in the prologue and then keeps in a frame s
 parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
 to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
 the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
+- **Empty asm where only the loser is live**: when the winner of a priority near-tie (888 against 937 in
+  `10000 * floor_log2(refs) * refs / live_length`) must stay untouched, the empty `__asm__ volatile ("");` goes where the
+  loser alone is live. At a join it blocks the delay slots that steal the join's first insn; inside a trace macro's block
+  it costs nothing: `CGCHECK(..., (text); __asm__ volatile (""); __asm__ volatile (""))` puts two behind the `log` call
+  (MMI3GApplication `CGdbBagContent::setElements`: the trace info to r9, the offset to r10).

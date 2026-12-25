@@ -6159,6 +6159,7 @@ split src/MMI3GApplication/nav/CGdbCluster_index.cc
 split src/MMI3GApplication/nav/CGdbCluster_readTable.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_create.cc
 split src/MMI3GApplication/nav/CGdbBagContent_sections.cc
+split src/MMI3GApplication/nav/CGdbBagContent_offsets.cc
 split src/MMI3GApplication/nav/CGdbTile_stringSizes.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_names.cc
 split src/MMI3GApplication/nav/CGdbTile_indexStrings.cc
