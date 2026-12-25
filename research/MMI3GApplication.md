@@ -5653,12 +5653,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   plus 40, early in the block; ours stores the short through `@(r0,r8)`. Ruled out: a class with an inline constructor, a POD member with `()`
   (calls memset), a union, a 16-bit bitfield, a one-element array and a one-field struct.
 
-`09382ba8` `CSensorTelegramSource::next(telegram, size, target)` (sibling of `nav/CSensorTelegramSource.cc`; blocks by telegram type: 5
-command, 4 text, 21 message, 28 saved solution, 5 again): 7 lines differ with `telegram` declared `*const`: the failed `readText`
-leaves through `bf; bra; mov #0,r0`, the failed `readMessage` jumps to the shared `return 0` with `mov r9,r4` in the slot, and
-`mov #0,r6` and `mov r14,r4` swap in the last block. Ruled out: `else if` chains, one `return`, the success path inside the
-`if`, `target` or `size` as `const`, locals for the text, compiler flags.
-
 `0935411c` `CGInterleavedSoarTerrain::setHeight` (sibling of `CGInterleavedSoarTerrain_fillArray.cc`, own file with
 `.rodata=0x09a14d4c` for the container key): size equal, 29 lines differ, all scheduling at the start (the firmware loads the
 proxy and the address of `find` ahead of the key's shifts) and `r2`/`r3` swapped in the two attribute reads. The stack slots
