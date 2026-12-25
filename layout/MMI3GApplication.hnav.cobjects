@@ -10537,6 +10537,7 @@ split src/MMI3GApplication/mapviewer/breakLines.cc
 split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_load.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleRouteTraces.cc
 split src/MMI3GApplication/mapviewer/readFromSignPost.cc
+split src/MMI3GApplication/mapviewer/readSignTexts.cc
 split src/MMI3GApplication/mapviewer/drawBargraph.cc
 split src/MMI3GApplication/mapviewer/CGTile.cc
 split src/MMI3GApplication/mapviewer/CGMapDataDump.cc
