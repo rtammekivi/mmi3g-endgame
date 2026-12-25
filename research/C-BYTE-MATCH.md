@@ -12770,3 +12770,10 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   with 5 over 34): move a store of the long-lived one across a call inside the other's life (`ret = 2;` after the
   call instead of before it) or turn the enclosing `if (ret == 0) {` into an early `return ret;`; either flipped
   the two (`SttsJob_Send`).
+- **Both parameters copied at entry (`mov r4,r3`, `mov r5,r2`) with the compares still on r4/r5 and the result built in
+  r0 with no copy at the exit**: the parameters themselves are modified (`a -= ret;`) and compared through copies
+  declared at the top (`int x = a; int y = b;`), and one `ret` holds the difference, the table value and the result,
+  every path assigning it ahead of a single `return ret;`. Early returns put the value in a pseudo of its own (`mov
+  r1,r0` at the exit). **`cmp/gt; sub; mov` in one arm and `sub; cmp/gt; mov` in its twin**: the first has the
+  subtraction inside the `else` (`else { a -= ret; ret = a; }`, hoisted by ce3), the second ahead of the `if`
+  (`LogAdd`).
