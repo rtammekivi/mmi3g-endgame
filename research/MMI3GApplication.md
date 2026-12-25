@@ -5646,9 +5646,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   Ruled out: declaration order, separate assignments, a local for the page.
   Draft `out/drafts/093adc30.cc` (the whole file, needs `-Isrc/MMI3GApplication/diag`). Ours has one pseudo for both zeros after cse1; the firmware's
   second zero is set in the prologue. Also ruled out: chained assignments in both orders, one local initialised from the other, `0u`, `false`.
-- `093ab9cc` (`CRBDiagCollector::collect`): 15 lines: the firmware copies the stacked result parameter into a local slot
-  (frame 12, ours 8) and swaps index and base in the store of the place. Ruled out: reference, pointer, accessor and local
-  forms of the result.
 - `093a0b68`: the 0 of the last entry is made with `clrt; movt` and stored through a pointer to the entries. Ruled out:
   `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
 - `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
