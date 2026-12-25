@@ -6,6 +6,10 @@
 #include "CSWFile.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+int printLog(const char *format, ...) __asm__("FUN_08048fc4");
+struct CSWListRef;
+const CSWListRef &listItems(const CSWDeviceList &list) __asm__("FUN_086c5b5c");
+int listEquals(const CSWListRef &a, const CSWListRef &b) __asm__("FUN_086c5fa4");
 int *errorNumber() __asm__("FUN_0804acc0");
 unsigned currentTime(unsigned *time) __asm__("FUN_0804ba6c");
 void seedRandom(unsigned seed) __asm__("FUN_0804b8e4");
@@ -46,6 +50,12 @@ extern const char s_status[] __asm__("s_095c75f4");
 extern const char s_unexpected[] __asm__("s_095c7608");
 extern const char s_denotified[] __asm__("s_095c7620");
 extern const char s_cleared[] __asm__("s_095c763c");
+extern const char s_logExt[] __asm__("s_095c7390");
+extern const char s_replaceFrom[] __asm__("d_095c73a0");
+extern const char s_replaceTo[] __asm__("d_095c73a4");
+extern const char s_openLogFailed[] __asm__("s_095c73a8");
+extern const char s_logNewline[] __asm__("d_095c73c4");
+extern const char s_writeLogFailed[] __asm__("s_095c73c8");
 
 static inline int isFalse(int value)
 {
@@ -128,6 +138,51 @@ int CASWDLSvmManager::nextLogIndex(const CSWString &prefix)
             return i;
     } while (++i < 50);
     return 1;
+}
+
+void CASWDLSvmManager::writeLog(CSWDeviceList &written, CSWDeviceList &entries, const CSWString &prefix)
+{
+    CASWDownloadCtrlDataContainer *container = swdlContainer();
+    if (!container)
+        hbAssertFailed(593, s_file);
+    if (container->isLogDisabled())
+        return;
+    if (listEquals(listItems(written), listItems(entries)) == 1)
+        return;
+    CSWFileWriter writer;
+    CSWString path;
+    CSWFileReader reader;
+    int number = nextLogIndex(prefix);
+    int i = 0;
+    for (i = number; i <= number + 1; i++) {
+        path = CSWString(s_empty);
+        ((path += prefix) += CSWString(s_slash)) << i;
+        if (reader.directoryExists(path, 0)) {
+            writer.removeFiles(path);
+            writer.removeDirectory(path);
+        }
+    }
+    CSWString stamp = container->trainName();
+    path = CSWString(s_empty);
+    (((((path += prefix) += CSWString(s_slash)) << number) += CSWString(s_slash)) += stamp) += CSWString(s_logExt);
+    path = path.replace(CSWString(s_replaceFrom), CSWString(s_replaceTo));
+    if (!writer.create(path) || !writer.open(path, 0)) {
+        hbAssertFailed(626, s_file);
+        printLog(s_openLogFailed, path.c_str());
+    }
+    CSWString linePrefix;
+    (linePrefix << (unsigned long long)container->notifier()->time()) += CSWString(s_blank);
+    for (i = 0; i < entries.count(); i++) {
+        if (written.find(entries.item(i)) == -1) {
+            int failed = writer.writeLine((linePrefix + entries.item(i)) + CSWString(s_logNewline)) ^ 1;
+            if (failed) {
+                hbAssertFailed(640, s_file);
+                printLog(s_writeLogFailed, entries.item(i).c_str());
+            }
+        }
+    }
+    writer.close();
+    written = entries;
 }
 
 bool CASWDLSvmManager::writeAck(int value)
