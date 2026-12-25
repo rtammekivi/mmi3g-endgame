@@ -13110,3 +13110,9 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Zero stores to neighbouring words, the first of them ahead of the `mov`s that copy its base register, ours three slots later:** the words are an array
   member (`unsigned m_words[4]`, `m_words[0] = 0; ...`), not separate fields. Separate fields are known not to overlap; array elements keep an output
   dependence in `sched2`, which raises the priority of the first store (`SGRouteKey` in `CGHydraMessageData`, `08c8a6c8`).
+- **A zero loaded just for one compare** (`mov #0,r1; cmp/hs r10,r1` at a loop's entry where the index already holds zero): a second
+  variable that is zero over the same stretch, such as `short status = 0; ... return status;` in the inlined function. It gets no register, and reload
+  loads its constant at the use.
+- **An address reused inside a loop but not hoisted in ours** (`&info` of a trace macro): a local pointer (`const CGTraceInfo *info = &completeInfo;`)
+  used in the loop, with the first use before it still naming the object.
+- **An 8-byte constant {function, 0} loaded early and stored late, its two words apart**: a pointer to member function, not a struct of two ints.

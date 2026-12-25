@@ -5473,11 +5473,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   Draft `out/drafts/08ec60c8.cc` (worktree t3-00744a6a). The unaligned test has one predecessor, so the slot load is taken from the unaligned block,
   where the original sets `r5` before `r4`. Also ruled out: the offset in a local assigned ahead of the test (the outside test becomes a 0/1 flag in
   `r7`, 8 bytes more), an unused offset parameter on the predicate, re-reading `block->m_next` in the test or in the call.
-- `08ec5a94` (`relocateMemoryBlocks`: relocates the block chain, then the pointers of the layer block table through an inline returning `short`):
-  5 lines left. The original loads the table size before the shift constant and tests `0 < count` with a zero of its own before the loop.
-  Ruled out: `count` and index types, loop forms, inline loops, size locals, all flag sets.
-  Draft `out/drafts/08ec5a94.cc`: one place is left, the entry test (`mov #0,r1; cmp/hs r10,r1` against our `cmp/hs r10,r9`). Also ruled out: the index
-  declared ahead of the lock call, `if (0 < count) do ... while` (gives `tst` and takes the index init out of the lock call's delay slot).
 - `08f32d2c` (`CGraIZRouteExpander::expand` from one way to another inside an area): 9 lines left. The loops are `while (way && (m_isInside = isInside(...)))`,
   the results go through one `result` and a `failed:` label. The original keeps the blocks `result = 7` and `isComplete = isFound` behind the last
   `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets. Retry (`out/drafts/08f32d2c.cc`, 7 lines): the tail is right with `if (m_vectors) { ... failed: result = 7; } else { result = 1; }`, the block of `result = 7` then keeps its jump over the `else`. Left: the branch on the found test goes to `isComplete = isFound` and falls into `isComplete = 1` (ours the other way round, in every `if`/`?:` form, negated or not, and with the value preset), the reload of `this + 64` after it is dropped at the second branch as redundant, and the store of `area`. A local copy of `area` changes nothing.
