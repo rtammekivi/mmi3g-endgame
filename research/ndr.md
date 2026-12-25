@@ -394,10 +394,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   frame +12 where ours reuses +0 (the freed date and satellite slots combine). A function-scope date struct or a
   union with the satellite buffer gives +12, but then cse shares `&q` across the QoS block and two more pseudos spill
   (frame 0x16c). The counter as `&&` tests (folds to `movt`/`and`), other field types and cse flags were tried.
-- `CProcessGPSbyNavLibs::notify` (0x80582e0, NMEA/UBX telegram decode): 46 of 320 with the cases in the order 1, 0,
-  2, default and `int` parsers; the original keeps the `b + 4` and debug-print addresses in `r1`/`r0` where ours
-  takes `r11`/`r2` (regrename), so its `bf.s` delay slot steals `mov r9,r1` from the default case, and the UBX call
-  computes `&mMsg.len` before `&mState`. The 24 case orders, `int` and `void` callees and member-call shapes tried.
 - `CGpsLog::instance` (0x8062540): the original reloads the guard and pointer addresses after the `new` call where
   ours keeps the guard address in `r8`; an explicit guard, a function-local static, an early return and
   `__builtin_expect` give the same. `CGpsLog::putUbx` (0x80625d0): 51 of 66; the original keeps a `4` in `r12` for
