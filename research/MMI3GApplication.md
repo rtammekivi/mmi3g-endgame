@@ -3352,20 +3352,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   In ours the whole head is one block up to the branch, so the pushes rank last (issued at cycles 5 and 7). No source
   shape with a block boundary after the index was found; the operand order of the first `^` does not matter.
 - Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function.
-- `0869fd2c` (`CASWDLDigitalRight::log`): 532/530. The body matches; the firmware spills both `number` and
-  `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.
-  One `int i` shared by both loops and a `const char &` local for the appended byte were needed. Ruled out: a `last`
-  local, zero-based loops with `number + i`, `while`, `<`/`>=` forms, `const`, flags.
-  Retry: The spilled `number + 1` has the last stack slot (52), so its pseudo is made by classic gcse (-Os), which
-  needs an earlier computation of `number + 1`: the copy of the exit test in front of the loop. In ours cse1 rewrites
-  that copy to `i + 1`, because `i = number` makes them equivalent and `i` (last used in the key loop, later than
-  `number`) becomes the canonical register, so gcse sees two different expressions. With a separate index for the key
-  loop `number` stays canonical and the head matches the firmware exactly (store to slot 24, `add #1`, store to slot
-  52, no recomputing in the loop), but then the first index gets r11 instead of r13 and the path address stays in r12
-  instead of being spilled; the firmware has r13 for both loops. A `last` local gets slot 28 (wrong). Ruled out on
-  top: `while (false) { }` between the copy and the loop, `while`/`do` forms, `i < number + 2`, the index assigned
-  first. The draft needs `CSWString::replace` (`FUN_086e3924`) declared and `CASWDownloadCtrlDataContainerCore.h` for
-  `swdlContainer()`.
 - `08691864` (`CASWDLLogPostConditionWriter::writeApplications`): 550/553, same slots and block order. The firmware
   reloads the spilled event count and `written` for the entry test of the event loop and keeps the result of the device
   comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
