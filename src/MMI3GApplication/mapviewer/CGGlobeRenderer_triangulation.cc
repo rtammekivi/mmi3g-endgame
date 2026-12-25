@@ -44,7 +44,7 @@ inline void CGGlobeRenderer::upload(SGGlobeTile *tile)
     }
 }
 
-void CGGlobeRenderer::doTriangulation(const CHBList<SGGlobeTile *> &tiles, int isForced)
+void CGGlobeRenderer::doTriangulation(float, const CHBList<SGGlobeTile *> &tiles, int isForced)
 {
     CHBTrace trace(&traceDoTriangulation);
     CHBList<SGGlobeTile *> triangulated;

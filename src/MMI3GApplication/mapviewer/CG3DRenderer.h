@@ -366,6 +366,7 @@ struct SG3DHint {
 
 struct SG3DViewChanges {
     SG3DViewChanges() : m_flags(0) {}
+    unsigned flags() const { return m_flags; }
 
     unsigned m_flags;
 };
@@ -511,6 +512,7 @@ public:
     void render(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera *camera, unsigned changes)
         __asm__("FUN_09304784");
     void drawTerrain() __asm__("FUN_092f7fc4");
+    void finishRender() __asm__("FUN_092fe028");
     void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
     int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");
     int makeDrawArraysFromSoar(SG3DTile *tile, int isFast) __asm__("FUN_092faa84");

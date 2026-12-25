@@ -325,6 +325,7 @@ public:
     int isRoute() const { return m_isRoute; }
     const SGBrunnelBounds &bounds() const { return m_bounds; }
     SGBrunnelBounds area() const { return m_bounds; }
+    void invalidate() { m_isChanged = 1; }
     void setIsRoute(int isRoute)
     {
         if (m_isRoute != isRoute) {
@@ -418,6 +419,7 @@ public:
         __asm__("FUN_092df6ec");
     CGBrunnelRouteSegment *addRoute(CHBList<SGBrunnelVertex> points, const CGGRLineStyle *style) __asm__("FUN_092dcba8");
     int segmentCount() const { return m_segments.count(); }
+    inline void invalidate();
     void collectKeys(CHBList<SGBrunnelKey> &keys) __asm__("FUN_092df50c");
     int findSegment(float x, float y, float angle, float &height) const __asm__("FUN_092dce4c");
     int checkSegment(unsigned long long tile, int element, float &height, SGBrunnelNamingHint *hint, float x, float y)
@@ -503,6 +505,8 @@ public:
     void removeBrunnels(float scale, const CGBrunnelTile &tile, int layerHandle, int isTileOnly,
                         unsigned long long containerHandle) __asm__("FUN_092a9084");
     void removeSegments(const CGBrunnelTile &tile, int level, unsigned long long id) __asm__("FUN_092a71a0");
+    inline void invalidate();
+    void setScale(float scale) { m_scale = scale; }
 
 private:
     CG3DBrunnel *&brunnel(int index) { return m_brunnels[index]; }

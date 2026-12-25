@@ -12774,3 +12774,9 @@ A constant pool two insns too early with all code equal: a test through a helper
   also decides whether the constant is substituted at each use.
 - A dead `mov rN,r4` far ahead of a call is that call's object, moved up by the scheduler: a wrong source register means the
   method is called on another object with the same value (`camera->angle()`, not `m_projection.angle()`).
+- `add #4,r15` after a call that pushed an argument comes only after the next calls: those next calls are `const` or
+  `pure` (every other call pops pending arguments first). Usually a helper defined earlier in the same file, which GCC
+  marks itself; declare it `__attribute__((const))`.
+- Reload registers off by one from some point on: count the constants stored just before it. A `#0` or `#1` that is a reload
+  there and a pseudo in yours was set much earlier (`int startStep = 1;` before a few calls, used for several counters).
+- 4-byte float slots after all aggregates in the frame are separate `float`s passed by reference, not a struct.

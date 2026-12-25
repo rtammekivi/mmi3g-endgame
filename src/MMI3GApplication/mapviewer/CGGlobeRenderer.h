@@ -253,9 +253,15 @@ private:
     double m_scale;
 };
 
+class CGMapStyleSky;
+class CGMapProjection;
+class CGMapPosition;
+
 class CGSkyRenderer {
 public:
     void draw(const void *style, float left, float right, float top, float scale, float heading, float angle) __asm__("FUN_092ed1c4");
+    void draw(CGMapStyleSky *sky, const CGMapProjection *projection, int mode, float heightScale, float bottom, const CGMapPosition &position,
+        double depthScale, float radius, float angle) __asm__("FUN_092ed864");
 };
 
 class CGGlobeProjection {
@@ -287,6 +293,7 @@ public:
     void create(const SGGlobePoint &size) __asm__("FUN_08d08cd4");
     void resetConfiguration() __asm__("FUN_08d075d2");
     void bind(const struct SGGlobeTarget &target) __asm__("FUN_08d075e0");
+    void unbind(const struct SGGlobeTarget &target) __asm__("FUN_08d0767c");
     void release(const SGGlobePoint &size) __asm__("FUN_08d078dc");
 
 private:
@@ -507,6 +514,8 @@ struct SGGlobeTransform {
         m_values[1][2] = other.m_values[1][2];
         return *this;
     }
+    SGGlobeTransform inverse() const __asm__("FUN_092b2498");
+    SGGlobePosition operator*(const SGGlobePosition &position) const __asm__("FUN_092b2114");
 
     double m_values[2][3];
 };
@@ -524,6 +533,8 @@ public:
     float distance() const __asm__("FUN_09334eda");
     float farPlane() const __asm__("FUN_09335018");
     float nearPlane() const __asm__("FUN_09334ec8");
+    float range() const __asm__("FUN_09335c38");
+    float horizontalAngle() const __asm__("FUN_093355ec");
     SGFacePosition eye() const __asm__("FUN_09335e7c");
     SGFacePosition direction() const __asm__("FUN_093358c0");
     void visibleCorners(SGPolygonVector *corners, int isFlat) const __asm__("FUN_09335f64");
@@ -622,7 +633,7 @@ struct SGVisibleCorner {
 
 class CGGlobeTunnels {
 public:
-    int findHeight(float &height, float x, float y, float direction, float scale) const __asm__("FUN_092a6cf4");
+    int findHeight(float x, float y, float direction, float scale, float &height) const __asm__("FUN_092a6cf4");
 
     int m_0[26];
     float m_largestScale;
@@ -751,7 +762,7 @@ public:
     virtual void unused54();
     virtual void unused55();
     virtual void renderTemporaryIcons(SGGlobeStyles *styles);
-    virtual void draw3DCarsor(SGGlobeStyles *styles, float x, float y, int isOffscreen);
+    virtual void draw3DCarsor(SGGlobeStyles *styles, int isOffscreen, float x, float y);
     virtual void unused58();
     virtual void unused59();
     virtual void unused60();
@@ -984,12 +995,12 @@ public:
     virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092e14a0");
 
     void resetTile(SGGlobeTile &tile) const __asm__("FUN_092e0e64");
-    int wrap(int value, int count) const __asm__("FUN_092e0ef0");
+    int wrap(int value, int count) const __asm__("FUN_092e0ef0") __attribute__((const));
     void stepSpiral(int &x, int &y, int &stepX, int &stepY, int &remaining, int &length) const __asm__("FUN_092e0f24");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092e0a94");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
     int heightAt(float &height, SGGlobeVector position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
-    int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
+    int heightAt(float &height, SGGlobeVector position) const __asm__("FUN_092e1894");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
     float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
     void updateTextureLevels(double scale, const CGGlobeCamera &camera) __asm__("FUN_092e0fa0");
@@ -1004,11 +1015,13 @@ public:
     void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
     float switchRenderToScreen() __asm__("FUN_092e3efc");
     void triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
-    void doTriangulation(const CHBList<SGGlobeTile *> &tiles, int isForced) __asm__("FUN_092e775c");
+    void doTriangulation(float scale, const CHBList<SGGlobeTile *> &tiles, int isForced) __asm__("FUN_092e775c");
     void bindBuffer();
     void unbindBuffer();
     void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
+    void clear() __asm__("FUN_092e1ed8");
+    void finishRender() __asm__("FUN_092e79d8");
     void drawTexturedFaces(const SGFaceCenter &center, float radius) __asm__("FUN_092e425c");
     void doNaming(CGGRTile *const *tiles, int count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
     void setView(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera &camera, int changes) __asm__("FUN_092e5074");
