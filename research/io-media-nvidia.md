@@ -1382,16 +1382,7 @@ they wait for a separate agent with a fresh approach.
   are C++ too. CBuffersHeap get without its `out` asm use is 8 (with it 2).
 - b28 over the same drafts: the argument registers set before each call match the original's in every draft (no
   missing callee argument), and toggling `-fno-strict-aliasing` moves no count down.
-- `FUN_0814f060` (`park/nvma_heap_alloc_pitched.cc`, NVMA pitched surface alloc, 22 of 288 halfwords): aligns
-  `*pitch` and the height (`unsigned short`, kept in memory by the reference inline), asks RM for the real pitch
-  and size (`FUN_0815b5a0` op 13), divides for the line count, then `nvma_heap_alloc`'s heap 2 message (type 6,
-  pitch/size/0x200 fields) written out in both `id` arms, each with its own `m[24]`. Frame, slots (`-fno-strict-aliasing`,
-  `id == 1` arm first), the heap base (`int heap = 2` under `-fno-gcse`) and the `type` spills match. Left: `mem`
-  and `id` swapped (original r13/r12, ours r12/r13: `mem` outranks `id` in global's order), and the original sets
-  `r0 = 0` in the entry block for the `kind != 2` exit, which ce2 does only when if-conversion is on, but then
-  ce2 also hoists `r0 = 0` above the four mask/send failure branches (114 instead of 22). `*const`/`int`/`unsigned`
-  `id`, `if (id == 0)`, `__builtin_expect` on every failure test (81 combinations), `int ret` exits, the body
-  wrapped in `if (kind == 2)` and single `-f` flags over 16 options don't move it.
+- `FUN_0814f060` (`nvma_heap_alloc_pitched.cc`): matched cleanly without `-fno-if-conversion` by nesting the mask/send checks inside `do { ... break; } while (0)` with a single `return 0;` (so `ce2` hoists `r0 = 0` only for `kind != 2`, not the four mask/send failures) and sharing the `mem->handle`/`offset`/`id` stores after the loop (dropping `mem` from 8 to 5 refs so `id` outranks it for r12/r13).
 
 ## DSP health monitor (0x81409e0 on)
 

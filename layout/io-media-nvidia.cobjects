@@ -1281,6 +1281,7 @@
 0814ea00 src/io-media-nvidia/nvma_dec_rpc.cc
 0814ec40 src/io-media-nvidia/nvma_mem_alloc.cc
 0814ef40 src/io-media-nvidia/nvma_heap_alloc.cc
+0814f060 src/io-media-nvidia/nvma_heap_alloc_pitched.cc
 0814f2a0 src/io-media-nvidia/nvma_heap_free.cc
 0814f5c0 src/io-media-nvidia/nvma_rm_obj_destroy.cc
 0814f680 src/io-media-nvidia/nvma_rm_pool_alloc.cc
