@@ -12659,3 +12659,6 @@ A constant pool two insns too early with all code equal: a test through a helper
   local's is not.
 - `ceilf`/`sqrtf` as real calls after which every member is read again mean `-fno-builtin`; as builtins they are const
   and values stay in registers across them.
+- A spilled pointer parameter whose reloads stay behind the stores to other spill slots (yours move ahead) has a slot
+  without a declaration: the argument is a class with a copy constructor passed by value (`CGMeshArea area`), which
+  arrives as an invisible reference. A `const T &` or `T *` parameter names its slot and the scheduler moves the loads.
