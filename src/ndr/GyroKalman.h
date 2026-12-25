@@ -27,6 +27,7 @@ public:
 
 struct CAccum {
     CAccum() : mHi(0.0f), mLo(0.0f), mCount(0) {}
+    CAccum(const CAccum &o) : mHi(o.mHi), mLo(o.mLo), mCount(o.mCount) {}
     CAccum Add(const float *d) __asm__("FUN_08074158");
     float Get()
     {

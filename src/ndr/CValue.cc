@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 /* asmtree-syms: _ZTV6CValue=0x0808b550 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueD0Ev=0x08046a68 _ZN6CValueC1EijjPKv=0x08047728 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ef=0x08048334 _ZN6CValueC1El=0x080483b4 _ZN6CValueC1Ej=0x08048434 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1Et=0x08048534 _ZN6CValueC1Es=0x080485b4 _ZN6CValueC1Eh=0x08048634 _ZN6CValueC1Eb=0x080486b4 _ZN6CValueC1EijPKv=0x08048760 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1EjPKvi=0x08048894 _ZN6CValueC1Ev=0x08048910 _ZN10CValueIterC1ERK6CValue=0x08046884 */
 #define CVALUE_IMPL
 #include <stdlib.h>
@@ -64,6 +65,29 @@ int CValue::asInt()
 unsigned CValue::asUInt()
 {
     return mValue;
+}
+
+bool CValue::asBool()
+{
+    bool ret = false;
+    switch (type()) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+        ret = (mValue != 0);
+        break;
+    case 8: {
+        float f = 0.0f;
+        getBytes(4, &f);
+        ret = (f != 0.0f);
+        break;
+    }
+    }
+    return ret;
 }
 
 unsigned CValue::getBytes(unsigned n, void *buf)
@@ -254,6 +278,56 @@ int CValue::isNumeric()
     return t == 1 || t == 2 || t == 4 || t == 5 || t == 6 || t == 7 || t == 8;
 }
 
+int CValue::equals(const CValue &v)
+{
+    int r = 0;
+    int t1 = type();
+    int t2 = ((CValue &)v).type();
+    if (isNumeric() && ((CValue &)v).isNumeric()) {
+        if ((t1 == 8 || t2 == 8) != 0) {
+            r = asFloat() <= ((CValue &)v).asFloat();
+        } else if (t1 == 7) {
+            if (t2 == 7)
+                r = asUInt() <= ((CValue &)v).asUInt();
+            else if (((CValue &)v).asInt() >= 0)
+                r = asUInt() <= ((CValue &)v).asUInt();
+        } else if (t2 == 7) {
+            if (asInt() < 0)
+                r = 1;
+            else
+                r = asUInt() <= ((CValue &)v).asUInt();
+        } else {
+            r = asInt() <= ((CValue &)v).asInt();
+        }
+    }
+    return r;
+}
+
+int CValue::greater(const CValue &v)
+{
+    int r = 0;
+    int t1 = type();
+    int t2 = ((CValue &)v).type();
+    if (isNumeric() && ((CValue &)v).isNumeric()) {
+        if ((t1 == 8 || t2 == 8) != 0) {
+            r = asFloat() >= ((CValue &)v).asFloat();
+        } else if (t1 == 7) {
+            if (t2 == 7)
+                r = asUInt() >= ((CValue &)v).asUInt();
+            else if (((CValue &)v).asInt() >= 0)
+                r = asUInt() >= ((CValue &)v).asUInt();
+            else
+                r = 1;
+        } else if (t2 == 7) {
+            if (asInt() >= 0)
+                r = asUInt() >= ((CValue &)v).asUInt();
+        } else {
+            r = asInt() >= ((CValue &)v).asInt();
+        }
+    }
+    return r;
+}
+
 void CValue::init(unsigned n)
 {
     m12 = n + 8;
@@ -288,7 +362,31 @@ int CValue::scalar()
     return mValue;
 }
 
+#include <sys/neutrino.h>
+#include <sys/syspage.h>
+
+extern struct qtime_entry *valQtime __asm__("d_0809aca4");
 unsigned valueTimeMs() __asm__("FUN_08047b80");
+
+unsigned valueTimeMs()
+{
+    struct qtime_entry *q = valQtime;
+    unsigned long long ns;
+    unsigned long long t;
+    if (q == 0) {
+        valQtime = SYSPAGE_ENTRY(qtime);
+        q = valQtime;
+    }
+    do
+        ns = q->nsec;
+    while (ns != q->nsec);
+    if (q->nsec_inc != 0)
+        if (ns != (unsigned long long)-1)
+            return ns / 1000000;
+    if (ClockTime_r(CLOCK_MONOTONIC, 0, &t) != 0)
+        return 0;
+    return t / 1000000;
+}
 
 class CValueIter {
 public:

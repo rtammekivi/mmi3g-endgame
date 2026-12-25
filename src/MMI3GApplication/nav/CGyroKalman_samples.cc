@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: __fpscr_values=0x09a61230 memcpy=0x08049910 absolute=0x08049f68 __sdivsi3_i4=0x08048e3c */
+/* asmtree-syms: __fpscr_values=0x09a61230 memcpy=0x08049910 absolute=0x08049f68 __sdivsi3_i4=0x08048e3c __movstrSI12_i4=0x0804d180 */
 #include "CSensorPhalanx.h"
 
 extern "C" float absolute(float value);
@@ -97,4 +97,29 @@ void CGyroKalman::addMovingSample(const CSample &sample)
     else
         processSamples();
     sensorPhalanx()->onGyroOffset(m_gyroOffset);
+}
+
+void CGyroKalman::addGyro(const CSensorGyroTelegram *telegram)
+{
+    int amount = telegram->m_angle - m_lastTelegram.m_angle;
+    unsigned short periods = telegram->m_period - m_lastTelegram.m_period;
+    m_lastTelegram = *telegram;
+    if (m_1732) {
+        if (periods)
+            goto process;
+    }
+    m_1732 = 1;
+    return;
+process:
+    int divisor = periods * 323;
+    int total = m_1748 + amount;
+    m_1752 -= total / divisor;
+    m_1748 = (short)(total % divisor);
+    m_1754++;
+    sensorPhalanx()->onGyroSample(m_1752, telegram->m_time);
+    CSample sample(telegram->m_time, m_1754, m_1752);
+    if (sensorPhalanx()->m_wheel.updateCount() > 1)
+        addMovingSample(sample);
+    else
+        addSample(sample);
 }

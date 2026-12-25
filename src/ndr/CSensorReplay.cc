@@ -109,6 +109,21 @@ CSensorReplay::~CSensorReplay()
 {
 }
 
+int CSensorReplay::load(const CValue &v)
+{
+    int r = 0;
+    CValue &w = const_cast<CValue &>(v);
+    if ((unsigned)w.size() <= sizeof(mBuf) + 4) {
+        mLen = w.get(sizeof(mBuf) + 4, mBuf);
+        mPos = 0;
+        r = 1;
+    } else {
+        mLen = 0;
+        mPos = -1;
+    }
+    return r;
+}
+
 int CSensorReplay::read(void *dst, unsigned n)
 {
     int r = 0;

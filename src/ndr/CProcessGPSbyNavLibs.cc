@@ -73,6 +73,74 @@ int CProcessGPSbyNavLibs::setUbx(const void *buf, unsigned n)
     return 1;
 }
 
+struct FlexGpsDrvBody {
+    unsigned count;
+    unsigned short type;
+    unsigned short pad;
+    unsigned f08;
+    unsigned len;
+    char data[1];
+};
+
+void checkTimeDbg(int start, int max, const char *name) __asm__("FUN_08043840");
+CContainer *rootObject() __asm__("FUN_08048abc");
+int navParseNmea(CGpsState *st, const void *buf, CGpsData *out, unsigned short len) __asm__("FUN_08052180");
+int navParseUbx(CGpsState *st, const void *buf, CGpsData *out, int flag) __asm__("FUN_080800f8");
+
+void CProcessGPSbyNavLibs::notify(CIOSObject *src, int arg)
+{
+    if (arg == -1)
+        arg = src->id();
+    CValue &v = src->value(-1);
+    if (arg != 0x7c000001)
+        return;
+    mTime = getTimeMs();
+    FlexGpsDrvBody *b = (FlexGpsDrvBody *)v.payload();
+    switch (b->type) {
+    case 0:
+        debugErr("FLEXGPS_DRV_TELEGR_TYP_NORMALISIERT not yet supported\n");
+        break;
+    case 1: {
+        int t = getTimeMs();
+        navParseNmea(&mState, b->data, &mData, b->len);
+        checkTimeDbg(t, 900, "Ndr::CProcessGPSbyNavLibs NMEA");
+        mMsg.type = 4;
+        mMsg.len = b->len;
+        if (b->count <= 0x1b4) {
+            memcpy(mMsg.data, b->data, b->count);
+            mValue2.setBytes(&mMsg, 0x1b4);
+            CIOSObject *o = rootObject()->member(0x2066a);
+            o->update(mValue2, -1);
+            o->notifyListeners();
+            mValue2.setBytes(&mData, sizeof mData);
+            update(mValue2, -1);
+            notifyListeners();
+        } else {
+            debugErr("to many FlexGpsDrvBody.AnzahlNutzdaten = %i \n", b->count);
+        }
+        break;
+    }
+    case 2:
+        if (setUbx(b->data, b->count) == 1) {
+            int t = getTimeMs();
+            navParseUbx(&mState, &mMsg.len, &mData, 0);
+            checkTimeDbg(t, 900, "Ndr::CProcessGPSbyNavLibs UBX");
+            mMsg.type = 21;
+            mValue2.setBytes(&mMsg, 0x1b4);
+            CIOSObject *o = rootObject()->member(0x2066a);
+            o->update(mValue2, -1);
+            o->notifyListeners();
+            mValue2.setBytes(&mData, sizeof mData);
+            update(mValue2, -1);
+            notifyListeners();
+        }
+        break;
+    default:
+        debugErr("unknown FlexGpsDrvBody.TelegrammTyp %i\n", b->type);
+        break;
+    }
+}
+
 void staticInit(int init, int prio) __asm__("FUN_08058560");
 void globalInit() __asm__("FUN_080585c8");
 void globalExit() __asm__("FUN_080585e4");

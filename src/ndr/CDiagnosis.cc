@@ -1,7 +1,8 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08067a2c _ZN5TListIP10CIOSObjectED0Ev=0x08067b94 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080684f0 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08068580 _ZN5TListIP10CIOSObjectE6removeEiS1_=0x080685de _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08068610 _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x0806865e _ZN5TListIP10CIOSObjectE7findKeyEi=0x0806869a _ZN5TListIP10CIOSObjectE7findObjES1_=0x080686d0 _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x0806870a _ZN5TListIP10CIOSObjectE5objAtEi=0x0806874a _ZN5TListIP10CIOSObjectE5keyAtEi=0x08068778 _ZN5TListIP10CIOSObjectE5countEv=0x080687a4 _ZN5TListIP10CIOSObjectE5clearEv=0x080679ec _ZN5TListIP10CIOSObjectE4findEiS1_=0x080687b4 _ZN5TListIP10CIOSObjectE8removeAtEi=0x080687f8 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x08068874 _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08067c38 _ZN5TListIP10CIOSObjectE4growERKi=0x08067bc0 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x080684d8 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x08067c58 _ZTV5TListIP10CIOSObjectE=0x08091664 */
-/* asmtree-syms: _ZTV10CDiagnosis=0x080915d8 _ZN10CDiagnosisD1Ev=0x08067af4 _ZN10CDiagnosisD0Ev=0x08067a4c _ZN6CSeActD2Ev=0x08088148 _ZN10CDiagStateD1Ev=0x08088d40 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Eb=0x080486b4 _ZN9CDiagNullC1Ei=0x08067410 _ZN6CValueC1Ev=0x08048910 */
+/* asmtree-syms: _ZTV10CDiagnosis=0x080915d8 _ZN10CDiagnosisD1Ev=0x08067af4 _ZN10CDiagnosisD0Ev=0x08067a4c _ZN6CSeActD2Ev=0x08088148 _ZN10CDiagStateD1Ev=0x08088d40 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Eb=0x080486b4 _ZN6CValueC1Ei=0x080484b4 _ZN9CDiagNullC1Ei=0x08067410 _ZN6CValueC1Ev=0x08048910 */
 #include "CComponent.h"
 #include "CContainer.h"
+#include "CInGps.h"
 #include "CTrace.h"
 #include "TList.h"
 
@@ -148,6 +149,53 @@ int CDiagnosis::init()
     else
         debugErr("CDiagnosis::init() could not start Gps diagnosis, because of invalid timer value\n");
     return -1;
+}
+
+void CDiagnosis::onTimer(int *handle)
+{
+    if (*handle == mCh5Timer) {
+        startTimer(&mCh5Timer, mCh5Ms);
+        if (mRizCount == mRizLast) {
+            mRiz.update(CValue(1), -1);
+        } else {
+            mRizLast = mRizCount;
+            mRiz.update(CValue(0), -1);
+        }
+        if (mGyroCount == mGyroLast) {
+            mGyro.update(CValue(1), -1);
+        } else {
+            mGyroLast = mGyroCount;
+            mGyro.update(CValue(0), -1);
+        }
+        if (mReverseCount == mReverseLast) {
+            mReverse.update(CValue(1), -1);
+        } else {
+            mReverseLast = mReverseCount;
+            mReverse.update(CValue(0), -1);
+        }
+    } else if (*handle == mGpsTimer) {
+        startTimer(&mGpsTimer, mGpsMs);
+        CInGps *gps = (CInGps *)rootObject()->member(0x7c000001);
+        int st = gps->getDrvState(gps->mFd);
+        if (st == 0)
+            return;
+        switch (st) {
+        case 1:
+            rootObject()->member(0xbd312)->update(CValue(1), -1);
+            break;
+        case 2:
+            rootObject()->member(0xbd310)->update(CValue(1), -1);
+            break;
+        case 3:
+            rootObject()->member(0xbd311)->update(CValue(1), -1);
+            break;
+        default:
+            rootObject()->member(0xbd312)->update(CValue(0), -1);
+            rootObject()->member(0xbd310)->update(CValue(0), -1);
+            rootObject()->member(0xbd311)->update(CValue(0), -1);
+            break;
+        }
+    }
 }
 
 CDiagnosis::~CDiagnosis()

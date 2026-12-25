@@ -5,14 +5,21 @@
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceGetTextures __asm__("d_09d8be74");
+extern const CHBTraceInfo traceGetUpdatedAreas __asm__("d_09d8be44");
 extern const char textArea[] __asm__("s_09a173ac");
 extern const char textureManagerFile[] __asm__("s_09a17350");
 
+template <> void CHBList<CGSurfaceArea>::insert(int index, int n, const CGSurfaceArea *values);
+
+static inline CGSurfacePoint operator-(const CGSurfacePoint &a, const CGSurfacePoint &b)
+{
+    return CGSurfacePoint(a.x() - b.x(), a.y() - b.y());
+}
 
 void CGSurfaceTexManager::getTextures(const CGSurfaceArea &area, unsigned level, CGSurfaceTextureJobList &jobs)
 {
     CHBTrace trace(&traceGetTextures);
-    trace.info(textArea, area.m_corner.m_x, area.m_corner.m_y, area.right(), area.bottom(), level);
+    trace.info(textArea, area.m_corner.x(), area.m_corner.y(), area.right(), area.bottom(), level);
     CGSurfaceTextureIterator textures = m_textures->textures(WithTexture);
     CGSurfaceTextureJob *job = 0;
     while (textures.next()) {
@@ -33,4 +40,32 @@ void CGSurfaceTexManager::getTextures(const CGSurfaceArea &area, unsigned level,
             }
         }
     }
+}
+
+const CGSurfaceAreaMap &CGSurfaceTexManager::getUpdatedAreas()
+{
+    CHBTrace trace(&traceGetUpdatedAreas);
+    m_updatedAreas.resize(0, CGSurfaceAreaEntry());
+    CGSurfaceTextureIterator textures = m_textures->textures(WithAccessor | WithoutTexture | Visible);
+    while (textures.next()) {
+        CGSurfaceAccessor *accessor = textures.current()->accessor();
+        if (!accessor) {
+            hbAssertFailed(117, textureManagerFile);
+            continue;
+        }
+        CGSurfaceBox box;
+        accessor->getBox(box);
+        CGSurfacePoint first(box.m_first.m_x, box.m_first.m_y);
+        CGSurfacePoint last(box.m_last.m_x, box.m_last.m_y);
+        CGSurfacePoint diff = last - first;
+        CGSurfaceArea area(first, CGSurfacePoint(diff.x(), diff.y()));
+        int index = m_updatedAreas.findKey(accessor->level());
+        if (index < 0) {
+            m_updatedAreas.add(accessor->level(), CGSurfaceAreaList());
+            index = m_updatedAreas.findKey(accessor->level());
+        }
+        CGSurfaceAreaList &list = m_updatedAreas.value(index);
+        list.insert(list.count(), 1, &area);
+    }
+    return m_updatedAreas;
 }

@@ -165,6 +165,33 @@ CIOSObject *CProcessCh5_hfs::cast(const CClassInfo *info)
     return CContainer::cast(info);
 }
 
+CProcessCh5_hfs::CProcessCh5_hfs(int id, const char *name, const char *b)
+    : CContainer(id, name, b),
+      mGyroInit(0), mGyroTime(0), mGyroRest(0), mGyroTicks(0),
+      mExtInit(0), mExtValue(0), mExtTime(0), mExtAngle(0), mb8(1),
+      mAccInit(0), mAccScale(0), mAccFactor(0.0f), mc8(-1), mcc(0), md0(0), mGyroCount(0), md8(0), me0(1)
+{
+    CIOSObject *o1 = rootObject()->member(0x2021b);
+    o1->addListener(this, -1);
+    me0 = o1->value(-1).ucharValue();
+    CIOSObject *o2 = rootObject()->member(0x2025f);
+    o2->addListener(this, -1);
+    mb8 = o2->value(-1).ucharValue();
+    memset(&m164, 0, sizeof m164);
+    memset(&m16c, 0, sizeof m16c);
+    memset(&m174, 0, sizeof m174);
+    memset(&m17c, 0, sizeof m17c);
+    memset(&mRiz, 0, sizeof mRiz);
+    memset(&mf4, 0, sizeof mf4);
+    memset(&m100, 0, sizeof m100);
+    memset(&mAcc, 0, sizeof mAcc);
+    memset(&mAccPrev, 0, sizeof mAccPrev);
+    memset(&mAccRec, 0, sizeof mAccRec);
+    memset(&mAccCfg, 0, sizeof mAccCfg);
+    memset(&mRev, 0, sizeof mRev);
+    memset(&mTemp, 0, sizeof mTemp);
+}
+
 CProcessCh5_hfs::~CProcessCh5_hfs()
 {
 }

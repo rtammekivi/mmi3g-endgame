@@ -11229,6 +11229,7 @@ split src/MMI3GApplication/mapviewer/CGTmcData_addMRU.cc
 split src/MMI3GApplication/nav/nameCacheSearch.c
 split src/MMI3GApplication/nav/nameCacheMove.c
 split src/MMI3GApplication/lwt/CAbbreviationList_entries.cc
+split src/MMI3GApplication/lwt/CAbbreviationReplacer.cc
 split src/MMI3GApplication/nav/CTargetNumbers.cc
 split src/MMI3GApplication/nav/CTargetNumbers_ctor.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTileVbo_load.cc

@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 /* asmtree-syms: _ZTV15CProcessGPS_hfs=0x0808e890 _ZN15CProcessGPS_hfsC1EiPKcS1_=0x08058650 _ZN15CProcessGPS_hfsD1Ev=0x08058804 _ZN15CProcessGPS_hfsD0Ev=0x08058824 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c */
 #include <string.h>
 #include "CProcessGPS_hfs.h"
@@ -224,6 +225,23 @@ void CProcessGPS_hfs::setAll(const CGpsData &d)
     CGpsLog::instance()->write(5, 0x94, mTime, &mRecAll, sizeof mRecAll);
     changed();
     notifyListeners(this, 0x2101b);
+}
+
+void CProcessGPS_hfs::setSats(const CGpsData &d)
+{
+    mRecSats.time = mTime;
+    mRecSats.valid = 0;
+    for (int i = 0; i < 16; i++) {
+        mRecSats.sat[i].id = d.f7a[i];
+        mRecSats.sat[i].f5a = d.f5a[i];
+        mRecSats.sat[i].fca = d.fca[i];
+        mRecSats.sat[i].f8a = d.f8a[i];
+        mRecSats.sat[i].faa = d.faa[i];
+        mRecSats.sat[i].f134 = d.f134[i];
+    }
+    CGpsLog::instance()->write(5, 0x95, mTime, &mRecSats, sizeof mRecSats);
+    changed();
+    notifyListeners(this, 0x2101c);
 }
 
 void CProcessGPS_hfs::setVersion()

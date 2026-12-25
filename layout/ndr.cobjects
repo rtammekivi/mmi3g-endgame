@@ -4,16 +4,19 @@
 0804379c src/ndr/time.cc .rodata=0808af4c
 split src/ndr/navutil.cc
 split src/ndr/UbxMessage.cc
-split src/ndr/navsensors.c
+split src/ndr/navsensors.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/logstream.c
 split src/ndr/CDrCore.cc
 split src/ndr/COutDeadReckoning.cc
-split src/ndr/CDrAdapter.cc
+split src/ndr/CDrAdapter.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb
+split src/ndr/CDrAdapter_io.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -funswitch-loops
 split src/ndr/CDiagState.cc
 split src/ndr/CDebug.cc
 split src/ndr/cfgtoken.c
-split src/ndr/mcdebug.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop
+split src/ndr/mcdebug.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb
+split src/ndr/mcdebug_log.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -fweb
 split src/ndr/multicore.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop
+split src/ndr/multicore_open.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -fweb
 split src/ndr/CTransTel.cc
 split src/ndr/CTransTelBuffer.cc
 split src/ndr/CIFFDataBlock.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
@@ -31,9 +34,10 @@ split src/ndr/GpsNormalizer.cc -O2 -fno-gcse -frename-registers -fno-regmove -fn
 080814ac src/ndr/tokenizer.c
 080810a4 src/ndr/tokReadHex.c .rodata=08095dec
 08081178 src/ndr/tokReadLong.c .rodata=08095df8
+split src/ndr/tokStrings.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CTimeAccess.cc
 split src/ndr/CThread.cc
-split src/ndr/CTrace.cc
+split src/ndr/CTrace.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb
 split src/ndr/CIOSObject.cc
 split src/ndr/CIOSErrorObject.cc
 split src/ndr/CContainer.cc
@@ -41,34 +45,34 @@ split src/ndr/CIOSRoot.cc
 split src/ndr/CThreadSupervision.cc
 split src/ndr/CStartup.cc
 split src/ndr/CSensorReplay.cc
-split src/ndr/CInLVM.cc
+split src/ndr/CInLVM.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb
 split src/ndr/CServerSocketTask.cc
 split src/ndr/CDiagnosis.cc
 split src/ndr/CResMgr.cc
-split src/ndr/CValue.cc
+split src/ndr/CValue.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CComponent.cc
 split src/ndr/CSeAct.cc
 split src/ndr/CInGps.cc
-split src/ndr/CProcessGPS_hfs.cc
+split src/ndr/CProcessGPS_hfs.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CProcessGPSbyNavLibs.cc
 split src/ndr/CProcessGPS.cc
-split src/ndr/CGpsLog.cc
+split src/ndr/CGpsLog.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops
 split src/ndr/CDummyCh5.cc
 split src/ndr/CInCh5.cc
 split src/ndr/CProcessCh5_hfs.cc
-split src/ndr/CProcessCh5.cc
+split src/ndr/CProcessCh5.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops
 split src/ndr/CSocketBase.cc
 split src/ndr/CGyroDiagBD315.cc
 split src/ndr/CGpsDiagBD320.cc
 split src/ndr/CConfig.cc
-split src/ndr/CConfigLogger.cc
+split src/ndr/CConfigLogger.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb
 split src/ndr/CBinaryParser.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop
 split src/ndr/CTextParser.cc
 split src/ndr/CMutex.cc
 split src/ndr/CStorage.cc
 split src/ndr/COutNotify.cc
-split src/ndr/COutBase.cc
+split src/ndr/COutBase.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CIOSSocket.cc
 split src/ndr/CHfsDevice.cc
-split src/ndr/CHfsNodes.cc
+split src/ndr/CHfsNodes.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CValueQueue.cc
