@@ -604,9 +604,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   pointer and count after the guard tests and walks `+48` with a second pointer. `CAttribPool::notify`
   (0x8085df8): 66 of 74; the original reloads the 0x98 stride in the loop and keeps the result in r12, ours
   hoists the stride and spills the result. Early-return, nested and pointer forms tried.
-- `CDirNode::at` (0x80863a0): 15 of 52 with a forward `for (j = 0; j < i; j++)`; the original's `doloop` count
-  starts with `add #0` (a start value held apart from the `cmp/ge` zero) and its guards return a zero set at
-  entry. A hoisted `j`, a result variable and the countdown form tried.
 - `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
   0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
