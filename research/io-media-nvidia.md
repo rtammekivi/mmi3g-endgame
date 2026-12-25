@@ -1478,10 +1478,6 @@ they wait for a separate agent with a fresh approach.
 - `nvma_heap_alloc.cc`: the `id == 1` arm out of line at 0x814f020 with its own caps compare is the plain test
   in `if (id == 1)`, the other arm `id = 1; unsigned int c = d->caps;` before the same test; `d->handle` is an `int`
   (as `long` its load no longer waits for the `int` store `m[0] = d->client`).
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
-  `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
-  register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
-  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help).
 
 ## NV graphics pushbuffer emits (0x81520c0 on)
 

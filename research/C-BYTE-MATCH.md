@@ -13080,3 +13080,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`const float` parameters set `RTX_UNCHANGING_P` (`/u`) to stop `combine` reuse:** marking a `float` parameter `const float`
   prevents `combine` from reusing its pseudo as the destination of a derived subtraction (`far - distance`), lowering its ref count
   so it does not steal a callee-saved FP register from a shared `0.0f` constant (`CGGlobeRenderer::updateVisibleArea`, `092e3c98`).
+- **Failure block with a fresh constant that is not crossjumped into an equal one, and message structs filled for several
+  ioctls**: every ioctl sits in its own inline helper with its own message local (`vram_alloc`, `vram_free`, `sys_free`), which
+  share one frame slot; a message whose slot lies ahead of theirs is filled in the function itself (`nvma_chan_alloc.cc`).

@@ -33,12 +33,52 @@ int nvma_send(int op, void *msg, int len) __asm__("FUN_0815a4a0");
 void nvma_rm_free(int op, void *m) __asm__("FUN_0815b060");
 int nvma_sys_alloc(nvma_rm_dev *d, int size, int handle, int obj, int flag) __asm__("FUN_081505c0");
 
+
+static inline void vram_free(nvma_rm_dev *d, int h)
+{
+    int m[24];
+    memset(m, 0, sizeof(m));
+    m[0] = d->client;
+    m[1] = d->handle;
+    m[2] = 3;
+    m[8] = 0xf00;
+    m[10] = 1;
+    m[13] = h;
+    nvma_rm_free(12, m);
+}
+static inline void sys_free(nvma_rm_dev *d, int h, int o)
+{
+    int m[24];
+    m[0] = d->client;
+    m[1] = d->handle;
+    m[2] = o;
+    nvma_rm_free(3, m);
+    m[2] = h;
+    nvma_rm_free(10, m);
+}
+static inline int vram_alloc(nvma_rm_dev *d, int h, int size, int type, int *off)
+{
+    int m[24];
+    memset(m, 0, sizeof(m));
+    m[0] = d->client;
+    m[1] = d->handle;
+    m[2] = 2;
+    m[6] = 0xf00;
+    m[7] = h;
+    m[8] = type;
+    m[9] = 0xc000;
+    m[11] = size;
+    if (nvma_send(13, m, sizeof(m)))
+        return 0;
+    *off = m[14];
+    return 1;
+}
 nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size) __asm__("FUN_0814f320");
 nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size)
 {
     int q[10];
     int n[9];
-    int m[24];
+    int off;
     nvma_chan *c = (nvma_chan *)calloc(1, sizeof(*c));
     if (!c) {
         nvma_error = 1;
@@ -49,41 +89,23 @@ nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size)
     int h = nvma_next_seq(d);
     int o = nvma_next_seq(d);
     if (d->hw) {
-        memset(m, 0, sizeof(m));
-        m[0] = d->client;
-        m[1] = d->handle;
-        m[2] = 2;
-        m[6] = 0xf00;
-        m[7] = h;
-        m[8] = 2;
-        m[9] = 0xc000;
-        m[11] = size;
-        if (__builtin_expect(nvma_send(13, m, sizeof(m)) != 0, 1)) {
+        if (!vram_alloc(d, h, size, 2, &off)) {
             free(c);
             nvma_error = 2;
             return 0;
         }
-        c->addr = d->base + m[14];
-        memset(n, 0, 32);
-        n[8] = n == 0;
+        c->addr = d->base + off;
+        __builtin_memset(n, 0, sizeof(n));
         n[0] = d->client;
         n[1] = d->handle;
         n[2] = o;
-        n[4] = n == 0;
         n[3] = 2;
-        n[6] = n == 0;
+        n[4] = 0;
         n[5] = h;
+        n[6] = 0;
         n[7] = size - 1;
         if (nvma_send(15, n, sizeof(n))) {
-            memset(m, 0, sizeof(m));
-            m[0] = d->client;
-            __typeof__(m[1]) *pbv0_ = &(m[1]); *pbv0_ = d->handle;
-            m[10] = 1;
-            m[8] = 0xf00;
-            m[2] = 3;
-            m[13] = h;
-            nvma_rm_free(12, m);
-            { int z_; __asm__ volatile ("" : "=z" (z_)); }
+            vram_free(d, h);
             free(c);
             nvma_error = 2;
             return 0;
@@ -104,23 +126,10 @@ nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size)
     q[5] = o;
     q[6] = 0;
     if (nvma_send(4, q, sizeof(q))) {
-        if (d->hw) {
-            memset(m, 0, sizeof(m));
-            m[0] = d->client;
-            m[1] = d->handle;
-            m[2] = 3;
-            m[8] = 0xf00;
-            m[10] = 1;
-            m[13] = h;
-            nvma_rm_free(12, m);
-        } else {
-            m[0] = d->client;
-            m[1] = d->handle;
-            m[2] = o;
-            nvma_rm_free(3, m);
-            m[2] = h;
-            nvma_rm_free(10, m);
-        }
+        if (d->hw)
+            vram_free(d, h);
+        else
+            sys_free(d, h, o);
         free(c);
         nvma_error = 3;
         return 0;
