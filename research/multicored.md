@@ -61,6 +61,11 @@ Halfwords that differ in brackets.
   wrap step in the `for` increment, the `conn->state == 1` test nested, the `sock` advance arm first, `switched` tested first with
   `if (++count < 3) continue; break;`, `NO CLIENT` last. Ruled out: all exit forms, nestings and outer arm orders, eight forms of the
   last arm with seven escape tests and four `switched` tests.
+  Behind the function the firmware has `n < 0`, `n == 0`, `switched`, the two lock failures and the escape write failure, each
+  by itself; ours joins `n == 0` with the escape failure (the unlock address is in one register for both, `r2` and `r1` in the
+  firmware) and has lock failure, `n < 0`, the `0x1000` arm, `switched`, lock failure. Also ruled out: `NOT TIMED OUT` as the first arm
+  (297), the `0x1000` test inverted with its arm last in the loop (299), the arm as `if`/`else` ahead of one `break` (no change), a
+  `do`/`while (count < 3)` loop (622). Draft `out/drafts/multicored/send_loop.c` (208).
 - `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
   in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
   the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.
