@@ -557,9 +557,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `last = count` store where ours uses r2/r0/r5 after it. An inline helper per counter (references or pointers)
   went to 315. The constructor (0x8067c7c, 1964 bytes, builds and registers the dynamic `CDiagState`s) is not
   written.
-- `CGpsDiagBD320::notify` (0x8068e7c): one halfword short; the original keeps the `mActive = 0` zero in r9 from
-  before the `value(-1)` call (delay slot) and stores it after `setLong(1)`, so `setLong`'s address goes through r0
-  where ours takes r9. A zero local, `CValue &` local, nested `if`s and `(...) != 0` tried.
 - `CValue` (`CValue.cc`, 0x80469d0-0x80489c4): `doSet(type, sub, size, data)` (0x80470fc) stores a value through a
   realloc of the header and calls the virtual `update`, `touch` stamps `sub` with the time; every setter is
   `doSet` plus `touch`. Parked: `doSet` 126 of 136 (the original spills `type`, `sub` and `ret` to a 12-byte
