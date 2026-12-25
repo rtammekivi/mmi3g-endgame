@@ -5671,8 +5671,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   callee and r6 last.
 - `09396264` (`mostSearchPosition`): 157 lines: the firmware keeps the distance in r5, not in a saved register, and does not
   hoist the station loop's 15 and amount. Ruled out: station helpers, `else`, short and context forms of the step helper.
-- `09396620` (`findPlaceName`): 27 lines: refinement, name and error rotate through r12, r10, r11. Ruled out: copies of the
-  part, an inline text helper, the error declared outside, the order of the `strcmp` operands, loop forms.
 - `09397630` (`mostUpdateDestination`): 3 lines: in the name loop `i * 4` and the context pointer swap r8 and r1. Ruled out:
   pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms. Integer sums (`i * 4 + (int)owner->m_context->m_destination.m_56`) put `i * 4` in the address register as the firmware does, then the address and `&chunks` swap r8 and r9 (20 lines). Draft `out/drafts/09397630.c`.
 - `0939d7d0` (`mostSendPosition`): 42 lines: the zero of the kind and of the street text sits in r10 from the start, apart

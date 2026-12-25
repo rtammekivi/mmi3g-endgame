@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: strcmp=0x0804bcd4 strncpy=0x0804b1ac memcpy=0x08049910 */
+/* asmtree-syms: strcmp=0x0804bcd4 strncpy=0x0804b1ac memcpy=0x08049910 strcpy=0x08048cd0 strchr=0x0804ce00 */
 #include "mmiMostOrder.h"
 
 typedef struct SMostDetailPage {
@@ -15,12 +15,24 @@ typedef struct SCityPath {
     short m_areas[16];
 } SCityPath;
 
+typedef struct SNameSearch {
+    int m_name;
+    int m_type;
+    int m_8[65];
+} SNameSearch;
+
 enum { TEXT_SIZE = 224, REFINEMENT_SIZE = 128, AREA_AMOUNT = 16, EVENT_ANSWER = 15, ANY_NAME = 0x3ffff };
+enum { NO_NAME = 0x3ffff, LEVEL_AMOUNT = 8, NAME_PLACE = 8, NAME_LAST_PLACE = 10 };
 enum { ENTRY_COUNTRY = 1, ENTRY_CITY, ENTRY_STREET };
 enum { AREA_LOADED = 1, CITY_FOUND = 2, STREET_GIVEN = 4, STREETS_LOADED = 8, NAMES_VALID = 16 };
 enum { LOAD_STREETS = 8, LOAD_NAMES = 128, LOAD_CROSSINGS = 256, LOAD_ALL = 512 };
 
 extern const char s_file[] __asm__("s_09a20a5c");
+extern const char s_none[] __asm__("s_09a20ac8");
+extern const char s_search[] __asm__("s_09a20ad0");
+extern const char s_noText[] __asm__("s_09a20af4");
+extern const char s_placeName[] __asm__("s_09a20b14");
+extern const char s_noType[] __asm__("s_09a20b24");
 extern const char s_refinement[] __asm__("s_09a20b44");
 extern const SMostDetailPage searchPage __asm__("s_09a20b7c");
 extern const char s_text[] __asm__("s_09a20ba8");
@@ -41,8 +53,18 @@ extern const char s_mixWasValid[] __asm__("s_09a20cd8");
 extern const char *functionName __asm__("d_09a60534");
 
 int strcmp(const char *first, const char *second);
+char *strcpy(char *target, const char *source);
+char *strchr(const char *text, int character);
 char *strncpy(char *target, const char *source, unsigned size);
 void *memcpy(void *target, const void *source, unsigned size);
+int getCurrentArea(void) __asm__("FUN_09390b28");
+int getCountry(void) __asm__("FUN_09390b4c");
+int findFirstName(int area, const char *text, int flags, SNameSearch *search, int country) __asm__("FUN_08283350");
+int findNextName(int name, int country, int *next) __asm__("FUN_0827b1b8");
+int readNameType(int name, int *type) __asm__("FUN_0827a0f0");
+int isNameInside(int name, int other) __asm__("FUN_08278f28");
+int parentName(int name, int level, int language, int flags) __asm__("FUN_08eda128");
+int findParentName(int name, const char *text, int flags, int *parent, char *parentText, int size) __asm__("FUN_08ed893c");
 int readFirstListName(void *list, const char *text, int flags, int *name) __asm__("FUN_08f48984");
 int nextListName(void *list, int (*filter)(int name)) __asm__("FUN_08ed8894");
 int isStreet(int name) __asm__("FUN_08ef3034");
@@ -72,6 +94,110 @@ int mostCutDestination(SMostDestination *destination, int kind, int isComplete) 
 
 int findStreetFEs(void *list, const char *street, const char *refinement, short *areas) __asm__("FUN_09396a24");
 int mostSearchLocation(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_09396c38");
+
+int findCity(const char *place, const char *refinement, int *name, int maximum)
+{
+    char text[TEXT_SIZE];
+    char other[TEXT_SIZE];
+    char parentText[TEXT_SIZE];
+    SNameSearch search;
+    int amount = 0;
+    int level;
+    if (!place) {
+        navTrace(&mostError, s_file, 127, -100);
+        return -100;
+    }
+    if (!name) {
+        navTrace(&mostError, s_file, 128, -101);
+        return -101;
+    }
+    strcpy(text, place);
+    char *end = strchr(text, '[');
+    if (end) {
+        refinement = end + 1;
+        *end = 0;
+        end = strchr(refinement, ']');
+        if (end)
+            *end = 0;
+    }
+    level = 0;
+    *name = NO_NAME;
+    if (findFirstName(getCurrentArea(), text, 0, &search, getCountry()) == -1) {
+        navTrace(&mostWarning, s_search, place, refinement ? refinement : s_none, *name, maximum);
+        return -1;
+    }
+    do {
+        int id;
+        int error;
+        amount = 0;
+        id = search.m_name;
+        if (search.m_type >= NAME_PLACE && search.m_type <= NAME_LAST_PLACE) {
+            if (refinement) {
+                int parent;
+                if (level == 0) {
+                    other[0] = 0;
+                    findParentName(id, text, 0, &parent, parentText, TEXT_SIZE);
+                } else {
+                    parent = parentName(id, level, -1, 0);
+                    if (isValidId(parent) && readFullName(parent, parentText) == -1) {
+                        navTrace(&mostError, s_file, 174, parent);
+                        parentText[0] = 0;
+                    }
+                }
+                if (!strcmp(refinement, parentText)) {
+                    *name = search.m_name;
+                    amount = 1;
+                }
+            } else {
+                *name = search.m_name;
+                amount = 1;
+            }
+        }
+        for (error = findNextName(id, getCountry(), &id); !error && isValidId(id); error = findNextName(id, getCountry(), &id)) {
+            int type;
+            if (readFullName(id, other) == -1) {
+                navTrace(&mostNotice, s_noText, s_placeName, id);
+                continue;
+            }
+            if (strcmp(other, text))
+                break;
+            if (readNameType(id, &type) == -1) {
+                navTrace(&mostNotice, s_noType, s_placeName, id);
+                continue;
+            }
+            if (type < NAME_PLACE || type > NAME_LAST_PLACE)
+                continue;
+            if (refinement) {
+                int parent;
+                if (level == 0) {
+                    findParentName(id, other, 0, &parent, parentText, TEXT_SIZE);
+                } else {
+                    parent = parentName(id, level, -1, 0);
+                    if (isValidId(parent) && readFullName(parent, parentText) == -1) {
+                        navTrace(&mostError, s_file, 225, parent);
+                        parentText[0] = 0;
+                    }
+                }
+                if (strcmp(refinement, parentText))
+                    continue;
+            }
+            if (!isValidId(*name)) {
+                *name = id;
+            } else if (isNameInside(*name, id)) {
+                *name = id;
+                continue;
+            }
+            if (maximum > 0 && ++amount >= maximum)
+                break;
+        }
+        level++;
+        if (amount > 0)
+            break;
+    } while (level <= LEVEL_AMOUNT);
+    if (amount != 1)
+        navTrace(&mostNotice, s_search, place, refinement ? refinement : s_none, *name, maximum);
+    return amount;
+}
 
 int findStreetFEs(void *list, const char *street, const char *refinement, short *areas)
 {
