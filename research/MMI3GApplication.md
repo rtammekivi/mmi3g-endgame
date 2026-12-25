@@ -5248,8 +5248,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   separately, ours merges them with `or`, which also shifts the registers. Ruled out: `||`, `?:`, `if` forms, `bool`, inline helpers.
 - `0927f8a4` (`CGMapNameCollection::nextName`): 14 of 135 lines. The first range check needs an unsigned copy of the index, which turns the
   loop's `mulu.w` into `mul.l`. Ruled out: `unsigned` parameter, range helpers, all accessor forms of `m_nextName`.
-- `0927da5c` (`CGMapStyleArea::load`): 6 of 182 lines. The type is loaded into `r1` in the delay slot of the `m_isHeight` test, ours loads it
-  into `r0` before the test. `isForced` is a `bool`. Ruled out: type accessors by value and by reference, local copies, name buffer scopes.
 - `09278a4c` (`CGMapStyleTMCMarker::appearance`, 9 of 260, registers only): `CGFloatValue(1.0f) + CGFloatValue(length) / CGFloatValue(width)`. The
   firmware adds the ratio to the register that holds 1.0, ours adds 1.0 to the ratio. Ruled out: swapped operands, `+=`, by-value and
   free operators, one conditional expression, a named factor, single compiler flags. The class is in `CGMapStyleTMCMarker.h`. Read from the dumps: the source order is `one + ratio`, and cse1 swaps it because the first operand is a known constant; the firmware keeps `one` first.
