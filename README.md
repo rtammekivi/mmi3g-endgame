@@ -99,3 +99,4 @@ What the phone gets from the car:
 - [`INSTALL.md`](INSTALL.md): installing a release
 - [`BUILD.md`](BUILD.md): building a card
 - [`DEBUGGING.md`](DEBUGGING.md): logs on the MMI and a shell on the car through the phone
+- [`research/RELATED-PROJECTS.md`](research/RELATED-PROJECTS.md): other projects for the MMI 3G and similar units
