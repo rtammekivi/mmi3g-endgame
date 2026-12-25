@@ -5020,7 +5020,7 @@ Where only the count of differing lines is given, the function has the right str
   m_count; if (!flagsOf(...)) entry = m_count | 0x8000; *slot = entry;` gives r3 and the `mov.w` constant but zero-extends the entry and forms the slot
   address in the base's register (16 lines). Ruled out: `int` entry (`mov.l` constant, 23), `|=`, a reference slot, an index local (address formed
   late), the inverted ternary, two stores.
-- `CGraIZPointList::link` (08f33394), about 10 lines, registers. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
+- `CGraIZPointList::link` (08f33394), 15 lines (draft `out/drafts/08f33394.cc`): the firmware returns the index as `shad` by -4 and `extu.w` in the point's register, ours combines both into `shld`/`shlr16` in r0 (one instruction more), and the three loads ahead of `hash` come in another order. Ruled out: `short`, `unsigned short` and no local for the index, the index read back from `m_next`. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
   (08f31868), 43, and `contains` (08f319a8), 30: one draft each.
 - `CGraIZRouteExpander::expand` (08f32b34), 47 lines, one draft.
 - `CGraIZCollector::insertVector` (08f30c8c), 50 of about 970: whole structure and registers right. The first `find` result is in r2, ours r12; a
@@ -5725,7 +5725,7 @@ Differences are the number of instructions of the best draft that differ. The fl
 - 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
   ahead of the nested `tileIndex` call.
 - `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
-  matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags.
+  matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags. An empty asm anywhere in the texture arm moves the float schedule (42 lines and more).
 - `CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads
   `context` into `r9` ahead of `glShadeModel(GL_SMOOTH)` and compares the loop bound ahead of the moves of the two
   buffers. Points indexed through an inline `pointAt(i, outline)` and the count in a local are needed; accessor,
@@ -5739,7 +5739,7 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `0931e3c8` (`CGGRRectangleInstance::drawShadow`): the firmware keeps the address of the image rectangle and the image in registers (frame 56), ours recomputes the address, keeps a zero in a register and spills the image (frame 60). Ruled out: const reference corners, named origins, one image rectangle for all blocks, no gcse, the cse follow/skip flags.
 - `092f9278` (`CG3DRenderer::updateTextureArea`): the firmware keeps the constant 0 in fr13 and the near and top parameters on the stack; ours gives near a register, because regmove negates it in place. Setting the angle twice brings it into fr12 as in the firmware; `0 - near` puts the zero right but subtracts. Ruled out: named zero, negated locals, an inline mirrored vector, the usual flags.
 - `092f9d74` (`CG3DRenderer::beginProjection`): everything matches except the last two `CGDrawMatrix::set` calls of the near plane change, where the firmware loads the value (fr12, fr15) into fr5 ahead of the row and ours puts it into the delay slot. Ruled out: every order of the computed values, values changed in place, const parameters, the usual flags.
-- 092f8e5c `CG3DRenderer::levelFor` (draft `CG3DRenderer_level.cc`, 12 of 464 lines): everything in place but the level and the address of the area width swap r9 and r12. Assigning the level ahead of `m_grid.set` gives those two registers and puts the second level in r1. Ruled out: order of the row and column defaults, ternaries, a grid or area reference, a separate result variable, both spellings of the decrement.
+- 092f8e5c `CG3DRenderer::levelFor` (draft `CG3DRenderer_level.cc`, 12 of 464 lines): everything in place but the level and the address of the area width swap r9 and r12. Assigning the level ahead of `m_grid.set` gives those two registers and puts the second level in r1. Ruled out: order of the row and column defaults, ternaries, a grid or area reference, a separate result variable, both spellings of the decrement. Not a near tie: the level ranks 1030 (5 uses over 97), the width address 877 (5 over 114).
 - `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
   lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.
@@ -5798,7 +5798,7 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09396620` (`findPlaceName`): 27 lines: refinement, name and error rotate through r12, r10, r11. Ruled out: copies of the
   part, an inline text helper, the error declared outside, the order of the `strcmp` operands, loop forms.
 - `09397630` (`mostUpdateDestination`): 3 lines: in the name loop `i * 4` and the context pointer swap r8 and r1. Ruled out:
-  pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms.
+  pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms. Integer sums (`i * 4 + (int)owner->m_context->m_destination.m_56`) put `i * 4` in the address register as the firmware does, then the address and `&chunks` swap r8 and r9 (20 lines). Draft `out/drafts/09397630.c`.
 - `0939d7d0` (`mostSendPosition`): 42 lines: the zero of the kind and of the street text sits in r10 from the start, apart
   from `segment = 0`. Ruled out: extra zero variables, declaration orders, pointer, array and struct segments.
 - `093914b4` (`CLwtSpellSearch::open`): 13 lines: only which zero register a store uses (r3 for the shorts and ints, r2 for
@@ -5858,16 +5858,16 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   in r13, ours the reverse. Draft `out/parked/CAbbreviationReplacer.cc`.
 - `CAbbreviationReplacer::expand` (`093870a4`), 18 of 348: `if (!word) isReplaced = 0;` ahead of `if (isReplaced)` gives the
   nearest layout; the length and the offset still differ in register.
-- `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse
+- `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse `char character`, a comma test or a `short` give the direct load at both places (5 lines: the entry lacks the copy). Draft `out/drafts/09387980.cc`.
 - `serializeMessage` (`09387b64`), 43 of 524, registers only: the message and the offset swap r8 and r10, and the head
   pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
 - `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
 - `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
-- `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3
+- `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3 A `break` and one `return screen` behind the loop tests r3 itself (4 lines, 359 instructions): only the jump from the loop end to the error is missing. Ruled out: the end test inside a `for (;;)`, a `found` local tested ahead of the assignment. Draft `out/drafts/0938d27c.cc`.
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
-- `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
+- `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc` One `__asm__ volatile ("");` ahead of the too-long warning gives r10/r11 (tag 1600 against 1666 for the address); 4 lines are left, the order of the r6 and r7 moves. Ruled out: `int` return of `warnStream`, a local for the available size. Draft `out/drafts/0938e690.cc`.
 - `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
   ours. The body: `INT_MAX` for different keys, the difference of the offsets, else the difference of the squared
   distances to `m_route->point(first.m_key, first.m_offset)` in integers. Ruled out: `operator==` and `!=` with either
