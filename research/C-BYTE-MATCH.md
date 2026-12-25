@@ -12668,3 +12668,8 @@ A constant pool two insns too early with all code equal: a test through a helper
   gets its register too early. `const float w` on that parameter substitutes the constant at its use.
 - A constant offset loaded into its own register for a store through a pointer just loaded (`mov.w =424,r1`,
   `mov.l @r0,r0`): the store sits in an inline member function of the pointed-to class (`segment(i)->invalidate()`).
+- A float expression whose operands sit in swapped registers, with its loads in another order: give the subexpression a
+  `const float` local (`farHeight`) instead of trying operand orders. `const` on a local limit (`const float limit = 5.0f`)
+  also decides whether the constant is substituted at each use.
+- A dead `mov rN,r4` far ahead of a call is that call's object, moved up by the scheduler: a wrong source register means the
+  method is called on another object with the same value (`camera->angle()`, not `m_projection.angle()`).

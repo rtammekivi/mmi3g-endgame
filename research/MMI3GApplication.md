@@ -6065,6 +6065,12 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   first. Ruled out: parameter order, casts, locals, inline wrappers with float/int/double/reference parameters, nested
   `if`s instead of `int isInside`. The patch holds facts for the headers: `m_layers` + `m_4200` are one
   `CGGlobeFrustum`, `m_tunnels` is a `CG3DBrunnelMgr`, `draw3DCarsor` takes the flag before the two floats.
+- `0930e7d4` `CG25DRenderer::setCamera` (draft `0930e7d4.cc` with its header patch): same size (4912), 9 lines differ, all from
+  the `1.0f` of `sqrtf(1.0f - ratio * ratio)` in the light block: the firmware loads it from the pool again, the draft reuses
+  the register that `ratio >= 1.0f` compared with. Ruled out: `--param max-cse-path-length` 2 to 14 (no change), literals as
+  `1`/`1.0`/`const float`, inline helpers for the clamp, the height and the whole block, a checked `operator[]`. Nine folded
+  range checks before the clamp do give the second load, but the light's stack address is then computed again too. The patch
+  holds facts for the headers: `m_projection` is a `CGGlobeCamera`, and its 126 includers still match with it.
 - `0939f4f0` `mostAddNextDestination` (draft `0939f4f0.cc` with its header patch, which moves the class into `CMostTrail.h`):
   calls and blocks agree, 4152 against 4052 bytes and about 500 lines. In the firmware cse stops at the test
   `point.m_speed == UNKNOWN_SPEED` in `addWayPoint`: the addresses of the scale and of `trip->m_target` are computed again after it.
