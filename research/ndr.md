@@ -380,9 +380,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `i = n` and an early `return n` (the original's `mov r12,r10` copy never survives cse).
   `TList2::removeAt` and `setArg` match with the copied fields pinned to r0/r1/r2 by local register variables.
 - `CContainer::set` (0x8046014, an iterator over a list value) is not written.
-- `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
-  original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
-  that struct with a body store after the others (the base address then changes) were tried.
 
 - `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
   `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
