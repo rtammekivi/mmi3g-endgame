@@ -1640,6 +1640,7 @@
 0810063c src/SSSProcess/starrec/StarRecPhone_Convert.c
 08100a00 src/SSSProcess/starrec/StarRecPhone_Parse.c
 08100b60 src/SSSProcess/starrec/StarRecPhone_Print.c
+08100c18 src/SSSProcess/starrec/StarRecPhone_ParseAll.c
 08100c94 src/SSSProcess/SAIPDevCBData_2375.c
 08100cbc src/SSSProcess/SAIPDevCBData_2376.c
 08100d34 src/SSSProcess/starrec/StarRecLexicon_Free.c
