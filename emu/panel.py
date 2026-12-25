@@ -5,8 +5,9 @@ QEMU: -chardev socket,id=ioc,path=QEMU.sock,server=on,wait=off
 Usage: emu/run.sh with PANEL=1, or nix run .#emu-panel -- [-q QEMU.sock] [-l /tmp/ioc.sock]
   The panel is QEMU's one client; ioc-key.py and ioc-vehicle.py connect to
   the socket it listens on (-l) instead.
-  Mouse: click or hold a key; scroll over a knob to turn it; the control
-  knob's cap pushes it and its ring moves the joystick. Right click picks the panel.
+  Mouse: click or hold a key; scroll over a knob or drag the control knob's
+  ring to turn it; click the knob's cap to push it, drag the cap for the
+  joystick. Right click picks the panel.
   Keys: arrows up/down turn, Enter push, Backspace back, left/right previous/next,
   Home/End/PgUp/PgDn soft keys, +/- volume, 0 volume push,
   r m n t v i c s radio media name tel nav info car setup, numeric pad joystick.
@@ -29,11 +30,17 @@ ioc = importlib.import_module("ioc-key")
 
 W, H = 640, 536
 VOLUME_R = 32
+CAP = 0.6
+DETENT = 15
+NUDGE = 10
+HOLD_MS = 250
+TAP_MS = 80
 EXTRAS = (("EJECT", "eject"), ("DISPLAY", "display"), ("MFL MODE", "mfl-mode"), ("MFL LEFT", "mfl-left"),
           ("MFL RIGHT", "mfl-right"), ("MFL PTT", "mfl-ptt"), ("MFL INFO", "mfl-info"))
 HINTS = {
-    "stick": "Scroll or up/down keys: rotate    Click: joystick",
-    "push": "Scroll or up/down keys: rotate    Click or Enter: push",
+    "ring": "Drag around, scroll or up/down keys: rotate",
+    "cap": "Click or Enter: push    Drag or numeric pad: joystick    Scroll: rotate",
+    "push": "Click or Enter: push    Scroll or up/down keys: rotate",
     "volume-push": "Scroll or +/- keys: volume    Click or 0: push, hold: on/off",
 }
 KEYBOARD = {
@@ -236,6 +243,8 @@ class PanelWindow(Gtk.Window):
         self.lit = set()
         self.scroll = 0.0
         self.hint = ""
+        self.ring = self.cap = None
+        self.cap_timer = 0
         self.area = Gtk.DrawingArea()
         self.area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
                              Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK |
@@ -272,9 +281,10 @@ class PanelWindow(Gtk.Window):
         return (W - x if self.rhd else x), y
 
     def extras(self):
-        w = (W - 24) / len(EXTRAS)
+        extras = [e for e in EXTRAS if e[1] != "display" or self.layout == "c6"]
+        w = (W - 24) / len(extras)
         return [(label, key, [(14 + i * w, 476), (10 + (i + 1) * w, 476), (10 + (i + 1) * w, 504), (14 + i * w, 504)])
-                for i, (label, key) in enumerate(EXTRAS)]
+                for i, (label, key) in enumerate(extras)]
 
     def keys(self):
         return self.columns() + list(LAYOUTS[self.layout].bottom) + self.extras()
@@ -293,9 +303,9 @@ class PanelWindow(Gtk.Window):
         dx, dy = x - lay.knob[0], y - lay.knob[1]
         r = math.hypot(dx, dy)
         if r <= lay.knob_r:
-            if self.joystick and r > lay.knob_r * 0.6:
-                return "stick", ioc.JOYSTICK[1 + round(math.degrees(math.atan2(dx, -dy)) / 45) % 8]
-            return "key", "push"
+            if r > lay.knob_r * CAP:
+                return "ring", "ring"
+            return ("cap", "cap") if self.joystick else ("key", "push")
         vx, vy = self.volume()
         if math.hypot(x - vx, y - vy) <= VOLUME_R:
             return "key", "volume-push"
@@ -319,7 +329,44 @@ class PanelWindow(Gtk.Window):
         if held or stick:
             self.send()
 
+    def angle(self, x, y):
+        cx, cy = LAYOUTS[self.layout].knob
+        return math.degrees(math.atan2(x - cx, cy - y))
+
+    def drag_ring(self, x, y):
+        a = self.angle(x, y)
+        steps = int(((a - self.ring + 180) % 360 - 180) / DETENT)
+        if steps:
+            self.ring += steps * DETENT
+            self.send(turn=steps)
+
+    def drag_cap(self, x, y):
+        dx, dy = x - self.cap[0], y - self.cap[1]
+        if self.held.get("mouse"):
+            return
+        if math.hypot(dx, dy) >= NUDGE:
+            self.stop_cap_timer()
+            name = ioc.JOYSTICK[1 + round(math.degrees(math.atan2(dx, -dy)) / 45) % 8]
+            if self.stick.get("mouse") != name:
+                self.press("mouse", "stick", name)
+        else:
+            self.release("mouse")
+
+    def cap_held(self):
+        self.cap_timer = 0
+        self.press("mouse", "key", "push")
+        return False
+
+    def stop_cap_timer(self):
+        if self.cap_timer:
+            GLib.source_remove(self.cap_timer)
+            self.cap_timer = 0
+            return True
+        return False
+
     def release_all(self, *_):
+        self.stop_cap_timer()
+        self.ring = self.cap = None
         if self.held or self.stick:
             self.held.clear()
             self.stick.clear()
@@ -331,17 +378,32 @@ class PanelWindow(Gtk.Window):
         if ev.button == 3:
             self.menu(ev)
         elif ev.button == 1:
-            kind, name = self.hit(*self.point(ev))
-            if kind:
+            x, y = self.point(ev)
+            kind, name = self.hit(x, y)
+            if kind == "ring":
+                self.ring = self.angle(x, y)
+            elif kind == "cap":
+                self.cap = x, y
+                self.cap_timer = GLib.timeout_add(HOLD_MS, self.cap_held)
+            elif kind:
                 self.press("mouse", kind, name)
 
     def button_release(self, _w, ev):
         if ev.button == 1:
+            self.ring = self.cap = None
+            if self.stop_cap_timer():
+                self.press("tap", "key", "push")
+                GLib.timeout_add(TAP_MS, self.release, "tap")
             self.release("mouse")
 
     def moved(self, _w, ev):
-        kind, name = self.hit(*self.point(ev))
-        self.show_hint(HINTS.get("stick" if kind == "stick" else name, ""))
+        x, y = self.point(ev)
+        if self.ring is not None:
+            self.drag_ring(x, y)
+        elif self.cap:
+            self.drag_cap(x, y)
+        else:
+            self.show_hint(HINTS.get(self.hit(x, y)[1], ""))
 
     def show_hint(self, hint):
         if hint != self.hint:
@@ -476,7 +538,7 @@ class PanelWindow(Gtk.Window):
         cr.stroke()
 
     def knob(self, cr, x, y, r, down):
-        for radius, c in ((r, 0.72), (r * 0.9, 0.45), (r * 0.6, 0.30 if down else 0.10)):
+        for radius, c in ((r, 0.72), (r * 0.9, 0.45), (r * CAP, 0.30 if down else 0.10)):
             cr.arc(x, y, radius, 0, 2 * math.pi)
             cr.set_source_rgb(c, c, c)
             cr.fill()
@@ -487,11 +549,11 @@ class PanelWindow(Gtk.Window):
             cr.save()
             cr.translate(*lay.knob)
             cr.rotate(math.radians(45 * i))
-            cr.move_to(0, -lay.knob_r * 0.84)
-            cr.line_to(5, -lay.knob_r * 0.70)
-            cr.line_to(-5, -lay.knob_r * 0.70)
+            cr.move_to(0, -lay.knob_r * 0.52)
+            cr.line_to(5, -lay.knob_r * 0.40)
+            cr.line_to(-5, -lay.knob_r * 0.40)
             cr.close_path()
-            cr.set_source_rgb(*((1.0, 0.35, 0.12) if name == active else (0.12, 0.12, 0.12)))
+            cr.set_source_rgb(*((1.0, 0.35, 0.12) if name == active else (0.62, 0.62, 0.62)))
             cr.fill()
             cr.restore()
 

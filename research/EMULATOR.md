@@ -47,9 +47,10 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   are guest seconds; a key pressed while a popup still fades in is lost.
 - `PANEL=1 emu/run.sh hnav` opens the screen in a window and the control panel (`emu/panel.py`) in another, with
   the key lights the HMI sets. It replaces `-chardev ...,id=ioc`: the panel is QEMU's client and listens on
-  `/tmp/ioc.sock` itself, so `ioc-key.py` and `ioc-vehicle.py` work next to it. Click or hold a key, scroll over a
-  knob to turn it, click the control knob's ring for the joystick; `emu-panel --help` lists the keyboard. The
-  layout follows `mmi3g-fpga.car`, `PANEL=b8|c6|b8-facelift` forces one, and a right click changes it:
+  `/tmp/ioc.sock` itself, so `ioc-key.py` and `ioc-vehicle.py` work next to it. Click or hold a key; scroll over a
+  knob or drag the control knob's ring to turn it; click its cap to push it and drag the cap for the joystick;
+  `emu-panel --help` lists the keyboard. The layout follows `mmi3g-fpga.car`, `PANEL=b8|c6|b8-facelift` forces one,
+  and a right click changes it. Only `c6` has the DISPLAY key: a B8 switches its screen off in Setup > Display.
   - `b8` (A4/A5 B8, Q5; 8T0919609) and `c6` (A6 C6 4F1919611, Q7 4L0919611, A8 D3; also the other cars), 3G High and
     Basic: NAV, INFO, CAR, SETUP left and RADIO, MEDIA, NAME, TEL right, swapped on right-hand drive. Only the
     3G High knob has a joystick.
