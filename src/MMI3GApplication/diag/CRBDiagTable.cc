@@ -2,9 +2,12 @@
 /* asmtree-syms: _ZN12CRBDiagTable9onConnectEiiP15CDiagParameters=0x093ae840 _ZN12CRBDiagTable10onDispatchERK15CRBDiagInputRefPP15CDiagParameters=0x093ae53c _ZN7CHBListIsEixEi=0x0806b67c _ZN7CHBListIsE6appendERKs=0x08064768 _ZN7CHBListIcEixEi=0x08085ef4 _ZN7CHBListIcE6appendERKc=0x08066ae0 _ZN7CHBListIiEixEi=0x0806baf8 _ZN7CHBListIiE6appendERKi=0x0806bec8 */
 #include "CRBDiagTable.h"
 #include "diagConvert.h"
+#include "diagScale.h"
 
 extern const char textIsAvailableNoInput[] __asm__("s_09a2562c");
 extern const char textGetBitsNoInput[] __asm__("s_09a25658");
+extern const char textMapNoInput[] __asm__("s_09a25688");
+extern const char textIfNoInput[] __asm__("s_09a256ac");
 extern const char textSetColumnNoParameter[] __asm__("s_09a256d8");
 extern const char textSetRowNoParameter[] __asm__("s_09a25700");
 extern const char textNoFunction[] __asm__("s_09a25728");
@@ -247,4 +250,153 @@ void CRBDiagTable::onConnect(int function, int index, CDiagParameters *values)
             m_positions.append(0xffff);
         m_positions[index] = position;
     }
+}
+
+int CRBDiagTable::checkParameters(CRBDiagExecInfo *execInfo, CDiagParameters *values, CDiagParameters **result)
+{
+    unsigned first;
+    unsigned last;
+    unsigned short index = 0;
+    int failed = 0;
+    if (!getCell(&first, 0, 1))
+        return ResultOutput;
+    if (!values || !values->valueCount()) {
+        sendOutput(FunctionDenial, m_factory, execInfo, *result);
+        return ResultNone;
+    }
+    while (getCell(&first, 0, index)) {
+        last = 0;
+        if (m_columnCount > 1)
+            getCell(&last, 1, index);
+        unsigned value = values->int32(index);
+        if (!last) {
+            if (value != first)
+                failed = 1;
+        } else if (first > value || value > last) {
+            failed = 1;
+        }
+        if (failed == 1) {
+            sendOutput(FunctionDenial, m_factory, execInfo, 0);
+            return ResultNone;
+        }
+        index++;
+    }
+    *result = values->clone();
+    return ResultOutput;
+}
+
+int CRBDiagTable::map(CRBDiagExecInfo *execInfo, CDiagParameters *values, CDiagParameters **result, int isUnsigned,
+                      int isReverse)
+{
+    unsigned fromLow = 0;
+    unsigned fromHigh = 0;
+    unsigned toLow = 0;
+    unsigned toHigh = 0;
+    unsigned mapped = 0;
+    int page = 0;
+    int found = 0;
+    if (!values || !values->valueCount())
+        return error(3597, textMapNoInput);
+    unsigned value = values->int32(0);
+    if (m_rowCount == 1) {
+        *result = values->clone();
+        return ResultOutput;
+    }
+    *result = createParameters(0, 0);
+    while (getCell(&fromLow, 0, page)) {
+        if (m_columnCount > 1)
+            getCell(&fromHigh, 1, page);
+        if (m_rowCount > 1) {
+            if (m_columnCount > 1) {
+                getCell(&toLow, 2, page);
+                getCell(&toHigh, 3, page);
+            } else {
+                getCell(&toLow, 1, page);
+                toHigh = toLow;
+                fromHigh = fromLow;
+            }
+        }
+        if (fromHigh >= fromLow) {
+            if (fromLow <= value && value <= fromHigh)
+                found = 1;
+        } else if (fromHigh <= value && value <= fromLow) {
+            found = 1;
+        }
+        if (found == 1) {
+            if (isUnsigned == 1 && !isReverse)
+                mapped = diagScale(value, fromLow, fromHigh, toLow, toHigh);
+            else if (!isUnsigned && !isReverse)
+                mapped = diagScale((int)value, (int)fromLow, (int)fromHigh, (int)toLow, (int)toHigh);
+            else if (isUnsigned == 1 && isReverse == 1)
+                mapped = diagScale(value, toLow, toHigh, fromLow, fromHigh);
+            else {
+                int isSigned = !isUnsigned;
+                if (isSigned && isReverse == 1)
+                    mapped = diagScale((int)value, (int)toLow, (int)toHigh, (int)fromLow, (int)fromHigh);
+            }
+            (*result)->append(mapped);
+            return ResultOutput;
+        }
+        page++;
+    }
+    sendOutput(FunctionDenial, m_factory, execInfo, 0);
+    return ResultNone;
+}
+
+int CRBDiagTable::select(CRBDiagExecInfo *execInfo, CDiagParameters *values, CDiagParameters **result)
+{
+    unsigned last;
+    unsigned first;
+    int page;
+    int found = 0;
+    if (!values || !values->valueCount())
+        return error(3598, textIfNoInput);
+    unsigned value = values->int32(0);
+    *result = values->clone();
+    page = 0;
+    while (getCell(&first, 0, page)) {
+        last = 0;
+        if (m_columnCount > 1)
+            getCell(&last, 1, page);
+        if (value == first || (first <= value && value <= last))
+            found = 1;
+        if (found == 1) {
+            if ((*result)->valueCount() == 1) {
+                delete *result;
+                *result = 0;
+            } else {
+                (*result)->clip(1, -1);
+            }
+            switch (page) {
+            case 0:
+                return ResultOutput;
+            case 1:
+                sendOutput(FunctionElseIf1, m_factory, execInfo, *result);
+                return ResultNone;
+            case 2:
+                sendOutput(FunctionElseIf2, m_factory, execInfo, *result);
+                return ResultNone;
+            case 3:
+                sendOutput(FunctionElseIf3, m_factory, execInfo, *result);
+                return ResultNone;
+            case 4:
+                sendOutput(FunctionElseIf4, m_factory, execInfo, *result);
+                return ResultNone;
+            default:
+                sendOutput(FunctionElseIf5, m_factory, execInfo, *result);
+                return ResultNone;
+            }
+        }
+        page++;
+    }
+    *result = values->clone();
+    sendOutput(FunctionDenial, m_factory, execInfo, *result);
+    if ((*result)->valueCount() == 1) {
+        delete *result;
+        *result = 0;
+    } else {
+        (*result)->clip(1, -1);
+    }
+    sendOutput(FunctionElse, m_factory, execInfo, *result);
+    return ResultNone;
 }

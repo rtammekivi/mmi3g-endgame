@@ -5642,9 +5642,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 ## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)
 
-- `093ad954` (`CRBDiagTable::checkParameters`, 9 lines), `093add54` (`map`, 31) and `093adf4c` (`CRBDiagSelect` if branch,
-  17, with `?:` 11): the firmware keeps `mov #0,r0; cmp/eq #1,r0` for the failed range test, ours threads that jump away.
-  Ruled out: inline int, bool, char and short results, nested ifs, `?:`, `&&` and `||` compared with 1, single flags.
 - `093adc30` (`CRBDiagTable::mapNext`): 11 lines: the firmware loads the zero of two locals into r1 and r2, ours shares one.
   Ruled out: declaration order, separate assignments, a local for the page.
   Draft `out/drafts/093adc30.cc` (the whole file, needs `-Isrc/MMI3GApplication/diag`). Ours has one pseudo for both zeros after cse1; the firmware's
