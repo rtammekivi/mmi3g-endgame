@@ -6038,6 +6038,14 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   helper and reloads through frame offsets, ours keeps other values in registers. Settled: inline helpers per location
   class, two `switch` on the state in one loop, tables defined after the function with `-fno-unit-at-a-time`, an inline
   `!((done >> state) & 1)`. Draft: `out/drafts/tmcFormatMessage.c`.
+- `080bc854` (`CGMapJVRenderer::drawTile`), structure, calls, frame and pools agree (code to 0xce0, about 290 lines differ, all
+  registers): the firmware spills `scene` (slot 240) and has `r13` for the shared constant 1, `&area` and `glDisable`; ours keeps
+  `scene` in `r13`. All of it follows if `&vertices` (4 refs, live 260, priority .031) were allocated ahead of the pointer to
+  `glDisable` (5 refs, 248, .040), which then takes `r13` ahead of `scene` (11 refs, 838, .039). Settled: the statics of the
+  frustum start from non-constant locals (`int size = 200`, 25, 400) and an inline returning -25; `viewport` and `area` at
+  function scope; the zero angle is a `const float` ahead of `glClearColor`. Ruled out: `*const` parameters, helpers for the
+  tunnel test and the maneuvers, vertices as struct, flat array or stores after `memset`, `-fno-builtin`, rerun cse.
+  Draft: `out/drafts/080bc854_drawTile.cc`.
 - `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
   channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
   (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
