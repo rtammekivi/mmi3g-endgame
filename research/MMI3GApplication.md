@@ -5749,7 +5749,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse `char character`, a comma test or a `short` give the direct load at both places (5 lines: the entry lacks the copy). Draft `out/drafts/09387980.cc`.
 - `serializeMessage` (`09387b64`), 43 of 524, registers only: the message and the offset swap r8 and r10, and the head
   pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
-- `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
 - `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
