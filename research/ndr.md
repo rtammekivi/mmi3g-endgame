@@ -805,19 +805,13 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `encodeId` (`0x8081600`, 6- or 13-bit id with a tag bit): 34 of 44. The original copies `v` into `r0` and `r2`
   before the first branch and builds `(v & 63) << 7` before `(v >> 6) & 63`; `if`/`else if` chains, a single
   return and the operand orders tried all came out longer.
-- Tokenizer readers in the `0x8081000` object (`tokReadHex` and `tokReadLong` are C objects of their own):
-  `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path branches back to the
-  shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied to `r0` in a delay
-  slot; `t->mValid = c = 0` did not help), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame),
-  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`). `tokQuoted` (0x8081258,
-  draft `src/ndr/park/tokStrings.c`): 163 of 184; the original reloads
+- Tokenizer (`src/ndr/park/tokStrings.c`): `tokQuoted` (0x8081258): 163 of 184; the original reloads
   `mPos` at the top of the quote scan where ours keeps it in a register. `for`/`do` loops, a static delimiter helper and the vdev-flexgps
   shape tried.
 
 - NavLibs Util (`navutil.cc` neighbours): `stricmp` (0x80807a4) 22 of 37, the original builds the
   folded first character in a new register (`mov #32; xor`) where ours xors in place; `strnicmp` (0x80807ee) 37 of
-  44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts;
-  `skipDelims` (0x8080f8c) 50 of 58, ours keeps `m_buf` in r2 and copies it to r5 for the loop (loop forms tried).
+  44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts.
   `rleEncode` (0x8080c4c, draft `src/ndr/park/navutil_rleEncode.cc`): 132 of 134, 124 with `-fno-loop-optimize`;
   the original neither hoists the constants nor strength-reduces `s + o` in the run loop and keeps a second copy of
   `s` for the stores (r6); a separate `dst` pointer and the loop flags tried.
