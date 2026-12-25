@@ -3565,12 +3565,6 @@ Parked:
 
 ## Browser and audio management clients (0x8f60000-0x8f8ffff)
 
-- Parked: `onMessage` of `CSGBrowserClientBase` (`08f68374`) and `CSGAudioManagementClientBase` (`08f811a8`): slot methods return
-  `void`; a type switch in the order attribute, rejected, response; one function-level `int state` whose address goes to the
-  attribute slots; responses are `int s = broker->xState(); const T &x = broker->x(); valid = isValid(valid, s);` per argument with
-  `isValid` as `int r = 0; if (valid) if (state == 2) r = 1; return r;`. Every instruction then matches except registers: the broker
-  takes r5 and the type r2, the firmware has them in r2 and r5. Ruled out: a broker local, block-scoped states and references,
-  other load orders of type, id and sequence.
 - Parked: `08f77930` (`CSmsTimeStamp::encode`, the reverse of `decode` in `sms/CSmsTimeStamp.cc`: `CDateTime::split` into one local
   struct of `CDate` and `CTime`, then `smsEncodeSemiOctet` per field, `unsigned full = fields.date.year; year = full % 100;`):
   the firmware keeps the returned count in `r13` and recomputes the address of the `CTime` member, ours keeps that address
