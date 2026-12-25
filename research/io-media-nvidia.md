@@ -2508,8 +2508,8 @@ they wait for a separate agent with a fresh approach.
   the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
   Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
   switch is plain, with each case returning on its own.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0; m3: `dst` read first,
-  `x & 3` hoisted or folded into `x`, `do`/`while (--h)` and `for (; h > 0; h--)` rows are 51-166).
+- `nv_spu_blit.cc` (0x825a160): 2bpp subpicture blit; `stride` is at `+24` of `hg_br` (`r->stride`, not `e->stride`),
+  `dy * (r->stride >> 2) + dx`, and one shared `unsigned char b;` declared at the top of the row loop.
 - `nv_spu_ent_add.cc` (0x825a4c0) queues a decoded subpicture into the eight 0x6860-byte entries at 0x108; the
   entry's `t` is `long` (its store sinks below the lock load), and the byte stores follow the source order
   `seq, shown, id, t, used`.
