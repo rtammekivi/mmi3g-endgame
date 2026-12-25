@@ -3346,14 +3346,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   In ours the whole head is one block up to the branch, so the pushes rank last (issued at cycles 5 and 7). No source
   shape with a block boundary after the index was found; the operand order of the first `^` does not matter.
 - Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function.
-- `08691864` (`CASWDLLogPostConditionWriter::writeApplications`): 550/553, same slots and block order. The firmware
-  reloads the spilled event count and `written` for the entry test of the event loop and keeps the result of the device
-  comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
-  `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
-  eight totals, `int` and `short` counters, index declared outside, flags.
-  Retry: The parked draft (retry850b/park_applications.cc) no longer compiles against the current headers
-  (swdlContainer needs CASWDownloadCtrlDataContainerCore.h; CSWString::differs and isListed are gone); not retried
-  further.
 
 ## TV tuner, software download jobs and Bluetooth services (0x8f90000-0x8fbffff, `tvhi01/`, `swdl/CHB*`)
 
