@@ -5592,8 +5592,6 @@ Differences are the number of instructions of the best draft that differ. The fl
     the scale history in a stack slot and copies the view's size once, ours twice. The emptiness test has to stay in the
     function: as an inline member of the area both temporaries share one slot. The area holds its size as a point.
   - `0933fbc4` (`CGProvider::updateArea`): about 200 lines; the original spills `this` and keeps `box.add` in `r13`.
-  - `093438d8` (`CGRouteData` blockage markers): 74 lines; the original computes `this + 0x18c` again and has the entry
-    and index registers swapped.
 
 
 ## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
