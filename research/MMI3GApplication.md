@@ -3711,7 +3711,7 @@ Parked:
   Ruled out: about 80 forms of the divisions, helpers and locals.
 - `08c7c970` (`CHBDateAndTime::set(date, time, zone)`): 11 instructions, register names only (8 with a u64 day count).
   The body is `daysOfDate(date) * microsecondsPerDay + time.toMicroseconds(zone)`. Ruled out: inline and reference
-  multiply helpers, locals, operand order.
+  multiply helpers, locals, operand order. Read from the dumps (draft `out/drafts/08c7c970.cc`, 22 lines): the firmware has the zero-extended day count as a 64-bit value in r1:r2 and the constant in r3:r4 (so `mov r8,r4` waits); ours leaves the day count to global (r6:r7) after local gave the constant r1:r2. Ruled out besides: signed 64-bit, the product in a local, the sum in two statements.
 - `08c7cdf4` (`CHBCrc::update(unsigned char)`): scheduling only, the same difference as its twin `086c4ca8`; the
   firmware saves `r14` and `pr` first and stores the value before it loads the width. Ruled out: order of the final
   xor, an unsigned char index, mask and value locals.
