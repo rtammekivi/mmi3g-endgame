@@ -57,32 +57,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: `last = percent` behind the compare (gives `last` a register),
   an inline function that takes `last` (the copy is propagated away), other forms of the `RES_BADOBJ` guard (a main path
   at 45-47% would also free the registers, no guard gives that), 48 ways to set and mask the flags.
-- `res_filedef_if_ctl` (`0x080531e0`): 55 of 2304 halfwords at the exact size, block layout and callee-saved registers
-  match; left are 16 of 263 rename chains, the first in `ACTIVATE`: the address of `basename` in `r9` (ours `r14`), then
-  the trace's `printf` in `r13` (ours `r9`) and `links` in `r14` (ours `r13`), and the same turn carried on to the end.
-  All chains ahead of `ACTIVATE` match, so the case order up to there is right (`SET_CALLBACKS, 0x4395, GET_PATH,
-  GET_STATE, LOCK, UNLOCK, 0x8056, 0x100b, 0xb, ACTIVATE, THOROUGH_CHECK, 4, WRITE_ENABLE, QUICK_CHECK, 0xb001, GET_NAME,
-  DEACTIVATE, ...`); no move of one arm or of two to four neighbours improves it. The firmware's turn says `r14` was
-  given out once more just ahead of that call and the address did not take a call-clobbered register. Needed: `return X`
-  in every case and `return -1` behind the switch, `obj->unmount(obj); ret = -20;` in `DESTROY` (its `return ret` then
-  shares `r8` and the exit with the thorough check's), `if (ret != 0) { trace; state = 3; } return ret;` in the thorough
-  check, `int ret = -22;` local to the `ACTIVATE` block (the lower pseudo wins the tie against the target path's
-  address), `owner->ctl` in the write enable/disable arm with a `break` for no owner, `ret = trylock; if (ret != 0)
-  {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the chunk check. Ruled out in `ACTIVATE`: `ret =
-  -8` ahead of the second join or only in the `NULL` arm, a local for `basename`'s result, the first join inside the
-  test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
-  `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases, about 7000 `if`/`else` arm swaps. The `strcpy` tails of `GET_NAME` and `4` merge
-  after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
-  The renamer walks the blocks in source order, so the first chain that differs is the `basename` address (the thorough
-  check's trace is laid out earlier but renamed later). There `r5`, `r6` and `r7` are free too and in ours older than `r9`
-  (given out last by the third call of the unlock error trace), so `r14` being taken would not give the firmware's `r9`:
-  the tick order ahead of `ACTIVATE` differs although every earlier chain has the firmware's register. The firmware's
-  picks from there on (`r9 r5`, `r4 r6 r7`, `r12 r13`, `r10 r11 r14 r3`) need the order `r9 < r5 < r4 r6 r7 < r12 < r13 <
-  r14 < r3`; ours is `r14 < r10 < r5 < r4 r6 r7 < r12 < r9 < r8 r2 r11 r13 < r3`. So one chain that takes `r14` is renamed
-  between the `0xb` arm's 64-bit add and `ACTIVATE`'s first block in the firmware, and the one that takes `r9` ahead of
-  the `UNLOCK` arm's `pthread_mutex_unlock`. Draft `out/drafts/vdev-logvolmgr/res_filedef_if_ctl.c`; `rnreg_map.py`
-  beside it lists each chain of the `.rnreg` dump with the firmware's register (run it next to a `-dP` assembly and
-  the `ccmatch.sh -d` output).
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,

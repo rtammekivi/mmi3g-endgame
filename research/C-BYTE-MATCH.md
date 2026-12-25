@@ -12638,3 +12638,14 @@ threaded to that one shared block (`bt.s <last mov #-1>`), and its exhaustion is
 set per loop is a counter declared in each branch's block (one function-level counter is one pseudo, which then outranks the
 pointer that should get the first free register). A hit that sits inline with the other early return out of line is the nested
 form `if (n > 1) { if (hit) return i; } else return 0;`, not two ifs in a row (`getVideoLayerPosition`).
+
+**A `switch` whose scratch registers turn from one case on: find the case order by the first chain that differs in
+renaming order, not by the halfword count.** The renamer walks the case bodies in source order whatever the layout, so
+the count of differing halfwords can rise while the order gets closer. List the chains of the `.rnreg` dump (`-dn`)
+with the firmware's register for each (assembly from `-dP` carries the insn numbers; align it with the compare
+output) and take the index of the first chain that differs as the score. The firmware's pick there says what has to
+be renamed ahead of it: a register older than ours means one more chain ahead, and a tail that two cases share after
+reload (`strcpy(arg, name); return (int)name;`) has its one chain with the later of the two, so both cases must
+stand ahead. Then try every single case move and keep the furthest first difference (`res_filedef_if_ctl`: `4` and
+`GET_NAME` ahead of `ACTIVATE` took it from chain 81 to 109 of 263 with 124 halfwords off instead of 55, and the
+write enable arm behind the quick check gave the match).
