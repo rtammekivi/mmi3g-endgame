@@ -934,11 +934,6 @@ they wait for a separate agent with a fresh approach.
   `nv_ps_stream_parse.cc` (Parse loop, 0x81263e0): a `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != 0x1ba
   && code != 0x1b9)` loop, which `expand_end_loop` rotates so the switch and its arms come ahead of the Sync block
   in regrename's walk, and an `int` Skip (its `r0` call address can't be renamed).
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10. `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 82 of 224 halfwords. The `x148` switch
-  matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
-  into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
-  taken before the call moves the add there but into r11 with an extra r12 save. References to `remain` or
-  `state` and store-order permutations of the zeroing block were no closer.
   **Hard-parked.** Rounds h2, h4, h8, hp12. `FUN_08126560` (ParseBuffered state machine, `park/nv_ps_stream_parse_buffered.cc`): 520 of 1264 halfwords, 63
   lines, same size. Case order 2 (falling into 1), 1 (local-buffer copy and the start-code loop, `0xba` first),
   3, 4, 5-7, 8-10 gives the original's block layout. Left: the DImode `Time()` product of cases 8-10 is live from

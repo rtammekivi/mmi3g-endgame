@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c */
 struct nv_trace {
     int x0;
@@ -50,7 +50,7 @@ struct NvMpegPsStreamParser {
     unsigned char id1[3];
     unsigned char id2[3];
     NvPsOwner *owner;
-    unsigned need;
+    unsigned long need;
     char *buf;
     unsigned size;
     int x52;
@@ -58,7 +58,7 @@ struct NvMpegPsStreamParser {
     int x60;
     int x64;
     int state;
-    unsigned remain;
+    unsigned long remain;
     int x76;
     int mode;
     int x84;
@@ -100,25 +100,21 @@ struct NvMpegPsStreamParser {
     void ResetTimes()
     {
         x128 = 0;
-        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         x12c = NV_TIME_INVALID;
         x14c = 1;
         x154 = 0;
         x15c = 0;
         x174 = 1;
-        x184 = 0;
         x17c = 0;
+        x184 = 0;
     }
 };
 
-int NvMpegPsStreamParser:: Flush()
+int NvMpegPsStreamParser::Flush()
 {
-    nv_trace *t = nv_trace_get();
-    int &z = x64;
-    nv_trace_nop(t, 4, s_flush);
+    nv_trace_nop(nv_trace_get(), 4, s_flush);
     x0ec = 0;
     remain = 0;
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     x76 = 0;
     switch (x148) {
     case 1:
@@ -132,33 +128,37 @@ int NvMpegPsStreamParser:: Flush()
         need = HeaderSize();
         break;
     }
-    cur = 0;
     cnt = 0;
     len = 0;
-    z = 0;
+    x64 = 0;
+    cur = 0;
     end = 0;
     start = 0;
     pkt = 0;
     buf = 0;
     size = 0;
     code = 0;
+    x14c = 0;
     x128 = 0;
-    pos = NV_TIME_INVALID;
+    x12c = 0;
     x138 = 0;
     x134 = 0;
-    x12c = 0;
-    x14c = 0;
+    pos = NV_TIME_INVALID;
     for (unsigned i = 0; i < 3; i++)
         x0fc[i] = 1;
-    if (x144 == 3) {
+    switch (x144) {
+    case 4:
+        state = 9;
+        ResetTimes();
+        break;
+    case 3:
         ResetTimes();
         state = 8;
-    } else if (x144 == 4) {
-        ResetTimes();
-        state = 9;
-    } else {
+        break;
+    default:
         x14c = 0;
         state = 3;
+        break;
     }
     return 0;
 }
