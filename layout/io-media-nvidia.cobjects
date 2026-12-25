@@ -12,6 +12,7 @@
 0804c424 src/io-media-nvidia/mixer_io.cc
 0804d034 src/io-media-nvidia/mixer_graph.cc
 0804dfa0 src/io-media-nvidia/mixer_play.cc
+08250600 src/io-media-nvidia/nv_vp1_dec_p.cc
 0804e950 src/io-media-nvidia/mixer_update.cc
 0804f240 src/io-media-nvidia/mixer_io_release.cc
 0804f32c src/io-media-nvidia/mixer_static_init.cc

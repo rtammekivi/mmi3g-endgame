@@ -2576,13 +2576,6 @@ they wait for a separate agent with a fresh approach.
   (37..63 fall through to `default: break;`, matching the jump table and placing `default:` after `case 34:`);
   writing `c->p.ref` before `register unsigned m __asm__("r11") = 0xffff0000; unsigned v = sp->shape & m; __asm__("" : "+r" (v));`
   matches `v` in `r2`, the `mov #1,r1` crossjump hoist, and `r10..r14` (`#3`, `0xffff0000`, `0x08080000`, `104`, `0x5c0`) without `__builtin_expect`.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 94 of 704 halfwords after a statement-order sweep). Levers: the luma
-  `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
-  declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
-  right after `d = p`. Left: the luma header's `c[1]`/`c[2]` and `w`/`h` store schedule, and in the chroma header
-  the original writes all header bytes before the `ring[3]` loads; moving the updates after the header gets that
-  order but drops two instructions and shifts everything after it (271). No `int`/`void` mix of the nine called
-  virtuals moves it.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
   halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
   before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result

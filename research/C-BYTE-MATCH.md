@@ -13117,3 +13117,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`mov.l @(r0,rN)` with table and index swapped**: regclass makes the operand with a pointer flag the base and sends the
   other to r0. A table address that went through an `unsigned` has no flag, so the table gets r0 and the index another
   register (`nv_ats_error.cc`, 118 to 0).
+- A load that must be scheduled ahead of a neighbouring `short` store is not a `short` in the source: a truncated `int` field
+  loads with the same `mov.w` but no longer conflicts with the store (`nv_vp1_dec_p.cc`, `int h`).
+- When the second of two header writers needs a new `r15` base and different spill reloads, let it reuse the first one's
+  pointer variable instead of declaring a second pointer.
