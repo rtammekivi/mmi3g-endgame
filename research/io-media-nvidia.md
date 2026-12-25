@@ -781,7 +781,10 @@ they wait for a separate agent with a fresh approach.
   frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code.
   hp12: `ps.id = req->id` one statement later, 326 to 323 ld.py lines.
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
-  `c.pal` block and keeps a dead `c.x0` store. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
+  `c.pal` block and keeps a dead `c.x0` store. Clean `virtual` `NvDev::set`, `NvRect` sub-structs with inline
+  `Set()`, `long busy`, `c.x0`/`c.x16`/`c.x24` in `if/else`, and `c.x20 = st.busy` drop it to 20 of 336 (saved in
+  `out/nv_ipc_switch_source.cc`, zero `__asm__`; all remaining diffs are one `rnreg` tick shift at `c.pal` `movt r0`
+  vs `r7`). The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
   functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
   asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
@@ -806,7 +809,9 @@ they wait for a separate agent with a fresh approach.
   (98 to 86) and no `if (r < 0) return r` in the end-of-data arm (the original threads that arm's test into the
   shared one). Left: registers of the hoisted 64-bit pairs and the modulo's scheduling (`sz` copied twice from
   r3 in the original); a 64-bit `off` local, `base + 50`, a `const` base, `st` before the seek and other
-  `min`/`max` test spellings don't help.
+  `min`/`max` test spellings don't help. Removing `base = data_start` produces the original's `subc #50` (not `addc #-50`),
+  and per-arm `if (r < 0) return r` matches `cmp/pz; bf` in the end-of-data arm; crossjump still merges `p < data_start + 50`
+  (84 of 192; passing `p -= ...` inside `Seek(...)` keeps 208 halfwords but spills `io`, 139 of 208).
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
@@ -2012,6 +2017,8 @@ they wait for a separate agent with a fresh approach.
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_desc_language.cc` (0x81b20a0: frame 112 vs our 108, original slots p 84, len 88, k 92, n 96, item copy 100,
   exc 104, q 108; `*const`, loop-invariant hoisting of the bounds and item constructor variants don't add the slot).
+  Moving the draft's dead `p += 2` before `CNvBitReader br(p, len)` with `p + k * 4` and `unsigned n = len / 4` (no
+  `-fno-loop-optimize`) reaches frame 112, but swaps `k`/`n` slots and adds a `p` reload after `r4` clobber (172 of 224).
 - Parses whose descriptor has an LSDA with a type table follow an unaligned LSDA: put each in its own object starting
   at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
   whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
@@ -2848,7 +2855,7 @@ they wait for a separate agent with a fresh approach.
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
-- Parked in `park/`: **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9. `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it; m4: Ghidra's arm order, refill first, is 75). The pthread/mutex, catch-block,
+- Parked in `park/`: **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9. `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it; m4: Ghidra's arm order, refill first, is 75). `unsigned char *p` member + `int b = bits - n` + inline `refill` reaches 8 of 80 cleanly (`out/nv_bits_get.cc`; remaining 8 halfwords are `cur` vs mask schedule and `r2`/`r3` swap). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)
@@ -2946,7 +2953,7 @@ they wait for a separate agent with a fresh approach.
 - `mp4_mdhd_read.cc` (0x82215a0): the atom as one flat struct like mvhd's (derived from `Mp4Atom`, the version-0
   high word is stored after `bytes_read`), and `err = 0` in `GET16` before the `bytes_read` add (the `mov #0,r0`
   return value).
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
+- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0; `const gu_str *const name, gu_info *const info` matches `+0x00..+0xd0` cleanly without `info_h`, leaving `stat == 0` high-word reuse and `gmtime`/`strftime` hoisting, 173 of 688).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
   `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows
