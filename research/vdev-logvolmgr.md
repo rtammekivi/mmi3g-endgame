@@ -73,6 +73,16 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
   `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases, about 7000 `if`/`else` arm swaps. The `strcpy` tails of `GET_NAME` and `4` merge
   after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
+  The renamer walks the blocks in source order, so the first chain that differs is the `basename` address (the thorough
+  check's trace is laid out earlier but renamed later). There `r5`, `r6` and `r7` are free too and in ours older than `r9`
+  (given out last by the third call of the unlock error trace), so `r14` being taken would not give the firmware's `r9`:
+  the tick order ahead of `ACTIVATE` differs although every earlier chain has the firmware's register. The firmware's
+  picks from there on (`r9 r5`, `r4 r6 r7`, `r12 r13`, `r10 r11 r14 r3`) need the order `r9 < r5 < r4 r6 r7 < r12 < r13 <
+  r14 < r3`; ours is `r14 < r10 < r5 < r4 r6 r7 < r12 < r9 < r8 r2 r11 r13 < r3`. So one chain that takes `r14` is renamed
+  between the `0xb` arm's 64-bit add and `ACTIVATE`'s first block in the firmware, and the one that takes `r9` ahead of
+  the `UNLOCK` arm's `pthread_mutex_unlock`. Draft `out/drafts/vdev-logvolmgr/res_filedef_if_ctl.c`; `rnreg_map.py`
+  beside it lists each chain of the `.rnreg` dump with the firmware's register (run it next to a `-dP` assembly and
+  the `ccmatch.sh -d` output).
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
