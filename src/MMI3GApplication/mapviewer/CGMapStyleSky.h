@@ -4,12 +4,26 @@
 #pragma interface
 #include "CGMapStylePoint.h"
 
+struct SGMapStyleSkyColor {
+    unsigned red() const { return m_color >> 16 & 0xff; }
+    unsigned green() const { return m_color >> 8 & 0xff; }
+    unsigned blue() const { return m_color & 0xff; }
+
+    unsigned m_color;
+    int m_depth;
+};
+
 struct SGMapStyleSky {
     unsigned m_from;
     unsigned m_to;
-    int m_8;
+    int m_colorCount;
     unsigned m_icon;
-    int m_16[10];
+    SGMapStyleSkyColor m_colors[5];
+};
+
+struct SGMapStyleSkyGlow {
+    int m_count;
+    float m_scale;
 };
 
 struct SGMapStyleSkyLayer {
@@ -23,6 +37,9 @@ class CGMapStyleSky : public CGMapStyle {
 public:
     CGMapStyleSky(CGMapPointContext *context);
     virtual ~CGMapStyleSky();
+    virtual const SGMapStyleSkyGlow *glow();
+    const SGMapStyleSky *sky() const __asm__("FUN_09273658");
+    CGMapNameIcon *icon() const { return m_icon; }
     void update(int isStyleChanged, bool isForced) __asm__("FUN_092734dc");
     void update(int isStyleChanged, int isForced) __asm__("FUN_092734dc");
 

@@ -9999,6 +9999,7 @@ split src/MMI3GApplication/mapviewer/CGGRTileRenderer_context.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_references.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_options.cc
 split src/MMI3GApplication/mapviewer/CGGlobeTextureEntryList.cc
+split src/MMI3GApplication/mapviewer/CGSkyRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CGSkyRenderer_texture.cc
 split src/MMI3GApplication/mapviewer/CGGlobeArea_intersect.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_level.cc
