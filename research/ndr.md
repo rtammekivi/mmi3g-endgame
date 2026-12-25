@@ -416,8 +416,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
   match, the original keeps `this` in `r11` and the counter in the zero register of the `v` local (`r9`); counter
-  placement, the `msg` copy and loop forms tried. `processWiper` (0x805db54): 164 of 180, the original spills the
-  three flags to the frame, the second twice, and prints the copies (helper calls per use and locals tried).
+  placement, the `msg` copy and loop forms tried.
 - The `CProcessCh5` constructor (0x805c56c) is identical but for its
   register choices (62 of 146, as in `CProcessCh5_hfs`).
 - `CProcessCh5::processTEMPERATURE` (0x805e374, draft `src/ndr/park/CProcessCh5_processTemperature.cc`; needs

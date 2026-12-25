@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops */
 /* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
 #define CVALUE_IMPL
 #include <string.h>
@@ -216,6 +216,31 @@ int CProcessCh5::processBrakeLightEsp(unsigned char id, const unsigned char *msg
         debugInfo("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
     else
         debugStd("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
+    return 0;
+}
+
+int CProcessCh5::processWiper(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 1) {
+        debugErr("CProcessCh5::processWiper length %i/%i\n", len, 1);
+        return -1;
+    }
+    unsigned char v = *msg++;
+    long a = v & 1;
+    long b = bitSet(v, 2);
+    long c = bitSet(v >> 2, 1);
+    m138.assign(a);
+    member(0x2039d)->update(m138, -1);
+    m138.assign(b);
+    member(0x203a1)->update(m138, -1);
+    m138.assign(c);
+    member(0x203ac)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X %02X\n", getTimeMs(), "WipSt", ts, a, b, c);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X %02X\n", getTimeMs(), "WipSt", ts, a, b, c);
     return 0;
 }
 
