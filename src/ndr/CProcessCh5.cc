@@ -88,7 +88,12 @@ public:
     float mAccFactor;
     unsigned mTime;
     unsigned short mTime10;
-    char m11e[0x16];
+    char m11e[6];
+    int mExtGyroInit;
+    unsigned short mExtGyroTicks;
+    short m12a;
+    unsigned mExtGyroTime;
+    int mExtGyroVal;
     char m134;
     char m135;
     CValue m138;
@@ -211,6 +216,74 @@ int CProcessCh5::processBrakeLightEsp(unsigned char id, const unsigned char *msg
         debugInfo("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
     else
         debugStd("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
+    return 0;
+}
+
+struct Ch5ExtGyro {
+    unsigned time;
+    unsigned short a;
+    unsigned short ticks;
+};
+
+int CProcessCh5::processExternalGyro(unsigned char id, const unsigned char *msg, unsigned short len,
+                                     unsigned char flags)
+{
+    if (len != 8) {
+        debugErr("CProcessCh5::processExternalGYRO length error data/length received %i/%i\n", len, 8);
+        return -1;
+    }
+    const Ch5ExtGyro *g = (const Ch5ExtGyro *)msg;
+    if (mExtGyroInit != 0) {
+        unsigned short dt = g->ticks - mExtGyroTicks;
+        int d = (g->time - mExtGyroTime) - ((unsigned)dt * 0x8000);
+        if (m135 & 1)
+            mExtGyroVal += d * 10;
+        else
+            mExtGyroVal -= d * 10;
+    } else {
+        mExtGyroInit = 1;
+    }
+    mExtGyroTicks = g->ticks;
+    mExtGyroTime = g->time;
+    m138.assign(mTime10);
+    member(0x200e2)->update(m138, -1);
+    m138.assignInt(mExtGyroVal);
+    member(0x200df)->update(m138, -1);
+    m138.assign(g->a);
+    member(0x200e0)->update(m138, -1);
+    m138.assign(g->ticks);
+    member(0x200e1)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 8, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %04X %08X %04X\n", getTimeMs(), "EGyro", ts, g->ticks, g->time, g->a);
+    else
+        debugStd("[%010lu]!%s %04X %04X %08X %04X\n", getTimeMs(), "EGyro", ts, g->ticks, g->time, g->a);
+    return 0;
+}
+
+int CProcessCh5::processTimeDate(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 7) {
+        debugErr("CProcessCh5::processTIMEDATE length error %i/%i\n", len, 7);
+        return -1;
+    }
+    const unsigned char *p = msg;
+    const unsigned char *q = msg + 6;
+    m138.assign(mTime10);
+    member(0x2036a)->update(m138, -1);
+    m138.setBytes(msg, 6);
+    member(0x20368)->update(m138, -1);
+    m138.assign(*q);
+    member(0x20369)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 7, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X %02X %02X %02X %02X %02X\n", getTimeMs(), "TimeD", ts,
+                  p[0], p[1], p[2], p[3], p[4], p[5], *q);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X %02X %02X %02X %02X %02X\n", getTimeMs(), "TimeD", ts,
+                 p[0], p[1], p[2], p[3], p[4], p[5], *q);
     return 0;
 }
 
