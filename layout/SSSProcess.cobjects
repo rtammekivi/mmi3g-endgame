@@ -1799,6 +1799,7 @@
 0810c8a4 src/SSSProcess/starrec/NoiseModel_Reset.c
 0810c8d4 src/SSSProcess/DsrPhase_GetF12.c
 0810c8e4 src/SSSProcess/starrec/NoiseModel_SetMean.c
+0810c9e0 src/SSSProcess/starrec/ConfNet_Sigmoid.c .rodata=0817ad70
 0810caa0 src/SSSProcess/starrec/Confidence_Compute.c
 0810ce14 src/SSSProcess/DsrPhase_2545.c
 0810ce2e src/SSSProcess/starrec/DataBuf_Write.c
