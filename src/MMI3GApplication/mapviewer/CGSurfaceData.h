@@ -438,7 +438,7 @@ public:
     void requestNext() __asm__("FUN_09347048");
 
 private:
-    CGSurfaceData *self() __asm__("FUN_09346de8");
+    CGSurfaceData *self() __asm__("FUN_09346de8") __attribute__((const));
     int isConnected() const
     {
         if (!m_hydra) {

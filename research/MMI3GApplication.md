@@ -5600,8 +5600,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   - `0933fbc4` (`CGProvider::updateArea`): about 200 lines; the original spills `this` and keeps `box.add` in `r13`.
   - `093438d8` (`CGRouteData` blockage markers): 74 lines; the original computes `this + 0x18c` again and has the entry
     and index registers swapped.
-  - `09347aa0` (`CGSurfaceData` constructor, class in `CGSurfaceData.h`): 8 lines; the client cast of `self()` stays in
-    `r0` until after the null test. Ruled out: casts, inline accessors, a reference parameter of the timer.
 
 
 ## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
