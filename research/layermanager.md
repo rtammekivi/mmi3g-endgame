@@ -22,9 +22,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   after the loops sit and in the counters: the firmware has a different register per loop (`r1` in the first loop,
   `r7` in the EMP loop, `r3` later), so each loop has its own counter. Ruled out: a function-level index, a position
   variable, an inline helper, breaks, a block-local `unsigned i` per loop.
-- `0804636c` calculateBounds: the logic matches, register allocation differs (original: node r10, y1 r11, x2 r12, w r13,
-  h r6 spilled around the settings lookup, count and x1 on the stack; ours has count in r6 and node on the stack).
-  Ruled out: declaration order, w/h order, `count = 1` against `++`, for against while, `continue`, split guards.
 - `0804e6f4` parseOption: 14 lines off at 356 of 360 bytes. Needed: each skip and scan loop on `*line`, `if (*line ==
   '\0') return -1;` ahead of `text = line;` (the second skip loop's exits are then threaded into that `return -1`, which
   keeps it a block of its own and gives the null checks their `bra` to branch to), `for (i = 0, entry = names; ...)` and
