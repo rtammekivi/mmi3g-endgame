@@ -311,6 +311,7 @@
 0806fba8 src/SSSProcess/AmxSvcComp_RemoveExOutputChannel.c
 0806fc34 src/SSSProcess/audiomatrix/AmxSvcComp_DeInit.c
 0806fd08 src/SSSProcess/verulelist/SSVERulePatternList_Init.c
+0806fee4 src/SSSProcess/verulelist/SSVERulePatternList_FreeList.c
 0806ff4c src/SSSProcess/verulelist/SSVERulePatternList_GetPatternfile4VERule.c
 08070048 src/SSSProcess/verulelist/CreateVERulePatternListElement.c
 0807015c src/SSSProcess/verulelist/SSVERulePatternList_SetVERulePatternInList.c
@@ -325,6 +326,7 @@
 0807134c src/SSSProcess/spm/CreateConfigMessage.c
 0807180c src/SSSProcess/spm/SPM_CtrlResetCB.c
 08071a44 src/SSSProcess/spm/SPM_ConfigCB.c
+08071dd4 src/SSSProcess/spm/SPM_ConvertListCB.c
 080722e4 src/SSSProcess/spm/SPM_ConvertListGetStatusCB.c
 080723ac src/SSSProcess/spm/SPM_ConvertListWaitCB.c
 08072524 src/SSSProcess/SPM_AbortConvertListWaitCB.c
@@ -356,6 +358,7 @@
 08077bb4 src/SSSProcess/SPMConvert_LockedOp.c
 08077c10 src/SSSProcess/SPMConvert_GetF36.c
 08077c28 src/SSSProcess/spm/SPMConvert_Destroy.c
+08077d68 src/SSSProcess/spm/SPMConvert_Create.c
 08077f08 src/SSSProcess/SPMConvert_GetF12.c
 08077f7c src/SSSProcess/SPMConvert_849.c
 08077fa8 src/SSSProcess/spm/SPMConvert_CreateResp.c
@@ -510,6 +513,7 @@
 08084a64 src/SSSProcess/SCLList_ReadF82.c
 08084a8c src/SSSProcess/spm/SCLList_Clear.c
 08084b24 src/SSSProcess/memorecorder/recorder_prepare.c
+08085ad0 src/SSSProcess/memorecorder/sRecorder_AmxMsgGetAudio.c
 08085ccc src/SSSProcess/memorecorder/recorder_store.c
 0808684c src/SSSProcess/memorecorder/recorder_encode.c
 08086f88 src/SSSProcess/memorecorder/recorder_recording.c
@@ -741,6 +745,7 @@
 0809fc2c src/SSSProcess/starrec/DecoderWav_SetOutput.c
 0809fce0 src/SSSProcess/starrec/DecoderWav_Abort.c
 0809fd70 src/SSSProcess/starrec/DecoderWav_Finish.c
+0809fde4 src/SSSProcess/starrec/DecoderWav_SetParam.c
 0809fefc src/SSSProcess/EncoderWav_Return0.c
 0809ff1c src/SSSProcess/starrec/DecoderWav_Destroy.c
 080a0044 src/SSSProcess/EncoderWav_FireCallback.c
@@ -910,6 +915,7 @@
 080aadb8 src/SSSProcess/starrec/DsrParam_ScanValues.c
 080aae2c src/SSSProcess/EncoderWbe11_1528.c
 080aae50 src/SSSProcess/starrec/DsrF_CheckLicense.c
+080aaf0c src/SSSProcess/starrec/DsrF_LoadRecogParams.c
 080ab304 src/SSSProcess/starrec/DsrF_LoadData.c
 080ab6d4 src/SSSProcess/starrec/DsrF_StartAdaptation.c
 080aba54 src/SSSProcess/starrec/DsrF_GetAdaptiveParams.c
@@ -936,6 +942,7 @@
 080af564 src/SSSProcess/starrec/DsrF_StartModel.c
 080af6c4 src/SSSProcess/starrec/Text_AppendNumber.c
 080af710 src/SSSProcess/starrec/DsrF_FinishModel.c
+080af980 src/SSSProcess/starrec/DsrF_AbortEnroll.c
 080afa84 src/SSSProcess/starrec/DsrF_Abort.c
 080b018c src/SSSProcess/starrec/DsrF_GetUtterance.c
 080b026c src/SSSProcess/starrec/DsrF_RegisterCallbackEx.c
@@ -1203,6 +1210,7 @@
 080dcc70 src/SSSProcess/stts/STTS_FireText.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
 080dcd10 src/SSSProcess/stts/STTS_LoadConfig.c
+080dcd74 src/SSSProcess/stts/STTS_InitDecoders.c
 080dced0 src/SSSProcess/STTS_1900.c
 080dcef0 src/SSSProcess/stts/Text_LoadFile.c
 080dcfa8 src/SSSProcess/stts/Text_ToAnsi.c
@@ -1605,6 +1613,7 @@
 080fd4ec src/SSSProcess/gdmres/GdmResStream_FindBlock.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
 080fd570 src/SSSProcess/gdmres/GdmRes_ReadNumbers.c
+080fd600 src/SSSProcess/gdmres/GdmResStream_ReadInfo.c
 080fd6d4 src/SSSProcess/gdmres/GdmRes_FreeNumbers.c
 080fd6fc src/SSSProcess/gdmres/GdmRes_FreeCode.c
 080fd860 src/SSSProcess/gdmres/GdmRes_ReadHeader.c
@@ -1635,6 +1644,7 @@
 0810063c src/SSSProcess/starrec/StarRecPhone_Convert.c
 08100a00 src/SSSProcess/starrec/StarRecPhone_Parse.c
 08100b60 src/SSSProcess/starrec/StarRecPhone_Print.c
+08100c18 src/SSSProcess/starrec/StarRecPhone_ParseAll.c
 08100c94 src/SSSProcess/SAIPDevCBData_2375.c
 08100cbc src/SSSProcess/SAIPDevCBData_2376.c
 08100d34 src/SSSProcess/starrec/StarRecLexicon_Free.c
@@ -1654,10 +1664,12 @@
 081022c8 src/SSSProcess/starrec/StarRecTree_Reset.c
 0810230c src/SSSProcess/starrec/StarRecNet_SetMaxCands.c
 081026a8 src/SSSProcess/SAIPDevCBData_2396.c
+081026ec src/SSSProcess/starrec/Phones_AddLength.c
 081027fc src/SSSProcess/starrec/StarRecNodes_GetLength.c
 08102870 src/SSSProcess/starrec/SearchNet_Link.c
 08102fdc src/SSSProcess/starrec/StarRecNet_Build.c
 081032d4 src/SSSProcess/starrec/StarRecDict_ParseWord.c
+08103440 src/SSSProcess/starrec/StarRecNet_ResetFlags.c
 081034c0 src/SSSProcess/starrec/StarRecNet_GrowRule.c
 081036d0 src/SSSProcess/starrec/StarRecNet_FreeHistory.c
 08103778 src/SSSProcess/starrec/StarRecNet_Free.c
@@ -1734,6 +1746,7 @@
 08107c08 src/SSSProcess/starrec/DynBuf_AddStringInclNull.c
 08107c88 src/SSSProcess/starrec/LexNet_Free.c
 08107d98 src/SSSProcess/starrec/Lexicon_Free.c
+08108144 src/SSSProcess/starrec/PNet_GetLastChild.c
 0810816e src/SSSProcess/DsrParam_2487.c
 08108184 src/SSSProcess/starrec/PNet_AddText.c
 0810835c src/SSSProcess/starrec/PNet_GetBit.c
@@ -1815,6 +1828,7 @@
 0810e3cc src/SSSProcess/DsrPhase_2575.c
 0810e410 src/SSSProcess/starrec/IntLog2.c
 0810e440 src/SSSProcess/starrec/RpsState_Free.c
+0810e4fc src/SSSProcess/starrec/Feat_Compute.c
 0810e6a4 src/SSSProcess/DsrPhase_2579.c
 0810e6e0 src/SSSProcess/starrec/RpsTable_Create.c
 0810e760 src/SSSProcess/starrec/Feat_ToInt.c
@@ -1876,6 +1890,7 @@
 08112958 src/SSSProcess/DsrPhase_2657.c
 08112aae src/SSSProcess/DsrPhase_2659.c
 08112d04 src/SSSProcess/DsrPhase_2662.c
+081130cc src/SSSProcess/starrec/Utf8_Decode.c
 08113174 src/SSSProcess/starrec/Agenda_Init.c
 081131b8 src/SSSProcess/DsrPhase_2672.c
 081131e0 src/SSSProcess/starrec/Agenda_Reset.c
