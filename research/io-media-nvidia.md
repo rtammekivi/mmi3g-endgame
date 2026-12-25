@@ -2582,15 +2582,12 @@ they wait for a separate agent with a fresh approach.
   `<< 3` count swap r1 and r2 (the count's reload register would have to be the temporary's), which also moves its last
   shift; in the chroma loop `i` and the `dc` giv swap r11 and r12 (priorities 657 against 699). Ruled out: every order and
   split of `x`, `y` and the header bytes, `x`/`y`/`k` shared by both loops, forms of the chroma index expressions.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
-  residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
-  call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
-  regmove walks it with `add #88` etc.; one set carries a REG_EQUAL and blocks it), one `int k` declared at the top
-  for both descriptor loops (a `k = 0` first set doubles a per-loop counter's live length and sinks its priority),
-  `d0`/`q0` kept and `d++`, `if (ac)` with `memset` in the `else`. Left: sched2 orders around the calls of the
-  residual loops and the `k` compare in the first loop. Ruled out: the tail through a byte pointer, locals or
-  `&slc->ent[k]`, `e` as a reference, `const`, a helper or `"+r"`, `"+r"` on `k`.
-  Swap and flip sweeps: `nv_vp1_dec_x.cc` 316 to 293.
+- Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the residual
+  blocks; 81 of 1360 halfwords, no asm). Levers: `int w`, `h` and `f92` (their loads must not conflict with the `short`
+  stores), `dec_b`'s flat `dc[8]`, `qp[3]` and its `if (mb->dc[i])` arm order, `put4` offsets as their own local, `q->fl = 3`
+  between the two steps of `e`. Left: the start of the second descriptor loop (the `e` loads against the `fl` store), and
+  in the 4x4 loop the registers of `j`, `y` and the `j * 32` giv: `d0` prefers r8, which keeps `y` and `j` off it.
+  Ruled out: `d0`/`d`/`q0`/`q` declarations and types, load and mask orders of `x` and `y`, loop bounds, a `slot` member.
 - `nv_vp1_dxva2_open.cc` (`FUN_0824e180`, fills packed `DXVA_PicParams_H264`): matched by keeping the `r0` `"=z"` tie
   on a fresh `hp_src *s_ = src;` copy *after* the `r2`-pinned `vt_ = *(void ***)src;` load inside the non-field
   `top_poc` call, so `mov.l @r10,r1` is not blocked and `mov r7,r5` has no asm between `and r5,r7` and `jsr` and

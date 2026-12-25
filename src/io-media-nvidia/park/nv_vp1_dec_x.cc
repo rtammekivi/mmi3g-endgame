@@ -5,6 +5,10 @@ void *hx_memset(void *d, int c, unsigned n) __asm__("memset");
 extern const int hx_blk_x[16] __asm__("d_0837a4c4");
 extern const int hx_blk_y[16] __asm__("d_0837a504");
 
+union hd_s {
+    short s;
+};
+
 struct hx_mb {
     unsigned short f0;
     unsigned short cbp4;
@@ -18,8 +22,7 @@ struct hx_pps {
     char pad[6];
     unsigned char f6;
     char pad7[0x138 - 7];
-    int qp;
-    int qpc[2];
+    int qp[3];
 };
 
 struct hx_ent {
@@ -27,8 +30,7 @@ struct hx_ent {
     int r0, r1;
     unsigned char f88;
     char pad89[3];
-    short f92;
-    short pad94;
+    int f92;
     int type;
     unsigned char f100, f101, f102, f103;
 };
@@ -37,13 +39,13 @@ struct hx_slc {
     char coef4[16][32];
     char pad200[0x20];
     char coefc[8][32];
-    short dc[2][4];
+    short dc[8];
     char coef8[4][128];
     char pad530[0x5c0 - 0x530];
     hx_ent ent[16];
     char padc40[0xc80 - 0x5c0 - 16 * 104];
-    char scale4[3][16];
-    char scale8[64];
+    unsigned char scale4[3][16];
+    unsigned char scale8[64];
     unsigned busy;
     unsigned flags;
     char padcf8[0xe84 - 0xcf8];
@@ -52,20 +54,18 @@ struct hx_slc {
     char padec4[0xed0 - 0xec4];
     int lossless;
     char paded4[0xf38 - 0xed4];
-    short w;
-    short pad3a;
-    short h;
-    short pad3e;
+    int w;
+    int h;
     int f40;
     int nent;
 };
 
 struct hx_xform {
     virtual void scan4(char *c, short *b, int ll);
-    virtual void dequant4(short *b, int qp, char *s);
+    virtual void dequant4(short *b, int qp, unsigned char *s);
     virtual void idct4(short *b);
     virtual void scan8(char *c, short *b, int ll);
-    virtual void dequant8(short *b, int qp, char *s);
+    virtual void dequant8(short *b, int qp, unsigned char *s);
     virtual void idct8(short *b);
     virtual void v6();
     virtual void v7();
@@ -194,7 +194,7 @@ void hx_vp1::dec_x()
     ring[0].wr += slc->nent * 28;
     if (!(mb->f0 & 16)) {
         for (int i = 0; i < 4; i++) {
-            if ((15 << (i * 4)) & mb->cbp4) {
+            if (mb->cbp4 & (15 << (i * 4))) {
                 d0->n |= 1 << i;
                 hx_memset(o, 0, 128);
                 for (int j = i * 4; j < i * 4 + 4; j++) {
@@ -202,9 +202,9 @@ void hx_vp1::dec_x()
                     int y = hx_blk_y[j];
                     if ((mb->cbp4 >> j) & 1) {
                         xf->scan4(slc->coef4[j], b, slc->lossless != 0);
-                        xf->dequant4(b, pps->qp, slc->scale4[0]);
+                        xf->dequant4(b, pps->qp[0], slc->scale4[0]);
                         xf->idct4(b);
-                        slot.conv->put4(b, o + (y & 7) * 8 + (x & 7), 8);
+                        { int o_ = (x & 7) + ((y & 7) << 3); slot.conv->put4(b, o + o_, 8); }
                     }
                 }
                 o += 64;
@@ -216,7 +216,7 @@ void hx_vp1::dec_x()
         for (int i = 0; i < 4; i++) {
             if ((mb->cbp8 >> i) & 1) {
                 xf->scan8(slc->coef8[i], b8, slc->lossless != 0);
-                xf->dequant8(b8, pps->qp, slc->scale8);
+                xf->dequant8(b8, pps->qp[0], slc->scale8);
                 xf->idct8(b8);
                 slot.conv->put8(b8, o, 8);
                 o += 64;
@@ -230,8 +230,8 @@ void hx_vp1::dec_x()
     hx_d2 *q = q0;
     for (k = 0; k < slc->nent; k++) {
         hx_ent *e = (hx_ent *)((char *)slc + k * 104);
-        e = (hx_ent *)((char *)e + 0x5c0);
         q->fl = 3;
+        e = (hx_ent *)((char *)e + 0x5c0);
         if (m184) {
             if (pps->f6)
                 q->fl = 0x13;
@@ -292,30 +292,31 @@ void hx_vp1::dec_x()
     hx_memset(o, 0, 256);
     mask = 0;
     for (int i = 0; i < 2; i++) {
-        if (!mb->dc[i]) {
-            short *c = slc->dc[i];
-            c[0] = 0;
-            c[1] = 0;
-            c[2] = 0;
-            c[3] = 0;
+        if (mb->dc[i]) {
+            xf->idct_dc(slc->dc + i * 4);
+            xf->dequant_dc(slc->dc + i * 4, pps->qp[1 + i], slc->scale4[1 + i][0]);
         } else {
-            xf->idct_dc(slc->dc[i]);
-            xf->dequant_dc(slc->dc[i], pps->qpc[i], slc->scale4[i + 1][0]);
+            hd_s *z = (hd_s *)&slc->dc[i * 4];
+            z[0].s = 0;
+            z[1].s = 0;
+            z[2].s = 0;
+            z[3].s = 0;
         }
         for (int j = 0; j < 4; j++) {
             int x = (j & 1) * 4;
             int y = (j >> 1) * 4;
+            int n_ = i * 4 + j;
             int ac = (mb->ac[i] >> j) & 1;
             if (ac || mb->dc[i]) {
                 mask |= i + 1;
                 if (ac) {
                     xf->scan4(slc->coefc[i * 4 + j], b, slc->lossless != 0);
-                    xf->dequant4(b, pps->qpc[i], slc->scale4[i + 1]);
+                    xf->dequant4(b, pps->qp[1 + i], slc->scale4[1 + i]); 
                 } else
                     hx_memset(b, 0, 32);
-                b[0] = slc->dc[i][j];
+                b[0] = slc->dc[i * 4 + j];
                 xf->idct4(b);
-                slot.conv->put4(b, o + y * 8 + x, 8);
+                { int o_ = y * 8 + x; slot.conv->put4(b, o + o_, 8); }
             }
         }
         if (mask & (i + 1)) {
