@@ -12806,3 +12806,6 @@ the test is written out in the condition. An inline helper with `&&` inside join
 - **`(mode == 2 && a) || (mode == 3 && b)` that loads `mode` again for the second half**: an inline function with one
   `if (...) return 1;` per case; the `||` chain threads the jump past the second compare (`sorge_fuer_so_und_route`).
 - **`subc rN,rN; not rN,rN; and #1` for `x == K ? 0 : 1`**: `int v = 1; if (x == K) v = 0;`.
+- `&local` recomputed (`mov.w #off; add r14`) in the middle of what looks like one straight block, with the result of a
+  call in it unused: a branch stood there and folded away late. `bool isX = call(); if (isX && isY) ...` with `isY` a
+  local that is still `false` gives this; an `int isX`, or the call inside the condition, does not.

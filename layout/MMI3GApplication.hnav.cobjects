@@ -9354,6 +9354,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyManager_event.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_start.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_rebuild.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_section.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyEventCreator.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer_modules.cc

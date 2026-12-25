@@ -28,6 +28,7 @@ struct CASWDLFileCopyInfo {
     ~CASWDLFileCopyInfo();
     CASWDLFileCopyInfo &operator=(const CASWDLFileCopyInfo &other) __asm__("FUN_0863d29c");
     CHBString targetPath() const __asm__("FUN_08640a08");
+    void setTargetPath(const CHBString &path) __asm__("FUN_086409ec");
     bool isFinalizeTarget() const __asm__("FUN_08640b08");
 
     int m_isDirectory;
