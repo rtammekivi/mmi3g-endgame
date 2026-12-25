@@ -67,7 +67,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   before pairing makes PSS load `pss.cfg` (SBC only).
   Media > Source > Bluetooth device plays it: title, artist and album on the screen, the track's tone (440, 660,
   880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`, the same with SBC and AAC. Next and previous, the volume knob's push (mute)
-  and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; `next`, `prev`, `pause` and
+  and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; a held FAST_FORWARD or REWIND moves the
+  position 10 s per second until its release (`scan playing`: the phone keeps reporting "playing" meanwhile, as some do); `next`, `prev`, `pause` and
   `stop` on btphone are the phone's own keys; `--track-ms N` shortens the tracks (180 s), the phone goes on to
   the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
   the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
