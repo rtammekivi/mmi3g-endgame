@@ -12735,3 +12735,8 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
 - **Early failures branch to a `ret = 0` far down that skips a later `if (p != 0 && ret == 1)`, while a later failure
   falls into that test**: the `if` is nested in the `else` of the argument check, not a sibling after it (same
   function, 4 to 0).
+- **A failure block that sits ahead of the `||` chain jumping to it, entered in the middle by the arm before it**
+  (`bra L` after loading that arm's string, the chain's `bf` going backwards to the string load ahead of `L`): the
+  chain is one `else if (f() != 1) { ... }` arm per call with the same body. Crossjumping folds them into the first
+  one and into the tail of the arm above; one `if (a != 1 || b != 1 ...)` leaves the block after the chain
+  (`SPM_ConvertListCB`, 86 to 2).
