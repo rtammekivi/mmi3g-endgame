@@ -4216,7 +4216,9 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `08140b38` (`CGNavAppPoiInputSM::processEvent`, 2334 bytes): written out completely, 12 lines differ. Where the
   details of the selected location are put together, the original keeps the new `CNavLocationDetails` in r10 and the empty title
   in r11, ours the other way round. Ruled out: named locals, temporaries in a direct assignment, inline setters in the state,
-  the state machine and as functions, implicit conversion of the title.
+  the state machine and as functions, implicit conversion of the title. An inline function that takes
+  all four arguments and returns the details gives r10 and r11 right but then swaps r9 and r10 of the selected location. Draft
+  `out/drafts/08140b38.cc` with an inline `setSelectedDetails` in the state machine (`08140b38_CGNavAppPoiInputSM.h`).
 
 ## Navigation core services (0x81e0000-0x81fffff, `nav/CSNC*Impl*`, `nav/CNav*From*`)
 
