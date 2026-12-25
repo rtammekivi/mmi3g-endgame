@@ -45,6 +45,17 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 - Keys and screendumps: `emu/ioc-key.py -s /tmp/ioc.sock -m /tmp/mon.sock tel wait:3 shot:/tmp/tel.png`
   (`keys` lists the names; `sk-se` and `sk-sw` are the lower soft keys, Answer and End call in a call). Waits
   are guest seconds; a key pressed while a popup still fades in is lost.
+- `PANEL=1 emu/run.sh hnav` opens the screen in a window and the control panel (`emu/panel.py`) in another, with
+  the key lights the HMI sets. It replaces `-chardev ...,id=ioc`: the panel is QEMU's client and listens on
+  `/tmp/ioc.sock` itself, so `ioc-key.py` and `ioc-vehicle.py` work next to it. Click or hold a key; scroll over a
+  knob or drag the control knob's ring to turn it; click its cap to push it and drag the cap for the joystick;
+  `emu-panel --help` lists the keyboard. The layout follows `mmi3g-fpga.car`, `PANEL=b8|c6|b8-facelift` forces one,
+  and a right click changes it. Only `c6` has the DISPLAY key: a B8 switches its screen off in Setup > Display.
+  - `b8` (A4/A5 B8, Q5; 8T0919609) and `c6` (A6 C6 4F1919611, Q7 4L0919611, A8 D3; also the other cars), 3G High and
+    Basic: NAV, INFO, CAR, SETUP left and RADIO, MEDIA, NAME, TEL right, swapped on right-hand drive. Only the
+    3G High knob has a joystick.
+  - `b8-facelift` (8T0919611), 3G+: NAV, TEL, RADIO, MEDIA, MENU, BACK, CAR. MENU sends SETUP's bit here, a guess: this
+    firmware has no other key for it. The A8 D4's 3G+ touch panel is left out, its TONE and touchpad have none.
 - Pairing: `btphone.py -c /tmp/btctl.sock visible on`, `pin 0000`, `pair`; on "PIN entry required. Connect?"
   push Yes, type 0000 (`push` four times), `turn:-1` to OK, `push`. The flash keeps the pairing (run.sh does not
   snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
@@ -1024,8 +1035,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     the on/off key: short or long press is timed in MMI3GApplication), eject, display (display off/on). Keys fire
     on edges against the previous frame. Bytes 4/5 count volume knob steps and 6/7 the control knob's (encoders
     17 and 16); the even byte is a positive count, the HMI's RIGHTTURN, which moves a list cursor up, the odd one
-    negative (LEFTTURN, cursor down); every frame with a count fires. Byte 8 is the 3G+ joystick (a direction
-    1-9 per nibble), bytes 0x14-0x17 the steering wheel (nibbles: 1 pressed, 3 double, 4 long; 0x14 roller left,
+    negative (LEFTTURN, cursor down); every frame with a count fires. Byte 8 is the joystick (per nibble 0 centre,
+    1-8 clockwise from north), bytes 0x14-0x17 the steering wheel (nibbles: 1 pressed, 3 double, 4 long; 0x14 roller left,
     mode, 0x15 roller right, PTT, 0x16 two signed roller counts, 0x17 info). Byte 9 is the key source: 0 the front
     panel (keyboard 1, FCC), anything else keyboard 2 (the rear console table).
   - The SH4 sends ch 8 frames `22 <on> <byte 0 mask> <byte 1 mask> 00 00 01 02` to switch a key's light on or off
@@ -1039,7 +1050,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - `emu/ioc-key.py` drives the panel through `-chardev socket,id=ioc,path=...,server=on,wait=off` (one client
     at a time): `ioc-key.py -s SOCK [-m MONITOR] [-v] setup turn:-1 push back`, or without actions a REPL
     (`ioc>`, or a script on stdin). `KEY+KEY` presses keys together, `KEY:S` holds S seconds, `turn:N`,
-    `volume:N`, `wait:S`, `shot:FILE.png` screendumps through `-m` (`-monitor unix:...,server,nowait`), `keys`
+    `volume:N`, `joy:DIR`, `wait:S`, `shot:FILE.png` screendumps through `-m` (`-monitor unix:...,server,nowait`), `keys`
     lists names and aliases; `-v` prints what the SH4 sends on channels 2+ and decodes the key lights. From the
     Radio FM screen the HMI follows the keys as on the car: SETUP opens Setup Radio FM, the knob moves the cursor,
     push opens a value popup and selects (Traffic prog. on shows TP), back closes it and returns to Radio, the
