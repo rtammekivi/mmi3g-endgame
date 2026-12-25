@@ -3333,12 +3333,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Retry: plain shifts of `id` (`id >> 24`, `id >> 16`, `id >> 8`) have the right size and the `extu.b` (17 lines) but
   no `extu.w` for the low word and compute the high word twice. Ruled out too: an `unsigned short` or masked low word
   with an `unsigned` high word, the low word shifted in place (`low >>= 8`), a cast in the shift.
-- `086a6608` (`CASWDLSource` constructor, 194 of 194 instructions): only the block that initialises the mount thread id
-  (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
-  it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
-  or device set in the body, and all single flag changes.
-  Retry: The old draft put into the current `CASWDLSource.cc` no longer gives the noted state (frame 20
-  against 24, the member addresses at +44 and +64 kept in registers instead of a frame slot); not taken further.
 - `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
   (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
   cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the

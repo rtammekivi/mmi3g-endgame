@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZdlPv=0x0807e414 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN19CASWDLTimerListenerC2Ev=0x0808581c _ZN19CASWDLTimerListenerD2Ev=0x080857fc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSWTimerC1EP19CASWDLTimerListenerRK9CHBString=0x086ed008 _ZN8CSWTimerD1Ev=0x086ed054 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _Znwj=0x0807e738 _ZN26CSGMediaDetectorClientBaseC2EPv=0x08fb6ff0 _ZN26CSGMediaDetectorClientBaseD2Ev=0x08fb705c _ZN17CASWDLMountClientC2Ev=0x086a62b0 _ZN17CASWDLMountClientD2Ev=0x086a6290 _ZN12CSWMediaListC1Ev=0x083d0758 _ZN12CSWMediaListD1Ev=0x083d093c _ZTV12CASWDLSource=0x095c12b0 _ZN12CASWDLSourceD1Ev=0x086a64bc _ZN12CASWDLSourceD0Ev=0x086a6344 _ZN11CSWDLTestMDC1Ev=0x08636664 _ZN14CSWDLSelectionC1Ev=0x08655338 _ZN11CSWNfsMountC1ERK9CHBStringS2_iiS2_=0x086edacc _ZN11CSWNfsMountD1Ev=0x086edb28 */
+/* asmtree-syms: _ZdlPv=0x0807e414 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN19CASWDLTimerListenerC2Ev=0x0808581c _ZN19CASWDLTimerListenerD2Ev=0x080857fc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSWTimerC1EP19CASWDLTimerListenerRK9CHBString=0x086ed008 _ZN8CSWTimerD1Ev=0x086ed054 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _Znwj=0x0807e738 _ZN26CSGMediaDetectorClientBaseC2EPv=0x08fb6ff0 _ZN26CSGMediaDetectorClientBaseD2Ev=0x08fb705c _ZN17CASWDLMountClientC2Ev=0x086a62b0 _ZN17CASWDLMountClientD2Ev=0x086a6290 _ZN12CSWMediaListC1Ev=0x083d0758 _ZN12CSWMediaListD1Ev=0x083d093c _ZTV12CASWDLSource=0x095c12b0 _ZN12CASWDLSourceD1Ev=0x086a64bc _ZN12CASWDLSourceD0Ev=0x086a6344 _ZN12CASWDLSourceC1EP19CASWDLSourceHandleri=0x086a6608 _ZN11CSWDLTestMDC1Ev=0x08636664 _ZN14CSWDLSelectionC1Ev=0x08655338 _ZN11CSWNfsMountC1ERK9CHBStringS2_iiS2_=0x086edacc _ZN11CSWNfsMountD1Ev=0x086edb28 */
 #include "CASWDLSource.h"
 #include "CASWDownloadCtrlDataContainerCore.h"
 #include "CHBTrace.h"
@@ -142,7 +142,47 @@ private:
     int m_0[5];
 };
 
+extern const char s_clientName[] __asm__("s_095c1504");
+extern const char s_timer1[] __asm__("s_095c1514");
+extern const char s_timer2[] __asm__("s_095c1524");
+extern const char s_timer3[] __asm__("s_095c1534");
+extern int g_nextId __asm__("d_09a38488");
+void attachMountClient(CASWDLMountClient *client) __asm__("FUN_086a54ac");
+
+static inline int setThread(unsigned short &thread, int id)
+{
+    thread = id;
+    return id;
+}
+
 int startMountThread(const int &priority, CSWNfsMount *mount, const char *name) __asm__("FUN_086a67f4");
+
+CASWDLSource::CASWDLSource(CASWDLSourceHandler *handler, int testMode)
+    : CSGMediaDetectorClientBase((void *)s_clientName),
+      m_mounting(0),
+      m_thread(CSWThreadId::None),
+      m_handler(handler),
+      m_device(2),
+      m_serverIndex(-1),
+      m_state(0),
+      m_active(1),
+      m_id(g_nextId++),
+      m_timer(this, (CSWString(s_timer1) << m_id).str()),
+      m_cifsTimer(this, (CSWString(s_timer2) << m_id).str()),
+      m_finalizeTimer(this, (CSWString(s_timer3) << m_id).str()),
+      m_subDirectory(0),
+      m_step(0),
+      m_subDirectoryCount(0),
+      m_waiting(0),
+      m_useSubDirectory(0),
+      m_testMD(0),
+      m_selection(0),
+      m_testMode(testMode),
+      m_cifsMounts(0)
+{
+    attachMountClient(this);
+    request(0xc0000000, true);
+}
 
 CASWDLSource::~CASWDLSource()
 {
@@ -468,7 +508,7 @@ void CASWDLSource::onMount(CASWDLMountEvent *event)
         trace.info(s_mountIgnored, m_id);
         return;
     }
-    joinThread(m_thread.m_id);
+    joinThread(m_thread);
     if (event->m_result == 2) {
         if (trace.isEnabled(64))
             trace.debug(s_mountOk, swdlContainer()->metaInfoPath().c_str(), m_id);
@@ -494,7 +534,7 @@ void CASWDLSource::onMount(CASWDLMountEvent *event)
             if (trace.isEnabled(64))
                 trace.debug(s_connecting, source.c_str());
             CSWNfsMount mount(source, mountPoint, 1, 8, CHBString(s_empty));
-            if ((m_thread = startMountThread(0, &mount, g_mountThreadName.c_str())) == CSWThreadId::None) {
+            if (setThread(m_thread, startMountThread(0, &mount, g_mountThreadName.c_str())) == CSWThreadId::None) {
                 trace.error(s_threadFailed);
                 m_state = 8;
                 notify(false);
@@ -722,7 +762,7 @@ void CASWDLSource::start(const int &device, int useSubDirectory)
         if (trace.isEnabled(64))
             trace.debug(s_connecting, source.c_str());
         CSWNfsMount mount(source, mountPoint, 1, 8, CHBString(s_empty));
-        if ((m_thread = startMountThread(0, &mount, g_mountThreadName.c_str())) == CSWThreadId::None) {
+        if (setThread(m_thread, startMountThread(0, &mount, g_mountThreadName.c_str())) == CSWThreadId::None) {
             trace.error(s_threadFailed);
             m_state = 8;
             notify(false);
