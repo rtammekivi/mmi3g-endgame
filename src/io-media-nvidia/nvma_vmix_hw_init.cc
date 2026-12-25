@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fforce-addr */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: free=0x08045e64 calloc=0x08045510 */
 extern "C" void free(void *p);
 extern "C" void *calloc(unsigned int n, unsigned int size);
@@ -53,13 +53,19 @@ struct nvma_ring_ops {
 };
 extern nvma_ring_ops nvma_ring_ops_obj __asm__("d_082c5438");
 
-
 void nvma_ring_reserve(nvma_ring *r, unsigned int n) __asm__("FUN_0815e880");
 void nvma_ring_kick(nvma_ring *r) __asm__("FUN_0815e980");
 void nvma_ring_wait_fence(nvma_ring *r, unsigned long long target) __asm__("FUN_0815ea00");
 void nvma_ring_free(nvma_obj *o) __asm__("FUN_0815ea80");
 void nvma_ring_op1(void) __asm__("FUN_081600c0");
 void nvma_ring_op3(void) __asm__("FUN_081608a0");
+
+static inline void nvma_ring_pad(nvma_ring *r)
+{
+    unsigned int v = 0x10000000;
+    while (r->put & 15)
+        r->buf[r->put++] = v;
+}
 
 int nvma_vmix_hw_init(nvma_obj *o) __asm__("FUN_0815e600");
 int nvma_vmix_hw_init(nvma_obj *o)
@@ -81,29 +87,19 @@ int nvma_vmix_hw_init(nvma_obj *o)
     r->end = 0x40000;
     r->cur = 0;
     r->max = 0;
-    __typeof__(r->put) *pbv0_ = &(r->put); *pbv0_ = 0;
+    r->put = 0;
     nvma_ring_reserve(r, 4);
-    register __typeof__(0x32000001) k_0x32000001 __asm__("r14") = 0x32000001;
-    register __typeof__(0x71000000) k_0x71000000 __asm__("r4") = 0x71000000;
-    register __typeof__(0x10000000) k_0x10000000 __asm__("r1") = 0x10000000;
-    int p = r->put;
-    r->buf[p++] = k_0x32000001;
-    r->buf[p++] = k_0x71000000;
-    r->buf[p++] = 0;
-    __typeof__(r->buf[p++]) *pbv1_ = &(r->buf[p++]); *pbv1_ = 0x70000000;
-    r->put = p;
+    r->buf[r->put++] = 0x32000001;
+    r->buf[r->put++] = 0x71000000;
+    r->buf[r->put++] = 0;
+    r->buf[r->put++] = 0x70000000;
     if (r->put & 15)
         nvma_ring_reserve(r, 16 - (r->put & 15));
-    while (r->put & 15)
-        r->buf[r->put++] = k_0x10000000;
+    nvma_ring_pad(r);
     nvma_ring_kick(r);
-    { register __typeof__(r) r_h __asm__("r1") = r;
-    r_h->op0 = (void *)nvma_ring_free;
-    }
+    r->op0 = (void *)nvma_ring_free;
     r->op1 = (void *)nvma_ring_op1;
     r->op2 = (void *)nvma_ring_wait_fence;
-    { register __typeof__(r) r_h __asm__("r1") = r;
-    r_h->op3 = (void *)nvma_ring_op3;
-    }
+    r->op3 = (void *)nvma_ring_op3;
     return 1;
 }

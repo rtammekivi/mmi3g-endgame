@@ -11,6 +11,14 @@ int unlockMutex(CHBMutex *mutex) __asm__("FUN_0804bd28");
 extern const CHBTraceInfo tracePrint __asm__("d_09d8acc8");
 extern const char tmcDataSource[] __asm__("s_09a137d0");
 extern const char textLink[] __asm__("s_09a13aa8");
+extern const char textMessage[] __asm__("s_09a13820");
+extern const char textLocations[] __asm__("s_09a13858");
+extern const char textLocation[] __asm__("s_09a13870");
+extern const char textEvents[] __asm__("s_09a13890");
+extern const char textEvent[] __asm__("s_09a138a8");
+extern const char textPositions[] __asm__("s_09a138b0");
+extern const char textPosition[] __asm__("s_09a138c8");
+extern const char textBoundingRect[] __asm__("s_09a138d4");
 
 class CGTmcDataLock {
 public:
@@ -21,6 +29,15 @@ private:
     CHBMutex *m_mutex;
 };
 
+struct CGTmcEventCodeList {
+    const unsigned short &at(int index) const __asm__("FUN_0806b67c");
+    const unsigned short &operator[](int index) const { return at(index); }
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_0[3];
+};
+
 struct CGTmcEventLocation {
     unsigned short m_location;
     unsigned char m_subType;
@@ -28,7 +45,58 @@ struct CGTmcEventLocation {
     unsigned char m_country;
 };
 
-struct CGTmcEvent;
+struct CGTmcEventLocationList {
+    const CGTmcEventLocation &at(int index) const __asm__("FUN_09349bf8");
+    const CGTmcEventLocation &operator[](int index) const { return at(index); }
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_0[4];
+};
+
+struct CGTmcEventPoint {
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+
+    int m_x;
+    int m_y;
+};
+
+struct CGTmcEventPointList {
+    const CGTmcEventPoint &at(int index) const __asm__("FUN_08d133ec");
+    const CGTmcEventPoint &operator[](int index) const { return at(index); }
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_0[4];
+};
+
+struct CGTmcEventSize {
+    int width() const { return m_width; }
+    int height() const { return m_height; }
+
+    int m_width;
+    int m_height;
+};
+
+struct CGTmcEventArea {
+    const CGTmcEventSize &size() const { return m_size; }
+    int left() const { return m_corner.m_x; }
+    int top() const { return m_corner.m_y; }
+    int right() const { return m_corner.m_x + size().width(); }
+    int bottom() const { return m_corner.m_y + size().height(); }
+
+    CGTmcEventPoint m_corner;
+    CGTmcEventSize m_size;
+};
+
+struct CGTmcEvent {
+    CGTmcEventCodeList m_codes;
+    CGTmcEventLocationList m_locations;
+    CGTmcEventPointList m_points;
+    CGTmcEventArea m_area;
+    unsigned m_id;
+};
 
 struct CGTmcEventEntry {
     CGTmcEventEntry(const unsigned &id, CGTmcEvent *const &event);
@@ -108,5 +176,25 @@ void CGTmcData::printLinksAt(int location)
                 printEvent(m_events[index].m_event);
             }
         }
+    }
+}
+
+void CGTmcData::printEvent(const CGTmcEvent *event) const
+{
+    CHBTrace trace(&tracePrint);
+    if (trace.isEnabled(8)) {
+        trace.info(textMessage, event->m_id, m_events.count());
+        trace.info(textLocations);
+        for (int i = 0; i < event->m_locations.count(); i++)
+            trace.info(textLocation, event->m_locations[i].m_location, event->m_locations[i].m_table,
+                       event->m_locations[i].m_country, event->m_locations[i].m_subType);
+        trace.info(textEvents);
+        for (int i = 0; i < event->m_codes.count(); i++)
+            trace.info(textEvent, event->m_codes[i]);
+        const CGTmcEventPointList &points = event->m_points;
+        trace.info(textPositions);
+        for (int i = 0; i < points.count(); i++)
+            trace.info(textPosition, points[i].x(), points[i].y());
+        trace.info(textBoundingRect, event->m_area.left(), event->m_area.top(), event->m_area.right(), event->m_area.bottom());
     }
 }

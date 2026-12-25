@@ -1410,6 +1410,7 @@
 080d7388 src/PSSBSSProcess/DataAccess_SmlCheckUserHandle.c
 080d73f8 src/PSSBSSProcess/DB_RecordOp.c
 080d75e8 src/PSSBSSProcess/DataAccess_SmlUserCallbacks.c
+080d76dc src/PSSBSSProcess/sml_b64Encode.c
 080d785c src/PSSBSSProcess/sml_auth.c
 080d8738 src/PSSBSSProcess/sml_B64Decode.c
 080d88a8 src/PSSBSSProcess/sml_begin.c
@@ -5473,6 +5474,7 @@
 081fa20c src/PSSBSSProcess/sppch_sdpAdd.c
 081fa2e4 src/PSSBSSProcess/bt_lnkByCid.c
 081fa344 src/PSSBSSProcess/sdp_deLen.c
+081fa3d0 src/PSSBSSProcess/sdp_deCheck.c
 081fa508 src/PSSBSSProcess/sdp_uuidListValid.c
 081fa598 src/PSSBSSProcess/sdp_attrListValid.c
 081fa680 src/PSSBSSProcess/sdp_reqValid.c
