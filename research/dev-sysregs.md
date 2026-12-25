@@ -47,6 +47,11 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   behind the loop (`out/drafts/dev-sysregs/fpga_attach_after_loop.c`): `area != NULL && ret != 0` or a flag as loop
   condition (132-180), if/else instead of `break`, a guarded `do`/`while`, `goto` out of the loop (all 5), the top
   test with the result behind the loop (146), `ret = 0` on `area->next == NULL` before the advance (99).
+  loop.c always hoists in front of the loop start note, and `split_edge` puts PRE's entry block there too, so the
+  firmware's order can only be loop.c moving all three: `-dL` of the top-test form shows three `moved to` lines, ours two.
+  A guard in front of the top-tested loop is threaded at jump already (143). Also 5: `goto` out of the loop on the
+  failure, the BAR in a 64-bit local, the access through a `struct pci_dev_info *` set at the loop (85 when it is set
+  at the top of the function).
 - `parse_line` (`0x08045340`): 42 halfwords off, one place. The BCMU case loads `error` for `if (!error)` behind the priority check as `mov #64,r2;
   add r15,r2; mov.l @(32,r2),r2`, ours as `mov #96,r0; mov.l @(r0,r15),r2`; the rest is the 4 bytes this moves.
   `reload_combine` makes ours because `r0` is free there; in the firmware `r0` (the `sched_get_priority_max` result)
