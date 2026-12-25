@@ -12992,3 +12992,29 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - A load the firmware moves over a store in the same block (`fmov fr3,@r3; fmov @r1+,fr4; fmov fr2,@r4`): both are fields of one struct
   type, `m_x` against `m_y`, read directly and not through a `const float &`. Give the two objects the same type.
 - `mov #0,rN` long before a 64-bit variable is computed: `unsigned long long v = 0;` at the top of the block, assigned later.
+- **A bit test on an `int` that ends in `shlr; xor #1; and #1; tst`** where the original has `mov #N; and; tst` (and
+  reuses the masked value as the 0 it stores next): `!(flags & 2)` and `(flags & 2) && ...` are folded to a shift. An
+  inline helper returning `int` keeps the mask. `hasFlag(flags, 2)` and one helper per flag (`isPartial(flags)`) differ:
+  the parameter leaves the constant in a register that later stores of the same value pick up (`handleDbmJobs`).
+- **One register holds a 0 for a `char` and an `int` store, or two stores of 0 each load their own**: an inline setter
+  `setFlag(char &flag, int value)` stores from an `int` pseudo; a plain `flag = 0` uses a `char` one. Mix both forms.
+- **`bt/bf` over `bra end; mov #0,r0`** where ours has `bt.s` with the `mov` in the slot and `bra; nop`: it is one long
+  conditional branch to the last `return 0`. Nest the body (`if (a) { ... } return 0;`) instead of returning early.
+- **`(mode == 2 && a) || (mode == 3 && b)` that loads `mode` again for the second half**: an inline function with one
+  `if (...) return 1;` per case; the `||` chain threads the jump past the second compare (`sorge_fuer_so_und_route`).
+- **`subc rN,rN; not rN,rN; and #1` for `x == K ? 0 : 1`**: `int v = 1; if (x == K) v = 0;`.
+- `&local` recomputed (`mov.w #off; add r14`) in the middle of what looks like one straight block, with the result of a
+  call in it unused: a branch stood there and folded away late. `bool isX = call(); if (isX && isY) ...` with `isY` a
+  local that is still `false` gives this; an `int isX`, or the call inside the condition, does not.
+- Spill slots follow pseudo numbers, so in a big C function the slots above the arrays give the declaration order of the
+  top-level locals; a local whose slot lies past the later temporaries is declared in an inner block.
+- `code.m_kind = flag ? 1 : 2` gives `xor #1; add #1` without `and #7` once every set of `flag` is known to be 0 or 1.
+  A bitfield read straight into `flag` is not (the shift is a set of its own): read it through an inline function's local.
+  The branch, gone after if-conversion, also keeps the address of `code` apart between the stores on its two sides, which
+  `(flag ^ 1) + 1` does not (one shared address register, no `mov.w rN,@(r0,r14)`).
+- The last few lines differ only in reload registers (`r0` base against `r1`): check the return type of the called
+  function pointers; `int` against `void` shifts them (`tmcVisitLocations`).
+- **Which of several zero variables a store of 0 reuses:** cse takes the one whose last mention in the whole function
+  comes latest (`make_regs_eqv` compares `REGNO_LAST_UID`), so a store in one branch depends on code far below it. When
+  the original loads another local than ours, that local is mentioned once more further down, for example by a dead
+  assignment on a later path (`isValid = 0` next to `status = 0`, `end = 0` after the last use of a range).

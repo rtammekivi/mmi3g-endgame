@@ -122,9 +122,9 @@ CGMapSymbolicJVStyleDB::CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, con
     m_stippleColor.m_green = 1.0f;
     m_stippleColor.m_blue = 1.0f;
     m_stippleColor.m_alpha = 1.0f;
-    m_1b4[0] = 1.0f;
-    m_1b4[1] = 1.0f;
-    m_1b4[2] = 1.0f;
-    m_1b4[3] = 1.0f;
+    m_backgroundColor[0] = 1.0f;
+    m_backgroundColor[1] = 1.0f;
+    m_backgroundColor[2] = 1.0f;
+    m_backgroundColor[3] = 1.0f;
     updateCache();
 }

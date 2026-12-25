@@ -116,7 +116,7 @@ public:
     void removeTrailingSlash(CSwdlString &path) __asm__("FUN_0864185c");
     CHBString installedVariant(const CHBString &path, const CHBString &variant) __asm__("FUN_086418d8");
     CSwdlString numberedSection(const CSwdlString &section, int number) __asm__("FUN_08641b44");
-    int newestLicensedSection(const CSwdlString &section) __asm__("FUN_08641c20");
+    int newestLicensedSection(int section) __asm__("FUN_08641c20");
     void stopThreads() __asm__("FUN_08641dd0");
     CSwdlString deviceSection(const CASWDLFileCopyInfo &info) __asm__("FUN_08641e6c");
     CSwdlString indexedKey(const CSwdlString &key, unsigned char index) __asm__("FUN_08641efc");

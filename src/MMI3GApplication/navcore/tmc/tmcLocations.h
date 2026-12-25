@@ -16,16 +16,20 @@ typedef struct TmcCoordinates {
 } TmcCoordinates;
 
 typedef struct TmcLocation {
-    int m_reserved0;
+    short m_reserved0;
+    unsigned short m_code;
     unsigned short m_type;
-    short m_reserved6[2];
+    unsigned short m_next;
+    unsigned short m_previous;
     unsigned short m_line;
     unsigned short m_area;
     short m_reserved14;
     unsigned m_roadNumber;
     int m_reserved20;
     unsigned m_name;
-    int m_reserved28[3];
+    int m_reserved28;
+    int m_previousDistance;
+    int m_nextDistance;
 } TmcLocation;
 
 typedef struct TmcLocationName {

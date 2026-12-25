@@ -1311,6 +1311,7 @@ split src/MMI3GApplication/hb/CHBFunctionPropertyDispatcher.cc
 split src/MMI3GApplication/hb/CHBParaBool.cc
 split src/MMI3GApplication/hb/CHBParaStream.cc
 split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord.cc
+split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord_set.cc
 split src/MMI3GApplication/hb/CHBFunctionMethod.cc
 split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord.cc
 split src/MMI3GApplication/hb/CGHydraContainerServer.cc
@@ -4362,6 +4363,7 @@ split src/MMI3GApplication/nav/announcementData.cc
 split src/MMI3GApplication/nav/signpostText.cc
 split src/MMI3GApplication/nav/announcementChoice.cc
 split src/MMI3GApplication/nav/maneuverChoice.cc
+split src/MMI3GApplication/nav/findTurn.cc
 split src/MMI3GApplication/nav/maneuverEvaluation.cc
 split src/MMI3GApplication/nav/maneuverIconKind.cc
 split src/MMI3GApplication/nav/maneuverIcon.cc
@@ -4375,6 +4377,7 @@ split src/MMI3GApplication/nav/routeWarnings.cc
 split src/MMI3GApplication/nav/ipdEvents.cc
 split src/MMI3GApplication/nav/repeatedText.cc
 split src/MMI3GApplication/nav/solutionCheck.cc
+split src/MMI3GApplication/nav/solutionStep.cc
 split src/MMI3GApplication/nav/streetComparison.cc
 split src/MMI3GApplication/nav/manPointRating.cc
 split src/MMI3GApplication/nav/newInput.cc
@@ -9360,6 +9363,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyManager_event.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_start.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_rebuild.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_section.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyEventCreator.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer_modules.cc
@@ -9644,6 +9648,7 @@ split src/MMI3GApplication/navcore/tmc/tmcTreeDump.cc
 split src/MMI3GApplication/navcore/tmc/tmcScoutJobs.c
 split src/MMI3GApplication/navcore/tmc/tmcLocationText.c
 split src/MMI3GApplication/navcore/tmc/tmcAffectedLocations.c
+split src/MMI3GApplication/navcore/tmc/tmcVisitLocations.c
 split src/MMI3GApplication/navcore/tmc/tmcRouteTotals.c
 split src/MMI3GApplication/navcore/tmc/tmcNextMessage.c
 split src/MMI3GApplication/navcore/tmc/tmcRomanNumber.cc

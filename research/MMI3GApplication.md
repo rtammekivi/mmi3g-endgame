@@ -5969,10 +5969,14 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
 - `082b0e78` (`updateWayPoints`), same 2656 bytes, one swap left: in the look-ahead loop the firmware has the lot
-  distance `line` in r12 and `&m_ahead[i]` in r13, ours the other way round (31 lines). Global alloc ranks `line`
-  5 refs / 133 insns below the pointer's 7 refs / 180; `line` would need 128 or less. Ruled out: other forms of the radius
-  limit, of the compare, of the tail and of the pointer's place, a second variable for `line`, shared loop
-  variables. Draft: `out/drafts/082b0e78_wayPointUpdate.cc`.
+  distance `line` in r12 and `&m_ahead[i]` in r13, ours the other way round (12 lines). Global alloc ranks by refs and live
+  length: `line` 5 refs / 133 insns, the pointer 7 / 186 (with `point` declared in the block of the prints; 180 at the top of
+  the loop, since the inits of the strength-reduced pointers stand in reverse order of the code). One insn less for `line`
+  ahead of or behind the loop, one more in the loop, or the pointer's init ahead of that of `&m_ahead[i - 1]` settles it:
+  reading `m_ahead[i - 1].m_point.m_x` ahead of `if (i > 0)` does (8 lines, the load is then too early), so does dropping
+  the hoisted `result = 0` of the second `return 0` (which the firmware has). Ruled out: print helpers, `last` pointers,
+  other forms of the limit, of the early returns, of the offset and of the last test.
+  Draft: `out/drafts/082b0e78_wayPointUpdate.cc`.
 - `08273434` (`xacGetMetaInfo`), same 2004 bytes, 16 lines differ in four spots: the firmware forms `&count` before
   `&offsets` for the call of `xacGetBlockIndex`; in the reading of the attribute's flags the `add #28` comes before the shift
   of the index (near half) and the pointer is copied to `r3` and back (far half); in the loop over the links the swapped word is
@@ -5990,11 +5994,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   r9. Ruled out: `-fno-gcse`, short `spoken`, bool/short/char `isReached`, helpers for the default arm and for the lanes, a
   member function or an out pointer for the repeated turn. Draft: `out/drafts/082a8af8_announceMain.cc` with
   `out/drafts/082a8af8_maneuverRecord.h` as `out/sp/maneuverRecord.h` (`m_laneKind`, `m_isGuided`).
-- `0828fd38` (`findTurn`, a method of the class in `maneuverChoice.cc`), 29 listing lines differ, part of them behind the end:
-  two delay slots. With `m_71 && m_0` set, ours forms `&m_21` ahead of the test of `m_16`, the firmware in each arm; in the test
-  of `m_112`, `m_84` and the lane count the firmware fills the slot of the `m_84` branch with the `return 1`, ours that of the
-  `m_112` branch. Ruled out: other orders of the three arms, nested and early returns. The draft still has placeholder member
-  names; `CRGManeuverCalc.h` has most of the real ones. Draft: `out/drafts/0828fd38_findTurn.cc`.
 - `0827659c` (`xacReadTmcInfo`, the reading of a traffic location), 1073 of 1081 instructions, 62 lines differ: in the plain
   half the shared result sits in `r3` (firmware `r1`, which then fills the delay slots with `mov #-1,r1`), because
   `update_equiv_regs` lengthens a result set to -1 several times and it is allocated after the offset; in the packed half
@@ -6016,6 +6015,21 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   helper and reloads through frame offsets, ours keeps other values in registers. Settled: inline helpers per location
   class, two `switch` on the state in one loop, tables defined after the function with `-fno-unit-at-a-time`, an inline
   `!((done >> state) & 1)`. Draft: `out/drafts/tmcFormatMessage.c`.
+- `080bc854` (`CGMapJVRenderer::drawTile`), structure, calls, frame and pools agree (code to 0xce0, about 290 lines differ, all
+  registers): the firmware spills `scene` (slot 240) and has `r13` for the shared constant 1, `&area` and `glDisable`; ours keeps
+  `scene` in `r13`. All of it follows if `&vertices` (4 refs, live 260, priority .031) were allocated ahead of the pointer to
+  `glDisable` (5 refs, 248, .040), which then takes `r13` ahead of `scene` (11 refs, 838, .039). Settled: the statics of the
+  frustum start from non-constant locals (`int size = 200`, 25, 400) and an inline returning -25; `viewport` and `area` at
+  function scope; the zero angle is a `const float` ahead of `glClearColor`. Ruled out: `*const` parameters, helpers for the
+  tunnel test and the maneuvers, vertices as struct, flat array or stores after `memset`, `-fno-builtin`, rerun cse.
+  Draft: `out/drafts/080bc854_drawTile.cc`.
+- `082b6f94` `handleDbmJobs`: 11 lines, 2 spots, same size but for one nop (draft
+  `out/drafts/082b6f94_handleDbmJobs.cc`). (1) The choice of the forced optimize run sets `r11` to 0 before
+  `isPriorityRaised` and again before `changedCategory`, and stores it into `startChunkMode` at the end; ours loads a
+  fresh 0 there. A flag initialised ahead takes the store but then also clears `isOptimizeForced`, where the original
+  uses the result of `isPriorityRaised`; a flag passed by reference gives both but is no longer jump threaded.
+  (2) `isResetFailed` is cleared with its own 0, ours with the result of `breakDatabaseJob`. The names object is on the
+  stack from the start (`volatile` in the draft), or its slot swaps with `distance`.
 - `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
   channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
   (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
