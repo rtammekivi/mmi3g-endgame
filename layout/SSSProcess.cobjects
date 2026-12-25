@@ -975,6 +975,7 @@
 080b26e8 src/SSSProcess/TtsTab_1595.c
 080b2712 src/SSSProcess/starrec/seg_SetF224.c
 080b272a src/SSSProcess/TtsTab_1598.c
+080b2742 src/SSSProcess/starrec/seg_ResetUtterance.c
 080b27d4 src/SSSProcess/TtsTab_Wrap.c
 080b27e8 src/SSSProcess/starrec/seg_PrevIndex.c
 080b280a src/SSSProcess/starrec/seg_IsQuiet.c
