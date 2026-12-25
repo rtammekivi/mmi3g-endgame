@@ -230,9 +230,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   the gyro values (+0x8c-0x9c), the reverse flag (+0xa0, `unsigned short`) and a first-sample flag (+0xa4);
   `send` hands a message to `CResMgr::send(..., "MSQ")`. The messages are an `int` type and a 0x1b0-byte
   payload (`OutMsg`), filled from the value through a `CValueIter` (`CValue.cc`'s list iterator). `notify`
-  (0x805fc00) dispatches on the value id to the senders. Parked (`src/ndr/park/COutBase.cc`): `notify` 197 of
-  220, our bb-reorder copies the `value(-1)` and trace block into the `arg == -1` path where the original jumps
-  back (case orders, a `?:` id and a pointer local tried); `sendGyrSum` (0x805f644, the gyro sum factor kept in
+  (0x805fc00) dispatches on the value id to the senders. Parked (`src/ndr/park/COutBase.cc`): `sendGyrSum` (0x805f644, the gyro sum factor kept in
   `.data` 0x80997a8-0x80997ae) 150 of 312, same blocks and frame, registers differ from the first `next` call;
   `sendTemp` (0x805f9cc) 228 of 238: the `at()` temporaries end before `toTemp` (a `short t` local), which gives
   the original's 0x200 frame with `this` spilled, but loop.c hoists the `next` address where the original
@@ -826,10 +824,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   the original neither hoists the constants nor strength-reduces `s + o` in the run loop and keeps a second copy of
   `s` for the stores (r6); a separate `dst` pointer and the loop flags tried.
 - NavLibs Sensors C helpers (`navsensors.c`; the checksums are C, the same `||` in C++ adds a `bool` `extu.b`):
-  `nmeaChecksumOk` (0x808060c, draft `src/ndr/park/navsensors_checksumOk.c`) 74 of 88: the original carries the
-  character in its own register from the loop end to the next pass (`mov r6,r3` in the delay slot) where ours
-  reloads it; all orders of the three updates, `c` locals and `while`/`for` forms tried. `ubxFrameOk` (0x80806c0,
-  same draft) 104 of 113 at best: the original keeps the inlined checksum's `a`/`b` in the frame (+2/+3) and
+  `ubxFrameOk` (0x80806c0, draft `src/ndr/park/navsensors_checksumOk.c`) 104 of 113 at best: the original keeps the inlined checksum's `a`/`b` in the frame (+2/+3) and
   rereads them after each store; `char`/`unsigned char`, array and pointer helper forms and C++ tried.
 - `GpsNormalizer::navTimeutc` (0x807fa38): 143 of 268; the structure matches with the UTC-valid bit read as
   `(unsigned)(char)b >> 2 & 1` and the leap-day test on `(short)(y % 100)`; the month block allocates other

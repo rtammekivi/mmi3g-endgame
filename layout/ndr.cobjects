@@ -4,7 +4,7 @@
 0804379c src/ndr/time.cc .rodata=0808af4c
 split src/ndr/navutil.cc
 split src/ndr/UbxMessage.cc
-split src/ndr/navsensors.c
+split src/ndr/navsensors.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/logstream.c
 split src/ndr/CDrCore.cc
 split src/ndr/COutDeadReckoning.cc
@@ -68,7 +68,7 @@ split src/ndr/CTextParser.cc
 split src/ndr/CMutex.cc
 split src/ndr/CStorage.cc
 split src/ndr/COutNotify.cc
-split src/ndr/COutBase.cc
+split src/ndr/COutBase.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CIOSSocket.cc
 split src/ndr/CHfsDevice.cc
 split src/ndr/CHfsNodes.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb

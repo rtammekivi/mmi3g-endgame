@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 /* asmtree-syms: _ZTV8COutBase=0x0808fa30 _ZN8COutBaseC1EiPKcS1_=0x0805f348 _ZN8COutBaseC2EiPKcS1_=0x0805f31c _ZN8COutBaseD0Ev=0x0805f3b4 _ZN8COutBaseD1Ev=0x0805f394 _ZN8COutBaseD2Ev=0x0805f374 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN10CValueIterC1ERK6CValue=0x08046884 _ZN6CValueD1Ev=0x08046a20 */
 #include "CContainer.h"
 #include <string.h>
@@ -167,5 +168,44 @@ unsigned short COutBase::toTemp(int t)
     else
         debugStd(coldMsg, t);
     return r;
+}
+
+void COutBase::notify(CIOSObject *src, int arg)
+{
+    if (arg == -1)
+        arg = src->id();
+    CValue &v = src->value(-1);
+    debugInfo("COutNavCore: id=(%08x)\n", arg);
+    switch (arg) {
+    case 0x10c0002:
+        sendWheel(v);
+        break;
+    case 0x10c0003: {
+        CValueIter it(v);
+        it.reset(1);
+        int on = it.next(0).isTrue();
+        mA0 = on == 1;
+        debugInfo("COutNavCore: rev=%s\n", mA0 == 1 ? "true" : "false");
+        break;
+    }
+    case 0x10c0004:
+        sendGyrSum(v);
+        break;
+    case 0x10c000a:
+        sendStatus(v);
+        break;
+    case 0x10c000e:
+        sendTemp(v);
+        break;
+    case 0x20649:
+        sendGyro(v);
+        break;
+    case 0x205c2:
+        sendRaw(v);
+        break;
+    case 0x2066a:
+        sendGps(v);
+        break;
+    }
 }
 
