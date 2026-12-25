@@ -328,6 +328,8 @@
 080723ac src/SSSProcess/spm/SPM_ConvertListWaitCB.c
 08072524 src/SSSProcess/SPM_AbortConvertListWaitCB.c
 08072588 src/SSSProcess/spm/SPM_ConvertListAbortCB.c
+08072758 src/SSSProcess/spm/SPM_MatchCB.c
+08072c70 src/SSSProcess/spm/SPM_MatchPrepareCB.c
 08072fb4 src/SSSProcess/spm/SPM_MatchGetStatusCB.c
 0807307c src/SSSProcess/spm/SPM_MatchWaitCB.c
 08073218 src/SSSProcess/SPM_AbortMatchWaitCB.c
@@ -511,6 +513,7 @@
 0808e258 src/SSSProcess/saop/SaopSvcComp_AppendVersionInfo.c
 0808e380 src/SSSProcess/saop/Saop_DbgInf_Handler.c
 0808e3fc src/SSSProcess/saop/Saop_GetVersion_Handler.c
+0808e518 src/SSSProcess/saop/Saop_Reset_Handler.c
 0808e5ac src/SSSProcess/saop/SaopSvcComp_Destroy.c
 0808e6a8 src/SSSProcess/saop/Saop_SvcComp_Init.c
 0808ea34 src/SSSProcess/saop/SaopWorkerThread.c
@@ -561,6 +564,7 @@
 08092a30 src/SSSProcess/saop/SaopDevice_WriteChunk.c
 08092e48 src/SSSProcess/saop/SaopDevice_CallDataCbs.c
 08092ebc src/SSSProcess/saop/SaopDevice_CallEndCb.c
+08092f20 src/SSSProcess/saop/SaopDevice_ThreadMain.c
 08093014 src/SSSProcess/saop/SaopChunk_Destroy.c
 08093144 src/SSSProcess/saop/SaopChunk_Lock.c
 080931b4 src/SSSProcess/saop/SaopChunk_Clear.c
