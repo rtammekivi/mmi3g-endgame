@@ -607,12 +607,6 @@ it scored nothing; it was not started this round.
   one-element arrays or structs and max-cse-path-length 1-30 the allocation stays off. The original's order (err r9
   before status, the case 2 call-address pseudo in r9 pushing `d` to r10) needs `err` and `result` allocated before
   `status`.
-- **Hard-parked.** Rounds a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
-  holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
-  struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
-  stack parameters into slots of their own (frame 228), so their pseudos lost the REG_EQUIV to the incoming slot.
-  A struct parameter, a local struct copy, volatile parameters or copies, and address-taken parameters don't give
-  that.
 - **Hard-parked.** Rounds pss-r4e, a16, a17, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. PhoneCtrl_Init (0813f644, C in out/wip/pss-r4e, first draft, 1594 vs 1554 halfwords): sPCtrl_CheckDefValues with
   sPCtrl_GetPhoneProperties and sPCtrl_GetModemProperties inlined, `err = 1;` before every error call, `void
   *const cfg` and `struct PhoneCtrl *const c` on all three helpers (gives the frame of 76). The prologue, the field

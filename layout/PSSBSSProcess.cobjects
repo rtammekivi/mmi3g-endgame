@@ -2274,6 +2274,7 @@
 0813f0b8 src/PSSBSSProcess/ResponseMgr_CompareJobID.c
 0813f0e0 src/PSSBSSProcess/PhoneCtrl_DeInit.c
 0813f2cc src/PSSBSSProcess/sPCtrl_InitInstData.c
+0813f394 src/PSSBSSProcess/sPCtrl_GetInstanceNames.c .rodata=083347a8
 0814029c src/PSSBSSProcess/PCtrl_GetInstByName.c
 0814032c src/PSSBSSProcess/sPCtrl_GetInstBySvcType.c
 08140394 src/PSSBSSProcess/sPCtrl_Disconnect.c
