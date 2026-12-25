@@ -5584,11 +5584,10 @@ Differences are the number of instructions of the best draft that differ. The fl
 - Map viewer 0932....-0934.... (`mapviewer/`, `-Os` flags of the neighbouring files):
   - `0932d06c` (float triangle fill, twin of `CGGRFixedTriangleRasterizer`): 142 lines; the original reads the points' `y`
     again after the clip codes, ours shares the loads. The codes are `(x < left ? 1 : 0) | ...` in an inline function.
-  - `09337758` (`CGDrawJob::findSplitPoint`): 35 lines, `r10`/`r11` swapped between the tile and the split position, the
+    Also ruled out (`out/tri_float.cc`): split x/y in `codeOf`, no-locals `codeOf`, separate `c1`/`c2`/`c3`, fixed-rasterizer sort order, pointer/`const` pointer `clip`, by-value point, `int code = code1 & code2`.
+  - `09337758` (`CGDrawJob::findSplitPoint`): 32 lines (exact 676 bytes, `out/CGDrawJob_findSplitPoint.cc`), `r10`/`r11` swapped between the tile and the split position, the
     rest follows. The helpers are in `CGDrawJob.h` (`locate`, `readPoint`), the outputs are references.
-  - `0933f420` (`CGProvider::overviewBoxAndScale`): 305 lines, mostly renamed registers. The original keeps the pointer to
-    the scale history in a stack slot and copies the view's size once, ours twice. The emptiness test has to stay in the
-    function: as an inline member of the area both temporaries share one slot. The area holds its size as a point.
+  - `0933f420` (`CGProvider::overviewBoxAndScale`): reduced from 305 to 94 lines (`out/obs4_scaleY_first.cc` + `out/obs_hdr2/CGProvider.h`): `const CGProviderSize &size = m_map->view().viewport().size()`, `isInvalid(m_routes.history(), CGProviderArea() == area)`, and `double scaleX = ...; double scaleY = ...; double scale = scaleX; if (scaleY > scale) scale = scaleY;` match the 76-byte frame, `bottomRight` in `r10`, and `dr12`/`dr14`. Remaining: keeping `m_routes.history()` spilled at `@(56,r14)` across top and bottom without evicting `bottomRight` from `r10` (a `const &` local has 13 refs and takes `r10`), plus `dr2`/`dr4` swap on `m_maxScale`.
 
 
 ## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
@@ -5625,10 +5624,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   zero of the later members in the prologue and loads the images argument in the call's delay slot, ours the other way
   round. It needs the light vector set by a loop, the corners as float points and the face renderer in a wrapper with a
   constructor. Ruled out: pointer and int types of the third argument, the zero member inside its neighbours, single flags.
-- `092e3c98` (`CGGlobeRenderer::updateVisibleArea`): 89 of 306 lines from one register: the firmware keeps the zero of the
-  three vectors in fr13 and the far parameter on the stack, ours the reverse, which also puts the lower width in r11. The
-  height is the `else` value of the upper limit and the width is converted ahead of `1.0f - width / total`. Ruled out:
-  vector constructors by value and by reference or with their own zero, a named zero, inline compares, single flags.
+- `092e3c98` (`CGGlobeRenderer::updateVisibleArea`): reduced from 89 to 11 of 306 lines (`out/gva_a7_margin_double.cc`, exact 612 bytes): `const float` on `distance`/`bottom`/`far` prevents `combine` from reusing `far` for `far - distance` (keeping `0.0f` in `fr13`, `far` on stack, and `lowerWidth` in `fr13`), and `double margin` (or inline `offset`) fixes the bottom `offset` math; only `r9` (`&rotation`, 6 refs / 70 insns) and `r10` (`&operator*`, 4 refs / 62 insns) remain swapped in `local-alloc`. Also ruled out: `rotationX` helper, `m_values[16]`, `m_v[3]`, empty dtors, `-fno-regmove`, `-fschedule-insns`, `-fno-gcse`.
 - `092b33a4` (`CGGRTileRenderer`, draws all tiles through `createContext`, `loadBuffers`, `updateLevel` and `draw`): 9 of 286
   lines, only the schedule of the mask in `if (flags & 1) level = 0;` against the stack arguments, one slot earlier in the
   firmware. Two loops from one `int last = m_tiles.count() - 1` are needed. Ruled out: `?:`, `&= -!`, inline and bool forms
@@ -5640,8 +5636,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   Ruled out: declaration order, separate assignments, a local for the page.
   Draft `out/drafts/093adc30.cc` (the whole file, needs `-Isrc/MMI3GApplication/diag`). Ours has one pseudo for both zeros after cse1; the firmware's
   second zero is set in the prologue. Also ruled out: chained assignments in both orders, one local initialised from the other, `0u`, `false`.
-- `093a0b68`: the 0 of the last entry is made with `clrt; movt` and stored through a pointer to the entries. Ruled out:
-  `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
+- `093a0b68`: 10 lines (`out/ms4_x3_v_eq_0.c`, `out/ms2_v1_eq_0.c`): the 0 of the last entry is made with `clrt; movt` and stored through a pointer (`r2 = r0 + 12`, `@(8,r2)`). Writing `result->m_values[0] = 4; result->m_values[1] = 3;` before `int *v = result->m_values;` matches `@(4..16,r0)`, and `result->m_values[1] == 0` emits `clrt; movt r1` but `combine` folds `v[2]` to `@(20,r0)`. Also ruled out: `!result`, `v == 0`, `result->m_values[0] == 0`, `m_amount`/`m_type` compares, sub-struct, cast `(char *)result + 12`.
 - `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
   register, ours into the width's (`bit += from + width` gives the add but swaps the mask and the start). Ruled out: order
   of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope. With `bit += from + width` the start ranks 4242 (7 uses over 33) against 4166 for the mask (10 over 72): one `__asm__ volatile ("");` behind the width gives every register, and as a barrier keeps `mask = 0` and the delay slot store in place (6 lines). Behind the mask loop both grow; the first `mask = 0` moved to its loop changes the code. Draft `out/drafts/093b599c.cc`.
@@ -5663,20 +5658,19 @@ Differences are the number of instructions of the best draft that differ. The fl
   order's id. Ruled out: locals, size types, no prototype, an inline copy, swapped statements.
   Draft `out/drafts/09395040.c`. Without sched2 ours has the id copy, then r4, r6, the callee and r5; the firmware schedules r4, r5, the id load, the
   callee and r6 last.
-- `09396264` (`mostSearchPosition`): 157 lines: the firmware keeps the distance in r5, not in a saved register, and does not
-  hoist the station loop's 15 and amount. Ruled out: station helpers, `else`, short and context forms of the step helper.
+- `09396264` (`mostSearchPosition`): reduced to 142 lines (`out/sp_q1_if_rc.c`, `out/sp7_cnt_a.c` + `out/mmi_most_hdr/mmiMostOrder.h`, where `m_9300[16]` is `STmcPosition m_searchPosition; int m_searchDistance;`): `if (*step == 0) { distance = 0; heading = 0; } else { ... }` with `heading` before `distance` matches `distance` in `r5`, `heading` in `r6`, and the 236-byte frame, and `int count = list->m_amount;` before the `i` loop stops hoisting `15`. Remaining: `r9`/`r13` (`&owner->m_context`/`step` vs `0x6a1bc`), `add #38,r0`, `mov #0,r8` ahead of `initJob`, and `r13`/`r4`/`r8` in the station loop. Also ruled out: `short count`, `limit`, `ctx` local, `job.m_84`/`m_88` swap, `in = &stations`, `-fno-gcse`, `-fno-loop-optimize`.
 - `09397630` (`mostUpdateDestination`): 3 lines: in the name loop `i * 4` and the context pointer swap r8 and r1. Ruled out:
   pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms. Integer sums (`i * 4 + (int)owner->m_context->m_destination.m_56`) put `i * 4` in the address register as the firmware does, then the address and `&chunks` swap r8 and r9 (20 lines). Draft `out/drafts/09397630.c`.
-- `0939d7d0` (`mostSendPosition`): 42 lines: the zero of the kind and of the street text sits in r10 from the start, apart
-  from `segment = 0`. Ruled out: extra zero variables, declaration orders, pointer, array and struct segments.
-- `093914b4` (`CLwtSpellSearch::open`): 13 lines: only which zero register a store uses (r3 for the shorts and ints, r2 for
+- `0939d7d0` (`mostSendPosition`): 42 lines (`out/mmi_most_posposition.c`): the zero of the kind and of the street text sits in r10 from the start, apart
+  from `segment = 0`. Ruled out: extra zero variables, declaration orders, pointer, array and struct segments, C++ `.cc`, `-frerun-cse-after-loop`, `-fno-gcse`, `-fstrict-aliasing`, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-O2`, nested `if`, inline `hasSpeed`, `rc` local, delayed `segment = 0`.
+- `093914b4` (`CLwtSpellSearch::open`): 13 lines (`out/CLwtSpellSearch_open.cc`): only which zero register a store uses (r3 for the shorts and ints, r2 for
   the text, r13 for the position). Ruled out: field orders, an inline clear, chained stores, short and unsigned positions.
-- `093a2b8c` (`extendWay`): 23 lines: the sum of squares is in the register of `start.y`, the loop's way is copied into r7.
+- `093a2b8c` (`extendWay`): 23 lines (`out/extendWay.c`): the sum of squares is in the register of `start.y`, the loop's way is copied into r7.
   Ruled out: `setVector` forms, inline search helpers, id locals, order swaps.
-- `093a277c` (`collectWays`): about 187 lines: the firmware computes `i * 4` anew at each access, keeps the state in r12 and
-  way and direction on the stack. Ruled out: entry pointer, inline read, `continue`, while, switch, a `route` local.
-- `093a23bc` (`findRoundabout`): about 237 lines: the address of the extreme points and the order of the max and min
-  copies. Ruled out: point arrays, struct boxes, a max helper.
+- `093a277c` (`collectWays`): about 187 lines (`out/cw9_no_last.c`, `out/gra_plot_all.c`): the firmware computes `i * 4` anew at each access, keeps the state in r12 and
+  way and direction on the stack (`cse_follow_jumps` + `gcse` CSE `i * 4` across `readWay`, spilling `state`). Also ruled out: `routeWays[i]` without `entry`, `i >= 0 && state != 2`, `do-while`, `-fno-strength-reduce`, `-fno-gcse`, `-fno-cse-follow-jumps`, `-frerun-cse-after-loop`, function-scope `way`/`direction`/`state`.
+- `093a23bc` (`findRoundabout`): about 237 lines (`out/gra_plot_all.c`): the address of the extreme points and the order of the max and min
+  copies (`info.m_start.m_x > bottom` is confirmed in the firmware). Also ruled out: `right`/`bottom` before `left`/`top`, `>` instead of `<`, reordering `west`/`east`/`north`/`south` declarations.
 
 
 ## Navigation, sensors and the literature search (0x9350000-0x938ffff, `mapviewer/`, `nav/`, `lwt/`)
@@ -5692,10 +5686,9 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   statistics after the `memset` of the specular colour, ours before. Ruled out: a variable for the result (local or shared),
   inline wrappers, an array or a class for the colour, `-fno-gcse`. Also ruled out: a `bool` result (with a `bool` or an `int` parameter) and a one-member struct as the result. Draft `out/drafts/093670a4.cc`.
 - `hbListLowerBound` of the image manager's texture list `093682bc` (out/parked/CGSceneryImageManager_lists.cc): 7 instructions; the firmware keeps the shift count -31 in r13 and reloads the element size 20 in the loop, ours the other way round. Ruled out: a separate index, pointer or reference for the middle entry, `count >> 1`, the order of `half`/`rest`. `find` and `insertSorted` with the same comparator match. The two hoisted constants rank 192 (20: 2 uses over 104) and 185 (-31: 2 over 108) for r13, and both are live through the whole loop, so no empty asm separates them. Draft `out/drafts/093682bc.cc` (add `-Isrc/MMI3GApplication/mapviewer`).
-- `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines. The firmware keeps the result of `allocate` in r1
-  with the zero set in both delay slots, ours in r0 with one zero at the top.
-- `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (fblock in r1 and instance in r2, ours the
-  other way round). Ruled out: the order and type of the fblock key, value and reference accessors.
+- `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines (`out/ol3_chblist_default.cc`). The firmware keeps the result of `allocate` in r1
+  with the zero set in both delay slots, ours in r0 with one zero at the top. Also ruled out: inline ternary `m_data(other.m_capacity ? new T[...] : 0)`, `if (!n) return 0`, `n > 0`, `m_capacity`, `T *p = 0`, explicit/inline `CGSceneryOutline` copy ctor, omitting/out-of-lining `~CGSceneryOutline`, `CGSceneryOutlines` subclass copy ctor, `-fno-gcse`, `-fstrict-aliasing`, `-frerun-cse-after-loop`, `-fno-check-new`.
+- `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (`out/HBNal_draft.cc` + `out/hbnal_hdr/`, all 8 stack slots `12..40` match; `spill_reg_order` in `reload1.c` gives `r7` for `NAL_BUSY` and `r8` for `r9+8` enabling `add #-5,r8` for `m_instance`). Also ruled out: `fblockKey` order/add, all-hi-first, `unsigned short` returns, moving `result = NAL_BUSY` before `delete[]`/`trace.error`, `-frename-registers`, `-frerun-cse-after-loop`, `-fno-check-new`, `-fstrict-aliasing`.
 - `nalSysLldI2cReceived` (`09372aa0`): 8 lines. The firmware loads the shift count 24 once into r0 for both length
   computations, ours twice. Ruled out: a flag or `goto` for the shared unmask, `bool`, the order of the zero sets. The
   result is set to 0 ahead of the trace, which puts the zero in `r8`. What is left is the reload register: `r0` for the
