@@ -319,8 +319,8 @@ int CISLitSearch::search(int value, int isKept)
                 int first;
                 int second;
                 if (m_indexBuffer.find(text, &first, &second)) {
-                    entry.m_area.m_values[0] = first;
-                    entry.m_area.m_values[1] = second;
+                    entry.m_area.m_position.m_x = first;
+                    entry.m_area.m_position.m_y = second;
                 }
             }
             addEntry(m_current, m_targetIterator.getLocation(), 99, 0);

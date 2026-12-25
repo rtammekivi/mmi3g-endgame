@@ -39,8 +39,8 @@ void CLwtPoiCategorieSpeller::readLocations()
     CISLitDatabaseIterator *iterator = getLwtLitAccess()->getIterator();
     for (unsigned short i = 0; i < m_amount; i++, categorie++) {
         if ((categorie->m_flags & CLwtPoiCategorie::FlagSubcategories) && categorie->m_location.getBlock() > -1 && iterator->position(&categorie->m_location, 0, 0)) {
-            categorie->m_x = iterator->getTileArea()->m_values[0];
-            categorie->m_y = iterator->getTileArea()->m_values[1];
+            categorie->m_x = iterator->getTileArea()->m_position.m_x;
+            categorie->m_y = iterator->getTileArea()->m_position.m_y;
         } else {
             categorie->m_x = 0;
             categorie->m_y = 0;

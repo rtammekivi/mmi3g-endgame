@@ -61,12 +61,12 @@ int CLwtColumnsFiller::fill(CRequestItem *item)
         m_column = 27;
         break;
     case 385:
-        sscanf(text.getText(), s_rectangleFormat, &m_columns->m_areas[2].m_values[2], &m_columns->m_areas[2].m_values[3],
-               &m_columns->m_areas[2].m_values[4], &m_columns->m_areas[2].m_values[5]);
+        sscanf(text.getText(), s_rectangleFormat, &m_columns->m_areas[2].m_lower.m_x, &m_columns->m_areas[2].m_lower.m_y,
+               &m_columns->m_areas[2].m_upper.m_x, &m_columns->m_areas[2].m_upper.m_y);
         isText = 0;
         break;
     case 124:
-        sscanf(text.getText(), s_positionFormat, &m_columns->m_areas[2].m_values[0], &m_columns->m_areas[2].m_values[1]);
+        sscanf(text.getText(), s_positionFormat, &m_columns->m_areas[2].m_position.m_x, &m_columns->m_areas[2].m_position.m_y);
         isText = 0;
         break;
     case 126:

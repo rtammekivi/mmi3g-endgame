@@ -5163,7 +5163,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   Draft `out/drafts/08f1e9bc.cc` (the body sits in `if (pool)`). Also ruled out: a zero-extended 32-bit `and` (folds to one `tst`), in-place masking of
   a 64-bit local, inline helpers taking the low word or returning the widened mask, a shift pair for the low word, six associations of the three-way
   `and`.
-- `08f14fc4` (`CLwtCountryDetails::fillResult`), 2 lines: the firmware loads the lower edge of the area before it stores the x position. Ruled out: operand order, locals for either edge, inline helper for the centre.
 - `08f1519c` (`CLwtCountryDetails::splitFields`), 7 lines: the firmware reads the first character between the stores of the four field pointers and keeps it in one register. Ruled out: a `char` local, `for` in place of `while`, reading it before the pointers.
   Draft `out/drafts/08f1519c.cc` (7 lines, loop test `isBoth(*text != 0, count <= 3)`). The character has r2 because it is read while the address chain
   of the stores holds r1: `char c = *text;` behind `fields[0] = ...`, `c` in the outer test and `c = *text` at the end of the body gives the entry

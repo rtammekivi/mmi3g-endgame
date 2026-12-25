@@ -12646,3 +12646,7 @@ the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
   conversion loses the variable as `MEM_EXPR`, so sched2 sees a dependence on every later load (`-fno-strict-aliasing`)
   and ranks the store higher. Declare the local as the class that owns the member (`CISLitColumns columns`, not a
   derived `CLwtColumns`); the constructor symbol then is the base's.
+- A load the firmware schedules ahead of an earlier store through another pointer (and ours keeps behind it): the two
+  are different fields of one struct type, which is the only case sched2 treats as independent without strict aliasing.
+  An `int m_values[n]` placeholder hides that: give both sides the real struct (`TLitPoint m_lower` in the area and
+  `TLitPoint m_position` in the result, so the store of `m_x` does not hold back the load of `m_y`).

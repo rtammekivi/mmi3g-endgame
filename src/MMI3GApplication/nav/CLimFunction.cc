@@ -104,12 +104,12 @@ int CLimFunction::writeEntries(const CISLitColumns *columns, SLimEntry *entries,
     }
     const CISLitArea *area = columns->getArea(34);
     if (area) {
-        int longitude = area->m_values[0];
-        int latitude = area->m_values[1];
+        int longitude = area->m_position.m_x;
+        int latitude = area->m_position.m_y;
         if (!longitude && !latitude) {
             if (isCenterAllowed) {
-                longitude = (area->m_values[2] + area->m_values[4]) / 2;
-                latitude = (area->m_values[3] + area->m_values[5]) / 2;
+                longitude = (area->m_lower.m_x + area->m_upper.m_x) / 2;
+                latitude = (area->m_lower.m_y + area->m_upper.m_y) / 2;
                 navTrace(&limTrace, 1, s_useCenter, longitude, latitude);
             }
         }
