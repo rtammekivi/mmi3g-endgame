@@ -5589,7 +5589,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   - `0933f420` (`CGProvider::overviewBoxAndScale`): 305 lines, mostly renamed registers. The original keeps the pointer to
     the scale history in a stack slot and copies the view's size once, ours twice. The emptiness test has to stay in the
     function: as an inline member of the area both temporaries share one slot. The area holds its size as a point.
-  - `0933fbc4` (`CGProvider::updateArea`): about 200 lines; the original spills `this` and keeps `box.add` in `r13`.
 
 
 ## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
