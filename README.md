@@ -3,20 +3,23 @@
 Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 > [!WARNING]
-> Tested on one car so far: an Audi A5 B8 Coupé with the MMI 3G High (head unit 8R0 906 961) on
-> HNav_EU_K0257_6_D1. Don't install it on anything else for now. The 3G Basic build has only run in the emulator.
+> Tested on two cars so far, both with the MMI 3G High on HNav_EU_K0257_6_D1: an Audi A5 B8 Coupé (head unit
+> 8R0 906 961) and an Audi A6 C6 (4E0 035 666 J, MU9307, BOSE). Don't install it on any other unit or firmware for
+> now. The 3G Basic build has only run in the emulator.
 
 | Car | 3G Basic | 3G High | 3G+ |
 | --- | :---: | :---: | :---: |
 | **Latest firmware** | BNav_EU_K0260_1_D1 | HNav_EU_K0257_6_D1 | HN+_EU_AU3G_K0942_3 |
 | A4 B8 | ⏳ | ⏳ | ❌ |
 | A5 B8 | ⏳ | ✅ | ❌ |
-| A6 C6 | ⏳ | ⏳ | ❌ |
+| A6 C6 | ⏳ | ✅ [¹](https://github.com/rtammekivi/mmi3g-endgame/issues/4) | ❌ |
 | A8 D3 | ❌ | ⏳ | ❌ |
 | Q5 8R | ⏳ | ⏳ | ❌ |
 | Q7 4L | ⏳ | ⏳ | ❌ |
 
 ✅ tested, ⏳ untested, ❌ not supported.
+
+¹ Release 2003, reported by a user: Bluetooth audio works, Android Auto not reported yet.
 
 ## Added features
 
@@ -37,6 +40,9 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 | **Unattended update** | ✅ | ✅ | No more waiting around to press OK; the update runs through and restarts by itself. |
 
 ✅ included, ❌ not included. The 3G Basic build has only run in the emulator.
+
+If the phone shows no PIN confirmation when pairing it as a media player, pair it as a hands-free telephone first.
+Bluetooth audio then connects too, and the hands-free connection can be turned off again.
 
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
 `CLUSTER.md` for what the cluster can show, `NAV-MAPS.md` for the maps switch.
