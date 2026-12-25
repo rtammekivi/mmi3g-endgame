@@ -2532,9 +2532,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   instead of a named next index.
 - `082ca694` (drops oncoming ways of a cross): 3 of 4 functions of the family match (`zfCounterWays.cc`). Code agrees with one index for both loops and
   `isSet`/`kindOf` helpers; the registers do not: the original has `&cross->m_way` in `r8`, ours in `r13` because it lives on into the last loop. Draft `out/drafts/082ca694.cc`: gcse (off: the registers agree) merges the `&cross->m_way` of the last loop with the local of the first block only while one computation reaches it. With a `way` local for the first block and `&cross->m_way.m_id` written out in the shifted branch two reach the loop, the address is computed again there and all callee-saved registers and the first 190 lines agree. Left: the firmware hoists both `cross + 24` and `cross + 108` out of the last loop and reads the flags through them, ours hoists only the first (inline `isMotorway(const SCrossWay *)` per test; one helper taking both is worse). The pair test is an inline `isBoth(first != 0, second != 0)`, and the trace reads `cross->m_way.m_id`.
-- `082cc558` (oncoming flag of a cross): 7 lines left, all in the loop test `i >= 0 && sides != 3`: the shifted sign and the comparison sit in
-  each other's registers and `mov r11,r1` is not pulled into two delay slots. It takes a `const` tree pointer and an `int` index stepped with
-  `i = (short)(i - 1)` or a `short` one with the test in a helper.
 
 ## Car CDEF handlers
 

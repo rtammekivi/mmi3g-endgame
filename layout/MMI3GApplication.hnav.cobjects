@@ -6605,6 +6605,7 @@ split src/MMI3GApplication/nav/guidanceOutput.cc
 split src/MMI3GApplication/navcore/scout/scoutWeights.cc
 split src/MMI3GApplication/nav/maneuverSigns.cc
 split src/MMI3GApplication/nav/routeElementLoad.cc
+split src/MMI3GApplication/nav/markOncoming.cc
 split src/MMI3GApplication/nav/startVector.cc
 split src/MMI3GApplication/nav/namedStreetSearch.cc
 split src/MMI3GApplication/nav/CManPointFinder_crossings.cc
