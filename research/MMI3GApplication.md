@@ -4397,8 +4397,6 @@ Parked functions, each complete in logic; the differences are what is left after
 ## Navigation atlas, trail, terrain and gdb (`nav/`, 0x8ca0000-0x8caffff)
 
 - Trail and terrain (`CGTrailController.cc`, `CGTerrainController.cc`):
-  - `08ca0aa8` `completeGetContainer` (17 lines, registers): the firmware keeps the trace info in `r9` through the loop's trace and
-    the list in `r12`. Ruled out: loop forms, inline trace helper, flags.
   - `08ca1bf8` `pushTrackpointUpdate` (8 lines): `r10`/`r11` of the trace info and the log address swapped, one load a store
     earlier. Ruled out: store orders, slot reference.
   - `08ca17d8` `requestFreeContainer` (2 lines): load order of `base` and `end`. Ruled out: operand order, pointer types, helpers.
