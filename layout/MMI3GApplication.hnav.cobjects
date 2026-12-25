@@ -1732,6 +1732,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerLastModesManager_mediumChange.cc
 split src/MMI3GApplication/mme/CLastModesQueryExecutor_select.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_updates.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_setPath.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_skipFolder.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_parentTypeFlags.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_cachedFolder.cc
