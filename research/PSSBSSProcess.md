@@ -607,12 +607,6 @@ it scored nothing; it was not started this round.
   one-element arrays or structs and max-cse-path-length 1-30 the allocation stays off. The original's order (err r9
   before status, the case 2 call-address pseudo in r9 pushing `d` to r10) needs `err` and `result` allocated before
   `status`.
-- **Hard-parked.** Rounds a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
-  holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
-  struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
-  stack parameters into slots of their own (frame 228), so their pseudos lost the REG_EQUIV to the incoming slot.
-  A struct parameter, a local struct copy, volatile parameters or copies, and address-taken parameters don't give
-  that.
 - **Hard-parked.** Rounds pss-r4e, a16, a17, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. PhoneCtrl_Init (0813f644, C in out/wip/pss-r4e, first draft, 1594 vs 1554 halfwords): sPCtrl_CheckDefValues with
   sPCtrl_GetPhoneProperties and sPCtrl_GetModemProperties inlined, `err = 1;` before every error call, `void
   *const cfg` and `struct PhoneCtrl *const c` on all three helpers (gives the frame of 76). The prologue, the field
@@ -644,25 +638,6 @@ it scored nothing; it was not started this round.
 - **Hard-parked.** Rounds a6, a16, a17, a31, a35, a36, a37, a38, a39, a40, a43. sSimService_ResponseCallbck (08156f60, 2084 bytes, first draft out/wip/unpark-pss-a6/sSimService_ResponseCallbck.c, 1000 vs 1042
   halfwords, 402 aligned lines): a strcmp chain over the eight call names at 0x2c-0x48 with the HnWr/HnRd
   SIMSrvr/SIMClnt and HnStrt/StopSimAP handlers inlined.
-- **Hard-parked.** Rounds a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. sNetAccess_RecvSermuxPorts (08151234, C in out/wip): 3 instructions of scheduling in the descriptor fill (`q`
-  reload early and `x->link.prev` before `x->port`; one or the other, not both). The draft behind that count is lost;
-  the rebuild in out/wip/smsat/rs8.c (107 halfwords) has the frame right (24 bytes, `i`, `port`, `&queue` in slots 12/16/20
-  from one local struct with the `MsgQueueStatus`; in the original those three are probably spill slots, see
-  C-BYTE-MATCH.md) but allocates the port pointer and `rxq` pointer (r12/r13 in the
-  original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
-  Round a29 rewrite (out/wip/unpark-pss-a29/sNetAccess_RecvSermuxPorts.c, 70 raw, 34 aligned): plain `i`, `port`
-  and `qp` locals (spill slots 12/16/20) give the rotated loop; `s = &n->sermux` with `s->port[i + 1]` gives the
-  `n + 0x3d4` then `+ 60` giv base with offsets 32/68; `avail` is in a sub-struct at 0x38 read through `ri =
-  &(*qp)->info` (`add #56; @(8)`); `rb`/`len` in r10/r9 with `rb` set before `qp`. Left: the `n->rxq[i]` giv (4
-  refs over 73 insns) loses to `qp` (3 over 19) and is spilled where the original spills `qp`. `q = *qp` and
-  statement orders, `__builtin_expect` on every test, the type sweep and a flag-pair sweep don't move it.
-  Round a30: written in sNetAccess_XmitSermuxPort's shape (block locals, `h = &q->rxq`, both link store orders) it
-  is 111-117.
-  Round ns7: `register struct SermuxPort *pp __asm__("r12")` and `register void **rq __asm__("r13")` stepped per pass give
-  the original's two givs but hoist their set-up above the `i < n->nports` test (130 against 136 halfwords, 111 differ);
-  the original sets them after the test (`add r11,r4; mov r4,r12; add #60,r12; mov r11,r13` inside the guard), so a
-  the guarded `i = 0; if (i < n->nports) { pins; do { ... } while (i < n->nports); }` form is still 130 halfwords (107
-  differ, frame 16 against 24: `i` and `&queue` are not spilled).
 - **Hard-parked.** Rounds a6, a7, a8, a9, a16, a17, a31, a35, a36, a37, a38, a39, a40, a43. sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
   aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
   calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without

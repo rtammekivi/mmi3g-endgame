@@ -45,7 +45,13 @@ public:
     CThread mThread;
     int mFd;
     char mBuf[2048];
-    CInGpsCfg mCfg;
+    int m0;
+    int mPollMs;
+    int mOpenErrors;
+    int mReopens;
+    int mTimer;
+    int mTimerMs;
+    int mTimerStarts;
     char m8d8[0x10c];
     char m9e4[0x1b0];
     char mb94[0x1b4];

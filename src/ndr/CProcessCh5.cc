@@ -1,4 +1,6 @@
-/* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops */
+/* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5C1EiPKcS1_=0x0805c56c _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN6CValueC1Ev=0x08048910 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
+#define CVALUE_IMPL
 #include <string.h>
 #include "CContainer.h"
 #include "CTrace.h"
@@ -75,7 +77,13 @@ public:
     int processRainSens(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
         __asm__("FUN_0805dcc4");
 
-    char m8c[0x1c];
+    int m8c;
+    int m90;
+    int m94;
+    int m98;
+    int m9c;
+    int ma0;
+    int ma4;
     int mPulseIds[4];
     int mAccInit;
     Ch5Acc mAcc;
@@ -86,7 +94,13 @@ public:
     float mAccFactor;
     unsigned mTime;
     unsigned short mTime10;
-    char m11e[0x16];
+    short m11e;
+    int m120;
+    int mExtGyroInit;
+    unsigned short mExtGyroTicks;
+    short m12a;
+    unsigned mExtGyroTime;
+    int mExtGyroVal;
     char m134;
     char m135;
     CValue m138;
@@ -107,6 +121,26 @@ const char *CProcessCh5::className()
     if (n == 0)
         n = "unknown";
     return n;
+}
+
+CProcessCh5::CProcessCh5(int id, const char *name, const char *b)
+    : CContainer(id, name, b),
+      m8c(0), m90(0), m94(0), m98(0), m9c(0), ma0(0), ma4(0),
+      mAccInit(0), mAccScale(0), mTime(0), mTime10(0), m120(0),
+      mExtGyroInit(0), mExtGyroTicks(0), mExtGyroTime(0), mExtGyroVal(0),
+      m134(1), m135(1)
+{
+    mPulseIds[0] = 0x200d2;
+    mPulseIds[1] = 0x200d3;
+    mPulseIds[2] = 0x200d4;
+    mPulseIds[3] = 0x200d5;
+    memset(&mAccRec, 0, sizeof mAccRec);
+    CIOSObject *o1 = rootObject()->member(0x2021b);
+    o1->addListener(this, -1);
+    m134 = o1->value(-1).ucharValue();
+    CIOSObject *o2 = rootObject()->member(0x2025f);
+    o2->addListener(this, -1);
+    m135 = o2->value(-1).ucharValue();
 }
 
 CProcessCh5::~CProcessCh5()
@@ -157,6 +191,171 @@ int CProcessCh5::processOutsideTemp(unsigned char id, const unsigned char *msg, 
         debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "Tempr", ts, t);
     m138.assign(-80);
     member(0x204a6)->update(m138, -1);
+    return 0;
+}
+
+struct Ch5StrAngle {
+    unsigned short a;
+    unsigned char b;
+};
+
+struct Ch5Brake {
+    unsigned char a;
+    unsigned char b;
+};
+
+int CProcessCh5::processSteeringAngle(unsigned char id, const unsigned char *msg, unsigned short len,
+                                      unsigned char flags)
+{
+    if (len != 3) {
+        debugErr("CProcessCh5::processSTR_ANGLE length error data/length received %i/%i\n", len, 3);
+        return -1;
+    }
+    const Ch5StrAngle *p = (const Ch5StrAngle *)msg;
+    m138.assign(mTime10);
+    member(0x20367)->update(m138, -1);
+    m138.assign(p->a);
+    member(0x20366)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 3, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %04X %02X\n", getTimeMs(), "StWhe", ts, p->a, p->b);
+    else
+        debugStd("[%010lu]!%s %04X %04X %02X\n", getTimeMs(), "StWhe", ts, p->a, p->b);
+    return 0;
+}
+
+int CProcessCh5::processBrakeLightEsp(unsigned char id, const unsigned char *msg, unsigned short len,
+                                      unsigned char flags)
+{
+    if (len != 2) {
+        debugErr("CProcessCh5::processBrakeLightESP length error %i/%i\n", len, 2);
+        return -1;
+    }
+    const Ch5Brake *p = (const Ch5Brake *)msg;
+    m138.assign(p->a);
+    member(0x20395)->update(m138, -1);
+    m138.assign(p->b);
+    member(0x20396)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 2, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X\n", getTimeMs(), "BrESP", ts, p->a, p->b);
+    return 0;
+}
+
+int CProcessCh5::processWiper(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 1) {
+        debugErr("CProcessCh5::processWiper length %i/%i\n", len, 1);
+        return -1;
+    }
+    unsigned char v = *msg++;
+    long a = v & 1;
+    long b = bitSet(v, 2);
+    long c = bitSet(v >> 2, 1);
+    m138.assign(a);
+    member(0x2039d)->update(m138, -1);
+    m138.assign(b);
+    member(0x203a1)->update(m138, -1);
+    m138.assign(c);
+    member(0x203ac)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X %02X\n", getTimeMs(), "WipSt", ts, a, b, c);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X %02X\n", getTimeMs(), "WipSt", ts, a, b, c);
+    return 0;
+}
+
+struct Ch5ExtGyro {
+    unsigned time;
+    unsigned short a;
+    unsigned short ticks;
+};
+
+int CProcessCh5::processExternalGyro(unsigned char id, const unsigned char *msg, unsigned short len,
+                                     unsigned char flags)
+{
+    if (len != 8) {
+        debugErr("CProcessCh5::processExternalGYRO length error data/length received %i/%i\n", len, 8);
+        return -1;
+    }
+    const Ch5ExtGyro *g = (const Ch5ExtGyro *)msg;
+    if (mExtGyroInit != 0) {
+        unsigned short dt = g->ticks - mExtGyroTicks;
+        int d = (g->time - mExtGyroTime) - ((unsigned)dt * 0x8000);
+        if (m135 & 1)
+            mExtGyroVal += d * 10;
+        else
+            mExtGyroVal -= d * 10;
+    } else {
+        mExtGyroInit = 1;
+    }
+    mExtGyroTicks = g->ticks;
+    mExtGyroTime = g->time;
+    m138.assign(mTime10);
+    member(0x200e2)->update(m138, -1);
+    m138.assignInt(mExtGyroVal);
+    member(0x200df)->update(m138, -1);
+    m138.assign(g->a);
+    member(0x200e0)->update(m138, -1);
+    m138.assign(g->ticks);
+    member(0x200e1)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 8, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %04X %08X %04X\n", getTimeMs(), "EGyro", ts, g->ticks, g->time, g->a);
+    else
+        debugStd("[%010lu]!%s %04X %04X %08X %04X\n", getTimeMs(), "EGyro", ts, g->ticks, g->time, g->a);
+    return 0;
+}
+
+int CProcessCh5::processTimeDate(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 7) {
+        debugErr("CProcessCh5::processTIMEDATE length error %i/%i\n", len, 7);
+        return -1;
+    }
+    const unsigned char *p = msg;
+    const unsigned char *q = msg + 6;
+    m138.assign(mTime10);
+    member(0x2036a)->update(m138, -1);
+    m138.setBytes(msg, 6);
+    member(0x20368)->update(m138, -1);
+    m138.assign(*q);
+    member(0x20369)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 7, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X %02X %02X %02X %02X %02X\n", getTimeMs(), "TimeD", ts,
+                  p[0], p[1], p[2], p[3], p[4], p[5], *q);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X %02X %02X %02X %02X %02X\n", getTimeMs(), "TimeD", ts,
+                 p[0], p[1], p[2], p[3], p[4], p[5], *q);
+    return 0;
+}
+
+int CProcessCh5::processProtocol(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 4) {
+        debugErr("CProcessCh5::processPROTOCOL length error %i/%i\n", len, 4);
+        return -1;
+    }
+    const unsigned short *p = (const unsigned short *)msg;
+    m138.assign(mTime10);
+    member(0x2036c)->update(m138, -1);
+    m138.setBytes(msg, 4);
+    member(0x2036b)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 4, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %04X %04X\n", getTimeMs(), "PrVer", ts, p[0], p[1]);
+    else
+        debugStd("[%010lu]!%s %04X %04X %04X\n", getTimeMs(), "PrVer", ts, p[0], p[1]);
     return 0;
 }
 

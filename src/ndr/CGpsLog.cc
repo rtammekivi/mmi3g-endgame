@@ -1,4 +1,6 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops */
 /* asmtree-syms: _ZN10CLogStreamC1EPvi=0x080624f4 */
+#include <string.h>
 #include "CGpsLog.h"
 
 extern "C" void bitsPut(CLogBits *b, unsigned v, int bits) __asm__("FUN_08080b4c");
@@ -104,6 +106,20 @@ int CLogStream::put(unsigned v, int bits)
 int CGpsLog::putNmea(CLogStream *s, const CLogMsg *m)
 {
     for (short i = 0; i < (short)m->len; i++)
+        s->put(((const char *)m->data)[i], 8);
+    return 0;
+}
+
+int CGpsLog::putUbx(CLogStream *s, const CLogMsg *m)
+{
+    short len;
+    int k = 1;
+    s->put(((const char *)m->data)[0], 8);
+    s->put(((const char *)m->data)[k], 8);
+    memcpy(&len, (const char *)m->data + 2, 2);
+    s->put(len, 16);
+    short off = 4;
+    for (short i = off; i < (short)(len + off + 2); i++)
         s->put(((const char *)m->data)[i], 8);
     return 0;
 }

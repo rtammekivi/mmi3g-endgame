@@ -166,6 +166,34 @@ int CTransTel::d()
     return v;
 }
 
+int CTransTel::setValue(int len, const char *p)
+{
+    int ret = -1;
+    if (p != 0 && mData != 0) {
+        int sz = len + 24;
+        if (mSize <= sz) {
+            char *q = (char *)realloc(mData, sz);
+            if (q == 0) {
+                debugCrit("CTransTel:setValue could not allocate enough memory (%ld)\n", sz);
+                return -1;
+            }
+            mSize = sz;
+            mData = q;
+            memcpy(mData + 4, &mSize, 4);
+            memcpy(mData + 20, &len, 4);
+            memcpy(mData + 24, p, len);
+            ret = 0;
+        } else {
+            mSize = sz;
+            memcpy(mData + 4, &mSize, 4);
+            memcpy(mData + 20, &len, 4);
+            memcpy(mData + 24, p, len);
+            ret = 0;
+        }
+    }
+    return ret;
+}
+
 const char *CTransTel::value()
 {
     if (mData == 0 || mSize <= 24)

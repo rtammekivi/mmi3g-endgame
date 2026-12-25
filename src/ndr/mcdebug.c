@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 extern const char *mcRootName __asm__("d_08099bf0");
 extern unsigned mcRootLength __asm__("d_0809a40c");
 extern int mcDefaultLevel __asm__("d_0809a428");
@@ -58,6 +58,7 @@ int mcConsole(void)
 }
 
 #include <unistd.h>
+#include <errno.h>
 #include <pthread.h>
 #include <sys/slog.h>
 
@@ -300,6 +301,29 @@ int mcCmdInputFiles()
 
 int consoleReadLine(char ch, char *buf, int n) __asm__("FUN_0806dc5c");
 
+int consoleReadLine(char ch, char *buf, int n)
+{
+    int t = mcThread(0);
+    int r;
+    int *p;
+    if (n <= 0 || buf == 0)
+        return -1;
+    p = &mcChannelFd[ch];
+    if (*p == -1) {
+        int fd = mcOpenChannel(ch);
+        if (fd == -1)
+            return -1;
+        *p = fd;
+        mcChannelPos[ch] = t;
+    }
+    if (mcChannelPos[ch] != t)
+        return -1;
+    r = read(mcChannelFd[ch], buf, n);
+    if (r == -1 && errno == EAGAIN)
+        r = 0;
+    return r;
+}
+
 int mcCmdInput(const char *cmd)
 {
     char buf[1024];
@@ -504,6 +528,58 @@ extern unsigned long mcNoFreeFlushes __asm__("d_0809a448");
 extern unsigned long mcNoFree __asm__("d_0809a44c");
 extern int mcNoFreeWarned __asm__("d_0809a450");
 char *mcGetBuffer(void) __asm__("FUN_0806e610");
+
+char *mcGetBuffer(void)
+{
+    int i;
+    int busy = 0;
+    mcLockOut(1);
+    for (i = 0; i < 100; i++) {
+        switch (mcBuffers[i].state) {
+        case 0:
+            mcBuffers[i].state = 1;
+            mcUnlockOut(1);
+            mcBuffers[i].marker = 0x12345678;
+            mcNoFreeWarned = 0;
+            return &mcBuffers[i].data[2];
+        case 2:
+            busy = 1;
+            break;
+        case 1:
+        case 3:
+            break;
+        default:
+            mcBuffers[i].state = 3;
+            slogf(10000, 4, "%s mi_getMulticoreBuffer invalid buffer[ %d ].state %d", mcName(), i,
+                  mcBuffers[i].state);
+            break;
+        }
+    }
+    mcNoFree++;
+    if (busy) {
+        mcUnlock();
+        mcNoFreeFlushes++;
+    }
+    for (i = 0; i < 100; i++)
+        if (mcBuffers[i].state == 3)
+            mcBuffers[i].state = 0;
+    for (i = 0; i < 100; i++) {
+        if (mcBuffers[i].state == 0) {
+            mcBuffers[i].state = 1;
+            mcUnlockOut(1);
+            mcBuffers[i].marker = 0x12345678;
+            mcNoFreeWarned = 0;
+            return &mcBuffers[i].data[2];
+        }
+    }
+    mcUnlockOut(1);
+    if (mcNoFreeWarned == 0) {
+        mcNoFreeWarned = 1;
+        slogf(10000, 4, "%s mi_getMulticoreBuffer : no free buffers", mcName());
+    }
+    mcNoBuffer++;
+    return 0;
+}
 
 
 #include <sys/neutrino.h>

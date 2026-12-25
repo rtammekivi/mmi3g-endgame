@@ -6,6 +6,17 @@
 #include "GyroKalman.h"
 #include "SenTrace.h"
 
+CAccum CAccum::Add(const float *d)
+{
+    mLo += *d;
+    if (++mCount > 29999) {
+        mHi += mLo;
+        mCount = 0;
+        mLo = 0.0f;
+    }
+    return *this;
+}
+
 GyroKalman::GyroKalman()
     : mGpsMode(0), m294(0), m298(0), m29c(0.0f), m2a0(0), mPolarityOk(0), mStanding(0), mStandTime(0), m2ae(0),
       m2b0(0), m2b2(0), m2b4(0.0f), m2b8(0.0f), m2bc(0.0f), m2c0(0.0f), m2c4(0.0f), mTick(0), mLastTick(0), mLastA(0), mLastB(0), mHistCount(0),
