@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -fno-implicit-templates -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZThn4_N7CGLayer12processEventEPKi=0x092664b0 _ZN13CGPointerListI12CGTileUpdateE6insertEiiPKPv=0x0805f480 _ZN7CGLayerC1EP13IGHydraClientP18CGLayerDescriptionP11IGCollectoriPiS5_=0x09264e50 _ZN7CGLayerD1Ev=0x09264a48 _ZN7CGLayerD0Ev=0x0926495c _ZN7CGLayer7releaseEv=0x092645e0 _ZN7CGLayer13releaseObjectEv=0x09264668 _ZN7CGLayer12collectTilesER7CHBListI11TGReferenceI6CGTileEE=0x09264d74 _ZN7CGLayer14areaUpdateDoneEi=0x0926522c _ZN7CGLayer11requestAreaERK6CGAreaS2_ii=0x0926530c _ZN7CGLayer7addTileERK11TGReferenceI6CGTileERKyi=0x092658b4 _ZN7CGLayer12cancelUpdateEv=0x09266314 _ZN7CGLayer12processEventEPKi=0x092664bc _ZN7CGLayer19setDummyTilesInAreaEv=0x09266bf0 _ZN7CGLayer14setTilesInAreaERK7CHBListI18SGContainerElementE=0x09266d30 _ZN7CGLayer14tileUpdateDoneEP12CGTileUpdatei=0x09266e94 _ZGVZN7CGLayer8findTileERKyR7CHBListI11TGReferenceI6CGTileEEE11unknownTile=0x09d83b50 _ZN12CGTileUpdateC1EP13IGHydraClientRK11TGReferenceI11IGTileLayerEP11IGCollectorRKySA_RK6SGAreai=0x0926847c _ZN6CGAreaC1Ev=0x09261e98 _ZN6CGAreaD1Ev=0x09261e80 _ZN7CHBListI11TGReferenceI6CGTileEE6resizeEiRKS2_=0x09265118 _ZN7CHBListI11TGReferenceI6CGTileEE7squeezeEv=0x092648a4 _ZN7CHBListI11TGReferenceI6CGTileEEC1Ev=0x0925d70c _ZN7CHBListI11TGReferenceI6CGTileEED1Ev=0x0925d724 _ZN7CHBListI11TGReferenceI6CGTileEEixEi=0x0925c90c _ZN7CHBListI12CScreenPointE6insertEiiPKS0_=0x08d16108 _ZN7CHBListI12CScreenPointE6resizeEiRKS0_=0x0925c85c _ZN7CHBListI12CScreenPointEixEi=0x08d136b0 _ZN7CHBListI18SGContainerElementE6insertEiiPKS0_=0x08c8f5d4 _ZN7CHBListI18SGContainerElementE6removeEii=0x08c8f248 _ZN7CHBListI18SGContainerElementEC1Ev=0x08c89990 _ZN7CHBListI18SGContainerElementED1Ev=0x08c87d0c _ZN7CHBListI18SGContainerElementEixEi=0x09264b58 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZNK7CHBListI18SGContainerElementEixEi=0x08c84368 _ZZN7CGLayer8findTileERKyR7CHBListI11TGReferenceI6CGTileEEE11unknownTile=0x09d83b58 _Znwj=0x0807e738 __sdivsi3_i4=0x08048e3c __tcf_0=0x09264b30 atexit=0x0804bfac _ZN11IGTileLayerC2Ev=0x09268350 _ZN11IGTileLayerD2Ev=0x09268368 _ZN12CGAreaUpdateC1EP13IGHydraClientP11IGTileLayeri=0x09267d9c _ZN12CGAreaUpdateD1Ev=0x09267d54 _ZN13CGPointerListI12CGTileUpdateE2atEi=0x0805f3e4 _ZN13CGPointerListI12CGTileUpdateE6removeEii=0x080772e0 _ZN13CGPointerListI12CGTileUpdateE6resizeEiRKPv=0x080774b0 _ZN17CGPointerListBaseC2Ev=0x0805f2ec _ZN17CGPointerListBaseD2Ev=0x0805f374 _ZN18CGLayerDescriptionD1Ev=0x09264380 _ZN7CHBListI11TGReferenceI6CGTileEE6insertEiiPKS2_=0x09265748 _ZN7CHBListI11TGReferenceI6CGTileEEaSERKS3_=0x09264d34 _ZN7CHBListI12CScreenPointEaSERKS1_=0x08d149bc _ZN7CHBListI17CGSceneryMapPointED1Ev=0x08c89970 _ZN7CHBListI18SGContainerElementE6resizeEiRKS0_=0x08c9f850 _ZN7CHBListI18SGContainerElementE7squeezeEv=0x09264fd8 _ZN7CHBListI18SGContainerElementEaSERKS1_=0x08c8800c _ZNK13CGPointerListI12CGTileUpdateE7indexOfERKPv=0x0807be4c _ZNK7CHBListI11TGReferenceI6CGTileEEixEi=0x09264be8 _ZTV7CGLayer=0x099f9bc0 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZThn4_N7CGLayer12processEventEPKi=0x092664b0 _ZN13CGPointerListI12CGTileUpdateE6insertEiiPKPv=0x0805f480 _ZN7CGLayerC1EP13IGHydraClientP18CGLayerDescriptionP11IGCollectoriPiS6_=0x09264e50 _ZN7CGLayerD1Ev=0x09264a48 _ZN7CGLayerD0Ev=0x0926495c _ZN7CGLayer7releaseEv=0x092645e0 _ZN7CGLayer13releaseObjectEv=0x09264668 _ZN7CGLayer12collectTilesER7CHBListI11TGReferenceI6CGTileEE=0x09264d74 _ZN7CGLayer14areaUpdateDoneEi=0x0926522c _ZN7CGLayer11requestAreaERK6CGAreaS2_ii=0x0926530c _ZN7CGLayer7addTileERK11TGReferenceI6CGTileERKyi=0x092658b4 _ZN7CGLayer12cancelUpdateEv=0x09266314 _ZN7CGLayer12processEventEPKi=0x092664bc _ZN7CGLayer19setDummyTilesInAreaEv=0x09266bf0 _ZN7CGLayer14setTilesInAreaERK7CHBListI18SGContainerElementE=0x09266d30 _ZN7CGLayer14tileUpdateDoneEP12CGTileUpdatei=0x09266e94 _ZGVZN7CGLayer8findTileERKyR7CHBListI11TGReferenceI6CGTileEEE11unknownTile=0x09d83b50 _ZN12CGTileUpdateC1EP13IGHydraClientRK11TGReferenceI11IGTileLayerEP11IGCollectorRKySA_RK6SGAreai=0x0926847c _ZN6CGAreaC1Ev=0x09261e98 _ZN6CGAreaD1Ev=0x09261e80 _ZN7CHBListI11TGReferenceI6CGTileEE6resizeEiRKS2_=0x09265118 _ZN7CHBListI11TGReferenceI6CGTileEE7squeezeEv=0x092648a4 _ZN7CHBListI11TGReferenceI6CGTileEEC1Ev=0x0925d70c _ZN7CHBListI11TGReferenceI6CGTileEED1Ev=0x0925d724 _ZN7CHBListI11TGReferenceI6CGTileEEixEi=0x0925c90c _ZN7CHBListI12CScreenPointE6insertEiiPKS0_=0x08d16108 _ZN7CHBListI12CScreenPointE6resizeEiRKS0_=0x0925c85c _ZN7CHBListI12CScreenPointEixEi=0x08d136b0 _ZN7CHBListI18SGContainerElementE6insertEiiPKS0_=0x08c8f5d4 _ZN7CHBListI18SGContainerElementE6removeEii=0x08c8f248 _ZN7CHBListI18SGContainerElementEC1Ev=0x08c89990 _ZN7CHBListI18SGContainerElementED1Ev=0x08c87d0c _ZN7CHBListI18SGContainerElementEixEi=0x09264b58 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZNK7CHBListI18SGContainerElementEixEi=0x08c84368 _ZZN7CGLayer8findTileERKyR7CHBListI11TGReferenceI6CGTileEEE11unknownTile=0x09d83b58 _Znwj=0x0807e738 __sdivsi3_i4=0x08048e3c __tcf_0=0x09264b30 atexit=0x0804bfac _ZN11IGTileLayerC2Ev=0x09268350 _ZN11IGTileLayerD2Ev=0x09268368 _ZN12CGAreaUpdateC1EP13IGHydraClientP11IGTileLayeri=0x09267d9c _ZN12CGAreaUpdateD1Ev=0x09267d54 _ZN13CGPointerListI12CGTileUpdateE2atEi=0x0805f3e4 _ZN13CGPointerListI12CGTileUpdateE6removeEii=0x080772e0 _ZN13CGPointerListI12CGTileUpdateE6resizeEiRKPv=0x080774b0 _ZN17CGPointerListBaseC2Ev=0x0805f2ec _ZN17CGPointerListBaseD2Ev=0x0805f374 _ZN18CGLayerDescriptionD1Ev=0x09264380 _ZN7CHBListI11TGReferenceI6CGTileEE6insertEiiPKS2_=0x09265748 _ZN7CHBListI11TGReferenceI6CGTileEEaSERKS3_=0x09264d34 _ZN7CHBListI12CScreenPointEaSERKS1_=0x08d149bc _ZN7CHBListI17CGSceneryMapPointED1Ev=0x08c89970 _ZN7CHBListI18SGContainerElementE6resizeEiRKS0_=0x08c9f850 _ZN7CHBListI18SGContainerElementE7squeezeEv=0x09264fd8 _ZN7CHBListI18SGContainerElementEaSERKS1_=0x08c8800c _ZNK13CGPointerListI12CGTileUpdateE7indexOfERKPv=0x0807be4c _ZNK7CHBListI11TGReferenceI6CGTileEEixEi=0x09264be8 _ZTV7CGLayer=0x099f9bc0 _ZdlPv=0x0807e414 */
 #include "CGLayer.h"
 
 unsigned atomic_sub_value(volatile int *target, unsigned value) __asm__("FUN_0804aac8");
@@ -76,15 +76,30 @@ struct CGTileOffset {
     long long m_y;
 };
 
+inline void countLayer(int *statistics, int type)
+{
+    (statistics + type)[Statistics_Layers]++;
+}
+
+inline void countObject(int *statistics, int type)
+{
+    (statistics + type)[Statistics_ObjectReferences]++;
+}
+
 CGLayer::CGLayer(IGHydraClient *client, CGLayerDescription *description, IGCollector *collector, int configuration, int *mutex, int *statistics)
     : m_description(description), m_collector(collector), m_client(client), m_mutex(mutex), m_configuration(configuration),
-      m_areaUpdate(client, this, configuration), m_references(0), m_objectReferences(1), m_burst(1), m_isUpdateRequested(0),
-      m_isObsolete(0), m_scale(0), m_zoomLevel(0), m_pitchAngle(0), m_statistics(statistics)
+      m_areaUpdate(client, this, configuration), m_references(0), m_objectReferences(1), m_statistics(statistics)
 {
+    m_burst = 1;
+    m_isUpdateRequested = 0;
+    m_isObsolete = 0;
+    m_scale = 0;
+    m_zoomLevel = 0;
+    m_pitchAngle = 0;
     if (!m_description)
         hbAssertFailed(142, s_CGLayer_cpp);
-    m_statistics[Statistics_Layers + m_description->type()]++;
-    m_statistics[Statistics_ObjectReferences + m_description->type()]++;
+    countLayer(m_statistics, m_description->type());
+    countObject(m_statistics, m_description->type());
     CHBTrace trace(&traceCreate);
     m_client->addListener(Listener_Layers, this);
     if (trace.isEnabled(Trace_Debug))
