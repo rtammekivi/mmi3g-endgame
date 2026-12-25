@@ -975,16 +975,9 @@ they wait for a separate agent with a fresh approach.
   Swap and flip sweeps: `nv_ps_stream_parse_buffered.cc` 515 to 513.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
-  alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_0812ad20` (SetParam,
-  `src/io-media-nvidia/park/nv_h264dec_set_param.cc`, 56 of 176, the decoder a real class with `void attach`
-  and `int release`/`set_param` virtuals): the shared out-of-line 0x8000000a return comes
-  from `__builtin_expect(!dec, 0)`. Left: the original computes `this + 64` and `created = 0` in the head, before
-  the `i == 0` branch (an edge insertion), and keeps `this` in r11; ours computes the base at its uses and swaps
-  r11/r12. With gcse on it is 73; `bool created`, the expect forms and a `dec` local don't help, nor do `j < 11`/
-  `11 > j`/`10 >= j` loops, `j` declared at the top, `10 < i` and `created` after the range test.
-  b24: an asm use of `created` after the create arms gives 56; with `-fgcse` the same sweeps (real virtuals,
-  pointer-before-value, asm uses) reach 57. Under gcse the create path recomputes `this + 64` at the join, where
-  the original's PRE moved it into each predecessor (head, `params[0]` test, create path).
+  alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `nv_h264dec_set_param.cc`
+  (`FUN_0812ad20`): `if (i <= 10) { ... if (dec) { ... return 0; } } return 0x8000000a;` with `int attach` and
+  `void release` virtuals.
 - DVD IFO attribute accessors (`dvd_attr.cc`): an `add #1` base before an `i*3` index needs a real array member
   (`p->e[i].b`). MP4 (libisomediafile) track helpers (`mp4_track_*.cc`): an unused stack slot is reproduced with an
   unused local and `__asm__("" : : "m"(x))` after the call.
