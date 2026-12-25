@@ -913,6 +913,7 @@
 080aadb8 src/SSSProcess/starrec/DsrParam_ScanValues.c
 080aae2c src/SSSProcess/EncoderWbe11_1528.c
 080aae50 src/SSSProcess/starrec/DsrF_CheckLicense.c
+080aaf0c src/SSSProcess/starrec/DsrF_LoadRecogParams.c
 080ab304 src/SSSProcess/starrec/DsrF_LoadData.c
 080ab6d4 src/SSSProcess/starrec/DsrF_StartAdaptation.c
 080aba54 src/SSSProcess/starrec/DsrF_GetAdaptiveParams.c

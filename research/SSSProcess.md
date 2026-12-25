@@ -207,8 +207,6 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   STTS_ERROR;` arm per call gives the second helper its own `mov #0`, as the firmware has; left are the order of
   those three (`stts` 21 references across 750 insns, the error code 7 across 92, `ret` 24 across 800) and the zero of
   `status`, which the firmware loads on its own and ours shares with the `playing` flag).
-- DSR (`starrec/`, `dsrservice/`): `DsrF_LoadParams` `080aaf0c` (16
-  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0).
 
 ### Drafts with the right structure
 
