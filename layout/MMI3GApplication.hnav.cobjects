@@ -9813,6 +9813,10 @@ split src/MMI3GApplication/mapviewer/CGMapJVRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapJVViewStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerManagerImplStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManagerStaticInit.cc
+split src/MMI3GApplication/mapviewer/pathTablesStaticInit.cc
+split src/MMI3GApplication/mapviewer/CMapDrawParamsStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapWindowStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapViewZoomStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRedrawerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRotatorStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRouteScrollerStaticInit.cc

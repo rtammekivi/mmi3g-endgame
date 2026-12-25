@@ -72,3 +72,15 @@ int mapRegionsBelowMaximumBackBetweenD8(const TGMapPoint &min, const TGMapPoint 
 {
     return computeBelowMaximum(to, from, max);
 }
+
+int mapRegionsAboveMinimum(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to) __asm__("FUN_09256228");
+int mapRegionsAboveMinimum(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to)
+{
+    return computeAboveMinimum(min, from, to);
+}
+
+int mapRegionsBelowMaximum(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256410");
+int mapRegionsBelowMaximum(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(from, to, max);
+}
