@@ -686,6 +686,7 @@
 0809ad50 src/SSSProcess/SAIPSrc_1268.c
 0809adc0 src/SSSProcess/saip/SaipEvent_DeInit.c
 0809af28 src/SSSProcess/saip/SaipEventLists_Clear.c
+0809af90 src/SSSProcess/saip/SaipEventLists_SetSSEEventParams.c
 0809b088 src/SSSProcess/saip/SaipEventLists_SendSSEParamEvents.c
 0809b1b0 src/SSSProcess/saip/SaipEventLists_Init.c
 0809b1fc src/SSSProcess/saip/SaipEventLists_DeInit.c
