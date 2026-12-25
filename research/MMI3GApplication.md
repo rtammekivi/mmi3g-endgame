@@ -5950,10 +5950,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   reads it back through the pointer the constructor used and never forwards the values, ours forwards the 0 and the table entry. Only
   `volatile` accesses gave that. In the loop the index and the first row have `r2` and `r6` swapped. Ruled out: a copied, returned or
   initialized `CGGRPoint`, an array of one, references, `do while (0)`, types and order of the loop's locals.
-- `09335f64` (`CGMapProjection::visibleCorners`, the map corners of the visible trapezoid): same size, 34 lines, registers only. The
-  rectangle and the point array (which starts at the freed size argument) have `r8` and `r9` swapped, and the second `float` of a corner
-  goes through `fr2` instead of `fr1`. Ruled out: `right()`/`bottom()` against sums, named insets, size and position, reference
-  aliases, a point class with and without a base, assignment helpers and a placement `new` for the corner.
 - `092faa84` (`CG3DRenderer::makeDrawArraysFromSoar`, the vertices of a terrain tile): 183 lines, 1480 against 1464 bytes. All
   calls, constants and conditions are there; the texture rectangle and the vertex area are one type (one constructor
   address, `092e54c8`, kept in `r11`). Open: the firmware has the pixel rectangle at 44, its two offsets at 60 and 68 and the
