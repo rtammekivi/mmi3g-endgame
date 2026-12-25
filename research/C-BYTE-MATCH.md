@@ -13122,3 +13122,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **A flag set to 0, conditionally to 1 and then tested, where the firmware keeps the test on every path and ours jumps past it:** gcse's jump bypassing needs
   the compare alone in its block. Test the flag through `static inline bool isSet(const int &flag) { return flag != 0; }`: the reference leaves a copy
   ahead of the compare until combine (`CG3DBrunnel::addRoute`, `092dcba8`).
+- **An element size loaded once ahead of the branches that multiply by it** (`mov #12,r11`, then `mul.l r11,...` in each arm; ours loads 12 per arm): an unused
+  reference to another element at that place, `SGGRLinePoint &old = points[m_position];`. The multiplication dies, its constant stays and cse gives it to
+  the later ones (`CGGRTemporaryLine::setPosition`, `092f1f18`).
