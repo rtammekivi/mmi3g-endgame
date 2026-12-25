@@ -12689,3 +12689,13 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   address-taken parameter is the slot, and cse forwards the caller's register into the helper's reads up to the helper's
   first call. `GdmRes_ResizeString` is `pos = GdmRes_StrLen(value); return GdmRes_InsertString(res, value, pos, len - pos);`
   beside its matched list twin `GdmRes_ResizeList` (105 to 0). `a >= b ? a + n : b + n` gives the add in both arms.
+- **A real recursive call (or `jsr` plus epilogue) in a `void` function where ours loops back or makes a sibcall**, with
+  the callee address loaded late into r1 (so the callee is `void`, not the `int`-without-`return` case): some register
+  variable had its address taken. `optimize_sibling_and_tail_recursive_calls` gives up both when any insn still holds an
+  `ADDRESSOF` (`sequence_uses_addressof`, sibcall.c); `purge_addressof` then puts the variable back in its register, so
+  the code shows nothing else. `GdmRes_SetElement` defaults `elem` through an inlined helper,
+  `GdmRes_DefaultElement(res, &elem)` (`if (*elem == 0) *elem = res->empty;`). An argument cast to another pointer type
+  does not stop the tail recursion.
+- **A value kept in r7 or r3 between two calls with `bt.s`/`mov rX,r7` and `bt.s`/`mov #0,r7` ahead of a jump table**: an
+  inlined helper with `return` in every arm (`if (v->refs == 1) return v; switch (v->type) {...}`); one variable assigned
+  in the caller's `switch` takes a callee-saved register instead (same function, 92 to 0 with the item above).

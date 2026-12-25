@@ -850,6 +850,7 @@
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
 080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
 080a7694 src/SSSProcess/gdmres/GdmRes_ResizeString.c
+080a7774 src/SSSProcess/gdmres/GdmRes_SetElement.c
 080a78b0 src/SSSProcess/gdmres/GdmResPool_Grow.c
 080a7910 src/SSSProcess/gdmres/GdmResPool_Create.c
 080a7988 src/SSSProcess/gdmres/GdmResPool_Destroy.c
