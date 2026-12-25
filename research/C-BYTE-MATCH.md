@@ -12661,3 +12661,7 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   the null test and the stores repeated in both). A shared tail in the source makes one pseudo of the size, whose preference
   for the first arm's argument register takes it from the loaded pointer; crossjumping merges the written-out tails again
   (`DynBuf_Extend`, 40 to 0).
+- **Only `mov.l` pool displacements differ, the pool one entry longer in the firmware**: two of the calls go to different
+  functions. The compare masks relocated words, so read the pool of `out/build-hnav/<name>/asm/.../FUN_<addr>.S`: the
+  "unknown mode" message of `SAIP_AmxPostModeSwitchCB` goes to `SAIP_SendInfo`, its other five to `SAIP_SendError`. The note
+  had it as a scheduling difference after 120 declaration orders.

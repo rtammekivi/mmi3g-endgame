@@ -615,6 +615,7 @@
 08097e44 src/SSSProcess/saip/SAIP_TraceInfo.c
 08097f30 src/SSSProcess/SAIP_1189.c
 08098158 src/SSSProcess/saip/SAIP_GetModeType.c
+080981b8 src/SSSProcess/saip/SAIP_AmxPostModeSwitchCB.c
 080982a8 src/SSSProcess/SAIP_1193.c
 080982f8 src/SSSProcess/saip/SAIP_DeInitMode.c
 080985e4 src/SSSProcess/SAIP_1196.c
