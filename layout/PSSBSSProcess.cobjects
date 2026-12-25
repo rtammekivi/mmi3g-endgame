@@ -2422,6 +2422,7 @@
 08150b1c src/PSSBSSProcess/sNetAccess_XmitSermuxPort.c
 08150bb0 src/PSSBSSProcess/sNetAccess_WriteCallback.c
 08151090 src/PSSBSSProcess/sNetAccess_ESCSequenceThread.c
+08151234 src/PSSBSSProcess/sNetAccess_RecvSermuxPorts.c
 08151a2c src/PSSBSSProcess/sNetAccess_WriteFunction.c
 08151a8c src/PSSBSSProcess/sNetAccess_ComposeModemStatus.c
 08151ae8 src/PSSBSSProcess/sNetAccess_ComposeNADStatus.c
