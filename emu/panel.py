@@ -27,10 +27,15 @@ from gi.repository import Gdk, GLib, Gtk
 
 ioc = importlib.import_module("ioc-key")
 
-W, H = 640, 520
+W, H = 640, 536
 VOLUME_R = 32
 EXTRAS = (("EJECT", "eject"), ("DISPLAY", "display"), ("MFL MODE", "mfl-mode"), ("MFL LEFT", "mfl-left"),
           ("MFL RIGHT", "mfl-right"), ("MFL PTT", "mfl-ptt"), ("MFL INFO", "mfl-info"))
+HINTS = {
+    "stick": "Scroll or up/down keys: rotate    Click: joystick",
+    "push": "Scroll or up/down keys: rotate    Click or Enter: push",
+    "volume-push": "Scroll or +/- keys: volume    Click or 0: push, hold: on/off",
+}
 KEYBOARD = {
     "Return": "push", "KP_Enter": "push", "BackSpace": "back", "Escape": "back", "Left": "prev", "Right": "next",
     "Home": "sk-nw", "End": "sk-sw", "Page_Up": "sk-ne", "Page_Down": "sk-se", "0": "volume-push",
@@ -230,13 +235,17 @@ class PanelWindow(Gtk.Window):
         self.remote = set()
         self.lit = set()
         self.scroll = 0.0
+        self.hint = ""
         self.area = Gtk.DrawingArea()
         self.area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
-                             Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK)
+                             Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK |
+                             Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         self.area.connect("draw", self.draw)
         self.area.connect("button-press-event", self.button_press)
         self.area.connect("button-release-event", self.button_release)
         self.area.connect("scroll-event", self.scrolled)
+        self.area.connect("motion-notify-event", self.moved)
+        self.area.connect("leave-notify-event", lambda *_: self.show_hint(""))
         self.connect("key-press-event", self.key_press)
         self.connect("key-release-event", self.key_release)
         self.connect("focus-out-event", self.release_all)
@@ -329,6 +338,15 @@ class PanelWindow(Gtk.Window):
     def button_release(self, _w, ev):
         if ev.button == 1:
             self.release("mouse")
+
+    def moved(self, _w, ev):
+        kind, name = self.hit(*self.point(ev))
+        self.show_hint(HINTS.get("stick" if kind == "stick" else name, ""))
+
+    def show_hint(self, hint):
+        if hint != self.hint:
+            self.hint = hint
+            self.area.queue_draw()
 
     def scrolled(self, _w, ev):
         ok, _, dy = ev.get_scroll_deltas()
@@ -425,6 +443,7 @@ class PanelWindow(Gtk.Window):
         vx, vy = self.volume()
         self.knob(cr, vx, vy, VOLUME_R, "volume-push" in down)
         self.text(cr, "ON/OFF  VOL", vx, vy + VOLUME_R + 12, 9.5, (0.75, 0.75, 0.75))
+        self.text(cr, self.hint, W / 2, 521, 12, (0.95, 0.95, 0.95))
 
     def shape(self, cr, pts, radius, fill, line):
         n = len(pts)
