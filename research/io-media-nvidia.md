@@ -2583,9 +2583,9 @@ they wait for a separate agent with a fresh approach.
   base, ours `this` then `p` in one block. Ruled out: one `i` (or `i, j, t, total`, `end`) declared at the top
   before or after `off`, a plain `sr_stream *p`.
   hp12: a `"+r"` launder of `n`, 278 to 274 ld.py lines.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
-  frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
-  and a one-int struct parameter don't bring it back.
+- `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the second parameter is `const sp_cmd &a`
+  (an 8-byte command passed by reference to `sp_buf b(0, &a, 0, sizeof(a))`, not `r` — the parked draft had a real bug
+  ignoring `a`, and passing `const sp_cmd &` gives `RTX_UNCHANGING_P` on the home slot so `sched2` matches the store/load order).
 - `nv_pgc_cell_find.cc` (`FUN_0826ae20`, cell lookup by VOB/cell id with a sector fallback): the last index is
   kept as `k = i` at the end of the loop body and re-tested after it; the cell count is `counts & 0xff` of a
   plain word (a bitfield or `unsigned char` cast loads it with `mov.b`).
