@@ -12637,3 +12637,7 @@ the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
   it. The firmware has two: the loop's and one in a block of its own behind the loop. The index is set after the loop,
   under a test of its start value that cprop folds: `for (;;) { p = list.next(); if (!p) { index = 1; break; } if
   (ok(p)) break; } if (index < 0) index = list.position() - 1;` (MMI3GApplication `SotWayPointTracer::enterEquidistant`).
+- **A loop's `mov rI,r1` of the increment copied into the delay slot of the first skip test** (`tst r5,r5; bt.s next;
+  mov r10,r1`, both skips then land behind the copy; ours has a plain `bt` and one instruction less): the tested element
+  is written out at both uses (`if (m_items[i]) { name = m_items[i]->name(); ...`), not read into a local first
+  (MMI3GApplication `CGLoader::canAddResource`).

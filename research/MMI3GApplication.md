@@ -5258,7 +5258,7 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   into `r0` before the test. `isForced` is a `bool`. Ruled out: type accessors by value and by reference, local copies, name buffer scopes.
 - `09278a4c` (`CGMapStyleTMCMarker::appearance`, 9 of 260, registers only): `CGFloatValue(1.0f) + CGFloatValue(length) / CGFloatValue(width)`. The
   firmware adds the ratio to the register that holds 1.0, ours adds 1.0 to the ratio. Ruled out: swapped operands, `+=`, by-value and
-  free operators, one conditional expression, a named factor, single compiler flags. The class is in `CGMapStyleTMCMarker.h`.
+  free operators, one conditional expression, a named factor, single compiler flags. The class is in `CGMapStyleTMCMarker.h`. Read from the dumps: the source order is `one + ratio`, and cse1 swaps it because the first operand is a known constant; the firmware keeps `one` first.
 - 09277bbc (`CGMapStyleCity::drawLabels`): 486 of 1024 lines. The label loops, the panel's bounds loop and the frame size match
   with label accessors (`left()`, `bottom()`), bit-fields for the panel byte and the height flag, and an `int` copy of the
   label count. Left: `100` hoisted out of the layout loop (r12), the order of the outer rectangle's point and size, and the
@@ -5433,8 +5433,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   parameters and locals on the second.
 - `09245aa0` `initializeGdbClient` (gdb client factories): the addresses of `operator new` and the trace info swap `r9`/`r10`. Ruled out:
   10 forms, 41 flags, const locals. Its atlas, lit and terrain siblings match.
-- `09246340` `CGLoader::canAddResource`: with the length computed before the loop only `r8`/`r9` (name, length) swap; inside the loop
-  the `add #1` is not hoisted (4 lines). Ruled out: const, helpers, about 600 combinations.
 - `09246434` `CGLoader::startLoadJob` (17): `status` stays in `r5`, the firmware's in `r0`; `CHeapSingleFileJob *const job` is best.
 - `CAtlasSceneryIterator`: `09247510` `getBounds` (16, `r9`/`r10` swap), `092475ec` `nextObject` (34), `09247a50` `nextPrimitive` (16),
   `09247b2c` `nextMaterial` (222), `09247d74` `readPackedVertices` (110). Not tried: const parameters in the inline helpers of
