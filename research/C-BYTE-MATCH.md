@@ -12728,3 +12728,10 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
 - **Which stack local gets a callee-saved register's zero (`mov.l r10,@r14`) and which the scratch one**: the zero
   inits run in declaration order, and each store takes the latest register known zero: declare the register
   variable (`node = 0`) between the two (all three from `MatcherReadSCT`).
+- **A callee-saved register zeroed in a call's delay slot at the head of an arm, its zero stored through pointers,
+  and the same register counting a loop further down** (`mov #0,r10` ... `mov #1,r10`): the loop counter is zeroed
+  there (`sub = 0; i = 0;`), and the stores take it as the latest known zero. The extra variable use also decides
+  which parameters stay in registers (`SCLFile_Open`, 270 to 4).
+- **Early failures branch to a `ret = 0` far down that skips a later `if (p != 0 && ret == 1)`, while a later failure
+  falls into that test**: the `if` is nested in the `else` of the argument check, not a sibling after it (same
+  function, 4 to 0).

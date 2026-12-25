@@ -472,6 +472,7 @@
 08082f38 src/SSSProcess/spm/SCLFile_GetTitle.c
 08083030 src/SSSProcess/SCLList_ReadF8_2.c
 08083054 src/SSSProcess/SCLList_GetF12.c
+0808306c src/SSSProcess/spm/SCLFile_Open.c
 08083314 src/SSSProcess/spm/SCLFile_Close.c
 08083408 src/SSSProcess/spm/SCLFile_GetData.c
 08083534 src/SSSProcess/spm/SCLFile_GetInlineData.c
