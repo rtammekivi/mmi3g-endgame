@@ -287,6 +287,8 @@
 0806c51c src/SSSProcess/dsrenroll/DSR_GetPrompt.c
 0806d0e4 src/SSSProcess/dsrenroll/SSDsrEnroll_SendRespMsgOfBlockingGetPrompt.c
 0806d184 src/SSSProcess/dsrenroll/SSDsrEnroll_VEPromptEncodedCb.c
+0806d3c0 src/SSSProcess/dsrenroll/SS_GetCatFilePath.c
+0806d624 src/SSSProcess/dsrenroll/SS_GetFilePath.c
 0806d7a0 src/SSSProcess/Prompt_764.c
 0806d7c0 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeLinks.c
 0806d810 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeModeData.c
