@@ -13099,3 +13099,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   compare) (`CAtlasSurfaceModule::createSurfaceLevels`, `08ca6e50`).
 - An element address computed ahead of a constructor call, while the count is read directly: read the count through an accessor of the owner
   (`m_table.items().count()`) and the elements through the member (`CPatType::rebuild`, `08e691a8`).
+- **`list[i]` in a loop kept as `mov i,r1; shll2 r1; mov.l @(r0,r1)` with `list` in memory, while ours makes an auto-increment pointer of it:**
+  set a pointer and step it in a second statement, `const int *index = list; index += i;`; `list + i`, `&list[i]` and helpers all give the
+  auto-increment (`CtemicBthsApi::respSmsRead`, `08fc2a24`).
