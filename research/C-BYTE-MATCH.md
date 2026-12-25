@@ -12749,3 +12749,13 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   same insns and the wrong prediction (`GdmRes_OpSubList`).
 - **One callee-saved register fewer than ours and the loop running on `from` itself**: the loop has no counter of
   its own (`for (; from <= to && from < list->len; from++)`), same function.
+- **A status variable and a short-lived state swap their callee-saved registers**: count the references. A second
+  assignment that only feeds a test (`state != 0 || (state = GetState(c)) != 0`) gives `state` two more references
+  and puts it ahead of `status`; without the assignment the call result is an anonymous pseudo that still lands in
+  the same register (`mov r0,r10` in the `bt.s` slot) when cse stores it as a known zero. **A helper result that
+  shares the status register (`mov #1,r8` again at the helper's head)**: the caller assigns it,
+  `status = Create(...); if (status != 1)`, so `status` is dead across the inlined body (`SPM_GetVersionInfoCB`,
+  507 to 0 with the zero-init order above).
+- **One of several `Send(...); status = 6;` arms is not folded into the shared tail and has its `mov #6,r8` ahead
+  of the `jsr` instead of in its slot**: that arm is written `status = 6; Send(...);`. Crossjumping compares from
+  the end of the arms, so the swapped pair keeps it apart (`SPM_CheckLanguageSupportCB`, 439 to 3).

@@ -339,7 +339,9 @@
 080737cc src/SSSProcess/spm/SPM_MatchResetResultCB.c
 08073964 src/SSSProcess/spm/SPM_ConvertListAvailableCB.c
 08073a6c src/SSSProcess/spm/SPM_ConvertListDeleteCB.c
+08073b50 src/SSSProcess/spm/SPM_GetVersionInfoCB.c
 08074088 src/SSSProcess/spm/SPM_GetVersionCB.c
+080743ec src/SSSProcess/spm/SPM_CheckLanguageSupportCB.c
 08074894 src/SSSProcess/spm/SPM_ResultListDeleteCB.c
 08074b6c src/SSSProcess/spm/SPM_DeInit.c
 08074c68 src/SSSProcess/spm/SPM_Init.c
