@@ -183,7 +183,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
   split state test bring it down from 29),
   `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
-  `SttsConfig_GetDecoder` `080e05bc` (26 halfwords: `ret`, `size`, `value`, `entry`, `found` in this declaration order give the head, with the stack zeros from the register of `ret`. The loop is `while (found == 0 && entry->name != 0)` with `if (found == 0) ret = 2;` behind it, entered by a jump to the test at the bottom: as a diagnosis `goto test;` into a do-while of that form is identical. Every spelling tried gets the exit test copied ahead of the loop and its `found` test folded: while, for, `for (;;)` with breaks, a guarded do-while, `continue` in the body, an inline helper or `?:` in the condition; draft `out/drafts/SttsConfig_GetDecoder.c`), `ExportChannel_SendMsg` `080e38e8`
+  `ExportChannel_SendMsg` `080e38e8`
   (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
   `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
   all three uses to the load; the assignment in the condition, a `goto` to the shared `ret = 4`, an empty `== 0` arm
@@ -359,7 +359,8 @@ live length` from a `-dl -dg` dump.
   string lies in the `.rodata` of `DecoderTts_Create.c`, so the two need one file or the `extern` form.
 - `SSDsr_RecogFromFile` (`080ea6c0`): 72 aligned, 16 bytes short.
 - `DSR_SetInfoMessage` (`080eeacc`, 84 aligned, 4 bytes short) and `DSR_CheckDSR` (`080ee68c`, 263 aligned): the search
-  loops of the original are entered with a `bra` to a bottom test on `found ^ 1`, a shape ours does not give.
+  loops of the original are entered with a `bra` to a bottom test on `found ^ 1`, a shape ours does not give. Untried there: the entry test as an
+  inline helper with two returns in the loop condition, which gave that shape in `SttsConfig_GetDecoder`.
   `DSR_GetRecogInfo` (`080f002c`, no draft) has the same loop.
 - Drafts with the calls in place but registers or loop shapes far off, by aligned lines: `DecoderAns_Decode` `080a1954`
   (134), `Spellm_SortUnits` `080cd3f4` (47), `Spellm_UnpackLanguage` `080d2aa8` (113), `Spellm_FindLanguages` `080d4024`

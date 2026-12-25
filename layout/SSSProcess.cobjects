@@ -1257,6 +1257,7 @@
 080e009c src/SSSProcess/stts/SttsConfig_ListLanguages.c
 080e0328 src/SSSProcess/stts/SttsConfig_FindVoice.c
 080e0570 src/SSSProcess/stts/SttsConfig_GetNumDecoders.c
+080e05bc src/SSSProcess/stts/SttsConfig_GetDecoder.c
 080e06a0 src/SSSProcess/stts/Tag_SkipSpace.c
 080e06d8 src/SSSProcess/stts/Tag_Match.c
 080e0718 src/SSSProcess/stts/Tag_GetAttribute.c
