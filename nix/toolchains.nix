@@ -365,7 +365,7 @@ rec {
     bsdtar -xf $src -C $out --strip-components 6 "0257_6 - 5th/3/MU9308/efs-persist/41/default/efs-persist.efs"
     mkdir -p $out/sss/general
     bsdtar -xf $src -C $out/sss/general --strip-components 6 "0257_6 - 5th/3/sss/general/0/default"
-    (cd $out && sha256sum -c --quiet ${../layout/fw.sha256})
+    (cd $out && sha256sum -c --quiet ${../layout/hnav.fw.sha256})
     echo "eb73578b9c7d6dd17c43b316abe5bc64f68f6ee335237a2f34b09e707a29571b  $out/efs-persist.efs" | sha256sum -c --quiet
   '';
   fw-k0260 = pkgs.runCommand "k0260-1-update" {
