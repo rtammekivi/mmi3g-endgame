@@ -818,9 +818,11 @@
 080a49a4 src/SSSProcess/starrec/PdbLayout_Create.c
 080a4a08 src/SSSProcess/EncoderWbe11_1410.c
 080a4a30 src/SSSProcess/starrec/PdbLayout_Init.c
+080a4a5c src/SSSProcess/starrec/PdbLayout_AddEntry.c
 080a4b1c src/SSSProcess/EncoderWbe11_ReadF36.c
 080a4b40 src/SSSProcess/starrec/Pdb_Write.c
 080a4c74 src/SSSProcess/starrec/Pdb_Read.c
+080a4d40 src/SSSProcess/starrec/Pdb_FindEntry.c
 080a4dd4 src/SSSProcess/gdmres/GdmRes_FillArgs.c
 080a4e98 src/SSSProcess/gdmres/GdmRes_FetchOp.c
 080a4ff0 src/SSSProcess/gdmres/GdmRes_StartDebug.c
