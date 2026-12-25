@@ -93,6 +93,7 @@ struct SGMapStreetName;
 struct SGMapStreetPrimitive;
 struct SGMapStreetPrimitivePoint;
 struct SGMapStyleAreaEntry;
+struct SGMapStyleEvent;
 struct SGMapStyleEventEntry;
 struct SGMapStyleAreaNameEntry;
 struct SGMapStyleScaleRange;
@@ -142,6 +143,7 @@ public:
     unsigned light(const CGMapStylePath &path, const SGMapStyleLight **light) const __asm__("FUN_08d1c8c8");
     unsigned areaFills(const CGMapStylePath &path, const SGMapStyleAreaEntry **entries) const __asm__("FUN_08d1cd98");
     unsigned areaNames(const CGMapStylePath &path, const SGMapStyleAreaNameEntry **entries) const __asm__("FUN_08d1c724");
+    unsigned eventStyles(const CGMapStylePath &path, const SGMapStyleEvent **styles) const __asm__("FUN_08d1cc78");
     unsigned eventMarkers(const CGMapStylePath &path, const SGMapStyleEventEntry **entries) const __asm__("FUN_08d1cc3e");
     unsigned tmcMarkers(const CGMapStylePath &path, const SGMapStyleTmcMarkerEntry **entries) const __asm__("FUN_08d1ca14");
     unsigned cityModelAttributes(const CGMapStylePath &path, const SGMapCityModelAttributes **attributes) const __asm__("FUN_08d1c904");

@@ -12796,3 +12796,8 @@ A constant pool two insns too early with all code equal: a test through a helper
   argument is a class passed by value (by invisible reference), not a `const &`.
 - An address computed after a call inside the assigned value: the assignment is a setter (`next.setY(value(..))`); `next.m_y = ..`
   computes it before the call.
+- `and rA,rB; extu.b; tst` where the firmware has only `tst rA,rB` for `a != 0 && a != 4`: the condition has a name
+  (`bool isUnknown = a != 0 && a != 4; if (isUnknown)`).
+- Maximum loop whose guard is `tst rN,rN` (or compares with the maximum's own zero) where ours loads a second zero: the index is
+  cleared before the maximum (`for (i = 0, last = 0; ..)`).
+- Loop counters that sit in one register all through a long function, also as the count of a counting loop: one `unsigned i` at the top.

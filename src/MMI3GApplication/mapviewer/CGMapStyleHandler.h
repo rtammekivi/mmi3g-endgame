@@ -145,6 +145,7 @@ public:
     virtual void adjustColor(CGMapStyleRgb &color);
     virtual unsigned scaleIndex(unsigned scale);
 
+    void loadStyles() __asm__("FUN_0926ed64");
     void loadNamingAttributes() __asm__("FUN_0926c654");
     void selectPath() __asm__("FUN_0926c844");
     void selectKind(int kind, int style) __asm__("FUN_0926c998");
@@ -173,12 +174,14 @@ public:
     void loadFonts() __asm__("FUN_0926ec84");
 
 private:
-    enum { FontCount = 50 };
+    enum { FontCount = 50, CityCount = 7, FirstCityType = 67 };
 
     CGMapStylePriorityCollisionRule &collisionRule() { return reinterpret_cast<CGMapStylePriorityCollisionRule &>(m_layerTable); }
 
     int m_280[169];
-    int m_956[3];
+    int m_956;
+    unsigned m_majorVersion;
+    unsigned m_minorVersion;
     CGMapFontList m_fonts;
     int m_984;
     float m_brightness;
@@ -279,19 +282,26 @@ private:
     unsigned m_maximumScale;
     int m_2336;
     int m_2340;
-    int m_2344[4];
+    const unsigned *m_accuracies;
+    unsigned m_accuracyCount;
+    float m_heightScale;
+    float m_normalScale;
     unsigned m_shadowScale;
     const SGMapStyleShadowRange *m_shadowRanges;
     int m_shadowRangeCount;
     const SGMapStyleShadow *m_shadow;
     int m_targetMode;
-    int m_2380[2];
+    int m_terrainScale;
+    int m_hasTmcStyles;
     float m_density;
     int m_isReloadNeeded;
     int m_2396[3];
     CGMapStyleScrolling m_scrolling;
     int m_isScaleChanged;
     int m_isStyleChanged;
+    float m_namingDepthScale;
+    int m_isNamingDepthTested;
+    int m_isCityModelDepthTestDisabled;
 };
 
 #endif

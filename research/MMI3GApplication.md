@@ -6049,7 +6049,7 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   (allocation priorities 2182 and 2174). Ruled out: a helper for counting, the loop shapes, operand orders, types and
   declaration order of both variables, extra pointers, initialisers of the result.
 - `09304ec4` `CG3DRenderer::renderTiles` (draft `09304ec4.cc`, the headers have its facts): blocks, calls and frame agree, 4392
-  against 4400 bytes, 62 lines. Most come from the list of the visible tiles: the firmware loads the offset of the list before the
+  against 4400 bytes, 59 lines. Most come from the list of the visible tiles: the firmware loads the offset of the list before the
   constructor's address and reads `tiles` again into `r0` for the test, and the other choice of registers moves the reloads of all
   calls after it by one. The rest is FP register numbers in the mesh height factor and one `add` in the corner loop. Ruled out:
   `for`, `while` and `do` loops, a stepping pointer, a filling constructor or `append(tiles, count)`, helpers, clamps, locals and
