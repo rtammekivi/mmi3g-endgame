@@ -2,16 +2,7 @@
 /* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CGSignPostParser.h"
 #include "CHBTrace.h"
-
-class CGMapSignOptions {
-public:
-    int isPrefixHyphenated() const { return m_flags >> PrefixHyphenShift & 1; }
-
-private:
-    enum { PrefixHyphenShift = 10 };
-
-    unsigned m_flags;
-};
+#include "signTextBlocks.h"
 
 extern const CHBTraceInfo traceReadFromSignPost __asm__("d_09d0f2d8");
 extern const char s_empty[] __asm__("s_09838fcc");
@@ -22,16 +13,6 @@ extern const char s_exitDirection[] __asm__("s_098391ac");
 
 int roadIconIndex(const CHBString &country, const CHBString &prefix) __asm__("FUN_09357554");
 
-inline CHBString concat(const CHBString &a, const CHBString &b)
-{
-    CHBString text(a);
-    text += b;
-    return text;
-}
-
-void readFromSignPost(CHBString *directions, unsigned directionAmount, CHBString &exitNumber, CHBString &roadNumber,
-                      const CGSignPostParser &parser, short &iconIndex, int hasPrefix, CHBString &turnToStreet,
-                      CHBString &fromStreet, CGMapSignOptions options) __asm__("FUN_08d50918");
 void readFromSignPost(CHBString *directions, unsigned directionAmount, CHBString &exitNumber, CHBString &roadNumber,
                       const CGSignPostParser &parser, short &iconIndex, int hasPrefix, CHBString &turnToStreet,
                       CHBString &fromStreet, CGMapSignOptions options)
