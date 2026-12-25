@@ -29,8 +29,16 @@ private:
 };
 
 struct CGSurfacePoint {
-    CGSurfacePoint() : m_x(0), m_y(0) {}
-    CGSurfacePoint(int x, int y) : m_x(x), m_y(y) {}
+    CGSurfacePoint()
+    {
+        m_v[0] = 0;
+        m_v[1] = 0;
+    }
+    CGSurfacePoint(int x, int y)
+    {
+        m_v[0] = x;
+        m_v[1] = y;
+    }
     ~CGSurfacePoint() {}
     CGSurfacePoint &operator=(const CGSurfacePoint &other)
     {
@@ -38,9 +46,18 @@ struct CGSurfacePoint {
         m_y = other.m_y;
         return *this;
     }
+    int &x() { return m_v[0]; }
+    int &y() { return m_v[1]; }
+    int x() const { return m_v[0]; }
+    int y() const { return m_v[1]; }
 
-    int m_x;
-    int m_y;
+    union {
+        struct {
+            int m_x;
+            int m_y;
+        };
+        int m_v[2];
+    };
 };
 
 struct CGSurfaceCorner {
@@ -55,9 +72,9 @@ struct CGSurfaceArea {
     ~CGSurfaceArea() {}
     CGSurfaceArea &operator=(const CGSurfaceArea &other) __asm__("FUN_080bbd40");
     CGSurfaceArea &intersect(const CGSurfaceArea &other) __asm__("FUN_08d51ac0");
-    int right() const { return m_corner.m_x + m_size.m_x; }
-    int bottom() const { return m_corner.m_y + m_size.m_y; }
-    bool isEmpty() const { return m_size.m_x == 0 || m_size.m_y == 0; }
+    int right() const { return m_corner.x() + m_size.x(); }
+    int bottom() const { return m_corner.y() + m_size.y(); }
+    bool isEmpty() const { return m_size.x() == 0 || m_size.y() == 0; }
     CGSurfaceArea &normalize() __asm__("FUN_080bc260");
     void setCorner(int x, int y)
     {
