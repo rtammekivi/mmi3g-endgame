@@ -23,7 +23,7 @@ public:
     virtual void speakStreetNumber(short number) = 0;
     virtual void spell(const char *text) = 0;
     virtual void speakPrefix(int prefix) = 0;
-    virtual void v80() = 0;
+    virtual void speakSegment(int id) = 0;
     virtual void speakExitNumber(short number) = 0;
     virtual void setNumbering(int numbering) = 0;
     virtual void speakStreetKind(int kind) = 0;

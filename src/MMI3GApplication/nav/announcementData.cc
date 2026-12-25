@@ -10,9 +10,9 @@ void fillAnnouncement(SAnnouncement *data, SManeuverRecord *maneuver)
 {
     memset(data, 0, sizeof(*data));
     data->m_distance = spokenDistance();
-    clearRecord((SSegmentRecord *)data->m_record);
+    clearRecord((SSegmentRecord *)&data->m_record);
     if (maneuver->m_announcement == 20)
-        maneuver->m_next.copyRecord((SSegmentRecord *)data->m_record, 1);
+        maneuver->m_next.copyRecord((SSegmentRecord *)&data->m_record, 1);
     data->m_side = maneuver->m_side;
     data->m_street = maneuver->m_street;
     data->m_exitNumber = maneuver->m_exitNumber;

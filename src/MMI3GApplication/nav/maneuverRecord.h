@@ -68,9 +68,18 @@ struct SManeuverRecord {
     int m_exitDistance;
 };
 
+struct SStreetRecord {
+    int m_id;
+    unsigned short m_number;
+    char m_6;
+    char m_name[229];
+    char m_isNumbered;
+    char m_237[7];
+};
+
 struct SAnnouncement {
     int m_distance;
-    int m_record[61];
+    SStreetRecord m_record;
     int m_side;
     int m_street;
     short m_exitNumber;
