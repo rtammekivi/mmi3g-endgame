@@ -12919,3 +12919,43 @@ the test is written out in the condition. An inline helper with `&&` inside join
 - **Two spilled locals in each other's stack slot** (`@(4,r14)` and `@r14` exchanged, registers right): reload hands
   out the slots by pseudo number, so swap the two declarations; the one declared first gets the lower slot
   (`Features_AddPenalties`: `int *index;` ahead of `int max = table->max;`).
+
+**What the renamer left free tells the statement order.** Under `-frename-registers` a chain takes the register used
+longest ago that is free over the chain's span. When the firmware took a newer one where ours took the oldest, the
+oldest was not free there: its last use stands behind the chain in the source. `mov #3,r5` against ours `mov #3,r14`
+for `state = 3` beside `pkg->filedefs[i] = NULL` through `@r14`: the firmware has `state = 3;` first, so the address
+is still live over the constant (`res_package_if_ctl`). When no order inside the block can keep the register busy,
+some other block was renamed in between: move each neighbouring block there in turn and read the picks of the block,
+not the score. A `switch` case whose picks come right only with any other block ahead of it is not in the `switch`:
+the firmware renamed the statement behind the `switch` first. The case sets a flag and breaks, and its body is the
+`else` of `if (!crc_line) config->crc = crc; else { ... }` behind the `switch`; jump threading sends the case straight
+there and drops the flag (`loader_filedef_parseline`, 759 halfwords to 0).
+
+**An empty counting loop that counts up from a zero of its own** (`mov #0,r10; cmp/ge r9,r10; mov #0,r2; bt.s skip;`
+then `add #1,r2; cmp/ge r9,r2; bf.s; add #1,r2`, ours `dt`): loop.c reverses only a loop with the exit test copied
+to its entry (`loop->vtop`), which a `do` loop does not have, and the entry test is on another variable. `i = 0; j =
+0; while (i < len) { do j++; while (j < len); break; }` gives it; an `if` in place of the outer `while` aligns the
+loop to 32 bytes (`loader_filedef_read`).
+
+**Which of two hoisted values keeps the last saved register is their order in the source.** Values loop.c hoists
+(a constant offset, a frame address, a callee's address) have two or three references each and tie in `global.c`;
+the lower pseudo wins, and that is the one expanded first. The loser is rebuilt at each use (`mov.w K,r6; add r1,r6;
+mov r15,r0; mov.l @(r0,r6),r5` for a frame array, ours `mov r9,r13` ahead of the loop): the arm that uses the
+winner stands first, `if (p == NULL) { config->digest_type = 'i'; } else { strncpy(...); }` (same function).
+An index sum built as `mov r1,r8; add r4,r8` is `n + first`, `mov.l @(12,r5),r8; add r4,r8` is `first + n`.
+
+**A search loop over a global array whose element address is carried round the loop in two registers** (`add #4,r8;
+mov.l @(8,r8),r1; tst r1,r1; bf.s top; mov r8,r11` with `mov.l @(8,r11),r4` at the top, ours `shll2` and `add` in each
+turn): gcse's PRE made `&array + i * 4` as a whole redundant at the loop top, which it can only when the body's `i * 4`
+is the pseudo of the loop test. cse1 does that (`cse_set_around_loop`) when the copy of the test at the loop entry
+still has the shift, and it has folded the shift away when it knows `i` there. Initialise the index where cse1
+cannot see it from the loop entry, in its declaration ahead of an earlier loop: `int i = 0; ... for (; names[i] !=
+NULL; i++)` (`console_parse`, 144 halfwords to 47).
+
+**The arm of a search loop that loop.c moves out is the one between a conditional jump and the `break`.** A block
+without labels that a conditional jump skips and that ends in the jump out of the loop is moved in front of the loop
+before the loop is scanned, so its constants and addresses are no longer the loop's. The firmware shows where the
+arm stood: `mov.w K,r12; add r2,r12` for a second pointer (ours `mov r2,r12; mov.w K,r1; add r1,r12`) and a call
+through `r1` behind `mov.w K,r0` say that the constant of the plain arm was hoisted with the other arms' (three
+matching sets are worth moving, two are not), did not get a register and is rebuilt by reload at both uses. Then the
+plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL, 0); }` (`console_parse`, 47 to 0).
