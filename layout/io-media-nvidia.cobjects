@@ -1931,6 +1931,7 @@
 081f00a0 src/io-media-nvidia/nv_spu_render_mode.cc
 081f00e0 src/io-media-nvidia/nv_spu_pes_header.cc
 081f05c0 src/io-media-nvidia/nv_spu_dcsq.cc
+081f0ca0 src/io-media-nvidia/nv_spu_colcon.cc
 081f0fc0 src/io-media-nvidia/nv_spu_render_time.cc
 081f1040 src/io-media-nvidia/nv_spu_render_yuv.cc
 081f1500 src/io-media-nvidia/nv_spu_render_fill.cc

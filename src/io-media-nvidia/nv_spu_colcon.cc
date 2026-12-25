@@ -35,41 +35,41 @@ int gk_colcon(gk_r *r, gk_ent *e)
     unsigned n;
     unsigned off = 0;
     for (;;) {
-        __asm__ ("" : "+m" (off));
         if (e->data[off] == 15 && e->data[off + 1] == 0xff && e->data[off + 2] == 0xff && e->data[off + 3] == 0xff)
             return 0;
         unsigned char *p = &e->data[off];
-        unsigned y = (p[0] & 3) << 8 | p[1];
-        __asm__ ("" : "+r" (y));
+        unsigned y = ((p[0] & 3) << 8) | p[1];
         n = p[2] >> 4;
+        yend = (((char)p[2] & 3) << 8) | p[3];
         off += 4;
-        yend = (p[2] & 3) << 8 | p[3];
         if (y <= 1 || yend > 574)
             return 1;
         int k = 0;
         unsigned prev;
+        unsigned x;
         for (unsigned char i = 0; i < n; i++) {
-            p = &e->data[off];
-            unsigned x = (p[0] & 3) << 8 | p[1];
             if (k != 0) {
+                x = ((e->data[off] & 3) << 8) | e->data[off + 1];
                 if (r->sub.mode & 0x200)
                     r->blit(r, e, r->pal, prev - e->x0, y - e->y0, prev - e->x0, y - e->y0, x - prev + 1, yend - y + 1);
                 else
                     r->blit(r, e, r->pal, prev - e->x0, y - e->y0, prev, y, x - prev + 1, yend - y + 1);
                 prev = x;
             } else {
-                prev = x;
+                prev = (e->data[off] & 3) << 8;
+                prev |= e->data[off + 1];
                 k = 1;
             }
-            r->col(r, e, p[3] & 15, p[5] & 15, p[3] >> 4, p[5] >> 4, p[2] & 15, p[4] & 15, p[2] >> 4, p[4] >> 4);
+            r->col(r, e, e->data[off + 3] & 15, e->data[off + 5] & 15, e->data[off + 3] >> 4, e->data[off + 5] >> 4,
+                   e->data[off + 2] & 15, e->data[off + 4] & 15, e->data[off + 2] >> 4, e->data[off + 4] >> 4);
             off += 6;
         }
         if (k) {
-            unsigned short xe = e->x1 + 1;
+            x = (unsigned short)(e->x1 + 1);
             if (r->sub.mode & 0x200)
-                r->blit(r, e, r->pal, prev - e->x0, y - e->y0, prev - e->x0, y - e->y0, xe - prev + 1, yend - y + 1);
+                r->blit(r, e, r->pal, prev - e->x0, y - e->y0, prev - e->x0, y - e->y0, x - prev + 1, yend - y + 1);
             else
-                r->blit(r, e, r->pal, prev - e->x0, y - e->y0, prev, y, xe - prev + 1, yend - y + 1);
+                r->blit(r, e, r->pal, prev - e->x0, y - e->y0, prev, y, x - prev + 1, yend - y + 1);
         }
     }
 }

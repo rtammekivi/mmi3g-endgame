@@ -2385,17 +2385,8 @@ they wait for a separate agent with a fresh approach.
 - `nv_spu_render_ent.cc` (`FUN_081f1aa0`): `gf_render_area` takes two arguments `(r, e)` (matching the shared sibcall
   epilogue with `gf_render_next`), `r->sub.mode` accessed directly through `r` (not a `gf_rsub *s` pointer, so TBAA
   separates `r->sub.mode` from `r->last`), and `enum U8 used[9]` with `-fshort-enums` (zero pins/asms).
-- Parked **Hard-parked.** Rounds h2, h4, h12. `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
-  0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
-  outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
-  everywhere after. Ruled out: `x` per blit arm, one blit call with conditional arguments, a `p` pointer against
-  `e->data[off]` indexing, declaration order, and the `-f` flag sweep (`-fno-gcse` gets closest at 312).
-  Swap and flip sweeps: `nv_spu_colcon.cc` 336 to 323.
-  h12: `__asm__ ("" : "+m" (off));` at the top of the outer loop keeps `off` in a frame slot as the original
-  does, so `e + off + 108` is recomputed per use, frame (24) and size (800) now match the original (the old draft
-  was 64 bytes short); 202 instructions differ by the alignment-robust count against 280. Left: `off` sits at
-  `@r15` where the original has `@(8,r15)`, and the header bytes are read with `@r3+` post-increments in the
-  original (`*p++` forms are 217-239). Laundering `e` (outer or inner loop) is 270-297, a `volatile` `off` 225.
+- `nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and 0x34500):
+  read `x` inside `if (k != 0)` and `prev` in the `else` arm as two statements (`prev = (e->data[off] & 3) << 8; prev |= e->data[off + 1];`, putting `prev` ahead of `e`), share one loop-scope `unsigned x` with the tail blit (`x = (unsigned short)(e->x1 + 1)`), and decode the header as `yend = (((char)p[2] & 3) << 8) | p[3]` (zero `__asm__`).
 
 ## Marshalling proxy (0x81f1fe0 on)
 
