@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c __fpscr_values=0x09a61230 _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZN10CGMapStyleC2EP17CGMapPointContext=0x0926b9c8 _ZTV13CGMapStyleSky=0x099fc760 _ZN13CGMapStyleSkyC1EP17CGMapPointContext=0x09273430 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c __fpscr_values=0x09a61230 _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZN10CGMapStyleC2EP17CGMapPointContext=0x0926b9c8 _ZTV13CGMapStyleSky=0x099fc760 _ZN10CGMapStyleD2Ev=0x0926b9e4 _ZN13CGMapStyleSkyD1Ev=0x09273478 _ZN13CGMapStyleSkyD0Ev=0x092734a4 _ZdlPv=0x0807e414 _ZN13CGMapStyleSkyC1EP17CGMapPointContext=0x09273430 */
 #include "CGMapStyleSky.h"
 #include "CHBTrace.h"
 
@@ -13,6 +13,15 @@ CGMapStyleSky::CGMapStyleSky(CGMapPointContext *context)
 {
     m_kind = 5;
     m_height = 0.98f;
+}
+
+CGMapStyleSky::~CGMapStyleSky()
+{
+    m_skies = 0;
+    m_sky = 0;
+    m_icon = 0;
+    m_40 = 0;
+    m_layers = 0;
 }
 
 void CGMapStyleSky::update(int isStyleChanged, bool isForced)
