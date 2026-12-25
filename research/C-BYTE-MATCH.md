@@ -13083,3 +13083,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Failure block with a fresh constant that is not crossjumped into an equal one, and message structs filled for several
   ioctls**: every ioctl sits in its own inline helper with its own message local (`vram_alloc`, `vram_free`, `sys_free`), which
   share one frame slot; a message whose slot lies ahead of theirs is filled in the function itself (`nvma_chan_alloc.cc`).
+- **`(x1 - x0) << 2` against `(x1 - x0) * 4` for an `unsigned short` argument**: only the shift keeps the operands as
+  separate 16-bit registers (`mov.w @r15,r8; exts.w r8,r3`), which changes the spills and every callee-saved register of the
+  function (`nvma_rgb_surf_io.cc`, 56 to 0). `src += a; src += b;` differs from `src += a + b` in the same way.
