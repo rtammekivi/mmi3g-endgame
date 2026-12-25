@@ -91,7 +91,7 @@ int CGMapNameIcon::check(CGMapCollision *collision, int ignored, int isExact)
 }
 
 int CGMapNameIcon::collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius,
-                           SGMapNameHits *const hits, CGMapNameDrawContext *const context, CGMapNameIds *ids)
+                           CGMapObjectSelection *const hits, CGMapNameDrawContext *const context, CGMapNameIds *ids)
 {
     int isFound = 0;
     if (faceView) {

@@ -241,6 +241,9 @@ public:
     void startLookup(CGMapSelectionLookup *lookup) __asm__("FUN_0928c688");
     void insertArea(CGMapProjection *projection, CGMapSelectionListener *listener, CGMapNameContext *view, int request, const SGMapNamePoint &position,
                     const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928f8dc");
+    void insertCircle(CGMapProjection *projection, CGMapSelectionListener *listener, CGMapNameContext *view, int request, const SGMapNamePoint &position,
+                      const SGMapNamePoint &geoPosition, int diameter, CGMapViewSurface *surface, unsigned kinds, int areNamesNeeded)
+        __asm__("FUN_0928ec50");
     void collectArea(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, const SGMapNamePoint &position,
                      const SGMapNameSize &size, CGMapViewSurface &surface, unsigned kinds, int style) __asm__("FUN_0928b664");
 

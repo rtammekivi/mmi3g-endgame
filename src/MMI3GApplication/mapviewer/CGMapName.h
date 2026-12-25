@@ -320,7 +320,7 @@ public:
 };
 
 struct SGMapNameLocation;
-struct SGMapNameHits;
+struct CGMapObjectSelection;
 class CGMapNameIds;
 
 int isNearRect(int left, int top, int right, int bottom, const SGMapNamePoint &point, int radius) __asm__("FUN_0929fbfe");
@@ -409,7 +409,7 @@ public:
     virtual void release(CGMapNameDrawContext *context) = 0;
     virtual void resetImages(CGMapNameDrawContext *context) = 0;
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) = 0;
-    virtual int collectNames(SGMapNameHits *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids);
+    virtual int collectNames(CGMapObjectSelection *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids);
     virtual void location(SGMapNameLocation &location);
     virtual unsigned id();
     virtual void removeFrom(CGMapCollision *collision, void *names);

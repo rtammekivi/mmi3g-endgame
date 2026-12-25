@@ -12622,3 +12622,14 @@ A stack parameter the firmware loads in the prologue and then keeps in a frame s
 parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
 to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
 the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
+
+A stack parameter loaded late, behind stores to a member of a local object, where the firmware loads it first: the member is reached
+through a base class (`((Base *)&local)->m_x`, an indirect reference), which hides that the two cannot overlap. Declare the class
+flat, with the members its own (`CGMapObjectSelection`).
+
+Two call-saved registers swapped and every variant without effect: print `refs`, live length and priority from `.lreg` and `.greg`
+(`floor(log2(refs)) * refs / length`). On an exact tie the lower pseudo number goes first, so declare the variable that should win
+earlier, ahead of the block of the other one, and assign it later. A variable that is spilled or ranks wrong by a few insns wants its
+initialisation moved over a call (`CGMapNameManager::insertCircle`).
+
+A constant pool two insns too early with all code equal: a test through a helper returning `int` where the original is `bool`.

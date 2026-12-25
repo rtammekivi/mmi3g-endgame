@@ -119,8 +119,8 @@ public:
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode);
     virtual int isSame(const SGMapTmcMessageSource &source) __asm__("FUN_09299cb4");
     virtual int place(CGMapNameContext *view, int changes, CGMapNameDrawContext *context, int mode) __asm__("FUN_09299b08");
-    virtual int collect(CGMapNameContext *view, CGMapNameContext *faceView, const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09299d94");
-    virtual int addHit(SGMapNameHits *hits, const SGMapNamePoint &point, const CGMapNameRect *rect) __asm__("FUN_09299ff0");
+    virtual int collect(CGMapNameContext *view, CGMapNameContext *faceView, const SGMapNamePoint &point, int radius, CGMapObjectSelection *hits) __asm__("FUN_09299d94");
+    virtual int addHit(CGMapObjectSelection *hits, const SGMapNamePoint &point, const CGMapNameRect *rect) __asm__("FUN_09299ff0");
     int show(CGMapNameContext *view, int mode, CGMapNameDrawContext *context, CGMapNameValidator *names, int isOthersRemoved) __asm__("FUN_0929991c");
     void set(CGMapNameContext *view, const SGMapTmcMessageSource &source) __asm__("FUN_09299368");
     void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) const __asm__("FUN_09299200");

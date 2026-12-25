@@ -8,7 +8,7 @@ extern "C" float sqrtf(float value);
 
 extern const char noText[] __asm__("d_099ffe78");
 
-int CGMapNameStreetSign::collectNames(const SGMapNamePoint &point, int radius, SGMapNameHits *hits)
+int CGMapNameStreetSign::collectNames(const SGMapNamePoint &point, int radius, CGMapObjectSelection *hits)
 {
     int isHit = 0;
     for (SGMapStreetSign *sign = m_signs; sign; sign = sign->m_next) {
