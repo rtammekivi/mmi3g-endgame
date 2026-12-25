@@ -275,6 +275,7 @@
 08069a48 src/SSSProcess/dsrenroll/DSR_VoiceEnroll.c
 08069f58 src/SSSProcess/dsrenroll/DSR_CheckUtterances.c
 0806a234 src/SSSProcess/dsrenroll/DSR_GetPromptGetStatus.c
+0806a3c4 src/SSSProcess/dsrenroll/SSDsrEnroll_SendRespMsgOfGetPromptWait.c
 0806a45c src/SSSProcess/dsrenroll/DSR_GetPromptWait.c
 0806a5ec src/SSSProcess/dsrenroll/DSR_DeletePrompt.c
 0806a83c src/SSSProcess/dsrenroll/DSR_EndEnroll.c
@@ -410,6 +411,7 @@
 08081130 src/SSSProcess/SPMResult_920.c
 0808118c src/SSSProcess/spm/SPMMsg_FreeStrings.c
 080811d4 src/SSSProcess/spm/SPMMsg_Free.c
+080812a0 src/SSSProcess/spm/SPMMsgAddStringParam.c
 08081384 src/SSSProcess/spm/SPMMsgGetStringParam.c
 0808140c src/SSSProcess/spm/SPMMsgAddStringListParam.c
 080814b8 src/SSSProcess/spm/SPMMsgGetStringListParam.c
@@ -544,6 +546,7 @@
 080913e4 src/SSSProcess/saop/SaopConfig_Destroy.c
 08091468 src/SSSProcess/saop/SaopConfig_Create.c
 08091540 src/SSSProcess/saop/SaopConfig_Load.c
+08091990 src/SSSProcess/saop/SaopDbgInfo_Destroy.c
 08091a38 src/SSSProcess/saop/SaopDbgInfo_Create.c
 08091b1c src/SSSProcess/saop/SaopDbgInfo_SetValues.c
 08091e38 src/SSSProcess/SCLList_1120.c

@@ -228,11 +228,11 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `080fc144` (20), `080fcf88` (41).
 - SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `080981b8` (8),
   `08099f0c` (30), `08098dbc` (22).
-- SAOP: `08091990` (7), `08091d44` (35), `0809283c` (15), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
+- SAOP: `08091d44` (35), `0809283c` (15), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
   ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
   40 s permuter run tried).
 - SPM and DSR: `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
-  `0808306c` (70), `08082918` (28), `0806a3c4` (9), `080812a0` (5), `08077d68` (14), `08082768` (34),
+  `0808306c` (70), `08082918` (28), `08077d68` (14), `08082768` (34),
   `0807d830` (52), `08083934` (10).
 - Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
   the heap. The original allocates `child` before the two heap values; ours has `child` at 7 references across 83
