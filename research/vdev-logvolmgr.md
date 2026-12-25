@@ -38,6 +38,10 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   and `goto` at `c < 0`, `continue` for the line end, a local pointer to the input buffer, inline helpers for the line end,
   `if (c >= 0) {...; continue; }` forms of the read loop (78 at best). The firmware's `bf.s`/`bt.s` with `mov #0,r0` say
   its `c < 0` exit is predicted taken while the loop stays hot; ours predicts it as a loop exit (5%).
+  Also ruled out: `if (c < 0) continue;` (the exit is then predicted 25% by the continue and opcode heuristics instead
+  of 5% as a loop exit, the slots stay empty and the order becomes `comm`, base, offset, `c`; 41), the whole character
+  handling in an inline that returns at `c < 0` (same code as the draft), the line end as a flag or an inline predicate
+  compared with 1 or 0, `__builtin_expect`. Draft: `out/drafts/vdev-logvolmgr/res_comm_check_input.c`.
 - `res_filedef_check_integrity` (`0x08052120`): 1208 of 2144 halfwords, 1038 of 1431 instructions equal; exact up to
   `0x080521a6`, so the prologue and both flags in `r13`/`r14` match. Draft `out/drafts/vdev-logvolmgr/
   res_filedef_check_integrity.c`. What the allocator says is still missing:
