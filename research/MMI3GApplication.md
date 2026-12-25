@@ -5945,6 +5945,11 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   `volatile` accesses gave that. In the loop the index and the first row have `r2` and `r6` swapped. Ruled out: a copied, returned or
   initialized `CGGRPoint`, an array of one, references, `do while (0)`, types and order of the loop's locals. Also a separate point next to the
   vertex, `set`, `setGround` and tests of the codes the constructor cleared. Draft `out/drafts/0932ad2c.cc` with its header beside it.
+- `0929b394` (`CGMapNameIconWithText::placeText`): length and block layout match; the zeros of the default places and the spill
+  registers after them are allocated differently (107 instructions out of place, most of them only by register). The set of
+  places is `count` entries of the style or the twelve defaults; GCSE merges `&m_position` of the first block into the label loop
+  unless a case of the switch forms it too (`m_position.x()`). Ruled out: order and form of the two arithmetic sides, `set`
+  against member stores per case, struct or two points for the bounds. Draft `out/drafts/0929b394.cc` with its header patch.
 - `092faa84` (`CG3DRenderer::makeDrawArraysFromSoar`, the vertices of a terrain tile): 183 lines, 1480 against 1464 bytes. All
   calls, constants and conditions are there; the texture rectangle and the vertex area are one type (one constructor
   address, `092e54c8`, kept in `r11`). Open: the firmware has the pixel rectangle at 44, its two offsets at 60 and 68 and the
