@@ -181,3 +181,47 @@ to the display decision is about 1.2 s now on the traced 30 fps screen, 75 ms wi
 The first wakes the task for any data (H264BP only; `80786ef0 018000e8 01801028` does it for every codec of that
 task, MPEG-2 included). The second makes the display take the newest decoded frame; it skips a frame whenever two
 arrive within one frame period.
+
+## Picture over PCI instead of the video port
+
+Desk study of 2026-12-25: nothing built, nothing run on the car. The way from a decoded picture to the last captured
+line takes about 67 ms through the video port (0-33 ms to the next field 1, 17 ms lead, 33 ms for two fields). The
+DSP could write the picture into graphics memory instead.
+
+What is there already:
+
+- A PCI write routine. 0x807c6068 `(dsp address, PCI address, length, direction)` fills DSPMA, PCIMA and PCIMC
+  (0x01c00010-18, written by 0x807d8200): direction 0 starts a read (start code 2), anything else writes the cache
+  back (0x807c38c8) and starts a write (start code 1). Addresses are cut to 4 bytes, one transfer is at most 65532
+  bytes (0x8078c14c), so a picture takes ten.
+- One master engine, owned by the scheduler (0x8079694c), one transfer at a time. Channels have a direction (+84: 0
+  host to DSP, 1 DSP to host, dspwatch's "DSP Push") and a priority (+156, 1 first, up to 5). Audio shares it, so
+  pictures belong on a lower priority. Writing the registers past the scheduler would break its transfers.
+- The graphics chip, the DSP, the USB host and the FPGA are devices on one PCI bus. io-media has the whole graphics
+  memory mapped linearly (`nvma_mem_alloc.cc`: address = `d->base` + offset), so a surface's PCI address is the
+  chip's memory BAR plus that offset.
+- A place to hand the picture over: `nvma_vip_blit` takes a buffer offset and a pitch, and `nvma_vip_read` already
+  branches to our own `aa_vip_read`. NV12 surfaces (`nvma_yuv_surf_create`) have a pitch rounded up to 128 (896 for
+  800 columns) and interleaved chroma. The decoder's planes are 800 and 400 wide and separate, so the DSP has to
+  repack each picture first.
+- The hook in the DSP: 0x807b1758, the H264BP wrapper's call that queues a finished picture (0x807b46c0).
+
+Speed: the USB host (ISP1561) is a 33 MHz part, so the bus most likely runs at 33 MHz. TI measured 133 MB/s for
+writes at that clock (SPRA965, idle bus, the DSP as target), which makes 4.4 ms the floor for 576 KB. With repacking
+and a shared bus 8-15 ms is an estimate. 30 pictures a second are 17 MB/s, at least 13% of the bus.
+
+Not settled:
+
+- Whether a finished transfer starts the next one at once or waits for the scheduler's timer. If it waits, ten
+  transfers per picture eat the gain.
+- Room for the repacked picture (645 KB) and the code. The heaps are 0x80f00000 (2 MB) and 0x81100000 (15 MB); from
+  0x809eab24 to 0x80f00000 no load record and no constant address was found, which does not prove it unused.
+- Whether the graphics chip takes long bursts from another device.
+- Audio while pictures are being sent.
+- Telling io-media. A sequence word written after the picture, to the same memory, cannot arrive before it; io-media
+  would poll it once a millisecond as it polls the VIP now.
+
+Order of work: read the PCI configuration, 0x809eab24-0x80f00000 and the scheduler's longest completed transfer
+(scheduler object +8280, clock ticks) on the car, which changes nothing; then a DSP image that writes a test block to
+unused graphics memory and logs the time, with audio playing; the display path only if both are good, behind a switch
+with the video port as the way back.
