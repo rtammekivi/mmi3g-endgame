@@ -757,26 +757,9 @@ they wait for a separate agent with a fresh approach.
   closest (221 normalized lines).
   AVI parse/index (`nv_dmx_parse.cc`, `nv_dmx_idx_*.cc`): ctl 0x46c, need 0x470, state 0x474, rate 0x48c, dur 0x49c,
   idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. The
-  need inline (`nv_dmx_parse_hdr.cc`) tests `r == 1` after the `if (c)` call, outside it. Parked in
-  `src/io-media-nvidia/park/`: **Hard-parked.** Rounds b28, b34, b38, b40, hp3, hp14, hp22, hp27. hp22: hp18's flag sweep (draft, asm-free and expect-free) and a virtual base on `NvDmxCtl`/`NvDemux` pads (35-75) move nothing; no twin above 0.30. hp14: the draft with `i[0] < d->cnt[0]` (cmp/hs) and the `k` asm uses is 46: the init loop then differs only in `k` (r2) and the `16 + 8k` address (r10) swapped against the original's r10/r2, plus the first store's slot in the schedule. `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 36 with an asm use of `k`): the merge loop's test is `i[1] <
-  d->cnt[1] && d->cnt[0] > i[0]` (59 before); left the init loop's counter (r10 against r7) and copy scheduling.
-  `2 > k` init loops, `int`/`unsigned` counters, element pointer locals and init store orders don't help.
-  The original's init counter is in r10 and `j` in r11 (call-saved); one `k` for both loops (57), the init loop
-  counting with `j` (262-270) and `i[0] < d->cnt[0]` back (69) are worse. b28 (without the asm use, 48): a
-  do-while init, `k` declared at the top, `j` before the arrays, a `while` with `j++` in the body, an `unsigned *`
-  per entry don't change it; `j` set in the `for` or after the init loop 262, an entry pointer for `d->idx[j]` 271.
-  b38: the original's init counter shares r10 with the delete loop's counter (both call-saved, `j * 20` in r10
-  between), as if one `k` served both loops: one `unsigned k` without the asm uses gives `k` r10 and `d` r9, but
-  the init loop's constants then move up one register (0/1/-1 in r5/r6/r7:r8 for r0/r4/r5:r6), 57, which a
-  6-round statement hill-climb, `j`/`k` declaration places and init store orders don't move; `k` set before
-  the `new` call 66, an r10 hard-register `k` loses strength reduction (295). hp3: without the asm uses the init
-  loop's schedule matches and only its registers differ (`k`, the `8 * k` offset and the `i` pointer in r7/r2/r3
-  against r10/r3/r7; global gives them the next free register in r1, r2, r3, r7 order, so in the original
-  something else holds r2 there, and the address reload then renames into r2); `total` kept live past the loop
-  takes a call-saved register instead (89). `i[0] < d->cnt[0]` gives the original's `cmp/hs` merge tests but
-  moves the copy block's constant 20 out of r0 (47); `!(i[0] >= ...)`, `!(d->cnt[0] <= ...)` and
-  `-fno-thread-jumps`/`-fno-cse-follow-jumps`/`-fno-if-conversion` don't change either form.
-  hp27: strict aliasing alone is 35, an `NvDmxCtlVt` virtual base 35, an `NvVB` in `NvDemux`'s pad 75, the asm-free draft 48.
+  need inline (`nv_dmx_parse_hdr.cc`) tests `r == 1` after the `if (c)` call, outside it.
+  `nv_dmx_idx_merge.cc` (`FUN_081144a0`): matched with shared `unsigned k;`, `i[0] < d->cnt[0]`, and chained
+  `first[k] = last[k] = -1;` (which hoists the 64-bit `-1` pair into `r5:r6` ahead of `0` in `r0`, freeing `r11` for `j`).
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
