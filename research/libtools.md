@@ -83,7 +83,8 @@ firmware file.
   pseudo did not get a register, which a zero shared by later stores on the same path would explain. In the predictor loop the
   firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
   r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
-  scrambled orders reach 116.
+  scrambled orders reach 116. A walking pointer in the predictor loop (`*p++`, `p++` in the step, `*buf++`, counting
+  down) leaves the frame at 112. Draft with the 112 frame: `out/drafts/libtools/StarRec_ANS_Encoder_Encode.c`.
 
 ## Build facts for C objects
 
