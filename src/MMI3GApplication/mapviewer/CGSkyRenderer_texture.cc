@@ -1,39 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdaPv=0x0807e79c */
 #include "CGGMemTracker.h"
+#include "CGSkyRenderer.h"
 #include "CHBTrace.h"
 
 enum {
     GL_TEXTURE_2D = 0xde1,
     GL_RGB = 0x1907,
     GL_UNSIGNED_SHORT_5_6_5 = 0x8363
-};
-
-class CGSkySurface {
-public:
-    void setConfiguration(int configuration) __asm__("FUN_08d075c4");
-    void resetConfiguration() __asm__("FUN_08d075d2");
-};
-
-class CGSkyImage {
-public:
-    int width() const __asm__("FUN_08d0f238");
-    int height() const __asm__("FUN_08d0f248");
-    void pixels(unsigned short *&pixels, void *&palette, int kind, int &isOwned) const __asm__("FUN_08d0f258");
-
-    int m_0[4];
-    int m_id;
-};
-
-class CGSkyRenderer {
-public:
-    void loadTexture(const CGSkyImage *image) __asm__("FUN_092ecfe0");
-
-private:
-    unsigned m_texture;
-    int m_4;
-    int m_configuration;
-    CGSkySurface *m_surface;
 };
 
 void glGenTextures(int count, unsigned *textures) __asm__("FUN_0804922c");

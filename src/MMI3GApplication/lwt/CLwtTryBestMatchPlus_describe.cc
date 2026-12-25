@@ -60,10 +60,10 @@ void CLwtTryBestMatchPlus::describeLocation(CISLitColumns *columns, void *, CLoc
     const CISLitArea *area = columns->getArea(ColumnArea);
     if (area && isValidArea(area)) {
         CPositionItem position;
-        convertCoordinates(UnitLit, area->m_values[0], area->m_values[1], UnitWgs, position.point(), position.point() + 1);
+        convertCoordinates(UnitLit, area->m_position.m_x, area->m_position.m_y, UnitWgs, position.point(), position.point() + 1);
         description->add(CLocationDescription::TypePosition, position);
         char name[NameSize];
-        if (getAreaName(columns, name, sizeof name, area->m_values[0], area->m_values[1], getLwtLitAccess()->getSeparator(), ColumnArea))
+        if (getAreaName(columns, name, sizeof name, area->m_position.m_x, area->m_position.m_y, getLwtLitAccess()->getSeparator(), ColumnArea))
             description->add(CLocationDescription::TypePositionName, CTextValue(name));
     }
     if (columns->m_columns[ColumnCountry].m_text[0]) {

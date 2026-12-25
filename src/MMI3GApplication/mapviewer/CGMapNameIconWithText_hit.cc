@@ -19,6 +19,6 @@ int CGMapNameIconWithText::addResult(CGMapNameContext *view, void *result, const
     hit.m_longitude = m_geoPosition.m_x;
     hit.m_latitude = m_geoPosition.m_y;
     hit.m_distance = distanceToRect(point, rect.m_origin, rect.m_size.width(), rect.m_size.height());
-    static_cast<SGMapNameHits *>(result)->add(hit);
+    static_cast<CGMapObjectSelection *>(result)->add(hit);
     return 1;
 }

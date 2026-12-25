@@ -123,10 +123,52 @@ public:
     CGGlobeVector cross(const CGGlobeVector &other) const;
     float dot(const CGGlobeVector &other) const;
     CGGlobeVector operator-(const CGGlobeVector &other) const __asm__("FUN_092e4834");
+    CGGlobeVector operator-() const { return CGGlobeVector(-m_values[0], -m_values[1], -m_values[2]); }
+    CGGlobeVector operator+(const CGGlobeVector &other) const
+    {
+        return CGGlobeVector(m_values[0] + other[0], m_values[1] + other[1], m_values[2] + other[2]);
+    }
+    CGGlobeVector operator*(float factor) const
+    {
+        return CGGlobeVector(m_values[0] * factor, m_values[1] * factor, m_values[2] * factor);
+    }
+    CGGlobeVector &operator*=(const CGGlobeVector &other)
+    {
+        m_values[0] *= other[0];
+        m_values[1] *= other[1];
+        m_values[2] *= other[2];
+        m_values[3] *= other[3];
+        return *this;
+    }
 
 private:
     float m_values[Size];
 };
+
+float squareRoot(float value) __asm__("FUN_08049788");
+
+inline CGGlobeVector CGGlobeVector::difference(const CGGlobeVector &other) const
+{
+    return CGGlobeVector(m_values[0] - other.m_values[0], m_values[1] - other.m_values[1], m_values[2] - other.m_values[2]);
+}
+
+inline CGGlobeVector CGGlobeVector::cross(const CGGlobeVector &other) const
+{
+    return CGGlobeVector(y() * other.z() - other.y() * z(), z() * other.x() - other.z() * x(), x() * other.y() - other.x() * y());
+}
+
+inline float CGGlobeVector::dot(const CGGlobeVector &other) const
+{
+    return m_values[0] * other.m_values[0] + m_values[1] * other.m_values[1] + m_values[2] * other.m_values[2];
+}
+
+inline void CGGlobeVector::normalize()
+{
+    float length = squareRoot(x() * x() + y() * y() + z() * z());
+    for (unsigned i = 0; i < 3; i++)
+        m_values[i] /= length;
+    m_values[3] = 1.0f;
+}
 
 struct SGGlobePlane {
     SGGlobePlane() : m_distance(0) {}
@@ -139,6 +181,8 @@ struct SGGlobePlane {
 
 struct SGGlobeAngles {
     SGGlobeAngles() : m_x(0), m_y(0) {}
+    float x() const { return m_x; }
+    float y() const { return m_y; }
 
     float m_x;
     float m_y;
@@ -150,13 +194,14 @@ public:
 
     CGGlobeFrustum();
     void setScale(const CGGlobeVector &scale) __asm__("FUN_092e4730");
+    void setView(const CGGlobeVector &origin, const CGGlobeVector &direction, const CGGlobeVector &up) __asm__("FUN_092e5c5c");
 
 private:
     SGGlobePlane m_planes[PlaneCount];
-    SGGlobeAngles m_rotation;
-    SGGlobeAngles m_position;
-    float m_width;
-    float m_height;
+    SGGlobeAngles m_nearSize;
+    SGGlobeAngles m_farSize;
+    float m_near;
+    float m_far;
     CGGlobeVector m_origin;
     CGGlobeVector m_scale;
     SGGlobeAngles m_offset;

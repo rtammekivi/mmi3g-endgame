@@ -9,6 +9,7 @@
 #include "md5.h"
 #include "res_config.h"
 #include "res_env.h"
+#include "res_error.h"
 #include "res_filedef.h"
 #include "tool.h"
 #include "tool_dbc.h"
@@ -283,6 +284,343 @@ int res_filedef_check_unclean(res_filedef_t *def)
         free(dir);
     }
     return 0;
+}
+
+int res_filedef_if_ctl(res_object_t *obj, int cmd, void *arg)
+{
+    res_filedef_t *def = (res_filedef_t *)obj;
+    int ret;
+
+    if (RES_BADOBJ(obj)) {
+        LVM_TRACE(LVM_LOG_ERROR, 44, "invalid ptr passed\n");
+        return RES_E_OBJECT;
+    }
+    if (res_objbase_check_magic(obj, RES_MAGIC_FILEDEF) != 0) {
+        LVM_TRACE(LVM_LOG_ERROR, 51, "Invalid object type passed.\n");
+        return RES_E_OBJECT;
+    }
+    switch (cmd) {
+
+    case RES_CTL_SET_CALLBACKS:
+        if (res_ptr_valid(arg))
+            memcpy(&def->base.callbacks, arg, sizeof(def->base.callbacks));
+        return 0;
+
+    case 0x4395:
+        if (arg != NULL) {
+            if (!def->config.has_crc)
+                return -11;
+            *(int *)arg = def->config.crc_expected;
+            return 0;
+        }
+        return -26;
+
+    case RES_CTL_GET_PATH:
+        return (int)def->base.info.path;
+
+    case RES_CTL_GET_STATE:
+        return def->base.info.state;
+
+    case RES_CTL_LOCK:
+        ret = pthread_mutex_trylock(&def->mutex);
+        if (ret != 0) {
+            LVM_TRACE(LVM_LOG_INFO, 111, "resource conflict\n");
+            ret = pthread_mutex_lock(&def->mutex);
+            if (ret != 0)
+                LVM_TRACE(LVM_LOG_ERROR, 117, "$E error acquiring mutex. report to developer $E\n");
+        }
+        if (ret == 0)
+            def->locks++;
+        return ret;
+
+    case RES_CTL_UNLOCK:
+        def->locks--;
+        if (def->locks < 0) {
+            if (arg != NULL)
+                LVM_TRACE(LVM_LOG_ERROR, 137, "$E invalid unlock (%s)\n", (char *)arg);
+            else
+                LVM_TRACE(LVM_LOG_ERROR, 141, "$E invalid unlock (unknown)\n");
+        }
+        ret = pthread_mutex_unlock(&def->mutex);
+        if (ret != 0)
+            LVM_TRACE(LVM_LOG_ERROR, 149, "$E error unlocking mutex. report to developer $E\n");
+        return ret;
+
+    case 0x8056:
+        def->area_flags = (int)arg;
+        return 0;
+
+    case 0x100b:
+        return def->links;
+
+    case 0xb:
+        if (arg != NULL) {
+            *(unsigned long long *)arg = def->config.size + 0x800;
+            return 0;
+        }
+        break;
+
+    case 4:
+        if (arg != NULL)
+            strcpy(arg, def->base.info.version);
+        return (int)def->base.info.version;
+
+    case RES_CTL_GET_NAME:
+        if (arg != NULL)
+            strcpy(arg, def->base.info.name);
+        return (int)def->base.info.name;
+
+    case RES_CTL_ACTIVATE: {
+        char *path;
+        int ret = -22;
+
+        path = lvm_join_path(arg, def->config.target);
+        if (path != NULL && def->base.info.state == 2) {
+            path = lvm_join_path(arg, basename(def->target_path));
+            ret = -8;
+            if (path != NULL) {
+                LVM_TRACE(LVM_LOG_ERROR, 194, "Linking from %s to %s\n", def->target_path, path);
+                def->links++;
+                tool_fsys_make_symlink(def->target_path, path);
+                free(path);
+                ret = 0;
+            }
+        }
+        return ret;
+    }
+
+    case RES_CTL_THOROUGH_CHECK:
+        ret = res_filedef_check_integrity(def, 3);
+        if (ret != 0) {
+            LVM_TRACE(LVM_LOG_ERROR, 221, "file definition %s failed thorough check\n", def->base.info.name);
+            def->base.info.state = 3;
+        }
+        return ret;
+
+    case RES_CTL_QUICK_CHECK:
+        ret = res_filedef_check_integrity(def, 0x40);
+        if (ret == -16 || ret == -19 || ret == -18) {
+            LVM_TRACE(LVM_LOG_ERROR, 238, "file definition %s failed quick check\n", def->base.info.name);
+            def->base.info.state = 3;
+        }
+        return ret;
+
+    case RES_CTL_WRITE_ENABLE:
+    case RES_CTL_WRITE_DISABLE:
+        if (def->base.owner != NULL)
+            return def->base.owner->ctl(def->base.owner, cmd, arg);
+        break;
+
+    case 0xb001:
+        def->base.owner = arg;
+        return 0;
+
+    case RES_CTL_DEACTIVATE: {
+        struct stat st;
+        char *path;
+
+        ret = 0;
+        if (arg != NULL) {
+            path = lvm_join_path(arg, def->config.target);
+            if (path == NULL) {
+                ret = -8;
+            } else if (stat(path, &st) == 0 && def->links > 0) {
+                path = lvm_join_path(arg, basename(def->target_path));
+                if (path != NULL) {
+                    tool_fsys_destroy_symlink(path);
+                    free(path);
+                }
+            }
+        }
+        if (def->links > 0)
+            def->links--;
+        return ret;
+    }
+
+    case RES_CTL_GET_REFCOUNT:
+        return def->refs;
+
+    case RES_CTL_GET_TYPE:
+        return LVM_TPE_FILEDEF;
+
+    case RES_CTL_GET_INFO: {
+        unsigned long long size = 0;
+        const char *owner = (const char *)res_filedef_if_ctl(obj, RES_CTL_GET_OWNER, NULL);
+
+        if (res_ptr_valid(owner))
+            strncpy(def->base.info.owner, owner, sizeof(def->base.info.owner) - 1);
+        strncpy(def->base.info.version, def->config.type, sizeof(def->base.info.version) - 1);
+        strncpy(def->base.info.kind, def->config.description, sizeof(def->base.info.kind) - 1);
+        def->base.info.type = obj->type;
+        res_filedef_if_ctl(obj, 0xb, &size);
+        def->base.info.size = size;
+        if (arg != NULL)
+            memcpy(arg, &def->base.info, sizeof(def->base.info));
+        return 0;
+    }
+
+    case 0x8053: {
+        int ok = 0;
+        int i;
+
+        if (!def->dbc_running)
+            return -1;
+        ret = -8;
+        if (def->area_count == 0) {
+            def->area[0] = calloc(0x402, 1);
+            if (def->area[0] != NULL) {
+                def->area_count++;
+                snprintf(def->area[0], 0x400, "/mnt/lvm/areas/%p.%s", def, def->base.info.name);
+                def->area[1] = calloc(0x402, 1);
+                def->area_count++;
+                if (def->area[1] != NULL) {
+                    snprintf(def->area[1], 0x400, "%s/%s", def->area[0], basename(def->path));
+                    tool_fsys_make_symlink(def->path, def->area[1]);
+                }
+                def->area[2] = calloc(0x402, 1);
+                def->area_count++;
+                if (def->area[2] != NULL) {
+                    def->area[3] = calloc(0x402, 1);
+                    def->area_count++;
+                }
+                if (def->area[3] != NULL && def->area[2] != NULL && def->area[1] != NULL) {
+                    if (res_env_test_global(0x400000) != 0 || (def->area_flags & 1)) {
+                        snprintf(def->area[2], 0x400, "%s/%s", def->area[0], def->config.target);
+                        snprintf(def->area[3], 0x400, "%s/%s.%s", def->area[0], def->config.target, "dbc");
+                        tool_fsys_make_symlink(def->target_path, def->area[2]);
+                    } else {
+                        snprintf(def->area[2], 0x400, "%s/%s.%s", def->area[0], def->config.target, "dbc");
+                        snprintf(def->area[3], 0x400, "%s/%s", def->area[0], def->config.target);
+                        tool_fsys_make_symlink(def->dbc_path, def->area[2]);
+                    }
+                    ok = 1;
+                }
+            }
+            LVM_TRACE(LVM_LOG_ERROR, 399, "Special area summary:\n");
+            for (i = 0; i < def->area_count; i++) {
+                if (res_ptr_valid(def->area[i]))
+                    LVM_TRACE(LVM_LOG_ERROR, 405, "Path %d: %s\n", i, def->area[i]);
+                else
+                    LVM_TRACE(LVM_LOG_ERROR, 409, "Path %d: INVALID\n", i);
+            }
+if (res_ptr_valid(arg))
+                strcpy(arg, def->area[0]);
+        }
+        if (ok)
+            return 0;
+        return -8;
+    }
+
+    case RES_CTL_GET_DIGEST:
+        if (arg != NULL)
+            memcpy(arg, def->config.md5, 16);
+        return (int)def->config.md5;
+
+    case 0x8054: {
+        int i;
+
+        if (def->dbc_running) {
+            for (i = 0; i < def->area_count; i++) {
+                if (def->area[i] != NULL) {
+                    if (i > 0 && i != 3)
+                        tool_fsys_destroy_symlink(def->area[i]);
+                    free(def->area[i]);
+                }
+            }
+        }
+        def->area_count = 0;
+        return 0;
+    }
+
+    case 0x8058:
+        if (!def->dbc_running)
+            return 0;
+        if (arg != NULL)
+            strcpy(arg, def->dbc_path);
+        return (int)def->dbc_path;
+
+    case 0x8055:
+        if (def->dbc_running && arg != NULL) {
+            strcpy(arg, def->area[2]);
+            return (int)def->area[2];
+        }
+        return 0;
+
+    case 0x8001:
+        def->check_level = (int)arg;
+        return 0;
+
+    case 0x8057:
+        if (def->dbc_running && arg != NULL) {
+            strcpy(arg, basename(def->area[3]));
+            return (int)basename(def->area[3]);
+        }
+        return 0;
+
+    case 0x1002:
+        if (def->refs > 0)
+            def->refs--;
+        return def->refs;
+
+    case 0x1009:
+        res_filedef_if_ctl(obj, RES_CTL_GET_INFO, NULL);
+        return (int)def->base.info.kind;
+
+    case RES_CTL_GET_OWNER:
+        if (res_ptr_valid(def->base.owner))
+            return def->base.owner->ctl(def->base.owner, RES_CTL_GET_OWNER, arg);
+        if (res_ptr_valid(arg))
+            return (int)strcpy(arg, def->base.info.name);
+        return (int)def->base.info.name;
+
+    case 0x4352:
+        return (int)def->target_path;
+
+    case 7:
+        if (arg != NULL)
+            strcpy(arg, def->base.info.path);
+        return (int)def->base.info.path;
+
+    case 0x1010:
+        if (arg != NULL)
+            strcpy(arg, def->path);
+        return (int)def->path;
+
+    case 0x1001:
+        def->refs++;
+        return 0;
+
+    case RES_CTL_FILEDEF_RECALC:
+        def->refs = 0;
+        return 0;
+
+    case RES_CTL_DESTROY:
+        obj->unmount(obj);
+        ret = -20;
+        if (res_filedef_if_ctl(obj, RES_CTL_WRITE_ENABLE, NULL) > 0) {
+            ret = res_filedef_remove(def);
+            res_filedef_if_ctl(obj, RES_CTL_WRITE_DISABLE, NULL);
+        }
+        return ret;
+
+    case RES_CTL_FREE: {
+        char *name = def->base.info.name;
+        res_cb_create_t create;
+
+        obj->unmount(obj);
+        create.name = name;
+        create.obj = obj;
+        def->base.callbacks.destroy(0, 0, &create);
+        if (res_ptr_valid(def->base.owner))
+            def->base.owner->ctl(def->base.owner, 0xc, obj);
+        res_config_free_filedef(&def->config);
+        pthread_mutex_destroy(&def->mutex);
+        memset(def, 0xa5, sizeof(*def));
+        free(def);
+        return 0;
+    }
+    }
+    return -1;
 }
 
 int res_filedef_check_dbc(res_filedef_t *def)

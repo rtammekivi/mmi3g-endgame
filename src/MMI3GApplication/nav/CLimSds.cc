@@ -534,20 +534,20 @@ int CLimLocationDescriptionTransform::handleLwtResult(SLimJob *job)
             }
             entry->m_kind = 124;
             entry->m_value = 0;
-            printText(entry->m_text, sizeof(entry->m_text), s_position, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1]);
+            printText(entry->m_text, sizeof(entry->m_text), s_position, columns->m_areas[2].m_position.m_x, columns->m_areas[2].m_position.m_y);
             navTrace(&limTrace, 3, s_transformEntry, entry->m_kind, entry->m_text);
             amount++;
             entry++;
             STmcPosition first, last;
-            first.m_x = columns->m_areas[2].m_values[2];
-            first.m_y = columns->m_areas[2].m_values[3];
-            last.m_x = columns->m_areas[2].m_values[4];
-            last.m_y = columns->m_areas[2].m_values[5];
+            first.m_x = columns->m_areas[2].m_lower.m_x;
+            first.m_y = columns->m_areas[2].m_lower.m_y;
+            last.m_x = columns->m_areas[2].m_upper.m_x;
+            last.m_y = columns->m_areas[2].m_upper.m_y;
             if ((first.m_x || first.m_y) && (last.m_x || last.m_y)) {
                 entry->m_kind = 385;
                 entry->m_value = 0;
-                printText(entry->m_text, sizeof(entry->m_text), s_area, columns->m_areas[2].m_values[2], columns->m_areas[2].m_values[3],
-                    columns->m_areas[2].m_values[4], columns->m_areas[2].m_values[5]);
+                printText(entry->m_text, sizeof(entry->m_text), s_area, columns->m_areas[2].m_lower.m_x, columns->m_areas[2].m_lower.m_y,
+                    columns->m_areas[2].m_upper.m_x, columns->m_areas[2].m_upper.m_y);
                 navTrace(&limTrace, 3, s_transformEntry, entry->m_kind, entry->m_text);
                 amount++;
                 entry++;

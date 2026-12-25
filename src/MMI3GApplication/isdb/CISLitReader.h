@@ -5,6 +5,11 @@
 
 #include "CISLitText.h"
 
+struct TLitPoint {
+    int m_x;
+    int m_y;
+};
+
 class CISLitArea {
 public:
     CISLitArea();
@@ -13,7 +18,9 @@ public:
     int isRectangle() const __asm__("FUN_08cc7368");
     int contains(int x, int y) const __asm__("FUN_08cd1464");
 
-    int m_values[6];
+    TLitPoint m_position;
+    TLitPoint m_lower;
+    TLitPoint m_upper;
 };
 
 class CISLitPathEntry {

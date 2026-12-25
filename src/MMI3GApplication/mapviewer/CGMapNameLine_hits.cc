@@ -11,7 +11,7 @@ extern const char noText[] __asm__("d_09a00300");
 
 const char *lineNameText(const unsigned *name) __asm__("FUN_09294698");
 
-int CGMapNameLine::collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits)
+int CGMapNameLine::collectHits(const SGMapNamePoint &point, int radius, CGMapObjectSelection *hits)
 {
     CHBTrace trace(&traceLineHit);
     if (trace.isEnabled(8))

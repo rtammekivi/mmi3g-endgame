@@ -122,7 +122,7 @@ public:
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929d9f0");
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_0929da5c");
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929dadc");
-    virtual int collectNames(SGMapNameHits *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929e68c");
+    virtual int collectNames(CGMapObjectSelection *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929e68c");
     virtual void location(SGMapNameLocation &location) __asm__("FUN_0929e45c");
     virtual unsigned id();
     virtual void removeFrom(CGMapCollision *collision, void *names) __asm__("FUN_0929da7c");
@@ -133,7 +133,7 @@ public:
     virtual void set(CGMapNameContext *view, const SGMapNameSource &source) __asm__("FUN_0929dcfc");
     virtual int place(CGMapNameContext *view, int, int, int mode, int isForced) __asm__("FUN_0929e1ac");
     virtual int update(CGMapNameContext *view, const SGMapNameSource *source, int changes, CGMapNameDrawContext *context, int mode) __asm__("FUN_0929e27c");
-    virtual int collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius, SGMapNameHits *hits, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929dbc0");
+    virtual int collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius, CGMapObjectSelection *hits, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929dbc0");
     virtual CGMapNameIcon *container();
     virtual const CGMapNameIcon *container() const;
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_0929ddc4");

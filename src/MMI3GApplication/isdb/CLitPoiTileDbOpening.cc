@@ -106,10 +106,10 @@ CLitPoiTileDb::CLitPoiTileDb(CISLitDatabaseIterator &iterator, unsigned tileAmou
             mLayers[index].m_styles = (const unsigned short *)noStyles;
         }
         const CISLitArea *area = iterator.getTileArea();
-        mLayers[index].m_boundRect.m_lower.m_x = area->m_values[2];
-        mLayers[index].m_boundRect.m_lower.m_y = area->m_values[3];
-        mLayers[index].m_boundRect.m_upper.m_x = area->m_values[4];
-        mLayers[index].m_boundRect.m_upper.m_y = area->m_values[5];
+        mLayers[index].m_boundRect.m_lower.m_x = area->m_lower.m_x;
+        mLayers[index].m_boundRect.m_lower.m_y = area->m_lower.m_y;
+        mLayers[index].m_boundRect.m_upper.m_x = area->m_upper.m_x;
+        mLayers[index].m_boundRect.m_upper.m_y = area->m_upper.m_y;
     }
     GN_DEBUG();
     iterator.rewind();
@@ -202,10 +202,10 @@ CLitPoiTileDb::CLitPoiTileDb(CISLitDatabaseIterator &iterator, unsigned tileAmou
                 if (iterator.m_recordType == 34) {
                     const CISLitArea &firstArea = iterator.m_tileArea;
                     const CISLitArea &lastArea = iterator.m_poiArea;
-                    mLayers[index].m_boundRect.m_lower.m_x = firstArea.m_values[2];
-                    mLayers[index].m_boundRect.m_lower.m_y = firstArea.m_values[3];
-                    mLayers[index].m_boundRect.m_upper.m_x = lastArea.m_values[4];
-                    mLayers[index].m_boundRect.m_upper.m_y = lastArea.m_values[5];
+                    mLayers[index].m_boundRect.m_lower.m_x = firstArea.m_lower.m_x;
+                    mLayers[index].m_boundRect.m_lower.m_y = firstArea.m_lower.m_y;
+                    mLayers[index].m_boundRect.m_upper.m_x = lastArea.m_upper.m_x;
+                    mLayers[index].m_boundRect.m_upper.m_y = lastArea.m_upper.m_y;
                 } else {
                     if (iterator.m_recordType != CISLitIterator::RecordPoiTile)
                         GN_ASSERT(&traceOpenDatabase, GnError, 340, s_iterGetRecordTypeISLitPOITile, (s_poiTileExpected));

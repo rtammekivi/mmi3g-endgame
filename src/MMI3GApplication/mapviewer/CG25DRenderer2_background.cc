@@ -33,7 +33,7 @@ void CG25DRenderer2::drawBackground()
             float left = area.x();
             float right = area.right();
             float top = area.y();
-            m_sky->draw(style, left, right, top, m_skyScale, heading, angle);
+            m_sky->draw(style, left, right, top, m_pitch, heading, angle);
             glMatrixMode(GL_TEXTURE);
             glPopMatrix();
             glMatrixMode(GL_MODELVIEW);

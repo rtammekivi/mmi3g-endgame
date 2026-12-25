@@ -22,6 +22,8 @@ private:
     int m_priority;
 };
 
+struct SG25DMatrix;
+
 class CG25DHighlight {
 public:
     CG25DHighlight(int kind);
@@ -32,27 +34,52 @@ public:
     void doNaming(CGGlobeSurface *graphics, const CGGlobeCamera &camera, const CGGlobeRendererBase *renderer, CGGRTile *const *tiles, unsigned count,
         const CScreenPoint &offset, unsigned zoom, const CGGlobeSigns &signs, int hasNewSigns) __asm__("FUN_09326e04");
     void release() __asm__("FUN_09326840");
+    void setCamera(const double *transform, const SG25DMatrix &matrix, const CScreenSize &size) __asm__("FUN_093268d0");
+    void extendTo(const CScreenRect &area) __asm__("FUN_09327260");
     void draw() __asm__("FUN_09326d54");
 
 private:
     int m_0[12];
 };
 
+struct SGFacePosition;
+
 struct SG25DMatrix {
     SG25DMatrix();
+    SG25DMatrix(const SG25DMatrix &other);
+    SG25DMatrix &operator=(const SG25DMatrix &other) __asm__("FUN_093c63da");
+    SG25DMatrix operator*(const SG25DMatrix &other) const __asm__("FUN_093c6660");
+    SGFacePosition operator*(const SGFacePosition &position) const __asm__("FUN_093c69d4");
+    void setRotationX(float angle) __asm__("FUN_093c65bc");
+    void setTranslation(const SGFacePosition &offset) __asm__("FUN_093c6734");
+    void setFrustum(float left, float right, float bottom, float top, float near, float far) __asm__("FUN_093c67ac");
+    float at(int index) const { return m_values[index]; }
     operator const float *() const { return m_values; }
 
     float m_values[16];
 };
 
-struct SG25DCorner {
-    SG25DCorner() : m_x(0), m_y(0) {}
-    ~SG25DCorner() {}
+struct SG25DPoint {
+    SG25DPoint() : m_x(0), m_y(0) {}
+    SG25DPoint(float x, float y) : m_x(x), m_y(y) {}
+    SG25DPoint(const SG25DPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SG25DPoint &operator=(const SG25DPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
     float x() const { return m_x; }
     float y() const { return m_y; }
 
     float m_x;
     float m_y;
+};
+
+struct SG25DCorner : SG25DPoint {
+    SG25DCorner() {}
+    ~SG25DCorner() {}
+    using SG25DPoint::operator=;
 };
 
 struct SG25DBufferedRect {
@@ -149,17 +176,17 @@ private:
     int m_824;
     CGGlobeSurfaces m_surfaces;
     CScreenRect m_area;
-    int m_3364;
-    float m_3368;
-    int m_3372;
+    int m_nearWidth;
+    float m_viewDistance;
+    int m_farHeight;
     int m_skyHeight;
     int m_horizon;
     SG25DMatrix m_perspectiveMatrix;
     SG25DMatrix m_projectionMatrix;
-    float m_3512;
+    float m_eyeHeight;
     SG25DCorner m_corners[4];
     float m_scale;
-    float m_skyScale;
+    float m_pitch;
     CGGlobeCamera m_camera;
     int m_isFinished;
     CG25DImageInstanceGroup *m_group;

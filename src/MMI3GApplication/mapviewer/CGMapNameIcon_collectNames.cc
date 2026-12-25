@@ -21,7 +21,7 @@ public:
     virtual void globalId(unsigned long long tile, unsigned short element, int *low, int *high);
 };
 
-int CGMapNameIcon::collectNames(SGMapNameHits *const hits, const SGMapNamePoint &point, CGMapNameDrawContext *const context, CGMapNameIds *const ids)
+int CGMapNameIcon::collectNames(CGMapObjectSelection *const hits, const SGMapNamePoint &point, CGMapNameDrawContext *const context, CGMapNameIds *const ids)
 {
     
     CGMapNameHit hit(noText);

@@ -16,7 +16,7 @@ void CGGlobeFrustum::setScale(const CGGlobeVector &scale)
     m_scale = scale;
 }
 
-CGGlobeFrustum::CGGlobeFrustum() : m_width(0), m_height(0), m_origin(0, 0, 0, 1), m_scale(1, 1, 1, 1)
+CGGlobeFrustum::CGGlobeFrustum() : m_near(0), m_far(0), m_origin(0, 0, 0, 1), m_scale(1, 1, 1, 1)
 {
 }
 

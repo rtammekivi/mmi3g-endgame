@@ -116,7 +116,7 @@ void CLwtPoiDetailSearch::addName(const SLwtNameResult *result)
         SLwtPosition position;
         short direction;
         unsigned distance;
-        setLwtPosition(&position, iterator->getTileArea()->m_values[0], iterator->getTileArea()->m_values[1]);
+        setLwtPosition(&position, iterator->getTileArea()->m_position.m_x, iterator->getTileArea()->m_position.m_y);
         measureDistance(&position, &m_position, &distance, &direction);
         CLwtPoiResultEntry entry(position, *(const CISLitLocation *)result->m_first, result->m_name, iterator->getName(), iterator->getFirstTile(), iterator->getLastTile(), distance,
                                  direction);
