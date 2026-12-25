@@ -2428,13 +2428,9 @@ they wait for a separate agent with a fresh approach.
 - `-frename-registers` follows source block order, not final layout: reordering `case` labels (8, 7, 6) or putting
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
-- Parked in `park/`: **Hard-parked.** Rounds h1, h4, h5, h6, h7, h8, h10. `nv_nav_spu.cc` (`FUN_0820e280`, set subpicture stream, 122 of 352: the state != 5 tail first,
-  `a != cur` choosing the stream switch over the `f17` toggle and the `f17` success path inside `if (!e)` give the
-  original layout; left are renames of the vtable/`this` copies at the virtual calls. `gn_f` as a macro 122 (125
-  inline); swap and operand-flip sweeps find nothing that keeps the call order (102 swaps `gn_dec_reset` and
-  `gn_spu_set`); the `== 5` path as the enclosing `if` 134; h5: without the `"+m"` launders `n` is a reload spill in the original's
-  4-byte frame (122, the draft keeps the 109 with the 8-byte frame), and from there an r0-r7 pin of each call result,
-  the `!= 5` arm as a `goto` target after the last return (133) and the `e != 0` return first (147) don't help). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+- `nv_nav_spu.cc` (`FUN_0820e280`, set subpicture stream): matched with enclosing `if (gn_cfg_state(...) == 5)` and
+  `if (a == cur)` first (source block order for `rnreg`) plus `virtual void f15(...)` (caller-saved call register
+  `jsr @r3`), with zero asm. An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
