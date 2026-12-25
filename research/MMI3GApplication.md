@@ -5824,8 +5824,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `hbListLowerBound` of the image manager's texture list `093682bc` (out/parked/CGSceneryImageManager_lists.cc): 7 instructions; the firmware keeps the shift count -31 in r13 and reloads the element size 20 in the loop, ours the other way round. Ruled out: a separate index, pointer or reference for the middle entry, `count >> 1`, the order of `half`/`rest`. `find` and `insertSorted` with the same comparator match. The two hoisted constants rank 192 (20: 2 uses over 104) and 185 (-31: 2 over 108) for r13, and both are live through the whole loop, so no empty asm separates them. Draft `out/drafts/093682bc.cc` (add `-Isrc/MMI3GApplication/mapviewer`).
 - `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines. The firmware keeps the result of `allocate` in r1
   with the zero set in both delay slots, ours in r0 with one zero at the top.
-- `netServiceRun` (`09370cd0`): 4 lines. The firmware clears the idle flag for the data event only in the branch's delay
-  slot, and it swaps r1 and r2 in the last store. Ruled out: the flag before the switch, after the lock, a missing default.
 - `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (fblock in r1 and instance in r2, ours the
   other way round). Ruled out: the order and type of the fblock key, value and reference accessors.
 - `nalSysLldI2cReceived` (`09372aa0`): 8 lines. The firmware loads the shift count 24 once into r0 for both length
