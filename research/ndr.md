@@ -384,10 +384,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
   that struct with a body store after the others (the base address then changes) were tried.
 
-- `CProcessGPS_hfs::setSats` (0x8059508, the 16-entry satellite loop): 5 halfwords with the stores in the order
-  id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
-  walks `faa`. All 720 store orders, a `short[3][16]` for the three arrays, other index types and loop forms
-  tried.
 - `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
   `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
   slots match: start time (0xdc), the cse'd `this + 0x8bc` base and date field pointers (0xe0-0xf8, reused by the
