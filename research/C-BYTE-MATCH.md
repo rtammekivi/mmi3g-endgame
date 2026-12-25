@@ -13018,3 +13018,31 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   comes latest (`make_regs_eqv` compares `REGNO_LAST_UID`), so a store in one branch depends on code far below it. When
   the original loads another local than ours, that local is mentioned once more further down, for example by a dead
   assignment on a later path (`isValid = 0` next to `status = 0`, `end = 0` after the last use of a range).
+- **Preventing `cse1` from swapping a loop counter with the starting bound (`int i = 0; for (i = number; i <= number + 1; i++)`):**
+  when a loop counter `i` is reused in a second loop, `cse1` can canonicalize `number = r0; i = number` into `i = r0; number = i`
+  so `number + 1` is no longer hoisted by `08.gcse`. Initializing `int i = 0;` earlier sets `REGNO_FIRST_UID(i)` ahead of `number`,
+  keeps `number` canonical for `08.gcse` hoisting of `number + 1`, and the dead `= 0` disappears (`CASWDLDigitalRight::log`,
+  `CASWDLSvmManager::writeLog`).
+- **Unnamed `SImode` condition temp blocking `postreload` load-elimination (`if (0 != (int)(a && b && c))`):** when a short-circuit
+  condition constructs temporaries with destructors, casting the condition to `(int)` and comparing against `0` puts an unnamed
+  `SImode` slot (`[0 S4 A32]`, no `MEM_EXPR`) on the stack. In `26.postreload`, `nonoverlapping_memrefs_p` returns false against a
+  named spilled pseudo (`[0 entry+0]`), preserving `mov.l @(off,r3),r2; tst r2,r2` without shifting other spill slots
+  (`CGMmeFolder::searchForSubDir`).
+- **Forcing a function-wide spilled stack-object address (`mov #4,rX; add r14,rX` at every use including destructors):**
+  binding a reference `CHBString &s = sql;` right after declaring `sql` (ahead of the first `if`) creates one top-level pseudo
+  for `r14 + 4` that crosses all branches and calls, spills with `REG_EQUIV (plus r14 4)`, deletes its own definition, and
+  rebuilds `mov #4,rX; add r14,rX` at every use (including `~sql` on early-return paths). Inside a `switch` case whose argument
+  list contains a branched expression like `(isSelected || false) ? 1 : 0`, binding `CHBString &w = where;` at the start of the
+  case puts `r14 + 8` in the case's first basic block so `08.gcse` `hoist_code` replaces it with the `switch`-wide base register
+  (`CPMMEMediaRecorderDelete::updateAfterFolderSelection`).
+- **`T *const p` sets `RTX_UNCHANGING_P` (`/u`) on its spilled slot:** lets `sched2` hoist loads of `p` ahead of local stores
+  (`CPMediaListCtrl::onMediastores`).
+- **Breaking `06.cse`/`08.gcse` dominance with a hoisted failure flag:** declaring `int failed = 0;` before an `if (...)` so
+  `if (failed)` sits after the join splits a reused frame-slot address (`r14 + 4`) into two local pseudos and yields `mov r9,r11;
+  add #4,r9` via `postreload` (`CSWDLDevCtrlSelection::beginDownload`).
+- **Calling `count()` before initializing a 16-bit constant local (`255`)** clobbers `r0` with `0xff` and forces a reload of
+  `count` at the loop entry test (`CASWDLLogPostConditionWriter::writeApplications`).
+- **Stripping `REG_EQUIV (const_int 0)` on a zero local:** re-assigning `0` in a dominated branch sets `reg_n_sets = 2`,
+  suppressing constant-equivalence substitution (`CTTSPresCtrl::initTTS`).
+- **Passing `unsigned long long` to `const long long &`** creates a conversion temporary and keeps the source variable
+  non-addressable (`CPMMEPlayerFolderCtrl::setPath`).
