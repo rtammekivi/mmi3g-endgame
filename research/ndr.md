@@ -531,11 +531,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   a frame of 56 bytes (ours r10 and 60: one more spill in the client loop), tests the first loop's bound through
   `@(r0,this)` before hoisting `this + 0x40fc`, and stores `tv_usec` through `&tv`. One `fd()` call for the accept
   test (a local for `FD_ISSET`) is right; `tv` store orders and an initializer tried.
-- `CDiagnosis::onTimer` (0x8067740): 24 of 342 with `*handle == mCh5Timer` compared directly (a local swaps the
-  `cmp/eq` operands); the counter blocks load the `0x8c`/`0x12c`/`0x1cc` member offset into r5/r4/r7 ahead of the
-  `last = count` store where ours uses r2/r0/r5 after it. An inline helper per counter (references or pointers)
-  went to 315. The constructor (0x8067c7c, 1964 bytes, builds and registers the dynamic `CDiagState`s) is not
-  written.
+- `CDiagnosis::CDiagnosis` (0x8067c7c, 1964 bytes, builds and registers the dynamic `CDiagState`s) is not written.
 - `CValue` (`CValue.cc`, 0x80469d0-0x80489c4): `doSet(type, sub, size, data)` (0x80470fc) stores a value through a
   realloc of the header and calls the virtual `update`, `touch` stamps `sub` with the time; every setter is
   `doSet` plus `touch`. Parked: `doSet` 126 of 136 (the original spills `type`, `sub` and `ret` to a 12-byte
