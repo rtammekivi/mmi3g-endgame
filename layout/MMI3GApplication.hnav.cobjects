@@ -4316,6 +4316,7 @@ split src/MMI3GApplication/nav/zfscControl.cc
 split src/MMI3GApplication/nav/CRGIPD.cc
 split src/MMI3GApplication/nav/CManeuverRules.cc
 split src/MMI3GApplication/nav/CManeuverScreenList.cc
+split src/MMI3GApplication/nav/CManeuverRecord_update.cc
 split src/MMI3GApplication/nav/CTmcWayListener.cc
 split src/MMI3GApplication/nav/lastVector.cc
 split src/MMI3GApplication/nav/leavingAnnouncement.cc
@@ -5099,6 +5100,7 @@ split src/MMI3GApplication/hydra/CGGdbMostRouteProviderEvents.cc
 split src/MMI3GApplication/hydra/GLitServer.cc
 split src/MMI3GApplication/hydra/CGLitController.cc
 split src/MMI3GApplication/hydra/CGLoaderRequests.cc
+split src/MMI3GApplication/hydra/CGLoader_canAddResource.cc
 split src/MMI3GApplication/hydra/CTileAccessor.cc
 split src/MMI3GApplication/hydra/CGdbTileAccessor_attributes.cc
 split src/MMI3GApplication/hydra/CGdbTileAccessor_displayName.cc
@@ -6159,6 +6161,7 @@ split src/MMI3GApplication/nav/CGdbCluster_index.cc
 split src/MMI3GApplication/nav/CGdbCluster_readTable.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_create.cc
 split src/MMI3GApplication/nav/CGdbBagContent_sections.cc
+split src/MMI3GApplication/nav/CGdbBagContent_offsets.cc
 split src/MMI3GApplication/nav/CGdbTile_stringSizes.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_names.cc
 split src/MMI3GApplication/nav/CGdbTile_indexStrings.cc

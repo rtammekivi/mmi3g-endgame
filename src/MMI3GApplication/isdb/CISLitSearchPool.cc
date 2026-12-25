@@ -493,8 +493,8 @@ int CISLitSearchPool::readColumns(CISLitSearchSlot *slot, CISLitColumns *columns
                     case 2:
                         columns->m_level = entry->m_firstValue;
                         columns->m_areas[0] = entry->m_area;
-                        columns->m_areas[0].m_values[0] = 0;
-                        columns->m_areas[0].m_values[1] = 0;
+                        columns->m_areas[0].m_position.m_x = 0;
+                        columns->m_areas[0].m_position.m_y = 0;
                         break;
                     case 3:
                         if (entry->m_area.isSet())

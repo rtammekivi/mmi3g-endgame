@@ -253,7 +253,7 @@ int CLwtManager::startTrip(const SLwtTripRequest *const request)
                         }
                     }
                     if (amount <= 0)
-                        criteria.add(criterion, CLwtPositionItem(columns.m_areas[2].m_values[0], columns.m_areas[2].m_values[1]));
+                        criteria.add(criterion, CLwtPositionItem(columns.m_areas[2].m_position.m_x, columns.m_areas[2].m_position.m_y));
                 } else if (request->m_target[0]) {
                     criteria.add(CLwtCriteria::Target, CLwtTextItem(request->m_target));
                 } else {
@@ -266,11 +266,11 @@ int CLwtManager::startTrip(const SLwtTripRequest *const request)
                     }
                     const CISLitArea *area = columns.getArea(ColumnPosition);
                     if (area) {
-                        int x = area->m_values[0];
-                        int y = area->m_values[1];
+                        int x = area->m_position.m_x;
+                        int y = area->m_position.m_y;
                         if ((x | y) == 0 && isArea) {
-                            x = (area->m_values[2] + area->m_values[4]) / 2;
-                            y = (area->m_values[3] + area->m_values[5]) / 2;
+                            x = (area->m_lower.m_x + area->m_upper.m_x) / 2;
+                            y = (area->m_lower.m_y + area->m_upper.m_y) / 2;
                             lwtTrace(lwtTraceInfo, centerUsed, x, y);
                         }
                         char text[128];

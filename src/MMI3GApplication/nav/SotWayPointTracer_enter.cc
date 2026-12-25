@@ -3,6 +3,10 @@
 #include "SotTrace.h"
 #include "SotWayPointTracer.h"
 
+extern const char s_noGenerated[] __asm__("s_0992691c");
+extern const char s_noPosition[] __asm__("s_09926974");
+extern const char s_notRemoved[] __asm__("s_099269c8");
+extern const char s_notAppended[] __asm__("s_09926a80");
 extern const char s_nullPointer[] __asm__("s_09926890");
 extern const char s_trackPoint[] __asm__("s_09926918");
 extern const char s_firstPoint[] __asm__("s_09926b40");
@@ -108,3 +112,76 @@ int SotWayPointTracer::process(const SNavPosition *position)
     notify(1);
     return 1;
 }
+
+int SotWayPointTracer::enterEquidistant(const SotWayPoint *point)
+{
+    SotWayPointMarker marker(isMarking());
+    int index = -1;
+    int time = 0;
+    if (isSamePlace(point, &m_start))
+        return 0;
+    if (isNear(point, &m_start))
+        return 0;
+    int step = distanceBetween(point, &m_start);
+    int distance = m_start.distance();
+    m_start = *point;
+    m_start.setDistance(distance + step);
+    marker.markPoint(&m_start, 0);
+    if (m_start.distance() < m_mode.spacing(0))
+        return 0;
+    if (m_points.isFull()) {
+        m_points.rewind();
+        SotWayPoint *removed;
+        for (;;) {
+            removed = m_points.next();
+            if (!removed) {
+                index = 1;
+                sotTrace(&sotDebug, s_noGenerated);
+                break;
+            }
+            if (!removed->isMarked() && !removed->isPinned())
+                break;
+        }
+        if (index < 0)
+            index = m_points.position() - 1;
+        removed = m_points.at(index);
+        if (!removed) {
+            index = 1;
+            sotTrace(&sotWarning, s_noPosition);
+            removed = m_points.at(1);
+            if (!removed) {
+                sotTrace(&sotError, s_nullPointer, 356);
+                return 0;
+            }
+        }
+        time = removed->time();
+        if (!m_points.remove(index)) {
+            sotTrace(&sotError, s_notRemoved, 364);
+            return 0;
+        }
+    }
+    if (isMarking()) {
+        SotWayPoint *last = m_points.last();
+        if (last)
+            marker.markLine(last, &m_start, 1);
+        marker.markPoint(&m_start, 1);
+    }
+    if (!m_points.append(&m_start)) {
+        sotTrace(&sotError, s_notAppended);
+        return 0;
+    }
+    m_last = m_start;
+    m_start.setDistance(0);
+    m_removed.clear();
+    m_removed.begin(m_start.time());
+    notify(0);
+    notify(1);
+    if (index >= 0) {
+        m_removed.clear();
+        m_removed.begin(time);
+        notify(1);
+    }
+    return 1;
+}
+
+

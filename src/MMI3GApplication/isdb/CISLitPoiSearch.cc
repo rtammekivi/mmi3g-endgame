@@ -60,14 +60,14 @@ static inline const CISLitArea &getSecondArea(const CISLitIterator &iterator) { 
 static inline int getDistance(const CISLitArea &area, int x, int y)
 {
     int distance = 0;
-    if (area.m_values[2] > x && distance < area.m_values[2] - x)
-        distance = area.m_values[2] - x;
-    if (area.m_values[3] > y && distance < area.m_values[3] - y)
-        distance = area.m_values[3] - y;
-    if (area.m_values[4] < x && distance < x - area.m_values[4])
-        distance = x - area.m_values[4];
-    if (area.m_values[5] < y && distance < y - area.m_values[5])
-        distance = y - area.m_values[5];
+    if (area.m_lower.m_x > x && distance < area.m_lower.m_x - x)
+        distance = area.m_lower.m_x - x;
+    if (area.m_lower.m_y > y && distance < area.m_lower.m_y - y)
+        distance = area.m_lower.m_y - y;
+    if (area.m_upper.m_x < x && distance < x - area.m_upper.m_x)
+        distance = x - area.m_upper.m_x;
+    if (area.m_upper.m_y < y && distance < y - area.m_upper.m_y)
+        distance = y - area.m_upper.m_y;
     return distance;
 }
 
@@ -147,7 +147,7 @@ int CISLitSearch::searchName(int x, int y, const char *text, CISLitPoiHandler *h
                 m_rangeIterator.rewind();
                 while (m_rangeIterator.parseNext(0, 0)) {
                     CISLitLocation element = m_rangeIterator.getElementStart();
-                    if (handler->handlePoi(&element, m_rangeIterator.getTileArea()->m_values[0], m_rangeIterator.getTileArea()->m_values[1], getPriority(m_rangeIterator), 0, distance, &m_targetIterator) != CISLitPoiHandler::Continue)
+                    if (handler->handlePoi(&element, m_rangeIterator.getTileArea()->m_position.m_x, m_rangeIterator.getTileArea()->m_position.m_y, getPriority(m_rangeIterator), 0, distance, &m_targetIterator) != CISLitPoiHandler::Continue)
                         return 1;
                 }
                 if (m_rangeIterator.m_elementAmount)
@@ -168,7 +168,7 @@ int CISLitSearch::searchName(int x, int y, const char *text, CISLitPoiHandler *h
                     if (m_targetIterator.position(&element, 0, 0)) {
                         if (m_targetIterator.m_recordType == CISLitIterator::RecordFirstText) {
                             CISLitLocation element = m_rangeIterator.getElementStart();
-                            if (handler->handlePoi(&element, m_targetIterator.getTileArea()->m_values[0], m_targetIterator.getTileArea()->m_values[1], getPriority(m_targetIterator), 0, distance, &m_targetIterator) != CISLitPoiHandler::Continue)
+                            if (handler->handlePoi(&element, m_targetIterator.getTileArea()->m_position.m_x, m_targetIterator.getTileArea()->m_position.m_y, getPriority(m_targetIterator), 0, distance, &m_targetIterator) != CISLitPoiHandler::Continue)
                                 return 1;
                         } else if (m_targetIterator.m_recordType == RecordAreaList && amount + 1 < NodeAmount) {
                             while (m_targetIterator.parseNext(0, 0)) {

@@ -12656,3 +12656,45 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
 - When a parked draft is cse-shaped, compile it once each with `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps` and
   `-fno-cse-skip-blocks`: a match names the flag the file needs, a near match which path cse must not see (DSR_GetErrorMsg
   matched as written with the first once the parameter had a `self` copy).
+- **Empty asm where only the loser is live**: when the winner of a priority near-tie (888 against 937 in
+  `10000 * floor_log2(refs) * refs / live_length`) must stay untouched, the empty `__asm__ volatile ("");` goes where the
+  loser alone is live. At a join it blocks the delay slots that steal the join's first insn; inside a trace macro's block
+  it costs nothing: `CGCHECK(..., (text); __asm__ volatile (""); __asm__ volatile (""))` puts two behind the `log` call
+  (MMI3GApplication `CGdbBagContent::setElements`: the trace info to r9, the offset to r10).
+- **Base and index of a far field read swapped** (`mov.w #652,r1; mov.l @(56,r10),r0; mov.l @(r0,r1),r1` for the
+  constant in r0 and the pointer in r1) **with the value stored at `this` + offset where the neighbours go through the
+  nested struct's pointer, and the source pointer reloaded for the next call**: the field is a one-member struct on
+  both sides and the statement assigns the struct (`m_info.m_kind = m_maneuver->m_kind;`). The copy reads through an
+  address that is not marked as a pointer, so the pointer becomes the index (MMI3GApplication `082be8b0`).
+- **An address recomputed behind a search loop** (`mov r11,r9; add #8,r9` for `&m_list` again, where ours keeps the
+  loop's register): under `-Os` gcse is the classic pass, which drops a computation only when one earlier one reaches
+  it. The firmware has two: the loop's and one in a block of its own behind the loop. The index is set after the loop,
+  under a test of its start value that cprop folds: `for (;;) { p = list.next(); if (!p) { index = 1; break; } if
+  (ok(p)) break; } if (index < 0) index = list.position() - 1;` (MMI3GApplication `SotWayPointTracer::enterEquidistant`).
+- **A loop's `mov rI,r1` of the increment copied into the delay slot of the first skip test** (`tst r5,r5; bt.s next;
+  mov r10,r1`, both skips then land behind the copy; ours has a plain `bt` and one instruction less): the tested element
+  is written out at both uses (`if (m_items[i]) { name = m_items[i]->name(); ...`), not read into a local first
+  (MMI3GApplication `CGLoader::canAddResource`).
+- A store to a member of a local object is scheduled ahead of an argument move or an unrelated load that the firmware
+  puts first: the local is declared as a derived class and the member belongs to the base. The access through the base
+  conversion loses the variable as `MEM_EXPR`, so sched2 sees a dependence on every later load (`-fno-strict-aliasing`)
+  and ranks the store higher. Declare the local as the class that owns the member (`CISLitColumns columns`, not a
+  derived `CLwtColumns`); the constructor symbol then is the base's.
+- A load the firmware schedules ahead of an earlier store through another pointer (and ours keeps behind it): the two
+  are different fields of one struct type, which is the only case sched2 treats as independent without strict aliasing.
+  An `int m_values[n]` placeholder hides that: give both sides the real struct (`TLitPoint m_lower` in the area and
+  `TLitPoint m_position` in the result, so the store of `m_x` does not hold back the load of `m_y`).
+- A default for a zero member where the firmware loads into a scratch register and copies in the delay slot
+  (`mov.l @(24,r10),r1; tst r1,r1; bf.s L; mov r1,r12; mov.w #2500,r12`, ours loads straight into `r12` with a plain
+  `bf`): the member is read in the condition and again in the branch, `if (request.m_width) width = request.m_width;
+  else width = DefaultWidth;`. A local tested with `!width`, `?:` in any form and the default set first all load
+  straight into the variable (MMI3GApplication `CLwtPoiSearchManager::startNameSearch`).
+- A local the firmware keeps in a stack slot although its address is never taken (frame 4 bytes larger, the value
+  stored and loaded back around calls) is a spilled pseudo: one more value is live over the calls than in ours. Look
+  for an address the firmware computes before the calls and keeps in a saved register (`mov r11,r8; add #36,r8`):
+  a pointer local to the member object set ahead of the calls (`CLwtPoiSearch *search = &m_search;`) fills the last
+  register and spills the other value (same function).
+- A block that ends in `bra L; <first epilogue insn>` right before the epilogue, entered only by a branch that carries
+  the block's one statement in its delay slot: another one-statement block sat between it and the exit and went into
+  the delay slot of its own jump. The early `result = 1` for a missing member is then the `else` at the end
+  (`if (m_vectors) { ... failed: result = 7; } else { result = 1; }`), not `if (!m_vectors) result = 1; else`.

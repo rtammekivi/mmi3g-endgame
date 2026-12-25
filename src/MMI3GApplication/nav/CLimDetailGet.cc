@@ -354,12 +354,12 @@ int CLimDetailGet::handleLwtResult(SLimJob *job)
             addNames((const SLimNames *)columns);
             const CISLitArea *area = columns->getArea(job->m_kind);
             if (area) {
-                int x = area->m_values[0];
-                int y = area->m_values[1];
+                int x = area->m_position.m_x;
+                int y = area->m_position.m_y;
                 if (!x && !y) {
                     if ((job->m_kind == 2 || job->m_kind == 3 || job->m_kind == 5) != 0 || job->m_kind == 4) {
-                        x = (area->m_values[2] + area->m_values[4]) / 2;
-                        y = (area->m_values[3] + area->m_values[5]) / 2;
+                        x = (area->m_lower.m_x + area->m_upper.m_x) / 2;
+                        y = (area->m_lower.m_y + area->m_upper.m_y) / 2;
                     }
                 }
                 addPoint(x, y);
@@ -488,10 +488,10 @@ void CLimDetailGet::sendNavId(const SLimMostRequest *request, SLimJob *job)
                 int x, y, lastX, lastY;
                 convertCoordinates(5, corners[0].m_x, corners[0].m_y, 3, &x, &y);
                 convertCoordinates(5, corners[1].m_x, corners[1].m_y, 3, &lastX, &lastY);
-                columns->m_areas[2].m_values[2] = x;
-                columns->m_areas[2].m_values[4] = lastX;
-                columns->m_areas[2].m_values[3] = y;
-                columns->m_areas[2].m_values[5] = lastY;
+                columns->m_areas[2].m_lower.m_x = x;
+                columns->m_areas[2].m_upper.m_x = lastX;
+                columns->m_areas[2].m_lower.m_y = y;
+                columns->m_areas[2].m_upper.m_y = lastY;
             }
         }
         STmcPosition position = tmcNoPosition;

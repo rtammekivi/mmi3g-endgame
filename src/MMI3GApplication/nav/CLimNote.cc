@@ -67,8 +67,8 @@ int writeColumnNote(const CISLitColumns *const columns, char *target, int size, 
     }
     if (kind == 3 || kind == 4 || kind == 5) {
         copyLitTextRotated(columns->m_columns[24].m_text, text, sizeof(text), separator);
-        fillNote(&note, kind, &point, text, number, columns->m_areas[2].m_values[2], columns->m_areas[2].m_values[3],
-            columns->m_areas[2].m_values[4], columns->m_areas[2].m_values[5]);
+        fillNote(&note, kind, &point, text, number, columns->m_areas[2].m_lower.m_x, columns->m_areas[2].m_lower.m_y,
+            columns->m_areas[2].m_upper.m_x, columns->m_areas[2].m_upper.m_y);
     } else {
         if ((index != 34 && kind != 124) != 0)
             copyLitTextRotated(columns->m_columns[index].m_text, text, sizeof(text), separator);

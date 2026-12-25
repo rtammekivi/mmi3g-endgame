@@ -103,7 +103,7 @@ void CLwtPoiDatabase::readTile(CLwtPoiTileTarget *target)
             const char *details = 0;
             if (m_isDetailed)
                 details = m_iterator.getName();
-            if (!target->addPoi(m_iterator.getDisplayText(), details, m_iterator.getTileArea()->m_values[0], m_iterator.getTileArea()->m_values[1], m_iterator.getFirstTile(),
+            if (!target->addPoi(m_iterator.getDisplayText(), details, m_iterator.getTileArea()->m_position.m_x, m_iterator.getTileArea()->m_position.m_y, m_iterator.getFirstTile(),
                                 m_iterator.getLastTile(), &m_iterator))
                 break;
         }
@@ -364,8 +364,8 @@ int CLwtPoiDatabase::searchNumbers(int depth, int distance, int *const amount, s
                 break;
             for (int i = 0; i < *amount; i++) {
                 if (m_iterator.getFirstTile() == numbers[i]) {
-                    int x = m_iterator.getTileArea()->m_values[0];
-                    int y = m_iterator.getTileArea()->m_values[1];
+                    int x = m_iterator.getTileArea()->m_position.m_x;
+                    int y = m_iterator.getTileArea()->m_position.m_y;
                     if (getDistance(x, y) > distance)
                         break;
                     m_poiAmount++;

@@ -37,8 +37,8 @@ CLitPoiTile::CLitPoiTile(CISLitDatabaseIterator &parser, unsigned poiAmount, con
             value = parser.m_lastTile % 10000;
             multiple = parser.m_lastTile / 10000;
         }
-        poi->m_x = parser.getTileArea()->m_values[0];
-        poi->m_y = parser.getTileArea()->m_values[1];
+        poi->m_x = parser.getTileArea()->m_position.m_x;
+        poi->m_y = parser.getTileArea()->m_position.m_y;
         poi->m_type = parser.m_firstTile;
         poi->m_value = value;
         poi->m_multiple = multiple;

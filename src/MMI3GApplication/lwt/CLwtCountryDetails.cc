@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN11CLwtColumnsC1Ev=0x08ccdc4c _ZN14SLwtNameResultC1Ev=0x08301d88 _ZN14CLwtSpellCharsC1Ev=0x08f1a1dc _ZN14CLwtSpellCharsD1Ev=0x08f1a208 _ZN13CLwtTextQueryC1EPKciPv=0x08cce034 _ZN19CLwtTextQueryBufferD1Ev=0x0822c41c memset=0x0804b7cc memcpy=0x08049910 */
+/* asmtree-syms: _ZN11CLwtColumnsC1Ev=0x08ccdc4c _ZN13CISLitColumnsC1Ev=0x08ccdc4c _ZN14SLwtNameResultC1Ev=0x08301d88 _ZN14CLwtSpellCharsC1Ev=0x08f1a1dc _ZN14CLwtSpellCharsD1Ev=0x08f1a208 _ZN13CLwtTextQueryC1EPKciPv=0x08cce034 _ZN19CLwtTextQueryBufferD1Ev=0x0822c41c memset=0x0804b7cc memcpy=0x08049910 */
 #include "CLwtCountryDetails.h"
 #include "CLwtNameList.h"
 #include "CLwtSpellChars.h"
@@ -50,8 +50,7 @@ struct SLwtCountryResult : public SLwtResult {
     char m_dialCode[CLwtCountryDetails::FieldSize];
     char m_characters[256];
     char m_statistics[1536];
-    int m_x;
-    int m_y;
+    TLitPoint m_position;
     int m_values[4];
 };
 
@@ -92,6 +91,49 @@ int CLwtCountryDetails::openDatabase()
     int isOpen = CLwtJobBase::openDatabase();
     m_hasSets = m_pool && ((unsigned)m_pool->getLowestValue(0) >> 7 & 1);
     return isOpen;
+}
+
+static inline int isDigit(char character)
+{
+    return (unsigned char)(character - '0') <= 9;
+}
+
+void CLwtCountryDetails::fillResult(SLwtCountryResult *result)
+{
+    char *end = m_set;
+    while (isDifferent(*end, 0) & isDifferent(*end, '|'))
+        end++;
+    *end = 0;
+    end = m_name;
+    char character = *end;
+    while ((isDifferent(character, 0) & isDifferent(character, '|')) && character != '/')
+        character = *++end;
+    *end = 0;
+    copyLitText(result->m_set, m_set, TextSize);
+    copyLitText(result->m_name, m_name, TextSize);
+    copyLitText(result->m_abbreviation, m_abbreviation, TextSize);
+    copyLitText(result->m_secondCode, m_secondCode, TextSize);
+    copyLitText(result->m_firstCode, m_firstCode, TextSize);
+    if (isEqual(m_dialCode[0], '+') | isDigit(m_dialCode[0]))
+        copyLitText(result->m_dialCode, m_dialCode, TextSize);
+    CISLitColumns columns;
+    if (m_set) {
+        copyLitText(columns.m_columns[ColumnSet].m_text, m_set, TextSize);
+        columns.m_type = ColumnSet;
+    }
+    if (m_name) {
+        copyLitText(columns.m_columns[ColumnCountry].m_text, m_name, TextSize);
+        columns.m_type = ColumnCountry;
+    }
+    unsigned long long types;
+    if (m_pool && m_pool->prepareTexts(&columns, 1) && m_pool->openResult(0, &columns, &types, 1, 1)) {
+        const CISLitArea *area = columns.getArea(34);
+        if (area) {
+            result->m_position.m_x = area->m_upper.m_x / 2 + area->m_lower.m_x / 2;
+            result->m_position.m_y = area->m_upper.m_y / 2 + area->m_lower.m_y / 2;
+        }
+    }
+    result->m_isValid = 1;
 }
 
 int CLwtCountryDetails::findItemByName(const char *name, int column)
@@ -237,6 +279,38 @@ int CLwtCountryDetails::findInColumns(const CISLitColumns *columns, const char *
                 first += count;
             } while ((isFound ^ 1) & isLess(first, amount) && count);
         }
+    }
+    return isFound;
+}
+
+int CLwtCountryDetails::findByAbbreviation(const char *abbreviation, int kind, short number)
+{
+    int isFound = 0;
+    CISLitColumns columns;
+    columns.m_number = number;
+    if (m_hasSets) {
+        columns.m_type = ColumnSet;
+        if (m_pool && m_4 && m_pool->prepare(&columns, 1)) {
+            SLwtNameResult results[PageSize];
+            int amount = getLitResultAmount(m_pool);
+            if ((short)amount > PageSize)
+                amount = PageSize;
+            short count = amount;
+            columns.m_type = ColumnCountry;
+            if (count > 0 && m_pool->find(0, count - 1, 0, 0, (CISLitSearchMatch *)results, 0, 0, 0) > 0) {
+                for (count--; count >= 0; count--) {
+                    copyLitText(columns.m_columns[0].m_text, results[count].m_name, TextSize);
+                    if (findInColumns(&columns, abbreviation, kind)) {
+                        copyLitText(m_set, results[count].m_name, TextSize);
+                        isFound = 1;
+                        break;
+                    }
+                }
+            }
+        }
+    } else {
+        columns.m_type = ColumnCountry;
+        isFound = findInColumns(&columns, abbreviation, kind);
     }
     return isFound;
 }
