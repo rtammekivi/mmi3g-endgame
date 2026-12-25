@@ -531,7 +531,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   of them except one culling enable. Video adds texture format 0x1a (720x240 4:2:2 rect, `Cb Y0 Cr Y1`, sampled
   as RGB through BT.601 limited range), 0x1b (16-bit rect, green from the low byte, blue from the high one) and
   render targets 0x9 (8-bit) and 0xa (16-bit, blue low, green high).
-  Rasterising runs in the vCPU thread under the BQL, and the video path alone shades about 8 M pixels per guest
+  PFIFO and PGRAPH run on a thread of their own, as the chip does beside the CPU (`mmi3g-nv18.async`; off with
+  `-machine fast=off`): it takes the DMA_PUT writes of all channels in order, and the guest sees DMA_GET, REF, notifiers
+  and the notify interrupt as the work gets done. An access to PFIFO, PGRAPH or PRAMIN waits for it to go idle.
+  Before, rasterising ran in the vCPU thread under the BQL, and the video path alone shades about 8 M pixels per guest
   second at boot (five draws per frame: the two field planes, the 800x480 layer and two 800x480 copies), which
   took 90% of host time. A draw with blending off whose state, vertices and texture bytes equal one of the last
   32 draws and that writes all channels is replayed from that draw's result (the pixels it wrote, recorded as
@@ -1443,10 +1446,10 @@ In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/ups
   `ldtlb` skips the flush of a replaced non-shared entry of another ASID (with MMUCR.SV clear), whose pages that
   ASID change removed.
 
-`fast.patch` is what the machine's `fast` property (default on, `-machine fast=off`) switches: the vCPU halts in procnto's
-idle loop, and a clock that is behind the host skips idle time (at most 100 ms at once); QEMU's TLB keeps pages the UTLB
-replaced until the guest invalidates something; the jump cache is tagged with the ASID; a timer deadline waits for the
-end of its TB (about 2 µs).
+`fast.patch` is what the machine's `fast` property (default on, `-machine fast=off`) switches: the vCPU halts in
+procnto's idle loop, and a clock that is behind the host skips idle time (at most 100 ms at once); QEMU's TLB keeps
+pages the UTLB replaced until the guest reads or writes the TLB arrays (procnto's flush scans them, and would miss
+such a page); the jump cache is tagged with the ASID; a timer deadline waits for the end of its TB (about 2 µs).
 
 The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
 
