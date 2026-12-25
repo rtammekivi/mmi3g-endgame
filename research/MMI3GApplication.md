@@ -5246,16 +5246,18 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
   rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
   layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
-- `0927131c` (`CGMapStyleTrail::update`): 2 of 438 lines, the symptom of `0926af54`: without traces the firmware stores
-  `m_lines[1].m_isEnabled` between the address of `m_lines[2]` and its store. Ruled out: all store orders, chained stores, references,
-  pointers, loops, a local zero.
 - `09270c20` (`CGNamingTexturedInitializer::initialize`): 34 of 513 lines. The counter's zero in `r8` is reused for the glyph
   constructor's zeros (the firmware has a separate `r3`), and the first parameter spill and the arguments of the last `upload` call are
   ordered differently. Ruled out: about 40 single flags, places and types of the counter, length helpers, `?:`.
 - `09286a5c` (`CGMapNameManager::setVisible`): 4 of 109 lines. When nothing is selected the firmware stores `m_isSelectionChanged` before
   `m_selection.m_number`. Ruled out: all orders of the five stores, chained assignments, an inline `set` on the key.
-  Draft `out/drafts/09286a5c.cc`. Also ruled out: the result assigned from `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one
-  chained assignment, returning the member.
+  Draft `out/drafts/09286a5c.cc` (best draft `out/drafts/neon15b/MMI3GApplication/09286a5c.cc`). Also ruled out: the result assigned from
+  `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one chained assignment, returning the member; all 720 permutations
+  of `result` with the five stores, moving `result = 1` in the target branch, `const int number`, `bool isChanged`, `volatile`/pointer casts,
+  member inline helpers, and single GCC 3.4 flags / GCC 3.3. In `.lreg`/`.sched2`, placing `m_isSelectionChanged` inside the three `m_selection`
+  stores grows the `this + 0x43c` base's live length from 16 to 18 (18/6 > 4/2, swapping `r1`/`r2` with `999`) and `number`'s from 56 to 57
+  (tying `type` and swapping `r9`/`r10`); placing it after `m_selection` matches all registers and pool order, leaving `m_selection.m_number`
+  ahead of `m_isSelectionChanged` at `t=27` solely by LUID tiebreak.
 - `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
   the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
 - `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
@@ -5279,11 +5281,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - 09281c9c (`CGMapNameCollection` constructor): 9 of 240 lines, order only. The store of the member at 4 comes before the spill of
   the handler parameter, and in the last loop the store through the 16-byte step comes earlier. A base at offset 4, a base with
   an argument and all single moves of the loop's nine statements were tried.
-- `09287700` (`CGMapNameManager::placeTmcSigns`): 3 of 161 lines, with the `appendName` of `placeTargets`: in the inlined `markShown`
-  the type and the factor 24 swap `r1` and `r2`. A plain `return append(...)` fixes that but moves the first 24 to `r2`. Ruled out: other
-  forms of both helpers, array accessors.
-  Draft `out/drafts/09287700.cc` (with `appendName`: 3 lines; with a plain `append` in the test only the first 24 differs, `r2` for `r1`). Also ruled
-  out: the shown count through a pointer variable `m_names + name->m_type` in place of `markShown` (same registers, one `add` more).
 - `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
   after `update`, the firmware keeps it. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
 - `09287f20` (`CGMapNameManager::placeLine`): 88 of 312 lines, 15 with `-fno-gcse`: as `placeStreetSign`; `isPlaced` is on the stack in
@@ -5294,9 +5291,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   points. The firmware computes the address `r14 + 24` of the item's name count into a register at each use, ours stores through `@(r0,r14)`;
   the order around the address of the points before `readPoints` differs too. Ruled out: `volatile`, helpers, references,
   declaration orders, `-fno-gcse`, `-fno-cse-*`, `-O2`.
-- `0928bbd0` (`collectShapes`): 2 of 489 lines: the address for the tile pointer's destructor is `mov r14,r4; add #24,r4`, ours is
-  `mov #24,r4; add r14,r4`. Ruled out: loop shapes, `continue` against nested `if`, forms of the tile declaration, scope of the limits, `const`
-  counters, 40 flag sets.
 - `09283aa0` (`CGMapNameCollection::nextPoi`): 48 of 1011 lines with `-fno-defer-pop`, same control flow. From the test `tile < 150` in the last
   block the scratch registers rotate differently, and in the block of the created POI the state is stored before the address of the type is
   computed. Ruled out: store orders, element and tile locals, loop and index types, references, literal zeros in the inline
@@ -5564,8 +5558,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   other way round. Ruled out: named type and class, accessors, a `switch`.
 - `09259d64` (`dumpGraphicState`): about 95 of 333 lines, registers of the `CHBTrace::error` pointer and the loops' zero; the
   physical address minus `0xd0000000` is a `sub` in the firmware.
-- `092541f8` (`CLitCharacterStatistics::open`): 3 of 284; `m_block < 0` is `shld -31; tst` without `extu.b` in two places. About
-  500 forms and flag sets tried.
 - `08f21308` (`CLwtSDSDataCollectorStrTiles`, the ring's turn direction): 6 of 208, load order of corner and ring in the first and
   the last block.
   Draft `out/drafts/08f21308.cc`; it needs an inline member `restart(int isTurning)` (corner and step 0, then the flag) in the class, a helper taking
@@ -5576,8 +5568,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   the cached base, and a zero is in `r2` instead of `r1`. About 150 forms tried.
 - `08f11cd8` (`CLwtTryBestMatchPlus::getMatchingLocation`): 17 of 369; the text pointer is computed again in the second conversion
   branch, and one indexed load has its registers the other way round.
-- `08f2b448` (`CLwtPoiDatabase::searchAllTypes`): 1 line, operand order of the `cmp/eq` on the short index. Ruled out: about 25 loop and
-  120 compare forms.
 - `08f1375c` (`CLwtTryBestMatchPlus::request`): all 885 instructions agree, but the branch on an empty house number skips the
   `nearest < 0` test in the firmware and goes to it in ours. A plain `nearest < 0` has the right target and loses the `not; cmp/pz`.
   It needs `allocate()` (`FUN_08f140c8`) in `CLwtBestMatchInstancePool`. About 60 forms tried.
@@ -5597,14 +5587,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   search, `rank = 3` variable in an inline, one `return 1` for a missing sort. Ruled out: all store orders, early and late pointers, all flag sets.
 - `08ecdcec` (`scale`): `cmp/eq r4,r1` for our `cmp/eq r1,r4` with `long long product = value; product = product * numerator`. Ruled out:
   operand orders, narrowed locals, helpers, the inverted condition, all flag sets.
-- `08ec1e0c` (`isWholeArea`): the result is in `r0`, ours in `r1` (11 lines). Best: the body of `isInsideArea` with line 476 and an
-  inline `isWholeType` (`switch` with returns; type 3 is `n = isMapDisc(); n > 0 ? 0 : n == 0 ? 1 : -1`). Then only the trace arm's
-  `-1` is in `r1` and the join has `mov r0,r1; mov r1,r0`: the helper's result and the function's are two pseudos. Ruled out: one
-  result variable, nested tests, a `switch` in the function itself (24), the trace arm inside the helper (10), `else return`, a
-  helper for the legal test, nested helpers for the stripped case, inline helpers for type and part count, all flag sets.
-  Draft `out/drafts/08ec1e0c.cc` (inline `fullState`/`fullType`): 2 lines, `subc r1,r1; not r1,r0` where ours has `subc r0,r0; not r0,r0`: the flag
-  temporary takes the dying state register. Ruled out for the state result: the state reassigned, a result preset to 0, `if`/`else` statements, three
-  returns, `-(state != 0) | 1`, a flag local.
 - `08ed7204` (`CKdvMetaArray::add`): `r11`-`r13` rotate and the original loads the twid before the member offset. Ruled out: declaration
   orders, all flag sets.
 - `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`.

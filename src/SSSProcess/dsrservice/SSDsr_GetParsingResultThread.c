@@ -16,7 +16,7 @@ int GCFStruct_AppendListFV(void *list, void *fv);
 int GCFStruct_AppendFV(void *msg, void *fv);
 int GCFStruct_FreeFV(void *fv);
 int DsrF_GetResult(int handle, u16 index, struct ResultNode **result) __asm__("FUN_080b09b4");
-int DsrF_RequestResultAlternativeEx(int handle, unsigned int index, unsigned int *count, unsigned int **words,
+int DsrF_RequestResultAlternativeEx(unsigned int handle, unsigned int index, unsigned int *count, unsigned int **words,
     int *score, u16 *rejected) __asm__("FUN_080b1628");
 const char *DsrF_GetErrorText(int handle) __asm__("FUN_080aee48");
 const char *DsrResult_GetWordText(int handle, int word) __asm__("FUN_080aed48");

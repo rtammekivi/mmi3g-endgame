@@ -159,13 +159,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   original spills `type` and has two copies of the configuration), `08093890` (95).
 - `0806d624` and `0806d3c0` (file path builders): two registers swap and the third `strcat` block is not crossjumped.
 - StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
-  ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `08110470` (56, one shape tried), `080b2224` (`SearchTask_Create`, 3: the window fills from `data += size; a = *--data; ...` after
-  `window->data = data`, which makes the reload of `window->data`, and `search = task->search` before each error test;
-  left is the `Chart_Start` call, where the original loads `count` (`@(32,r14)`) behind the store of the last stack
-  argument and has it in the delay slot, ours loads it one cycle earlier, while the store waits for its value, and
-  puts `mov r9,r5` in the slot. sched2 has no dependence between that load and the store (different base registers);
-  pointer, struct and function pointer types of the parameter change nothing; draft
-  `out/drafts/SearchTask_Create.c`), `080b239c` (86, one shape tried),
+  ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `08110470` (56, one shape tried), `080b239c` (86, one shape tried),
   `080fd600` (`GdmResStream_ReadInfo`, 2: sched2 puts the `add #1,r8` for `version[6]` ahead of the `minVersion[1] = 0` store, ours behind it; a pointer walk, a loop for the version bytes and twelve orders of the three constant stores around a held seventh byte tried; draft `out/drafts/GdmResStream_ReadInfo.c`), `080b2742` (34: HI and SI zero share r2), `081130cc` (20).
 - StarRec session (`DsrF_*`, `0809fde4`): `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
 - Dialog interpreter: `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
@@ -182,12 +176,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
   split state test bring it down from 29),
-  `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
-  `ExportChannel_SendMsg` `080e38e8`
-  (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
-  `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
-  all three uses to the load; the assignment in the condition, a `goto` to the shared `ret = 4`, an empty `== 0` arm
-  and the inverted state test all give that; draft `out/drafts/ExportChannel_SendMsg.c`).
+  `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code).
 - `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
   the `SttsConfig_GetNumDecoders` call is missing). Structure: `ret = 0` and `i = 0` at the declarations, `stts == 0`,
   count query, block size query, `StarRec_DecoderMgr_Init`, `itostr`, then `for (; i < count && ret == 0; i++)` with an
@@ -243,14 +232,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   those three (`stts` 21 references across 750 insns, the error code 7 across 92, `ret` 24 across 800) and the zero of
   `status`, which the firmware loads on its own and ours shares with the `playing` flag).
 - DSR (`starrec/`, `dsrservice/`): `DsrF_LoadParams` `080aaf0c` (16
-  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
-  254, size right: schedule of the loads of the pointer arguments. It is alias sets: in the found arm the `short`
-  store `*id` must conflict with the load of `scores[index]`, which reading the score through a union member
-  (`union { int value; short half; } *scores`, alias set 0) gives: 5 left, all in the not-found arm, where the
-  original loads the `id`, `last` and `score` pointers before the first store and stores `*last` before `*id`.
-  That needs the `id` store above the `last` store in priority while `last` is stored first; no order of the four
-  statements with `score` as `int *` or as the union gives it, `first`/`last` through the union is worse (88).
-  Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: the index of `trans[k]` is in r2 and
+  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `Phones_AddLength` `081026ec` (6 of 136, size right: the index of `trans[k]` is in r2 and
   its factor 6 in r1, ours r1/r2 with the table in r0. In ours loop moves the 6 out of the inner loop (47 insns,
   the threshold is about 67, 3 less per moved insn) and reload brings it back into the free r2; a longer loop
   keeps it inside but the index still takes r1. A `for (;;)` with `break`, a label loop: no change), `Feat_Compute` `0810e4fc` (25 aligned, 4
