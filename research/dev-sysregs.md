@@ -40,13 +40,32 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   Ruled out: a cast, operand order, two statements, no `phys`, `-g`, locals declared in the loop, for/do/while with
   the test rolled to the end (all the same), the guarded `for (;;)` as `while (1)`, `do ... while (1)`, with
   `continue`, in an else branch, the call in the loop condition.
-- `parse_line` (`0x08045340`, draft `out/drafts/dev-sysregs/parse_line.c` in worktree `t3-0382d8a3-53df48a2ced04629`):
-  44 halfwords off, one place. The BCMU case loads `error` for `if (!error)` behind the priority check as `mov #64,r2;
+  PRE's own order on the entry edge (`PRE/HOIST: edge (4,5)`: low half, high half, function) is the firmware's too, so
+  the other way to it is that cprop puts all three back: it leaves the function address out because local copy
+  propagation rewrites the call to PRE's register and the constant is no valid call address, while the halves' uses
+  are skipped (`local_cprop_find_used_regs` returns at `SIGN_EXTRACT`). Also ruled out, on the form with the result
+  behind the loop (`out/drafts/dev-sysregs/fpga_attach_after_loop.c`): `area != NULL && ret != 0` or a flag as loop
+  condition (132-180), if/else instead of `break`, a guarded `do`/`while`, `goto` out of the loop (all 5), the top
+  test with the result behind the loop (146), `ret = 0` on `area->next == NULL` before the advance (99).
+  loop.c always hoists in front of the loop start note, and `split_edge` puts PRE's entry block there too, so the
+  firmware's order can only be loop.c moving all three: `-dL` of the top-test form shows three `moved to` lines, ours two.
+  A guard in front of the top-tested loop is threaded at jump already (143). Also 5: `goto` out of the loop on the
+  failure, the BAR in a 64-bit local, the access through a `struct pci_dev_info *` set at the loop (85 when it is set
+  at the top of the function).
+- `parse_line` (`0x08045340`): 42 halfwords off, one place. The BCMU case loads `error` for `if (!error)` behind the priority check as `mov #64,r2;
   add r15,r2; mov.l @(32,r2),r2`, ours as `mov #96,r0; mov.l @(r0,r15),r2`; the rest is the 4 bytes this moves.
   `reload_combine` makes ours because `r0` is free there; in the firmware `r0` (the `sched_get_priority_max` result)
   still counts as used behind the test, by an insn that is gone in the final code. `prio > max ? max : prio` as the
   last argument of `bcmu_attach` keeps the pair but leaves its own compare. Ruled out: another variable for the
   maximum, its type and scope, the types and scopes of the case's other variables, a local for the result or the
   level, the other nestings of the attach and its messages, repeating any of the checks in the condition.
+  `reload_combine` scans the insn stream backwards (blocks still in source order: the message block stands above the
+  `error` load, the attach block below it) and takes `r0` unless, below the load and above the next store to `r0` or
+  call, there is a use of `r0` (a no-op `r0 = r0` copy of the maximum counts), an unconditional jump, or a conditional
+  jump to a label where a pseudo in `r0` is live. Ours has only `bf` to the switch end there. So the firmware's
+  `if (!error)` jumps to, or is followed in the stream by, something that still holds the maximum. Also ruled out:
+  `if (prio <= max && !error) ... else if (prio > max)` (880), `else if (!error)` and `if (error) break;` (both 42),
+  the message in the `else` of `prio <= max` (289), `error == 0 && prio <= max` (727), `error = 1` ahead of the
+  message (630). Draft: `out/drafts/dev-sysregs/parse_line.c`.
   The order of the cases (device, cpurange, fpgaid, bcmu, rsrcdb, remark, default) and which of them test `key != NULL`
   first follow from the reload registers and are certain.

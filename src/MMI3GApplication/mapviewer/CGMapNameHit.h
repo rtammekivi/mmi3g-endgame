@@ -56,18 +56,14 @@ private:
     CGMapNameHit *m_hits;
 };
 
-struct SGMapNameHits {
+struct CGMapObjectSelection {
+    CGMapObjectSelection();
+    CGMapObjectSelection(const CGMapObjectSelection &other);
+    ~CGMapObjectSelection() {}
     void add(const CGMapNameHit &hit) { m_hits.insert(0, 1, &hit); }
 
     int m_0[3];
     CGMapNameHitList m_hits;
-};
-
-struct CGMapObjectSelection : SGMapNameHits {
-    CGMapObjectSelection();
-    CGMapObjectSelection(const CGMapObjectSelection &other);
-    ~CGMapObjectSelection() {}
-
     int m_24[22];
     int m_kind;
     int m_language;

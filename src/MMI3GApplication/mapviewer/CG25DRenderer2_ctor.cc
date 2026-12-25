@@ -17,8 +17,8 @@ inline SG25DTarget::SG25DTarget(int kind)
 
 CG25DRenderer2::CG25DRenderer2(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
     CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner, int kind)
-    : CGGlobeRendererBase(factory, graphics, images, unknown, device, painter, listener, configurations, owner), m_824(0), m_3364(0), m_3368(0),
-      m_3372(0), m_skyHeight(0), m_horizon(0), m_3512(0), m_scale(0), m_skyScale(0), m_camera(SGGlobePoint(-1, -1), 1), m_isFinished(0), m_group(0),
+    : CGGlobeRendererBase(factory, graphics, images, unknown, device, painter, listener, configurations, owner), m_824(0), m_nearWidth(0), m_viewDistance(0),
+      m_farHeight(0), m_skyHeight(0), m_horizon(0), m_eyeHeight(0), m_scale(0), m_pitch(0), m_camera(SGGlobePoint(-1, -1), 1), m_isFinished(0), m_group(0),
       m_tileCount(0), m_highlight(0), m_overlay(0), m_target(kind), m_buffer(bufferFor(kind)), m_viewCenter(0, 0), m_hasSurface(0),
       m_4028(0)
 {

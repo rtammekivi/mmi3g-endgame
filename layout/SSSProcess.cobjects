@@ -275,6 +275,7 @@
 08069a48 src/SSSProcess/dsrenroll/DSR_VoiceEnroll.c
 08069f58 src/SSSProcess/dsrenroll/DSR_CheckUtterances.c
 0806a234 src/SSSProcess/dsrenroll/DSR_GetPromptGetStatus.c
+0806a3c4 src/SSSProcess/dsrenroll/SSDsrEnroll_SendRespMsgOfGetPromptWait.c
 0806a45c src/SSSProcess/dsrenroll/DSR_GetPromptWait.c
 0806a5ec src/SSSProcess/dsrenroll/DSR_DeletePrompt.c
 0806a83c src/SSSProcess/dsrenroll/DSR_EndEnroll.c
@@ -328,6 +329,8 @@
 080723ac src/SSSProcess/spm/SPM_ConvertListWaitCB.c
 08072524 src/SSSProcess/SPM_AbortConvertListWaitCB.c
 08072588 src/SSSProcess/spm/SPM_ConvertListAbortCB.c
+08072758 src/SSSProcess/spm/SPM_MatchCB.c
+08072c70 src/SSSProcess/spm/SPM_MatchPrepareCB.c
 08072fb4 src/SSSProcess/spm/SPM_MatchGetStatusCB.c
 0807307c src/SSSProcess/spm/SPM_MatchWaitCB.c
 08073218 src/SSSProcess/SPM_AbortMatchWaitCB.c
@@ -359,9 +362,11 @@
 08078158 src/SSSProcess/spm/SPMConvert_AppendLanguages.c
 080782e8 src/SSSProcess/SPMConvert_854.c
 08078314 src/SSSProcess/spm/SPMConvert_SendResponse.c
+08078a0c src/SSSProcess/spm/SPMGetPath.c
 08078a8c src/SSSProcess/spm/SPMCheckConfMatrix.c
 08078b20 src/SSSProcess/spm/SPMCheckSML.c
 08078bb4 src/SSSProcess/spm/SPMCheckSCL.c
+08078c64 src/SSSProcess/spm/SPMGetResultListPath.c
 08078d80 src/SSSProcess/spm/SPMCheckResultList.c
 08078e28 src/SSSProcess/spm/SPMCheck_FreePath.c
 08078e50 src/SSSProcess/SPMCheck_SetF28.c
@@ -407,6 +412,7 @@
 08081130 src/SSSProcess/SPMResult_920.c
 0808118c src/SSSProcess/spm/SPMMsg_FreeStrings.c
 080811d4 src/SSSProcess/spm/SPMMsg_Free.c
+080812a0 src/SSSProcess/spm/SPMMsgAddStringParam.c
 08081384 src/SSSProcess/spm/SPMMsgGetStringParam.c
 0808140c src/SSSProcess/spm/SPMMsgAddStringListParam.c
 080814b8 src/SSSProcess/spm/SPMMsgGetStringListParam.c
@@ -467,6 +473,7 @@
 08083408 src/SSSProcess/spm/SCLFile_GetData.c
 08083534 src/SSSProcess/spm/SCLFile_GetInlineData.c
 08083654 src/SSSProcess/spm/SCLFile_GetIndex.c
+0808373c src/SSSProcess/spm/SCLFile_GetDBIDSize.c
 080837d4 src/SSSProcess/spm/SCLFile_GetEntries.c
 08083898 src/SSSProcess/spm/SCLFile_GetWordCount.c
 08083a48 src/SSSProcess/spm/SCLFile_GetHeaderInfo.c
@@ -511,6 +518,7 @@
 0808e258 src/SSSProcess/saop/SaopSvcComp_AppendVersionInfo.c
 0808e380 src/SSSProcess/saop/Saop_DbgInf_Handler.c
 0808e3fc src/SSSProcess/saop/Saop_GetVersion_Handler.c
+0808e518 src/SSSProcess/saop/Saop_Reset_Handler.c
 0808e5ac src/SSSProcess/saop/SaopSvcComp_Destroy.c
 0808e6a8 src/SSSProcess/saop/Saop_SvcComp_Init.c
 0808ea34 src/SSSProcess/saop/SaopWorkerThread.c
@@ -540,6 +548,7 @@
 080913e4 src/SSSProcess/saop/SaopConfig_Destroy.c
 08091468 src/SSSProcess/saop/SaopConfig_Create.c
 08091540 src/SSSProcess/saop/SaopConfig_Load.c
+08091990 src/SSSProcess/saop/SaopDbgInfo_Destroy.c
 08091a38 src/SSSProcess/saop/SaopDbgInfo_Create.c
 08091b1c src/SSSProcess/saop/SaopDbgInfo_SetValues.c
 08091e38 src/SSSProcess/SCLList_1120.c
@@ -552,16 +561,22 @@
 08092584 src/SSSProcess/saop/SaopDevice_GetFormat.c
 080925cc src/SSSProcess/saop/SaopDevice_SetChannelId.c
 08092624 src/SSSProcess/SCLList_1130.c
+08092658 src/SSSProcess/saop/SaopDevice_SetDataCb.c
 0809271c src/SSSProcess/saop/SaopDevice_SetEndCb.c
 0809275c src/SSSProcess/saop/SaopDevice_Open.c
+0809283c src/SSSProcess/saop/SaopDevice_Close.c
 080928e0 src/SSSProcess/saop/SaopDevice_Start.c
 08092938 src/SSSProcess/SCLList_1136.c
 08092970 src/SSSProcess/saop/SaopDevice_GetBuffers.c
 080929e8 src/SSSProcess/SCLList_1138.c
 08092a30 src/SSSProcess/saop/SaopDevice_WriteChunk.c
+08092cf0 src/SSSProcess/saop/SaopDevice_SendChunk.c
+08092db4 src/SSSProcess/saop/SaopDevice_Abort.c
 08092e48 src/SSSProcess/saop/SaopDevice_CallDataCbs.c
 08092ebc src/SSSProcess/saop/SaopDevice_CallEndCb.c
+08092f20 src/SSSProcess/saop/SaopDevice_ThreadMain.c
 08093014 src/SSSProcess/saop/SaopChunk_Destroy.c
+08093080 src/SSSProcess/saop/SaopChunk_Create.c
 08093144 src/SSSProcess/saop/SaopChunk_Lock.c
 080931b4 src/SSSProcess/saop/SaopChunk_Clear.c
 08093214 src/SSSProcess/saop/SaopChunk_Queue.c
@@ -642,6 +657,7 @@
 08099d14 src/SSSProcess/saip/SAIPDbgData_ResetChannel.c
 08099d60 src/SSSProcess/saip/SAIPDbgData_ResetChannels.c
 08099dac src/SSSProcess/saip/SAIPDbgData_ParseMode.c
+08099e88 src/SSSProcess/saip/SAIPDbgData_FreeRequests.c
 0809a018 src/SSSProcess/saip/SAIPDbgData_Init.c
 0809a144 src/SSSProcess/SAIP_1242.c
 0809a188 src/SSSProcess/saip/SAIPDbgData_AddRequest.c
@@ -653,6 +669,7 @@
 0809a680 src/SSSProcess/saip/SAIPDbgData_DumpSrcChannels.c
 0809a77c src/SSSProcess/saip/SAIPDbgData_SetMode.c
 0809a86c src/SSSProcess/saip/SAIPDbgData_Dump.c
+0809a98c src/SSSProcess/saip/SAIPSrcData_Init.c
 0809a9e4 src/SSSProcess/saip/SAIPSrcData_DeInitList.c
 0809aa24 src/SSSProcess/SAIPSrc_ReadF12.c
 0809aa4a src/SSSProcess/saip/SAIPSrcData_Append.c
@@ -669,6 +686,7 @@
 0809b088 src/SSSProcess/saip/SaipEventLists_SendSSEParamEvents.c
 0809b1b0 src/SSSProcess/saip/SaipEventLists_Init.c
 0809b1fc src/SSSProcess/saip/SaipEventLists_DeInit.c
+0809b258 src/SSSProcess/saip/SaipEventLists_Add.c
 0809b368 src/SSSProcess/SAIPSrc_1277.c
 0809b3dc src/SSSProcess/saip/SaipEventLists_SendParams.c
 0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c
@@ -1167,6 +1185,7 @@
 080dc898 src/SSSProcess/stts/STTS_GetOption.c
 080dcab8 src/SSSProcess/STTS_Return02.c
 080dcac8 src/SSSProcess/stts/SttsJob_Free.c
+080dcc70 src/SSSProcess/stts/STTS_FireText.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
 080dcd10 src/SSSProcess/stts/STTS_LoadConfig.c
 080dced0 src/SSSProcess/STTS_1900.c
@@ -1200,6 +1219,7 @@
 080dddd8 src/SSSProcess/stts/STTS_GetMinMaxVolume.c
 080dde18 src/SSSProcess/stts/STTS_GetMinMaxPitch.c
 080dde58 src/SSSProcess/STTS_ReadF16.c
+080dde8c src/SSSProcess/stts/STTS_FindVoiceName.c
 080ddf08 src/SSSProcess/stts/STTS_LoadDecoders.c
 080ddf2c src/SSSProcess/stts/STTS_GetOptions.c
 080de394 src/SSSProcess/stts/STTS_PutSamples.c
@@ -1237,6 +1257,7 @@
 080e009c src/SSSProcess/stts/SttsConfig_ListLanguages.c
 080e0328 src/SSSProcess/stts/SttsConfig_FindVoice.c
 080e0570 src/SSSProcess/stts/SttsConfig_GetNumDecoders.c
+080e05bc src/SSSProcess/stts/SttsConfig_GetDecoder.c
 080e06a0 src/SSSProcess/stts/Tag_SkipSpace.c
 080e06d8 src/SSSProcess/stts/Tag_Match.c
 080e0718 src/SSSProcess/stts/Tag_GetAttribute.c
@@ -1364,6 +1385,7 @@
 080ec1cc src/SSSProcess/dsrservice/DSR_SetSpeakerParams.c
 080ec51c src/SSSProcess/dsrservice/DSR_GetSpeakerParams.c
 080ec7b8 src/SSSProcess/dsrservice/DSR_AbortRecog.c
+080ec914 src/SSSProcess/dsrservice/DSR_GetErrorMsg.c
 080ec9e0 src/SSSProcess/dsrservice/DSR_LoadPhonetics.c
 080ecce4 src/SSSProcess/dsrservice/DSR_StartTraining.c
 080ecf08 src/SSSProcess/dsrservice/DSR_EndTraining.c
@@ -1537,6 +1559,7 @@
 080fc09c src/SSSProcess/gdmres/GdmResBits_Set.c
 080fc0d0 src/SSSProcess/gdmres/GdmResBits_Create.c
 080fc114 src/SSSProcess/SAIPDevCBData_2306.c
+080fc144 src/SSSProcess/gdmres/GdmRes_FindNode.c
 080fc218 src/SSSProcess/gdmres/GdmRes_StrToInt.c
 080fc268 src/SSSProcess/gdmres/GdmRes_StrChr.c
 080fc294 src/SSSProcess/gdmres/GdmRes_Join.c
@@ -1627,6 +1650,7 @@
 08103e18 src/SSSProcess/starrec/StarRecNet_ResetRule.c
 08103eb8 src/SSSProcess/starrec/StarRecNet_FindRule.c
 08103f58 src/SSSProcess/starrec/StarRecNet_GetWordName.c
+081040ec src/SSSProcess/starrec/StarRecNet_GetState.c
 08104184 src/SSSProcess/starrec/StarRecCode_Find.c
 081041ec src/SSSProcess/starrec/StarRecNet_HasFlag.c
 08104204 src/SSSProcess/SAIPDevCBData_2415.c

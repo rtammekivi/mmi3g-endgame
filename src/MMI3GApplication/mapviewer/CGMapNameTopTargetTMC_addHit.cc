@@ -13,7 +13,7 @@ extern const char displayRectFormat[] __asm__("s_09a006d0");
 extern const char displayPositionFormat[] __asm__("s_09a006ec");
 extern const char geoFormat[] __asm__("s_09a00700");
 
-int CGMapNameTopTargetTMC::addHit(SGMapNameHits *hits, const SGMapNamePoint &point, const CGMapNameRect *rect)
+int CGMapNameTopTargetTMC::addHit(CGMapObjectSelection *hits, const SGMapNamePoint &point, const CGMapNameRect *rect)
 {
     CHBTrace trace(&traceAddHit);
     CGMapNameHit hit(noText);

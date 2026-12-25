@@ -4316,6 +4316,7 @@ split src/MMI3GApplication/nav/zfscControl.cc
 split src/MMI3GApplication/nav/CRGIPD.cc
 split src/MMI3GApplication/nav/CManeuverRules.cc
 split src/MMI3GApplication/nav/CManeuverScreenList.cc
+split src/MMI3GApplication/nav/CManeuverRecord_update.cc
 split src/MMI3GApplication/nav/CTmcWayListener.cc
 split src/MMI3GApplication/nav/lastVector.cc
 split src/MMI3GApplication/nav/leavingAnnouncement.cc
@@ -5099,6 +5100,7 @@ split src/MMI3GApplication/hydra/CGGdbMostRouteProviderEvents.cc
 split src/MMI3GApplication/hydra/GLitServer.cc
 split src/MMI3GApplication/hydra/CGLitController.cc
 split src/MMI3GApplication/hydra/CGLoaderRequests.cc
+split src/MMI3GApplication/hydra/CGLoader_canAddResource.cc
 split src/MMI3GApplication/hydra/CTileAccessor.cc
 split src/MMI3GApplication/hydra/CGdbTileAccessor_attributes.cc
 split src/MMI3GApplication/hydra/CGdbTileAccessor_displayName.cc
@@ -6159,6 +6161,7 @@ split src/MMI3GApplication/nav/CGdbCluster_index.cc
 split src/MMI3GApplication/nav/CGdbCluster_readTable.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_create.cc
 split src/MMI3GApplication/nav/CGdbBagContent_sections.cc
+split src/MMI3GApplication/nav/CGdbBagContent_offsets.cc
 split src/MMI3GApplication/nav/CGdbTile_stringSizes.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_names.cc
 split src/MMI3GApplication/nav/CGdbTile_indexStrings.cc
@@ -9968,6 +9971,7 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_tiles.cc
 split src/MMI3GApplication/mapviewer/CGGRVertexContainer.cc
 split src/MMI3GApplication/mapviewer/CGGRVertexArray.cc
 split src/MMI3GApplication/mapviewer/CGGRVBOBackend.cc
+split src/MMI3GApplication/mapviewer/CGGRVBOBackend_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRenderer_strips.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRenderer_lines.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRenderer_draw.cc
@@ -9999,6 +10003,7 @@ split src/MMI3GApplication/mapviewer/CGGRTileRenderer_context.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_references.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_options.cc
 split src/MMI3GApplication/mapviewer/CGGlobeTextureEntryList.cc
+split src/MMI3GApplication/mapviewer/CGSkyRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CGSkyRenderer_texture.cc
 split src/MMI3GApplication/mapviewer/CGGlobeArea_intersect.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_level.cc
@@ -10690,11 +10695,13 @@ split src/MMI3GApplication/mapviewer/CGMapNameManager_response.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_event.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_lookup.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_collect.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_circle.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_poi.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_items.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_nearest.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_pois.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_reposition.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_find.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_finish.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_signs.cc
@@ -10709,6 +10716,7 @@ split src/MMI3GApplication/mapviewer/CGGR2DFramebufferBackendFixed_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_position.cc
 split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed.cc
+split src/MMI3GApplication/mapviewer/CGGR25DFramebufferBackendFixed_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGTexTileLists.cc
 split src/MMI3GApplication/mapviewer/CGRouteDataLists.cc
 split src/MMI3GApplication/mapviewer/CGDrawJobLists.cc
@@ -10797,6 +10805,7 @@ split src/MMI3GApplication/mapviewer/CGSceneryTileVbo.cc
 split src/MMI3GApplication/mapviewer/CGPackedHeightReader.cc
 split src/MMI3GApplication/mapviewer/CGAccessorMap.cc
 split src/MMI3GApplication/mapviewer/CGRegularMesh.cc
+split src/MMI3GApplication/mapviewer/CGRegularMesh_triangulateEdgeFlip.cc
 split src/MMI3GApplication/mapviewer/CGSoarTerrainProxy.cc
 split src/MMI3GApplication/mapviewer/CGSoarTriangle.cc
 split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain.cc
@@ -10906,6 +10915,7 @@ split src/MMI3GApplication/mapviewer/CG3DRectangleSet_cut.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_light.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_visibleArea.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_setCamera.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace_sort.cc
 split src/MMI3GApplication/mapviewer/CGGRTemporaryLine_draw.cc
@@ -11220,6 +11230,7 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGlobeGeometry_plane.cc
+split src/MMI3GApplication/mapviewer/CGGlobeFrustum_setView.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_loadScale.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle_setStyles.cc
 split src/MMI3GApplication/mapviewer/CGGRTileRenderer_setScale.cc
@@ -11239,6 +11250,7 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_meshHeight.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_isConnected.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_addStrip.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_updateHeight.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnel_updateHeights.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_scenery.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_layers.cc

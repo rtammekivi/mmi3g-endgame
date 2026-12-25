@@ -174,6 +174,8 @@ public:
     void remove(int first, int last) __asm__("FUN_08080b58");
     int count() const { return m_count; }
     void append(const int &value) { insert(m_count, 1, &value); }
+    int &at(int index) { return (*this)[index]; }
+    void resize(int count, const int &fill) __asm__("FUN_0806de7c");
 
 private:
     int m_count;
@@ -424,8 +426,10 @@ public:
 private:
     void collectKnots(int from, CGBrunnelIndexList &knots, SGBrunnelEdge edge) __asm__("FUN_092dd3f8");
     SGBrunnelRoute &route(CGBrunnelIndexList &knots, int index) { return m_routes[knots[index]]; }
+    SGBrunnelEdge &edgeOf(int knot, int index) { return m_segments[m_routes[knot].m_edges[index]]; }
     void interpolateHeights(CGBrunnelIndexList &knots) __asm__("FUN_092dc7a8");
     void updateHeight(int knot, int zoom, int unused, float scale, CGBrunnelIndexList &found, CGBrunnelIndexList &missing) __asm__("FUN_092dd678");
+    void updateHeights(float scale, int zoom, int unused) __asm__("FUN_092dda30");
     int isConnected(CHBList<SGBrunnelVertex> &points, int options) __asm__("FUN_092dd05c");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {

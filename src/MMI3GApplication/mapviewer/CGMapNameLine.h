@@ -143,7 +143,7 @@ struct SGMapNameLineElement {
     SGMapNameLineElement *m_next;
 };
 
-struct SGMapNameHits;
+struct CGMapObjectSelection;
 struct CGMapPoiInfo;
 
 struct SGMapStreetClass {
@@ -204,7 +204,7 @@ public:
                         int isForced) __asm__("FUN_0929806c");
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092959ac");
     virtual int isSame(const SGMapNameLineSource &source) __asm__("FUN_0929589e");
-    virtual int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
+    virtual int collectHits(const SGMapNamePoint &point, int radius, CGMapObjectSelection *hits) __asm__("FUN_09298b14");
     void updateTextured(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_0929696c");
     void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
     void updateFaces(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_09295cf0");

@@ -70,9 +70,9 @@ void CG25DRenderer2::drawTexturedFaces()
             faces(m_context)[i]->setDepth(distance / nearest);
             faces(m_context)[i]->m_scale = 1.0 / scale;
             CGTexturedFace *shadow = faces(m_context)[i];
-            shadow->draw(m_textures, -m_camera.pose().heading(), m_skyScale, 1);
+            shadow->draw(m_textures, -m_camera.pose().heading(), m_pitch, 1);
             CGTexturedFace *face = faces(m_context)[i];
-            face->draw(m_textures, -m_camera.pose().heading(), m_skyScale, 0);
+            face->draw(m_textures, -m_camera.pose().heading(), m_pitch, 0);
         }
     }
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);

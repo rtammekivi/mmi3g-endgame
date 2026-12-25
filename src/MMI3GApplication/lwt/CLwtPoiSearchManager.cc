@@ -217,6 +217,29 @@ int CLwtPoiSearchManager::findRoutePosition(CRouteWay *way, int distance, int *x
     return isFound;
 }
 
+void CLwtPoiSearchManager::startNameSearch(const SLwtPoiRequest &request)
+{
+    if (!m_request.isEqual(request)) {
+        CLwtPoiAreaSearcher searcher(m_source, m_pool, m_texts);
+        int width;
+        if (request.m_width)
+            width = request.m_width;
+        else
+            width = DefaultWidth;
+        int type = request.getTypeX();
+        int number = request.getTypeY();
+        CLwtPoiSearch *search = &m_search;
+        searcher.setPosition(type, number, request.getX(), request.getY(), width, request.getFlags() & 1);
+        search->getFilterAmount(request);
+        search->setMode(1);
+        getLwtPoiResultHandlers()->add(request, 1);
+        memcpy(&m_request, &request, sizeof m_request);
+        m_search.run(&searcher, 1, 1);
+    } else {
+        getLwtPoiResultHandlers()->finish(request, &m_list);
+    }
+}
+
 void CLwtPoiSearchManager::getPositionDetails(const SLwtPoiRequest &request)
 {
     if (!m_request.isEqual(request)) {

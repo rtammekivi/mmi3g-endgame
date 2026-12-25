@@ -6,11 +6,6 @@
 
 #pragma interface
 
-struct TLitPoint {
-    int m_x;
-    int m_y;
-};
-
 struct TLitRectangle {
     TLitPoint m_lower;
     TLitPoint m_upper;

@@ -23,7 +23,7 @@ public:
 
 template <> const SGMapNameIconEntry &CHBList<SGMapNameIconEntry>::operator[](int index) const;
 
-int CGMapNameIconContainer::collectNames(SGMapNameHits *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *const ids)
+int CGMapNameIconContainer::collectNames(CGMapObjectSelection *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *const ids)
 {
     int priority = 0;
     if (entries().count())

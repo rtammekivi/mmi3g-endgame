@@ -413,7 +413,7 @@ int STTS_LoadDecoders(struct SttsEngine *engine, int a, int b) __asm__("FUN_080d
 int STTS_PutSamples(struct Stts *stts, void *a, void *data, void *size) __asm__("FUN_080de394");
 int SttsJob_Stop(struct SttsJob *job) __asm__("FUN_080dc30c");
 void STTS_FireText(char *text, void *callback) __asm__("FUN_080dcc70");
-int STTS_FindVoice(struct Stts *stts, const char *text, char *voice, int size) __asm__("FUN_080dde8c");
+int STTS_FindVoiceName(struct SttsEngine *engine, const char **pos, char *voice, int size) __asm__("FUN_080dde8c");
 int SttsItem_Free(struct SttsItem **item) __asm__("FUN_080df49c");
 int SttsItem_Create(struct SttsItem **item, void *owner, int id) __asm__("FUN_080df504");
 int SttsConfig_GetBinFile(struct SttsConfig *config, struct DynString *name, int elem) __asm__("FUN_080df71c");

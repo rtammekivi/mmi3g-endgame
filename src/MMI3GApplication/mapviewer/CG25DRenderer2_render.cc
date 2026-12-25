@@ -281,7 +281,7 @@ int CG25DRenderer2::render(CGGRTile *const *tiles, unsigned count, const CGGlobe
     } else {
         drawStyle(m_context.surface(), m_surfaceArea);
     }
-    if (m_3372 > 1.0f)
+    if (m_farHeight > 1.0f)
         drawBackground();
     if (markedPoint.x() >= 0) {
         glMatrixMode(GL_MODELVIEW);

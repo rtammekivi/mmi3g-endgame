@@ -193,7 +193,7 @@ int CLwtLocDescTransform::alterStreet(CISLitColumns *columns)
         int amount = m_pool->getResultAmount();
         int x;
         int y;
-        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_position.m_x, columns->m_areas[2].m_position.m_y, LwtFormatStored, &x, &y);
         for (int i = 0; i < amount; i++) {
             if (i % MatchAmount == 0) {
                 copyLitText(search.m_columns[ColumnStreet].m_text, columns->m_columns[ColumnStreet].m_text, CISLitColumns::TextSize);
@@ -233,7 +233,7 @@ int CLwtLocDescTransform::alterCity(CISLitColumns *columns, int isStreetUsed)
         int amount = m_pool->getResultAmount();
         int x;
         int y;
-        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_position.m_x, columns->m_areas[2].m_position.m_y, LwtFormatStored, &x, &y);
         for (int i = 0; i < amount; i++) {
             if (i % MatchAmount == 0) {
                 copyLitText(search.m_columns[ColumnCity].m_text, columns->m_columns[ColumnCity].m_text, CISLitColumns::TextSize);
@@ -318,7 +318,7 @@ int CLwtLocDescTransform::alterCrossing(CISLitColumns *columns)
             if (!result) {
                 int x;
                 int y;
-                convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+                convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_position.m_x, columns->m_areas[2].m_position.m_y, LwtFormatStored, &x, &y);
                 index = 0;
                 int nearest = Unlimited;
                 int nearestIndex = 0;
@@ -370,7 +370,7 @@ int CLwtLocDescTransform::alterCityRefinement(CISLitColumns *columns)
         result = 0;
         int x;
         int y;
-        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_position.m_x, columns->m_areas[2].m_position.m_y, LwtFormatStored, &x, &y);
         char refinement[CISLitColumns::TextSize];
         copyLitText(refinement, columns->m_columns[ColumnRefinement].m_text, CISLitColumns::TextSize);
         char saved[ColumnAmount - ColumnRefinement - 1];
