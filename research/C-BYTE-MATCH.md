@@ -12719,3 +12719,12 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   hoisted by ce2 into the call's delay slot. With `ret = SetFV(...)` the later `ret = 0` disappears and `ret` drops to
   the last callee-saved register (`SPMAddEmptyResult`, 111 to 0). Identical `switch` arms must be written identically,
   or crossjumping gives two shared tails.
+- **`negc` of a pointer test and `and rN,r1` with the status register, no second `negc`**: `p != 0 && ret == 1` with
+  `ret` only ever set to 0 and 1: combine knows its nonzero bits and drops the compare. `&& ret` gives two `negc`
+  and a `tst`, `(p != 0) & ret` an `and #1`.
+- **`tst r0,r0` on a loop's call result where the original tests the callee-saved copy**: `while ((res = f()) != 1)`
+  makes a second pseudo for the value of the assignment, and cse stores that one as the known zero;
+  `while (res = f(), res != 1)` has only `res`.
+- **Which stack local gets a callee-saved register's zero (`mov.l r10,@r14`) and which the scratch one**: the zero
+  inits run in declaration order, and each store takes the latest register known zero: declare the register
+  variable (`node = 0`) between the two (all three from `MatcherReadSCT`).
