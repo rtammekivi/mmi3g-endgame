@@ -13107,3 +13107,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   `.rodata` address (`CGAtlasGetContainersInAreaTask::execute`, `08c8fbe0`).
 - `mov r15,r1; add #4,r1` between two signed divisions by a power of two of neighbouring fields: divide in an inline helper with a `const int &` parameter.
 - `shar` of `level + 1` but `shlr` of `level` (masked to 6 bits): `/ 2`, not `>> 1`, on a signed `level` (`08c8fdfc`).
+- **Zero stores to neighbouring words, the first of them ahead of the `mov`s that copy its base register, ours three slots later:** the words are an array
+  member (`unsigned m_words[4]`, `m_words[0] = 0; ...`), not separate fields. Separate fields are known not to overlap; array elements keep an output
+  dependence in `sched2`, which raises the priority of the first store (`SGRouteKey` in `CGHydraMessageData`, `08c8a6c8`).

@@ -115,14 +115,14 @@ struct SGElementText {
 struct SGRouteKey {
     SGRouteKey() : m_index(0xee)
     {
-        m_0 = 0;
-        m_4 = 0;
-        m_8 = 0;
-        m_c = 0;
+        m_words[0] = 0;
+        m_words[1] = 0;
+        m_words[2] = 0;
+        m_words[3] = 0;
     }
     SGRouteKey(unsigned char index)
     {
-        unsigned *words = &m_0;
+        unsigned *words = m_words;
         words[0] = 0;
         words[1] = 0;
         words[2] = 0;
@@ -131,30 +131,30 @@ struct SGRouteKey {
     }
     SGRouteKey(const SGRouteKey &other) : m_index(other.m_index)
     {
-        m_0 = other.m_0;
-        m_4 = other.m_4;
-        m_8 = other.m_8;
-        m_c = other.m_c;
+        m_words[0] = other.m_words[0];
+        m_words[1] = other.m_words[1];
+        m_words[2] = other.m_words[2];
+        m_words[3] = other.m_words[3];
     }
     SGRouteKey &operator=(const SGRouteKey &other)
     {
-        m_0 = other.m_0;
-        m_4 = other.m_4;
-        m_8 = other.m_8;
-        m_c = other.m_c;
+        m_words[0] = other.m_words[0];
+        m_words[1] = other.m_words[1];
+        m_words[2] = other.m_words[2];
+        m_words[3] = other.m_words[3];
         m_index = other.m_index;
         return *this;
     }
 
     int operator==(const SGRouteKey &other) const
     {
-        return m_index == other.m_index && m_0 == other.m_0 && m_4 == other.m_4 && m_8 == other.m_8
-            && m_c == other.m_c;
+        return m_index == other.m_index && m_words[0] == other.m_words[0] && m_words[1] == other.m_words[1]
+            && m_words[2] == other.m_words[2] && m_words[3] == other.m_words[3];
     }
 
     void set(unsigned a, unsigned b, unsigned c, unsigned d)
     {
-        unsigned *words = &m_0;
+        unsigned *words = m_words;
         words[0] = a;
         words[1] = b;
         words[2] = c;
@@ -162,10 +162,7 @@ struct SGRouteKey {
     }
     const char *format(char *text) const __asm__("FUN_08ca8c88");
 
-    unsigned m_0;
-    unsigned m_4;
-    unsigned m_8;
-    unsigned m_c;
+    unsigned m_words[4];
     unsigned char m_index;
 };
 
