@@ -924,6 +924,7 @@
 080b20f8 src/SSSProcess/EncoderWbe11_1577.c
 080b21b0 src/SSSProcess/starrec/SearchTask_Clear.c
 080b21d8 src/SSSProcess/starrec/Search_TakeError.c
+080b2224 src/SSSProcess/starrec/SearchTask_Create.c
 080b2328 src/SSSProcess/starrec/SearchTask_MarkRecords.c
 080b2478 src/SSSProcess/starrec/seg_RingNext.c
 080b24b0 src/SSSProcess/starrec/seg_RingPrev.c
