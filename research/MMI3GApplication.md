@@ -5353,10 +5353,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092e0a94` (`CGGlobeRenderer::setVisible` for a tile range): the original keeps the tile, its visibility and its changed
   flag in three walking pointers and forms the flag address from the tile; ours walks the flag address too, runs out of
   registers and spills the counter (94 of 131 lines).
-- `092b2e2c` (`CGGRTileRenderer::drawOverlay`): 9 of about 170 lines. The marker argument is zero-extended once on entry, ours twice
-  (`unsigned char`, `bool`) or only at the call (`signed char`); the x of the size is stored after the `lds.l` instead of
-  before it. Ruled out: a local copy of the marker, other parameter types of the virtual `collect`, the size by operator,
-  by named variable or by a class with a destructor.
 - `092b38f0` (`CGGRLineRenderer::joinNormal`, 11 of 202 lines). The copy of 1.0 for `1 - projection` is loaded before the
   first subtraction in ours, right before the use in the firmware. Moving the cross product, scalar or class
   operands, a separate zero and other operand orders were tried. Draft `out/drafts/092b38f0.cc`. All 20 lines come from one choice: the product `square * rest` is the argument of `sqrtf` in fr5, and the firmware multiplies into the square (`fmul fr2,fr5`, so the square lives in fr5 and the rest in fr2 with its copy of 1.0 late), ours into the rest: regmove copies the rest into the result (`507 = 468` before `507 = 375 * 507`). Ruled out: `rest * square`, the product before the square, the cross product behind the square or the product, `rest` built with `-=`, no `projection` local. Why: the rest is set once in another block and gcse leaves a `REG_EQUAL` note with the 1.0 on it, so regmove takes it for a remote constant and copies it; a rest that is set twice or has no note would not be copied. A named 1.0 (`CGGRValue` or `float`) changes the frame and is worse.

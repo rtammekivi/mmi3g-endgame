@@ -10012,6 +10012,7 @@ split src/MMI3GApplication/mapviewer/CGGRJobContext_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGRVertexArray_draw.cc
 split src/MMI3GApplication/mapviewer/CGGRTileRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGRTileRenderer_context.cc
+split src/MMI3GApplication/mapviewer/CGGRTileRenderer_overlay.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_references.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_options.cc
 split src/MMI3GApplication/mapviewer/CGGlobeTextureEntryList.cc
