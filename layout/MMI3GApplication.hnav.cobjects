@@ -10364,6 +10364,7 @@ split src/MMI3GApplication/mapviewer/CGPRFont_overlap.cc
 split src/MMI3GApplication/mapviewer/CGPRFont_rotate.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_layout.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_arrange.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_drawText.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_extent.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_direction.cc
 split src/MMI3GApplication/mapviewer/CScreenRect_union.cc

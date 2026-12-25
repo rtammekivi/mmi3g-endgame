@@ -4850,9 +4850,6 @@ Differences are the number of instructions of the best draft that differ.
   Ruled out: separate variables per loop, order of the initial values, accessor and parameter types, casts.
 - Parked `08d551ac`, `08d55240`, `08d552d4` (destructors of `CGMapRGSStyleDB`): only the place of the store to field 64 differs. About 700 orders
   of the stores and a helper of the member ruled out.
-- Parked `08d51f64` (draws a label text glyph run by glyph run, 9 lines): the second bit of the flags is tested with `tst #1`, ours `and` and
-  `tst`, and the width is sign-extended once more. The clip area and size are references and the engine's draw returns a value. Ruled out: bit
-  fields, helpers and locals for both.
 - `08d57f54` (plots a `CGManeuverTile`): 7 lines, one thing. For the slip roads the firmware loads `m_streets` and `m_nodes` for the end
   `y` ahead of `width -= x`, ours behind it. Settled: the coordinates are whole conditionals, `width` is the end `x` reused, the
   quarter points are locals, `roadClass` and `type` are locals of the first loop, one loop counter for the function. Ruled out: the
