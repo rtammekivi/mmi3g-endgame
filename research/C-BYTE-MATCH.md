@@ -12622,3 +12622,22 @@ A stack parameter the firmware loads in the prologue and then keeps in a frame s
 parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
 to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
 the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
+
+The failure block of a loop lands right behind an `if/else` in the middle of the code that follows it: loop.c moves such a block to
+the nearest barrier before the jump's target. That code is an inline helper of its own, whose `return 0` jumps to the helper's end
+(`tmcLocationNames`). Counts and loop counters in different registers per `case` say the same: one helper per case.
+
+Two registers swapped over a whole function with equal code: one local reused for unrelated values gets a higher priority
+(`blockJam`), or two assignments ahead of a call are in the other order (`tmcLocationNames`). A pointer in r5 where ours takes r4:
+the variable first held the pointer passed as second argument of a call.
+
+The listing is equal but the bytes are not: a conditional branch was threaded past a later test of the same value. Return the value
+from the helper and test it in the caller; the other way round, `if (isForced) goto turning; break;` and
+`if (!isForced) break; goto turning;` give `bt` + `bra` and `bf` + `bra` (`announceEarly`).
+
+The first reload register is rotated from the start of a function (r1 for r0), or a `jsr` goes through the other one: a callee's
+return type. The address of an `int` call can't take r0, that of a `void` one can (`runMainLoop`).
+
+The address of a local is formed again where the firmware keeps it: a range test through an inline helper broke the cse path. Write
+`turn > 1 && turn <= 19` in the `&&` chain (`announceEarly`). An early `return` in an inlined helper also stops the frame slots of its
+struct locals from being shared; use `if/else` (`scoutInitBlocks`).
