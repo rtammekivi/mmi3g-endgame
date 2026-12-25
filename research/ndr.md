@@ -596,10 +596,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   An `ok` local, `(...) != 0` forms and a pointer walk tried.
 - `CIDNodeList` (`CHfsNodes.cc`, a singleton list of `CIDNode`s linked through +20): `add` (0x8085ab0) tests the
   `new` result (`_Znwj`) and lays the constructor call out of line, which a plain `new` does not give (a `throw()`
-  class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66); `dump`
-  (0x8085b6c) 42 of 64, the null-node branch order. `for`/`while` and early-return forms tried.
-- `CAttribPool::notify` (0x8085df8): 66 of 74; the original reloads the 0x98 stride in the loop and keeps the result in r12, ours
-  hoists the stride and spills the result. Early-return, nested and pointer forms tried.
+  class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66).
 - `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
   0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
@@ -661,9 +658,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   call passes the attribute as a fifth argument. Left: the original gives the "No Name tree node" path the shared
   `return 302` epilogue and jumps there from the ID-node trace placed last; ours does the reverse. Branch order of
   the two null tests tried.
-- `CHfsObject::notify` (0x8087008): 14 of 84; the closing `hfsTrace` tail call jumps through r6 where ours uses
-  r5 (as if the callee took a second argument), and the first branch is `bt` where the original has `bt.s`. A
-  varargs `hfsTrace` tried.
 - `CDirNode::segment` (0x8086064, copies one `[A-Za-z0-9_$]` path segment): 59 of 62 with separate null tests and
   the letter tests as one `(... || ...) != 0`; register allocation only (the original keeps the pointer in r9 and
   saves it, ours uses r3).
@@ -673,8 +667,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - HFS `open_id` (0x8084bc4, opens a node by hex id or the id directory root): 189 of 228;
   the block order differs (the no-attribute error is laid out first in the original). Computing the path after
   the first trace helped.
-- `CAttribPool::dump` (0x8085e88): 113 of 130, same shape; the original calls the first trace through r0 and
-  loads the trace address into r11 only before the loop (ours hoists it), so every register after shifts.
 
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an

@@ -198,6 +198,21 @@ CIDNode *CIDNodeList::at(int i)
     return n;
 }
 
+void CIDNodeList::dump()
+{
+    traceOut(75, 2, "CIDNodeList @ 0x%p : nr = %ld \n", this, mCount);
+    CIDNode *n = mHead;
+    for (int i = 0; i < mCount; i++) {
+        if (n != 0) {
+            traceOut(75, 2, "CIDNode @ 0x%p : idx = %ld \n", n, i);
+        } else {
+            traceOut(75, 2, "CIDNode idx %ld is NULL \n", i);
+            continue;
+        }
+        n = n->mNext;
+    }
+}
+
 extern char attribPoolGuard __asm__("d_080a3fa4");
 extern CAttribPool attribPool __asm__("d_080a3fac");
 static void attribPoolDestroy() __asm__("FUN_08085ce8");
@@ -245,6 +260,39 @@ HfsAttr *CAttribPool::alloc()
     }
     traceOut(75, 2, "Pool empty No free Attrib struct\n");
     return 0;
+}
+
+int CAttribPool::notify(int id)
+{
+    if (mAttrs == 0)
+        return 0;
+    int r = 0;
+    for (int i = 0; i < mCount; i++) {
+        if (mAttrs[i].attr.inode != 0 && mAttrs[i].mNode != 0 && mAttrs[i].mNode->mId == id) {
+            CIDNode *n = (CIDNode *)mAttrs[i].mNode->v5();
+            if (n != 0) {
+                n->notifyRead(&mAttrs[i]);
+                r = 1;
+            }
+        }
+    }
+    return r;
+}
+
+void CAttribPool::dump()
+{
+    traceOut(75, 2, "CHBSisAttribPool @ 0x%p : nr = %ld \n", this, mCount);
+    for (int i = 0; i < mCount; i++) {
+        traceOut(75, 2, "Attrib[ %d ] @ 0x%p : access = %s%s%s, node = 0x%p blocked 0 %d, N %d Rid %d %s %s\n",
+                 i, &mAttrs[i],
+                 mAttrs[i].info.flags ? "W " : "",
+                 mAttrs[i].info.a ? "T " : "",
+                 mAttrs[i].info.b ? "S " : "",
+                 mAttrs[i].mNode,
+                 mAttrs[i].m128, mAttrs[i].m132, mAttrs[i].m136,
+                 mAttrs[i].m140 ? "NewData" : "",
+                 mAttrs[i].m144 ? "Notify" : "");
+    }
 }
 
 void CAttribPool::release(HfsAttr *a)
@@ -494,6 +542,19 @@ int CHfsObject::listen(CIOSObject *o, int arg)
 void CHfsObject::unlisten(CIOSObject *o, int arg)
 {
     o->removeListener(this, arg);
+}
+
+void CHfsObject::notify(CIOSObject *src, int arg)
+{
+    if (arg == -1)
+        arg = src->id();
+    hfsTrace("CHfsObject::onNotify");
+    traceOut(75, 3, "notify id 0x%x", arg);
+    if (!CAttribPool::instance()->notify(arg)) {
+        int myId = id();
+        src->removeListener(this, myId);
+    }
+    hfsTrace("CHfsObject::onNotify Exit");
 }
 
 CDirEntry::CDirEntry(const char *name, CNode *node, CDirEntry *next, int ino)
