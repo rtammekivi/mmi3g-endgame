@@ -364,6 +364,7 @@
 08078a8c src/SSSProcess/spm/SPMCheckConfMatrix.c
 08078b20 src/SSSProcess/spm/SPMCheckSML.c
 08078bb4 src/SSSProcess/spm/SPMCheckSCL.c
+08078c64 src/SSSProcess/spm/SPMGetResultListPath.c
 08078d80 src/SSSProcess/spm/SPMCheckResultList.c
 08078e28 src/SSSProcess/spm/SPMCheck_FreePath.c
 08078e50 src/SSSProcess/SPMCheck_SetF28.c
@@ -649,6 +650,7 @@
 08099d14 src/SSSProcess/saip/SAIPDbgData_ResetChannel.c
 08099d60 src/SSSProcess/saip/SAIPDbgData_ResetChannels.c
 08099dac src/SSSProcess/saip/SAIPDbgData_ParseMode.c
+08099e88 src/SSSProcess/saip/SAIPDbgData_FreeRequests.c
 0809a018 src/SSSProcess/saip/SAIPDbgData_Init.c
 0809a144 src/SSSProcess/SAIP_1242.c
 0809a188 src/SSSProcess/saip/SAIPDbgData_AddRequest.c
