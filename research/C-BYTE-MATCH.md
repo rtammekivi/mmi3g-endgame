@@ -12630,3 +12630,11 @@ per quantity): the tests set a flag and the flag is tested after each (`if (*lin
 threading then turns the flag tests back into jumps on the character, and each `result = -1` lands in its test's own block with the
 character still live, so the result conflicts with it and leaves `r0`. One shared `if (bad)` behind both gives the jumps but
 not the register; one `if (a || b)` comes out branch-free (`movt`/`or`); a `switch` loads the character again (`parseOption`).
+
+**Where a search loop's misses go tells whether a `return` follows it.** In a chain of `else if` branches that each hold a search
+loop, a loop with no `return -1` behind it falls out of the chain to the function's last `return -1`: its zero-trip branch is
+threaded to that one shared block (`bt.s <last mov #-1>`), and its exhaustion is a `bra` with the `mov #-1` in the slot or a
+`mov #-1,r1; bra; mov r1,r0`. A `return -1` behind the loop gives the zero-trip its own block instead. A different register
+set per loop is a counter declared in each branch's block (one function-level counter is one pseudo, which then outranks the
+pointer that should get the first free register). A hit that sits inline with the other early return out of line is the nested
+form `if (n > 1) { if (hit) return i; } else return 0;`, not two ifs in a row (`getVideoLayerPosition`).
