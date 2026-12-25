@@ -2316,7 +2316,10 @@ Unlike `/dev/flexgps`, the channel takes several readers. `dev-ipc` (asm, K0257)
 cursor into the channel's receive ring: its OCB allocator (0x8049f00) calls 0x8047f60, which takes a free 12-byte
 reader slot and starts it at the ring's write position; `io_read` (0x8049c60) returns the message at that cursor
 (0x8048160) and advances only that cursor (0x80481e0). No open is refused for a second client ("Client count
-changed (ch:%u, old:%u, new:%u)" is its trace). On the car `aad` logs `ch5: reading /dev/ipc/ioc/ch5` at every
+changed (ch:%u, old:%u, new:%u)" is its trace). The receive ring has 16 slots (`MESSAGES`) and its free space is the minimum over all readers
+(`queueFree`); below 3 the flow control stops the IOC, so a reader that holds the channel open without reading
+starves `ndr` too. `aad`'s reader thread therefore only reads and queues records (64, the oldest dropped with a
+`ch5: <n> records dropped` line); a second thread parses them and takes the session lock. On the car `aad` logs `ch5: reading /dev/ipc/ioc/ch5` at every
 start with `ndr` running (all logs of 2026-12-16) and never an open or read error. The second
 reader gets the data, and this car's IOC does not send tags 8 and 12 (`ndr` runs with `-rev=wheel`, the direction
 from tag 3).

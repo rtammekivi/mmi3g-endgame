@@ -1285,15 +1285,93 @@ static void wheel_update(const struct ch5 *c)
 	wheel_save(um);
 }
 
-static void *ch5_thread(void *arg)
+#define CH5_QUEUE 64
+
+static struct {
+	pthread_mutex_t lock;
+	pthread_cond_t cond;
+	unsigned head, n, dropped;
+	uint16_t len[CH5_QUEUE];
+	uint8_t rec[CH5_QUEUE][CH5_RECORD_MAX];
+} ch5q = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER };
+
+static void ch5_handle(struct ch5 *ch5, const uint8_t *rec, size_t n)
+{
+	int changed = ch5_record(ch5, rec, n);
+
+	if (changed <= 0)
+		return;
+	if (changed & CH5_RAW)
+		ch5_log_raw(ch5);
+	if (changed & CH5_WHEEL)
+		wheel_update(ch5);
+	if (changed & CH5_OUTSIDE_TEMP)
+		logmsg("ch5: outside temperature raw 0x%02x", ch5->outside_temp_raw);
+	if (changed & CH5_REVERSE) {
+		logmsg("ch5: reverse %d", ch5->reverse);
+		pthread_mutex_lock(&g.aa_lock);
+		g.reverse = ch5->reverse;
+		g.car_have |= CAR_GEAR;
+		if (g.aa)
+			aa_set_gear(g.aa, car_gear());
+		pthread_mutex_unlock(&g.aa_lock);
+	}
+}
+
+static void *ch5_worker(void *arg)
 {
 	static uint8_t rec[CH5_RECORD_MAX];
 	struct ch5 ch5;
-	int fd, err = 0;
+	unsigned dropped;
+	size_t n;
 
 	(void)arg;
 	memset(&ch5, 0, sizeof(ch5));
 	wheel_load();
+	for (;;) {
+		pthread_mutex_lock(&ch5q.lock);
+		while (!ch5q.n)
+			pthread_cond_wait(&ch5q.cond, &ch5q.lock);
+		n = ch5q.len[ch5q.head];
+		memcpy(rec, ch5q.rec[ch5q.head], n);
+		ch5q.head = (ch5q.head + 1) % CH5_QUEUE;
+		ch5q.n--;
+		dropped = ch5q.dropped;
+		ch5q.dropped = 0;
+		pthread_mutex_unlock(&ch5q.lock);
+		if (dropped)
+			logmsg("ch5: %u records dropped, handling fell behind", dropped);
+		ch5_handle(&ch5, rec, n);
+	}
+	return NULL;
+}
+
+static void ch5_push(const uint8_t *rec, size_t n)
+{
+	unsigned i;
+
+	pthread_mutex_lock(&ch5q.lock);
+	if (ch5q.n == CH5_QUEUE) {
+		ch5q.head = (ch5q.head + 1) % CH5_QUEUE;
+		ch5q.n--;
+		ch5q.dropped++;
+	}
+	i = (ch5q.head + ch5q.n) % CH5_QUEUE;
+	memcpy(ch5q.rec[i], rec, n);
+	ch5q.len[i] = (uint16_t)n;
+	ch5q.n++;
+	pthread_cond_signal(&ch5q.cond);
+	pthread_mutex_unlock(&ch5q.lock);
+}
+
+static void *ch5_thread(void *arg)
+{
+	static uint8_t rec[CH5_RECORD_MAX];
+	pthread_t t;
+	int fd, err = 0;
+
+	(void)arg;
+	pthread_create(&t, NULL, ch5_worker, NULL);
 	for (;;) {
 		fd = open(g.ch5_dev, O_RDONLY);
 		if (fd < 0) {
@@ -1308,31 +1386,13 @@ static void *ch5_thread(void *arg)
 		g.ch5_open = 1;
 		for (;;) {
 			ssize_t n = read(fd, rec, sizeof(rec));
-			int changed;
 
 			if (n <= 6) {
 				if (n < 0)
 					logmsg("ch5: read: %s", strerror(errno));
 				break;
 			}
-			changed = ch5_record(&ch5, rec, n);
-			if (changed <= 0)
-				continue;
-			if (changed & CH5_RAW)
-				ch5_log_raw(&ch5);
-			if (changed & CH5_WHEEL)
-				wheel_update(&ch5);
-			if (changed & CH5_OUTSIDE_TEMP)
-				logmsg("ch5: outside temperature raw 0x%02x", ch5.outside_temp_raw);
-			if (changed & CH5_REVERSE) {
-				logmsg("ch5: reverse %d", ch5.reverse);
-				pthread_mutex_lock(&g.aa_lock);
-				g.reverse = ch5.reverse;
-				g.car_have |= CAR_GEAR;
-				if (g.aa)
-					aa_set_gear(g.aa, car_gear());
-				pthread_mutex_unlock(&g.aa_lock);
-			}
+			ch5_push(rec, (size_t)n);
 		}
 		g.ch5_open = 0;
 		close(fd);
