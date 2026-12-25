@@ -136,6 +136,43 @@ void CLwtCountryDetails::fillResult(SLwtCountryResult *result)
     result->m_isValid = 1;
 }
 
+static inline int isBoth(int a, int b)
+{
+    return a & b;
+}
+
+int CLwtCountryDetails::splitFields(const char *text, char separator)
+{
+    if (!text)
+        return 0;
+    char *fields[4];
+    memset(fields, 0, sizeof(fields));
+    fields[0] = m_abbreviation;
+    char character = *text;
+    fields[1] = m_firstCode;
+    fields[2] = m_secondCode;
+    fields[3] = m_dialCode;
+    unsigned short count = 0;
+    while (isBoth(character != 0, count <= 3)) {
+        if (character) {
+            if (character != separator) {
+                do {
+                    text++;
+                } while (*text && *text != separator);
+            }
+        }
+        if (*text == separator) {
+            text++;
+            char *out = fields[count++];
+            while (*text && *text != separator)
+                *out++ = *text++;
+            *out = 0;
+        }
+        character = *text;
+    }
+    return count != 0;
+}
+
 int CLwtCountryDetails::findItemByName(const char *name, int column)
 {
     int isFound = 0;

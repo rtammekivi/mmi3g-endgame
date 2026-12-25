@@ -5043,12 +5043,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   Draft `out/drafts/08f1e9bc.cc` (the body sits in `if (pool)`). Also ruled out: a zero-extended 32-bit `and` (folds to one `tst`), in-place masking of
   a 64-bit local, inline helpers taking the low word or returning the widened mask, a shift pair for the low word, six associations of the three-way
   `and`.
-- `08f1519c` (`CLwtCountryDetails::splitFields`), 7 lines: the firmware reads the first character between the stores of the four field pointers and keeps it in one register. Ruled out: a `char` local, `for` in place of `while`, reading it before the pointers.
-  Draft `out/drafts/08f1519c.cc` (7 lines, loop test `isBoth(*text != 0, count <= 3)`). The character has r2 because it is read while the address chain
-  of the stores holds r1: `char c = *text;` behind `fields[0] = ...`, `c` in the outer test and `c = *text` at the end of the body gives the entry
-  exactly (`out/drafts/08f1519c_early.cc`, 9 lines), but then the skip loop reads its first character again. Ruled out with it: the skip loop on `c`
-  (`c = *++text`, or an `if` on `c` ahead of a `do` or pre-increment loop: the two tests merge into `negc`/`and`), the assignment inside the outer
-  condition (the early read is dropped), a hand-rotated `if`/`do`/`while`.
 - `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
 - `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the `1` of the final `isFound = 1` is reloaded into r1 in the firmware, r2 in ours.
   Settled: `sprintf` returns `void` for this file, `bool isMissing = true; if (search) { getNextCharacters; if (!characters[0]) isMissing = false; }`
@@ -5475,7 +5469,10 @@ Differences are the number of instructions of the best draft that differ. The fl
   `r7`, 8 bytes more), an unused offset parameter on the predicate, re-reading `block->m_next` in the test or in the call.
 - `08f32d2c` (`CGraIZRouteExpander::expand` from one way to another inside an area): 9 lines left. The loops are `while (way && (m_isInside = isInside(...)))`,
   the results go through one `result` and a `failed:` label. The original keeps the blocks `result = 7` and `isComplete = isFound` behind the last
-  `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets. Retry (`out/drafts/08f32d2c.cc`, 7 lines): the tail is right with `if (m_vectors) { ... failed: result = 7; } else { result = 1; }`, the block of `result = 7` then keeps its jump over the `else`. Left: the branch on the found test goes to `isComplete = isFound` and falls into `isComplete = 1` (ours the other way round, in every `if`/`?:` form, negated or not, and with the value preset), the reload of `this + 64` after it is dropped at the second branch as redundant, and the store of `area`. A local copy of `area` changes nothing.
+  `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets. Settled: `area` is a `const` pointer parameter, which
+  puts its spill right; `goto failed`/`result = 7` and `else result = 1` as in the draft. Left (4 instructions, `out/best/08f32d2c.cc`): `isComplete = isEither(isFound != 0, to != way) ? isFound : 1`
+  has the load of `isFound` in the delay slot of `bf.s` in the firmware, ours the `1` in the slot of `bt.s`. Ruled out for it: all `if`/`else`, `?:`, local flag,
+  inline helper and `while (1)`/`do while (0)` forms.
 - `08f428ec` (`CCISSotGpsMost::sendAttributes`): 13 lines left, all from one place: the original computes `position + 70` in `r1` and keeps
   `position` in `r13`, ours adds to the register of `position` and so swaps it with `this`. The attributes go through a pointer set before the queue
   is fetched, the segment info through a pointer that is set twice. Ruled out: inline helpers, bit fields, copies of the position, all flag sets.

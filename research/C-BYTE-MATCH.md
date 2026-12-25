@@ -13116,3 +13116,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **An address reused inside a loop but not hoisted in ours** (`&info` of a trace macro): a local pointer (`const CGTraceInfo *info = &completeInfo;`)
   used in the loop, with the first use before it still naming the object.
 - **An 8-byte constant {function, 0} loaded early and stored late, its two words apart**: a pointer to member function, not a struct of two ints.
+- **The first test of a skip loop uses a value that is already loaded, the loop itself loads again** (`while (*text && *text != separator) text++;` with the
+  first character at hand): `if (c) { if (c != separator) { do { text++; } while (*text && *text != separator); } }`. Nested `if`s keep the two tests apart;
+  `c && c != separator` in one condition is merged into one branch-free test (`CLwtCountryDetails::splitFields`, `08f1519c`).
