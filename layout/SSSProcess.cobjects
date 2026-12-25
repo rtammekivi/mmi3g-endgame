@@ -1587,6 +1587,7 @@
 080fcc90 src/SSSProcess/gdmres/GdmRes_OpSplit.c
 080fce20 src/SSSProcess/gdmres/GdmRes_OpJoin.c
 080fce90 src/SSSProcess/gdmres/GdmRes_OpAppendList.c
+080fcf88 src/SSSProcess/gdmres/GdmRes_OpSubList.c
 080fd06c src/SSSProcess/gdmres/GdmRes_OpInsert.c
 080fd12c src/SSSProcess/gdmres/GdmRes_OpRemove.c
 080fd1b4 src/SSSProcess/gdmres/GdmRes_OpLength.c

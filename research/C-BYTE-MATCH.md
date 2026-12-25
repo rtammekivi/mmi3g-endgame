@@ -12740,3 +12740,12 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   chain is one `else if (f() != 1) { ... }` arm per call with the same body. Crossjumping folds them into the first
   one and into the tail of the arm above; one `if (a != 1 || b != 1 ...)` leaves the block after the chain
   (`SPM_ConvertListCB`, 86 to 2).
+- **Only a delay slot differs (a `bt` left unfilled where the original has `bt.s` with the target's first insn)**:
+  build once with `-fno-guess-branch-probability` as a diagnosis. If that matches, the branch's predicted
+  direction is off: reorg takes from the target first only for a branch predicted taken. A null test on a pointer
+  variable gets the pointer heuristic (not taken); the same test on a variable whose address is taken
+  (`list = PopRef(res); if (list == 0 ...)` with `&list` passed later) is a stack load without the pointer flag and
+  is predicted by the call heuristic instead. A separate register copy (`ref = PopRef(res); list = ref;`) gives the
+  same insns and the wrong prediction (`GdmRes_OpSubList`).
+- **One callee-saved register fewer than ours and the loop running on `from` itself**: the loop has no counter of
+  its own (`for (; from <= to && from < list->len; from++)`), same function.
