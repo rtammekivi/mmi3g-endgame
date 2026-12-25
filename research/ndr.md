@@ -401,8 +401,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   register. Separate result locals and the call orders around `setUShort` tried.
 - `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
   returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
-- `CProcessCh5_hfs` constructor (0x805ace4): 66 of 228, all register choices (the original puts the `-1` for `mc8`
-  in `r8`, the zero in `r12`); body stores and init-list splits were worse. `value` (0x805c208): 147 of 334, the
+- `CProcessCh5_hfs`: `value` (0x805c208): 147 of 334, the
   switch and pool match; the case bodies load `setBytes` into `r8` and the `write` zeros after the `instance` call,
   ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
