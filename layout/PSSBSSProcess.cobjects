@@ -5473,6 +5473,7 @@
 081fa20c src/PSSBSSProcess/sppch_sdpAdd.c
 081fa2e4 src/PSSBSSProcess/bt_lnkByCid.c
 081fa344 src/PSSBSSProcess/sdp_deLen.c
+081fa3d0 src/PSSBSSProcess/sdp_deCheck.c
 081fa508 src/PSSBSSProcess/sdp_uuidListValid.c
 081fa598 src/PSSBSSProcess/sdp_attrListValid.c
 081fa680 src/PSSBSSProcess/sdp_reqValid.c
