@@ -111,8 +111,8 @@ public:
     }
     int overlaps(const CGMapNameRect &other) const
     {
-        return other.m_origin.m_x < m_origin.x() + m_size.width() && other.m_origin.m_x + other.m_size.width() > m_origin.x()
-               && other.m_origin.m_y < m_origin.y() + m_size.height() && other.m_origin.m_y + other.m_size.height() > m_origin.y();
+        return other.m_origin.x() < m_origin.x() + m_size.width() && other.m_origin.x() + other.m_size.width() > m_origin.x()
+               && other.m_origin.y() < m_origin.y() + m_size.height() && other.m_origin.y() + other.m_size.height() > m_origin.y();
     }
     int x() const { return m_origin.m_x; }
     int y() const { return m_origin.m_y; }
