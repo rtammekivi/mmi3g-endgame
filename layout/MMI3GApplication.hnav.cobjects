@@ -11319,3 +11319,4 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_setupFog.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_triangulateTerrain.cc
 split src/MMI3GApplication/nav/blockJam.c
+split src/MMI3GApplication/navcore/scout/scoutReadLeads.cc
