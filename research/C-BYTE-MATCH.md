@@ -12633,3 +12633,9 @@ earlier, ahead of the block of the other one, and assign it later. A variable th
 initialisation moved over a call (`CGMapNameManager::insertCircle`).
 
 A constant pool two insns too early with all code equal: a test through a helper returning `int` where the original is `bool`.
+- Call arguments that are all evaluated before the first push (`add #-N,r15` after the last inner call), with references
+  loaded only at the end and a struct argument copied to a stack slot first and from there to the outgoing area: some
+  argument goes through an inline accessor. GCC evaluates exactly those arguments first, in order, so put the accessor
+  (`list.at(i)`, `edgeOf(i, 0)`) on each argument the original evaluates early and keep the plain `list[i]` on the rest.
+- An address (`this + 16`) that ours computes once at the top although only loops use it is code hoisting. `if (x == 1) n++`
+  in place of `n += x == 1` changed the first loop enough to keep it inside.
