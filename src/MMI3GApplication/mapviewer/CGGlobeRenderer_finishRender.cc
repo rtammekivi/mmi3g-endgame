@@ -334,7 +334,7 @@ void CGGlobeRenderer::finishRender()
         CScreenPoint start(x, y);
         for (i = 0; i < TileCount; i++) {
             SGGlobeTile &tile = m_tiles[wrap(x + offsetX, TileColumns) + wrap(y + offsetY, TileColumns) * TileColumns];
-            if (((m_hasBuffer && tile.hasVertices()) || !m_hasBuffer) && tile.isVisible()) {
+            if (((m_hasBuffer && tile.needsUpload()) || !m_hasBuffer) && tile.isVisible()) {
                 SGGlobeTile *visible = &tile;
                 tiles.insert(tiles.count(), 1, &visible);
             }

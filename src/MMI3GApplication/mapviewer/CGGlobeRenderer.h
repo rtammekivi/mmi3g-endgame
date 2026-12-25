@@ -158,20 +158,23 @@ struct SGGlobeHeightArea {
     float m_height;
 };
 
-extern "C" int atomic_set(unsigned *flags, unsigned bits) __asm__("FUN_08049e6c");
-extern "C" int atomic_clr(unsigned *flags, unsigned bits) __asm__("FUN_0804b36c");
+extern "C" int atomic_set(unsigned *flags, unsigned bits) __asm__("FUN_0804b36c");
+extern "C" int atomic_clr(unsigned *flags, unsigned bits) __asm__("FUN_08049e6c");
 
 struct SGGlobeTile {
-    enum { Visible = 1, Pending = 2, Hidden = 4, Locked = 16, Uploaded = 32 };
+    enum { Visible = 1, Pending = 2, Hidden = 4, Locked = 16, NeedsUpload = 32 };
 
     int isVisible() const { return m_flags & 1; }
+    int isInvisible() const { return (m_flags ^ 1) & 1; }
+    int isPending() const { return m_flags >> 1 & 1; }
+    int isShown() const { return (m_flags >> 2 ^ 1) & 1; }
     int isLocked() const { return m_flags >> 4 & 1; }
-    int hasVertices() const { return m_flags >> 5 & 1; }
+    int needsUpload() const { return m_flags >> 5 & 1; }
     void setFlags(unsigned flags) { atomic_set(&m_flags, flags); }
     void clearFlags(unsigned flags) { atomic_clr(&m_flags, flags); }
 
     SGGlobePosition m_position;
-    int m_16;
+    float m_16;
     unsigned m_flags;
     signed char m_state;
     signed char m_visibility;
@@ -490,7 +493,10 @@ struct SGGlobeStyle {
     CGGlobeScaleLevels m_modelScales;
     int m_2184[23];
     int m_isCarsorVisible;
-    int m_2280[18];
+    int m_2280[13];
+    unsigned m_smallestScale;
+    unsigned m_largestScale;
+    int m_2340[3];
     float m_meshScale;
     float m_heightScale;
     int m_2360[5];
@@ -878,6 +884,7 @@ private:
 class CGGlobeTileList {
 public:
     CGGlobeTileList();
+    CGGlobeTileList(int capacity);
     ~CGGlobeTileList();
     int count() const { return m_count; }
     CGGRTile *&operator[](int index) __asm__("FUN_092d4900");
@@ -1007,7 +1014,7 @@ public:
     int heightAt(float &height, SGGlobeVector position) const __asm__("FUN_092e1894");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
     float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
-    void updateTextureLevels(double scale, const CGGlobeCamera &camera) __asm__("FUN_092e0fa0");
+    void updateTextureLevels(const CGGlobeCamera &camera, double scale) __asm__("FUN_092e0fa0");
     void beginProjection(float distance, float left, float right, float bottom, float top, float near, float far) __asm__("FUN_092e1a6c");
     void cellAt(int &x, int &y, const SGGlobeVector &position, int level) const __asm__("FUN_092e091c");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
@@ -1026,6 +1033,8 @@ public:
     void drawModels() __asm__("FUN_092e38ec");
     void clear() __asm__("FUN_092e1ed8");
     void finishRender() __asm__("FUN_092e79d8");
+    int renderTiles(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *const camera, int unknown, int isRedrawForced, SGGlobeStyles *styles) __asm__("FUN_092eadf8");
+    int renderStripes(const CHBList<CGGRTile *> &tiles, const CHBList<CScreenPoint> &cells, float scale, int &changes, int kind, int pass, signed char &remaining) __asm__("FUN_092e9588");
     void drawTexturedFaces(const SGFaceCenter &center, float radius) __asm__("FUN_092e425c");
     void doNaming(CGGRTile *const *tiles, int count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
     void setView(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera &camera, int changes) __asm__("FUN_092e5074");
@@ -1096,7 +1105,7 @@ private:
     int m_firstLevel;
     int m_lastLevel;
     unsigned long long m_deadline;
-    int m_7932;
+    unsigned m_7932;
     SGGlobeLayers m_layers;
     int m_8152[16];
     SGGlobeTarget m_capture;

@@ -12801,3 +12801,9 @@ A constant pool two insns too early with all code equal: a test through a helper
 - Maximum loop whose guard is `tst rN,rN` (or compares with the maximum's own zero) where ours loads a second zero: the index is
   cleared before the maximum (`for (i = 0, last = 0; ..)`).
 - Loop counters that sit in one register all through a long function, also as the count of a counting loop: one `unsigned i` at the top.
+- Code right but reload registers (`r0`-`r3`) one off from some point on: reload hands them out in turn, and an `fpul` reload is last in
+  the turn. Check the calls just before that point: a double computed from a float and an object loaded from the stack swap when the
+  parameter order of the callee is the other way round (`f(object, scale)`), which its own code does not show.
+- A load the firmware moves over a store in the same block (`fmov fr3,@r3; fmov @r1+,fr4; fmov fr2,@r4`): both are fields of one struct
+  type, `m_x` against `m_y`, read directly and not through a `const float &`. Give the two objects the same type.
+- `mov #0,rN` long before a 64-bit variable is computed: `unsigned long long v = 0;` at the top of the block, assigned later.
