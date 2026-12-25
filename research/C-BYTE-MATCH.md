@@ -12699,3 +12699,9 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
 - **A value kept in r7 or r3 between two calls with `bt.s`/`mov rX,r7` and `bt.s`/`mov #0,r7` ahead of a jump table**: an
   inlined helper with `return` in every arm (`if (v->refs == 1) return v; switch (v->type) {...}`); one variable assigned
   in the caller's `switch` takes a callee-saved register instead (same function, 92 to 0 with the item above).
+- **A scaled index (`module << 2`) computed again late in a function, the original value kept in a register for it and
+  one local pushed to a frame slot (frame 4 bytes larger)**: cse lost its path at a join. An early `return ret;` inside
+  an `if` block is, at cse time, a conditional jump over an unconditional one, and the label between them stops
+  `-fcse-skip-blocks` from stepping over the block; `goto done;` to a label ahead of the one `return ret;` is a single
+  conditional jump, the block is skipped and the later index is shared (`SaopDbgInfo_Trace`, 110 to 0; the firmware's
+  branch goes straight to the epilogue, past the `dynstring_deInit`). The diagnosis flags change nothing in this case.

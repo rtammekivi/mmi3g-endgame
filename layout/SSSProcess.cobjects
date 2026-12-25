@@ -552,6 +552,7 @@
 08091990 src/SSSProcess/saop/SaopDbgInfo_Destroy.c
 08091a38 src/SSSProcess/saop/SaopDbgInfo_Create.c
 08091b1c src/SSSProcess/saop/SaopDbgInfo_SetValues.c
+08091d44 src/SSSProcess/saop/SaopDbgInfo_Trace.c
 08091e38 src/SSSProcess/SCLList_1120.c
 08091ec0 src/SSSProcess/saop/SaopFormat_Set.c
 08091f60 src/SSSProcess/saop/SaopFormat_Get.c

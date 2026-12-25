@@ -100,7 +100,8 @@ struct SaopAudioOutConfig {
 };
 
 struct SaopDbgInfo {
-    int (*trace)(const char *module, void *data, const char *key, int channel, const char *type, const char *name, int size);
+    int (*trace)(const char *module, unsigned int size, const char *key, int channel, const char *type, const char *name,
+                 const void *data);
     int instId;
     unsigned int modules;
     unsigned int channels;

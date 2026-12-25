@@ -219,7 +219,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - Dialog interpreter (`gdmres/`):
   `080fcf88` (41).
 - SAIP: `0809ae5c` (`SaipEventLists_Remove`, 8 halfwords: `lists` in r9 and the strcmp address in r10, swapped; their priorities are 2*5/66 against 1*3/20, so one insn more in the life of `lists` or one less for the address flips them; while/for/guarded do loops, the null tests split and all declaration orders and inits are further off; draft `out/drafts/SaipEventLists_Remove.c`), `0809a570` (`SAIPDbgData_SetSSECallback`, 14 halfwords: the original has `prev` in r9, `id` in r10 and `dbg` in r11, ours `dbg`, `id`, `prev`; `prev` at 7 refs across 156 insns needs an eighth to pass both, and `id` has to pass `dbg`, 2*6/84 against 2*6/82; draft `out/drafts/SAIPDbgData_SetSSECallback.c`), `08098dbc` (22).
-- SAOP: `08091d44` (35), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
+- SAOP: `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
   ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
   40 s permuter run tried).
 - SPM and DSR: `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
