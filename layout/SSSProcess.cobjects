@@ -362,6 +362,7 @@
 08078158 src/SSSProcess/spm/SPMConvert_AppendLanguages.c
 080782e8 src/SSSProcess/SPMConvert_854.c
 08078314 src/SSSProcess/spm/SPMConvert_SendResponse.c
+08078a0c src/SSSProcess/spm/SPMGetPath.c
 08078a8c src/SSSProcess/spm/SPMCheckConfMatrix.c
 08078b20 src/SSSProcess/spm/SPMCheckSML.c
 08078bb4 src/SSSProcess/spm/SPMCheckSCL.c
@@ -472,6 +473,7 @@
 08083408 src/SSSProcess/spm/SCLFile_GetData.c
 08083534 src/SSSProcess/spm/SCLFile_GetInlineData.c
 08083654 src/SSSProcess/spm/SCLFile_GetIndex.c
+0808373c src/SSSProcess/spm/SCLFile_GetDBIDSize.c
 080837d4 src/SSSProcess/spm/SCLFile_GetEntries.c
 08083898 src/SSSProcess/spm/SCLFile_GetWordCount.c
 08083a48 src/SSSProcess/spm/SCLFile_GetHeaderInfo.c
@@ -682,6 +684,7 @@
 0809b088 src/SSSProcess/saip/SaipEventLists_SendSSEParamEvents.c
 0809b1b0 src/SSSProcess/saip/SaipEventLists_Init.c
 0809b1fc src/SSSProcess/saip/SaipEventLists_DeInit.c
+0809b258 src/SSSProcess/saip/SaipEventLists_Add.c
 0809b368 src/SSSProcess/SAIPSrc_1277.c
 0809b3dc src/SSSProcess/saip/SaipEventLists_SendParams.c
 0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c

@@ -147,10 +147,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `0806fee4` (free list of the rule patterns, 15 lines), `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
   swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
   early returns and nested ifs tried.
-- `08078a0c` (`SPMGetPath`): one delay slot: the original fills the `bra` of the wrong type arm with `*path = file`, ours
-  stores before the `bra`. The rest matches with an else-if chain that sets `ret = 0` per arm.
-- `0808373c` (id of a list file, tag, value, CRC): 11 lines. `int bad = file == 0 || value == 0;` ahead of `int crc = 0;`
-  gets the order; the zero takes r2 instead of r0 and `ret` is `movt` instead of 1.
 - `prompterInitConceptPrompting` (`080584cc`): the frame is 24 bytes in the original and 20 in the draft: the constant 6 of
   the `inst == 0` arm and the zero of the stack arguments (r3, saved at `@(20,r14)`) are separate values there. The delay
   computation reads `f184` and `f188` in the other order. The calls and blocks match. Only one draft was tried.
@@ -226,7 +222,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20).
 - Dialog interpreter (`gdmres/`): `080a7694` (41), `080a7774` (76),
   `080fc144` (20), `080fcf88` (41).
-- SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `080981b8` (8),
+- SAIP: `0809ae5c` (10), `0809af90` (29), `0809a570` (12), `080981b8` (8),
   `08099f0c` (30), `08098dbc` (22).
 - SAOP: `08091d44` (35), `0809283c` (15), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
   ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
