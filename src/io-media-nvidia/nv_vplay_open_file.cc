@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct gl_Ctl {
     virtual void v0();
     virtual void v1();
@@ -62,38 +62,41 @@ struct gl_Base {
 struct gl_Dev : gl_Base, gl_Src, gl_Base3 {
 };
 
+struct gl_VName {
+    char d[28];
+    gl_VName(const char *dir, int b);
+    const char *str() throw() __asm__("FUN_0825ad80");
+};
+__asm__(".set _ZN8gl_VNameC1EPKci, FUN_0825a900");
+
+struct gl_FName {
+    char d[28];
+    gl_FName(const char *dir, int a, int b, unsigned int n);
+    const char *str() throw() __asm__("FUN_0825ad80");
+};
+__asm__(".set _ZN8gl_FNameC1EPKciij, FUN_0825aaa0");
+
 int gl_dev_check(gl_Dev *d, int a, int b) __asm__("FUN_08208880");
 int gl_dev_find(gl_Dev *d, int a, unsigned int i, int c, int e, int *x, int *y) __asm__("FUN_082095e0");
-char *gl_play_dir(gl_Play *p) __asm__("FUN_082069c0");
-void gl_path_dir(char *buf, const char *dir, int b) __asm__("FUN_0825a900");
-void gl_path_file(char *buf, const char *dir, int a, int b, unsigned int n) __asm__("FUN_0825aaa0");
-char *gl_path_str(char *buf) __asm__("FUN_0825ad80");
+const char *gl_play_dir(gl_Play *p) __asm__("FUN_082069c0");
 
 int gl_dev_open(gl_Dev *d, int a, int b, int c, int e) __asm__("FUN_08207440");
 int gl_dev_open(gl_Dev *d, int a, int b, int c, int e)
 {
-    char dir[32];
-    char file[24];
     int qa = 0;
     int qb;
-    int fa;
-    int fb;
     int r = gl_dev_check(d, a, b);
-    if (r == 0) {
-        gl_Ctl *ctl = d->get()->ctl();
-        int (**vt)(gl_Ctl *, const char *, int *, int *) = *(int (***)(gl_Ctl *, const char *, int *, int *))ctl;
-        gl_path_dir(dir, gl_play_dir(d->get()->play()), b);
-        vt[7](ctl, gl_path_str(dir), &qa, &qb);
-        register __typeof__(1) k_1 __asm__("r5") = 1;
-        for (unsigned int i = 0; i < 8; i++) {
-            if (gl_dev_find(d, a, i, c, c, &fa, &fb)) {
-                gl_path_file(file, gl_play_dir(d->get()->play()), a, b, i + k_1);
-                return d->get()->ctl()->load(gl_path_str(file), fa, e);
-            }
-            if (!d->get()->ctl()->more())
-                break;
+    if (r != 0)
+        return r;
+    d->get()->ctl()->query(gl_VName(gl_play_dir(d->get()->play()), b).str(), &qa, &qb);
+    for (unsigned int i = 0; i < 8; i++) {
+        int fa, fb;
+        if (gl_dev_find(d, a, i, c, c, &fa, &fb)) {
+            const char *path = gl_FName(gl_play_dir(d->get()->play()), a, b, i + 1).str();
+            return d->get()->ctl()->load(path, fa, e);
         }
-        r = 0x80000046;
+        if (!d->get()->ctl()->more())
+            break;
     }
-    return r;
+    return 0x80000046;
 }

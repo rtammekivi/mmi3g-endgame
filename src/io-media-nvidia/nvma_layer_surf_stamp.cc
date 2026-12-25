@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cprop-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 extern int nvma_error __asm__("d_0838215c");
 
 struct nvma_stamp {
@@ -7,14 +7,14 @@ struct nvma_stamp {
 };
 
 struct nvma_slot {
+    void *owner[2];
     nvma_stamp rec[2];
-    char pad20[8];
 };
 
 struct nvma_surf {
     char pad0[32];
     void *disp;
-    char pad24[16];
+    char pad24[8];
     nvma_slot slots[2];
 };
 
@@ -34,9 +34,10 @@ void nvma_layer_flush(nvma_layer *l) __asm__("FUN_0814cd80");
 int nvma_layer_surf_stamp(nvma_surf *s, nvma_layer *l, nvma_stamp *out) __asm__("FUN_0814cec0");
 int nvma_layer_surf_stamp(nvma_surf *s, nvma_layer *l, nvma_stamp *out)
 {
+    void *d = l->disp;
     int cur = l->cur;
     int other = 1 ^ cur;
-    if (l->disp != s->disp) {
+    if (d != s->disp) {
         nvma_error = 101;
         return 0;
     }
@@ -47,9 +48,8 @@ int nvma_layer_surf_stamp(nvma_surf *s, nvma_layer *l, nvma_stamp *out)
         int k = 1;
         if (s->slots[i].rec[0].queued > s->slots[i].rec[1].queued)
             k = 0;
-        *out = s->slots[i].rec[k];
-        __asm__ volatile ("" : : "r" (i));
-        __asm__ volatile ("" : : "r" (s));
+        out->done = s->slots[i].rec[k].done;
+        out->queued = s->slots[i].rec[k].queued;
     }
     return 1;
 }
