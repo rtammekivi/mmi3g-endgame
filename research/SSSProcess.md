@@ -63,10 +63,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   `malloc` address afresh for each call. Early returns per failure give a different allocation; nesting the success
   path inside the tests (one shared cleanup tail) gets the registers but `cse` keeps `malloc` in r13 and the tail
   moves, 115 of 154 halfwords off. Not tried: a `goto` cleanup ladder.
-- `GcfGdmData_Open` (`0804ea54`, reads the gdd/gdb files through an inlined helper whose own `d == 0` test reuses
-  the entry test, then `GDM_Create` and the error text): all but the registers of `err` and `ds` (r11 and r12 in
-  the original, swapped in the draft), 14 of 210 halfwords. Launders on `err` before the lock, at `*err = 4` or at
-  the end, a local copy of `err` and `*err = r = ...` did not move them.
 - `GDM_SetScope` (`080505e8`, the "scope" handler: GLOBAL/DIALOG/STEP/EVENT/FUNCTION by `strncmp`, then
   "position" and "type", `FUN_080a52b0` and the reply): the original keeps `pool`, `scope` and `type` in frame
   slots 16, 20 and 24 with zero stores at entry, `scope = n` merged into one store, and `out` in r13. Plain locals
@@ -76,11 +72,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `GdmDict_GetEntry` (`08053b08`, the entry of a type 8 variable, -1 otherwise): 4 of 28 halfwords, the variable
   pointer in r1 instead of r4, and only with `-fno-cse-follow-jumps -fno-cse-skip-blocks`; without them the -1 is kept
   in r1 or r2. Tried early returns, nested ifs, `?:`, a `ret` variable, a local for the pointer and a `switch`.
-- `GDM_BuildRequest` (`08051f5c`, `GCFStruct_Init`, an inlined fill of id, to/from addresses and type 3,
-  `GCFCreator_Create`, `FreeGCFStruct`): all but the registers of the fill's error code and `target` (r10 and r9 in
-  the original, swapped in the draft), 12 of 118 halfwords. That needs a launder on the error code before its
-  return; without it `ret`, `err` and `id` permute too (18 off). Not moved by: declaration orders, parameter orders
-  of the helper, splitting its `||` tests, a launder on `target` (66 off) or on `ret`, store order.
 - `GDM_AppendFvList` (`08051640`, recursive over a node list: an inlined name resolver (UTF-8, "INVALID" test,
   inlined atoi, `GdmDict_GetName`) fills the dynstring, then an ident list, a string list or a child list per node
   type): all but the resolver's `ds` and `GdmDict_IsNumeric` result (r11 and r10 in the original, swapped in the
