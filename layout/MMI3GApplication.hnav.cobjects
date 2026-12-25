@@ -11326,3 +11326,4 @@ split src/MMI3GApplication/nav/announceNow.cc
 split src/MMI3GApplication/nav/offroadGuidance.cc
 split src/MMI3GApplication/nav/runMainLoop.cc
 split src/MMI3GApplication/nav/CScoutWayList_readRules.cc
+split src/MMI3GApplication/nav/CRouteSegmentSender_result.cc
