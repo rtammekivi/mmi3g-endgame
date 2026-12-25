@@ -61,7 +61,7 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   Draft `out/drafts/vdev-logvolmgr/res_package_if_ctl.c`. The `-O3` renamer gives the `case` order: `0x100b,
   SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK (with QUICK_CHECK), 4, WRITE_ENABLE,
   0xb, LOCK, UNLOCK, DESTROY, GET_DESCRIPTION, GET_CUSTOMER, GET_STATE, GET_MARKET, GET_DIGEST, GET_ERROR_TEXT,
-  GET_SIGNATURE, GET_PATH, GET_TYPE, GET_NAME, 0x8056, 0x1009, INSTALL, ACTIVATE, DEACTIVATE, GET_FILEDEFS, GET_PROJECT,
+  GET_SIGNATURE, GET_PATH, GET_TYPE, 0x8056, GET_NAME, 0x1009, INSTALL, ACTIVATE, DEACTIVATE, GET_FILEDEFS, GET_PROJECT,
   GET_INFO`. Needed: `state = 2; checks = 0; pkg->base.info.checks = 0;` in the recalculation and `state = 3;
   pkg->filedefs[i] = NULL;` in its CRC arm. The first rename chain that differs (164 of 478) is `case 4`: the firmware
   loads `arg` into `r5` for the test and copies it to `r4`, ours loads it into `r4`. That is reload's rotation of spill
