@@ -13046,3 +13046,22 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   suppressing constant-equivalence substitution (`CTTSPresCtrl::initTTS`).
 - **Passing `unsigned long long` to `const long long &`** creates a conversion temporary and keeps the source variable
   non-addressable (`CPMMEPlayerFolderCtrl::setPath`).
+- **A stack-spilled pointer reloaded above an alias-set-0 bitfield store** (where ours keeps the reload below the store):
+  make the function a real member function (`this` is `T *const`) or pass a reference (`const T &`), which marks its home
+  slot `RTX_UNCHANGING_P` (`/u`) so `sched2` moves the reload past any store (io-media-nvidia `nv_sei_film_grain_get.cc`,
+  `nv_sprm_proxy_exec.cc`, `nv_path_info.cc`).
+- **A 1-bit flag bitfield loaded with `extu.b` and no `and #1`** before shifting into bit 7/15: declare the bitfield
+  as `unsigned char f : 1;` rather than `unsigned int f : 1;` so it stays `QImode` (`nv_sei_film_grain_get.cc`).
+- **Two calls inside a SjLj `try` block with reversed `rnreg` ticks and a load hoisted across the first call**: drop
+  spurious `throw()` from the first callee so GCC splits the two calls into separate EH basic blocks (`nv_navctx_ifo_load.cc`).
+- **64-bit `-1` hoisted out of a loop ahead of `0`**, freeing a callee-saved register for another variable: chain the
+  stores (`first[k] = last[k] = -1;`) so both share one `DImode` pseudo (`nv_dmx_idx_merge.cc`).
+- **A store or table load reordered across an adjacent `int` store under strict aliasing**: give the reordered field or
+  table `long` / `unsigned long` (distinct alias set from `int` in GCC 3.3, same 4-byte SH4 ABI; `nv_spu_set_out.cc`,
+  `nv_dev_fwd3.cc`, `nv_mpa_hdr_parse.cc`).
+- **A smart-pointer member at `+0x3e0` computed as `d + 0x3e0` directly** instead of `d + 0x3bc + 36`: access it via
+  `NvPtr<T>::operator T *() const` rather than `.m_pT` directly (`nv_dev_fwd3.cc`).
+- **A SjLj call-site `#1` loaded via `sett; movt rN`** instead of `mov #1,rN`: a folded `if (r != 0) return r;` after
+  `int r = 0;` leaves the T-bit known-set in `cse` (`nv_spu_set_out.cc`).
+- **Virtual/callee `jsr @rN` picking caller-saved vs callee-saved in `rnreg`**: `void` return gets caller-saved,
+  non-`void` (`int`) gets callee-saved (`nv_h264dec_set_param.cc`, `nv_nav_spu.cc`, `nv_dev_fwd3.cc`).
