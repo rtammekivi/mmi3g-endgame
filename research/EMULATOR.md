@@ -399,8 +399,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     units. Each picture counts one frame period (the SPS timing if 10-60 fps, else 1/30 s) of decoded time, so
     the 300 ms decode-ahead paces the ring and the clock runs from the played pictures, raw `.264` included. The
     newest picture whose time has been played is the DSP's output: `mmi3g_nv18_video.c` writes it, scaled to
-    the field's line length (720, or 800 with `aa_vcap800`) and height, into every captured field instead of
-    the camera while an H.264 codec is loaded, as the DSP's video port feeds VCAP input 1 on the car. Like the
+    the field's line length (720, or 800 with `aa_vcap800`) and height, into every captured field while
+    dev-videoctrl selects VCAP input 1 (the DSP's video port) with bit 16 of PCRTC_GPIO_EXT 0x60081c; input 0 is
+    the camera (`NEDL: Switching source to`), also while a codec is loaded. Like the
     DSP's display driver, it writes the picture's id into the first 20 luma bytes of the frame's top line, as
     ASCII hex (`0-9A-F`): the pts (0, as the car's H264BP pictures), then the serial number, each eight digits
     lowest first, then a four-digit tag (0), highest first. io-media's capture worker parses it
@@ -409,7 +410,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     HMI keeps "Connecting to phone..." over the projection for the whole session. Capture
     runs only while a capture layer is shown: with no Android Auto session `/mnt/efs-system/tools/
     ShowDisplayables 0 25` during the play shows displayable 25 (`NEDL: Switching source to 0`, `Enabling
-    Capture`) and a screendump has the decoded picture. The three celsius passes per field (`draw_tri`) then
+    Capture`), which is the camera; the decoded picture needs input 1. The three celsius passes per field (`draw_tri`) then
     slow the guest to about a tenth of real time. A video graph stopped before its stream ends (`iomplay -s`
     shorter than the clip; stop sequence clock stop 0xb07, codec 5, clock detach 0xb1a, codec 3, unload, ring
     close 0xf01e after the unload) kills io-media-nvidia in its own teardown, at that stop or at the next
