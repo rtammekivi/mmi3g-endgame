@@ -7273,6 +7273,7 @@ split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_voice.cc
+split src/MMI3GApplication/speech/CDiagnoseSpeechApi_version.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_error.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_record.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_saip.cc

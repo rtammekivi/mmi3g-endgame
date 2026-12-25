@@ -3229,20 +3229,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Speech diagnosis, software download controllers (0x08600000-0x0862ffff)
 
 - Parked:
-  - `086031a8`, `08603330` (`CDiagnoseSpeechApi::onReadIntegrityVersion`, `onReadDialogVersion`, 10 lines each): delay slot
-    filling (`tst r1,r1`) and the place of the `CHBString` constructor's address load. Ruled out: inline helpers, nested
-    `if`s, `continue`, a by-value parameter, shared variables, loop forms.
-    Retry on `086031a8` from a fresh draft (21 lines): the original zeroes the three locals through `r0` and loads
-    the trace constructor's address first, ours zeroes through `r1` and loads the address last. `result` declared after
-    the zeroed locals keeps its zero apart from theirs (before them it shares the register, 30 lines); a separate
-    `next` variable for the second field is needed. Ruled out: every order and late assignment of the four locals,
-    `unsigned` counts, a cursor struct, a `bool` result, a named version string, a text local.
-    Retry: Now 5 lines. A return-code local declared first (`int rc = 0; int result = 0;` then list, count, size; `rc
-    = findField(...); if (rc)`, `rc = fieldCount(...)`) fixes the r0 zero and the trace constructor order. Left: `mov
-    r14,r8` (temporary address) is scheduled after the CHBString constructor load instead of before, which moves one
-    `tst r1,r1` delay slot from the `value == 0` branch to the `m_text == 0` branch. Ruled out on top: named temporary
-    (57), implicit conversion, text local, casts, every nesting/continue form of the three value checks, value reusing
-    item (9).
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
     `int` result fixes both but swaps r9/r10 (65). Ruled out: `bool`, ternary, statement and `return` forms, inline
     helpers returning the file, loops as cse breaks.
