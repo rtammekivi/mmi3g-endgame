@@ -325,6 +325,7 @@
 0807134c src/SSSProcess/spm/CreateConfigMessage.c
 0807180c src/SSSProcess/spm/SPM_CtrlResetCB.c
 08071a44 src/SSSProcess/spm/SPM_ConfigCB.c
+08071dd4 src/SSSProcess/spm/SPM_ConvertListCB.c
 080722e4 src/SSSProcess/spm/SPM_ConvertListGetStatusCB.c
 080723ac src/SSSProcess/spm/SPM_ConvertListWaitCB.c
 08072524 src/SSSProcess/SPM_AbortConvertListWaitCB.c
