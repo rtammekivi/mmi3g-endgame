@@ -58,6 +58,7 @@ int mcConsole(void)
 }
 
 #include <unistd.h>
+#include <errno.h>
 #include <pthread.h>
 #include <sys/slog.h>
 
@@ -299,6 +300,29 @@ int mcCmdInputFiles()
 #include <ctype.h>
 
 int consoleReadLine(char ch, char *buf, int n) __asm__("FUN_0806dc5c");
+
+int consoleReadLine(char ch, char *buf, int n)
+{
+    int t = mcThread(0);
+    int r;
+    int *p;
+    if (n <= 0 || buf == 0)
+        return -1;
+    p = &mcChannelFd[ch];
+    if (*p == -1) {
+        int fd = mcOpenChannel(ch);
+        if (fd == -1)
+            return -1;
+        *p = fd;
+        mcChannelPos[ch] = t;
+    }
+    if (mcChannelPos[ch] != t)
+        return -1;
+    r = read(mcChannelFd[ch], buf, n);
+    if (r == -1 && errno == EAGAIN)
+        r = 0;
+    return r;
+}
 
 int mcCmdInput(const char *cmd)
 {

@@ -871,9 +871,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   statement orders, a `lock` local and `== 2` forms tried. `mcName` (0x806d858) 11 of 84, the `"??????"` frame copy is scheduled differently (the
   original stores the length 6 first). `mcOpenChannel` (0x806d970) 134 of 320: needs `memcpy(buf, root, len)` with
   `len` a variable (a constant 19 is inlined) and an `int c = ch` copy for the names path; left is register
-  allocation around `len + strlen(n) + 1`. `consoleReadLine` (0x806dc5c, needs the `char ch` prototype, which
-  `mcCmdInput` takes as well) 19 of 92: the original if-converts the `EAGAIN` test into `r & ~-(errno == 11)`, so
-  cse must not know `r == -1` there; every `r == -1 && errno == EAGAIN` form folds it. `mcFlushAll` (0x806de34) 185
+  allocation around `len + strlen(n) + 1`. `mcFlushAll` (0x806de34) 185
   of 282: the write loop matches, the original lays the root-too-long path out as the fall-through of the length
   test. `mcAddWriteVector` (0x806e05c, needs `<sys/uio.h>`, `<sys/neutrino.h>`, `<sys/trace.h>`) 160 of 206: the
   original keeps `&mcVecCount` in r9 from the vector add to the flush test. `setdbglvl` (0x806e22c) 87 of 139: the
