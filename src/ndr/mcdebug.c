@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 extern const char *mcRootName __asm__("d_08099bf0");
 extern unsigned mcRootLength __asm__("d_0809a40c");
 extern int mcDefaultLevel __asm__("d_0809a428");
@@ -504,6 +504,58 @@ extern unsigned long mcNoFreeFlushes __asm__("d_0809a448");
 extern unsigned long mcNoFree __asm__("d_0809a44c");
 extern int mcNoFreeWarned __asm__("d_0809a450");
 char *mcGetBuffer(void) __asm__("FUN_0806e610");
+
+char *mcGetBuffer(void)
+{
+    int i;
+    int busy = 0;
+    mcLockOut(1);
+    for (i = 0; i < 100; i++) {
+        switch (mcBuffers[i].state) {
+        case 0:
+            mcBuffers[i].state = 1;
+            mcUnlockOut(1);
+            mcBuffers[i].marker = 0x12345678;
+            mcNoFreeWarned = 0;
+            return &mcBuffers[i].data[2];
+        case 2:
+            busy = 1;
+            break;
+        case 1:
+        case 3:
+            break;
+        default:
+            mcBuffers[i].state = 3;
+            slogf(10000, 4, "%s mi_getMulticoreBuffer invalid buffer[ %d ].state %d", mcName(), i,
+                  mcBuffers[i].state);
+            break;
+        }
+    }
+    mcNoFree++;
+    if (busy) {
+        mcUnlock();
+        mcNoFreeFlushes++;
+    }
+    for (i = 0; i < 100; i++)
+        if (mcBuffers[i].state == 3)
+            mcBuffers[i].state = 0;
+    for (i = 0; i < 100; i++) {
+        if (mcBuffers[i].state == 0) {
+            mcBuffers[i].state = 1;
+            mcUnlockOut(1);
+            mcBuffers[i].marker = 0x12345678;
+            mcNoFreeWarned = 0;
+            return &mcBuffers[i].data[2];
+        }
+    }
+    mcUnlockOut(1);
+    if (mcNoFreeWarned == 0) {
+        mcNoFreeWarned = 1;
+        slogf(10000, 4, "%s mi_getMulticoreBuffer : no free buffers", mcName());
+    }
+    mcNoBuffer++;
+    return 0;
+}
 
 
 #include <sys/neutrino.h>

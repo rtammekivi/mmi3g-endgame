@@ -878,8 +878,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   test. `mcAddWriteVector` (0x806e05c, needs `<sys/uio.h>`, `<sys/neutrino.h>`, `<sys/trace.h>`) 160 of 206: the
   original keeps `&mcVecCount` in r9 from the vector add to the flush test. `setdbglvl` (0x806e22c) 87 of 139: the
   original puts the jump table (halfword entries) and the case bodies after the epilogue; case orders tried.
-  `mcGetBuffer` (0x806e610) 212 of 220: the first loop is not strength-reduced in the original (`mul.l` per
-  iteration), ours is; case orders tried. `mcShowBuffers` (0x806ea04) 74 of 150: the original loads the
+  `mcShowBuffers` (0x806ea04) 74 of 150: the original loads the
   `multicoreLog` address afresh for the first loop (r12) where ours reuses the one of the calls before it.
   The `vsnprintf` writer `mcPut` (0x806eb98, `(char module, const char *fmt, va_list ap)`, the
   `va_list` passed by value on the stack; `mcWrite` calls it with two arguments, so the draft declares it as
