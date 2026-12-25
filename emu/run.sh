@@ -73,7 +73,21 @@ if [ -n "${PHONE:-}" ]; then
   [ -n "$port" ] || { echo "PHONE=$PHONE: no such USB device" >&2; exit 1; }
   phone=(-device "usb-host,id=phone,bus=usb-bus.0,hostbus=${port%%-*},hostport=${port#*-},guest-reset=false")
 fi
+display=(-display none)
+if [ -n "${PANEL:-}" ]; then
+  panel=$(nix build --no-link --print-out-paths .#emu-panel)/bin/emu-panel
+  car=b8
+  for a in "${@:2}"; do
+    case $a in *mmi3g-fpga.car=*) car=${a##*mmi3g-fpga.car=} ;; esac
+  done
+  opts=(-q "$emu/ioc.sock" --pid $$ --car "$car")
+  case $PANEL in 1) ;; *) opts+=(--layout "$PANEL") ;; esac
+  [ "$FW_MACHINE" != mmi3g-basic ] || opts+=(--no-joystick)
+  rm -f "$emu/ioc.sock"
+  "$panel" "${opts[@]}" </dev/null &
+  display=(-display gtk -chardev "socket,id=ioc,path=$emu/ioc.sock,server=on,wait=off")
+fi
 exec "$qemu" -M "$FW_MACHINE" "${boot[@]}" -drive if=pflash,format=raw,file="$flash" -global mmi3g-pflash.secsi="$secsi" \
   -drive if=ide,bus=0,unit=0,media=cdrom ${hdd:+-drive if=ide,bus=1,unit=1,format=raw,file="$hdd"} \
   ${SD:+-drive if=sd,index=0,format=raw,file="$SD"} \
-  -display none -serial null -serial mon:stdio ${ICOUNT:+-icount "$ICOUNT"} "${phone[@]}" "${@:2}"
+  "${display[@]}" -serial null -serial mon:stdio ${ICOUNT:+-icount "$ICOUNT"} "${phone[@]}" "${@:2}"
