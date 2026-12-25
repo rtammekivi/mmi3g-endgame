@@ -51,6 +51,14 @@ void CG3DRectangleSet::splitRows(const CG3DRectangle &area, const CGPixel &size,
     below = CG3DRectangle(area.left(), area.top() + size.y(), area.right(), area.bottom());
 }
 
+void CG3DRectangleSet::splitColumns(const CG3DRectangle &area, const CGPixel &size, CG3DRectangle &below,
+                                    CG3DRectangle &side)
+{
+    below = CG3DRectangle(area.left(), area.top() + size.y(), area.left() + size.x(), area.bottom());
+    const int &width = size.m_x;
+    side = CG3DRectangle(area.left() + width, area.top(), area.right(), area.bottom());
+}
+
 int CG3DRectangleSet::smallerArea(const CG3DRectangle &a, const CG3DRectangle &b)
 {
     int areaA = a.area();
