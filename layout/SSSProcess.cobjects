@@ -555,6 +555,7 @@
 08092584 src/SSSProcess/saop/SaopDevice_GetFormat.c
 080925cc src/SSSProcess/saop/SaopDevice_SetChannelId.c
 08092624 src/SSSProcess/SCLList_1130.c
+08092658 src/SSSProcess/saop/SaopDevice_SetDataCb.c
 0809271c src/SSSProcess/saop/SaopDevice_SetEndCb.c
 0809275c src/SSSProcess/saop/SaopDevice_Open.c
 080928e0 src/SSSProcess/saop/SaopDevice_Start.c
@@ -562,6 +563,8 @@
 08092970 src/SSSProcess/saop/SaopDevice_GetBuffers.c
 080929e8 src/SSSProcess/SCLList_1138.c
 08092a30 src/SSSProcess/saop/SaopDevice_WriteChunk.c
+08092cf0 src/SSSProcess/saop/SaopDevice_SendChunk.c
+08092db4 src/SSSProcess/saop/SaopDevice_Abort.c
 08092e48 src/SSSProcess/saop/SaopDevice_CallDataCbs.c
 08092ebc src/SSSProcess/saop/SaopDevice_CallEndCb.c
 08092f20 src/SSSProcess/saop/SaopDevice_ThreadMain.c
@@ -657,6 +660,7 @@
 0809a680 src/SSSProcess/saip/SAIPDbgData_DumpSrcChannels.c
 0809a77c src/SSSProcess/saip/SAIPDbgData_SetMode.c
 0809a86c src/SSSProcess/saip/SAIPDbgData_Dump.c
+0809a98c src/SSSProcess/saip/SAIPSrcData_Init.c
 0809a9e4 src/SSSProcess/saip/SAIPSrcData_DeInitList.c
 0809aa24 src/SSSProcess/SAIPSrc_ReadF12.c
 0809aa4a src/SSSProcess/saip/SAIPSrcData_Append.c
