@@ -6004,6 +6004,11 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `082b0e78` (`updateWayPoints`), same 2656 bytes, one swap left: in the look-ahead loop the firmware has the lot
+  distance `line` in r12 and `&m_ahead[i]` in r13, ours the other way round (31 lines). Global alloc ranks `line`
+  5 refs / 133 insns below the pointer's 7 refs / 180; `line` would need 128 or less. Ruled out: other forms of the radius
+  limit, of the compare, of the tail and of the pointer's place, a second variable for `line`, shared loop
+  variables. Draft: `out/drafts/082b0e78_wayPointUpdate.cc`.
 - `08273434` (`xacGetMetaInfo`), same 2004 bytes, 16 lines differ in four spots: the firmware forms `&count` before
   `&offsets` for the call of `xacGetBlockIndex`; in the reading of the attribute's flags the `add #28` comes before the shift
   of the index (near half) and the pointer is copied to `r3` and back (far half); in the loop over the links the swapped word is
