@@ -12622,3 +12622,11 @@ A stack parameter the firmware loads in the prologue and then keeps in a frame s
 parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
 to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
 the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
+
+Two tests of one character that return the same value, where the firmware has two jumps and still compares the character with
+the second constant again further down, while ours folds that later compare (`-Os`, cse1 `record_jump_cond`, one comparison kept
+per quantity): the tests set a flag and the flag is tested after each (`if (*line == '\0') bad = 1; if (bad) return -1; if (*line
+== '=') bad = 1; if (bad) return -1;`). A body that falls through into the join is followed AROUND, which records nothing; jump
+threading then turns the flag tests back into jumps on the character, and each `result = -1` lands in its test's own block with the
+character still live, so the result conflicts with it and leaves `r0`. One shared `if (bad)` behind both gives the jumps but
+not the register; one `if (a || b)` comes out branch-free (`movt`/`or`); a `switch` loads the character again (`parseOption`).
