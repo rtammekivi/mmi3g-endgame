@@ -672,3 +672,30 @@ void CDrAdapter::SetGpsData(GpsData *g)
     rootObject()->member(0x205c5)->update(v, -1);
     rootObject()->member(0x205c5)->notifyListeners();
 }
+
+void CDrAdapter::Log(int kind, const char *fmt, va_list ap)
+{
+    if (!multicoreActive())
+        return;
+    switch (kind) {
+    case 0:
+        multicoreOutput(97, 1, fmt, ap);
+        break;
+    case 1:
+        multicoreOutput(50, 1, fmt, ap);
+        break;
+    case 2:
+    case 3:
+        multicoreOutput(50, 2, fmt, ap);
+        break;
+    case 4:
+        multicoreOutput(50, 1, fmt, ap);
+        break;
+    case 5:
+        multicoreOutput(50, 1, fmt, ap);
+        break;
+    case 6:
+        multicoreOutput(50, 2, fmt, ap);
+        break;
+    }
+}
