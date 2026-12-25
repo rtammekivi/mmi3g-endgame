@@ -1824,6 +1824,7 @@
 0810e3cc src/SSSProcess/DsrPhase_2575.c
 0810e410 src/SSSProcess/starrec/IntLog2.c
 0810e440 src/SSSProcess/starrec/RpsState_Free.c
+0810e4fc src/SSSProcess/starrec/Feat_Compute.c
 0810e6a4 src/SSSProcess/DsrPhase_2579.c
 0810e6e0 src/SSSProcess/starrec/RpsTable_Create.c
 0810e760 src/SSSProcess/starrec/Feat_ToInt.c

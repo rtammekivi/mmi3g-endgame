@@ -208,10 +208,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   those three (`stts` 21 references across 750 insns, the error code 7 across 92, `ret` 24 across 800) and the zero of
   `status`, which the firmware loads on its own and ours shares with the `playing` flag).
 - DSR (`starrec/`, `dsrservice/`): `DsrF_LoadParams` `080aaf0c` (16
-  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `Feat_Compute` `0810e4fc` (25 aligned, 4
-  bytes short: the original loads the shift count 3 twice, for `first[i]` and for `count[i]`, ours once. Combine
-  folds a count into its shift only when it has one use, so cse did not share the two in the original: a block
-  boundary stands between the two statements).
+  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0).
 
 ### Drafts with the right structure
 
