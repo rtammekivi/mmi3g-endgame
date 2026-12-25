@@ -558,8 +558,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `le`/`ge` (0x8047308/0x8047434) 14 and 30 of 150 (`r` and `t1` swap r11/r12 against the original; `r` declared
   first schedules the zero right but swaps them back), `update` (0x8047560) 109 of 162 (the jump table matches
   with explicit `case 0` and `case 10`; the case bodies come out in another order whatever the source order),
-  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), the
-  copy of `getTime` (0x8047b80) 5 of 70 (see `getTime`), and `member`, `at`, `add`, `resize`, `append`, `setAt`
+  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and `member`, `at`, `add`, `resize`, `append`, `setAt`
   and the list constructor (0x80477b8, 0x80478c8, 0x80479e0, 0x8047cdc, 0x8047e18, 0x8047f74, 0x80487c0) on
   first drafts (frame layout and case-body order). The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
