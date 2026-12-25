@@ -8,6 +8,7 @@ import de.audi.tghu.hmi.view.FileImageWidget;
 import de.audi.tghu.hmi.view.LabelWidget;
 import de.audi.tghu.hmi.view.MenuWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
+import de.audi.tghu.hmi.view.SnakeWidget;
 import de.audi.tghu.hmi.view.TextCheckBoxWidget;
 import de.audi.tghu.hmi.view.TextSubmenuWidget;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
@@ -40,7 +41,7 @@ public class SettingsScreenEndgame {
         for (int i = 0; i < stringArray.length; ++i) {
             menuWidget.add(new TextSubmenuWidget(stringArray[i]));
         }
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, EndgameInfo.TITLE, new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3}, textSubmenuWidget2);
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3}, textSubmenuWidget2);
     }
 
     public static void executeCondition(SettingsScreenFactory settingsScreenFactory, int n, HMIView[] hMIViewArray) {
@@ -53,7 +54,24 @@ public class SettingsScreenEndgame {
 
     public static Screen endgameProject(SettingsScreenFactory settingsScreenFactory) {
         FileImageWidget fileImageWidget = new FileImageWidget(100, 122, 600, 198, EndgameInfo.QR);
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110108, "Project page", new AbstractWidget[]{fileImageWidget, SettingsScreenEndgame.url(326, "github.com/rtammekivi/"), SettingsScreenEndgame.url(362, "mmi3g-endgame")}, new HMIView[0], null);
+        LabelWidget labelWidget = SettingsScreenEndgame.subtitle("Project page");
+        AbstractWidget[] abstractWidgetArray = new AbstractWidget[]{fileImageWidget, SettingsScreenEndgame.url(326, "github.com/rtammekivi/"), SettingsScreenEndgame.url(362, "mmi3g-endgame")};
+        AbstractWidget[] abstractWidgetArray2 = new AbstractWidget[abstractWidgetArray.length + 1];
+        System.arraycopy(abstractWidgetArray, 0, abstractWidgetArray2, 0, abstractWidgetArray.length);
+        abstractWidgetArray2[abstractWidgetArray.length] = new SnakeWidget(136, 138, 24, 36, abstractWidgetArray, labelWidget, SettingsScreenEndgame.score(148, 66, 120, 50, 1), SettingsScreenEndgame.score(492, 66, 160, 50, 3));
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110108, labelWidget, abstractWidgetArray2, new HMIView[0], null);
+    }
+
+    private static LabelWidget subtitle(String string) {
+        LabelWidget labelWidget = CommonWidgetTemplatesEvolution.getEvolutionSubtitleLabel(-1);
+        labelWidget.setText(string);
+        return labelWidget;
+    }
+
+    private static LabelWidget score(int n, int n2, int n3, int n4, int n5) {
+        LabelWidget labelWidget = new LabelWidget(n, n2, n3, n4);
+        labelWidget.setAlignment(n5, 5);
+        return labelWidget;
     }
 
     private static LabelWidget url(int n, String string) {
@@ -70,7 +88,7 @@ public class SettingsScreenEndgame {
         return cursorBarWidgetEvolution;
     }
 
-    private static Screen screen(SettingsScreenFactory settingsScreenFactory, int n, String string, AbstractWidget[] abstractWidgetArray, HMIView[] hMIViewArray, AbstractWidget abstractWidget6) {
+    private static Screen screen(SettingsScreenFactory settingsScreenFactory, int n, LabelWidget labelWidget2, AbstractWidget[] abstractWidgetArray, HMIView[] hMIViewArray, AbstractWidget abstractWidget6) {
         AbstractWidget abstractWidget = SettingsScreenFactory.getRefWidget(0);
         AbstractWidget abstractWidget2 = SettingsScreenFactory.getRefWidget(2);
         AbstractWidget abstractWidget3 = SettingsScreenFactory.getRefWidget(3);
@@ -78,8 +96,6 @@ public class SettingsScreenEndgame {
         AbstractWidget abstractWidget5 = SettingsScreenFactory.getRefWidget(6);
         LabelWidget labelWidget = CommonWidgetTemplatesEvolution.getEvolutionTitleLabel(117004);
         labelWidget.setFonts(FontFactory.getFonts(1));
-        LabelWidget labelWidget2 = CommonWidgetTemplatesEvolution.getEvolutionSubtitleLabel(-1);
-        labelWidget2.setText(string);
         FishcanWidgetEvolution fishcanWidgetEvolution = new FishcanWidgetEvolution(1, 100, 60, 600, 362);
         fishcanWidgetEvolution.setMulticolorBitmaps(new int[][]{{8124, 8125, 8126}, {8010, 8011, 8012}});
         fishcanWidgetEvolution.add(labelWidget2);

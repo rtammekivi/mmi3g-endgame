@@ -7,6 +7,7 @@ import de.audi.tghu.hmi.view.FileImageWidget;
 import de.audi.tghu.hmi.view.LabelWidget;
 import de.audi.tghu.hmi.view.MenuWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
+import de.audi.tghu.hmi.view.SnakeWidget;
 import de.audi.tghu.hmi.view.TextSubmenuWidget;
 import de.audi.tghu.hmi.view.basic.CommonWidgetTemplatesBasic;
 import de.audi.tghu.hmi.view.basic.CursorBarWidgetBasic;
@@ -28,12 +29,29 @@ public class SettingsScreenEndgame {
         for (int i = 0; i < stringArray.length; ++i) {
             menuWidget.add(new TextSubmenuWidget(stringArray[i]));
         }
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, EndgameInfo.TITLE, new AbstractWidget[]{menuWidget});
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget});
     }
 
     public static Screen endgameProject(SettingsScreenFactory settingsScreenFactory) {
         FileImageWidget fileImageWidget = new FileImageWidget(56, 68, 132, 132, EndgameInfo.QR);
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110108, "Project page", new AbstractWidget[]{fileImageWidget, SettingsScreenEndgame.url(96, "github.com/"), SettingsScreenEndgame.url(121, "rtammekivi/"), SettingsScreenEndgame.url(146, "mmi3g-endgame")});
+        LabelWidget labelWidget = SettingsScreenEndgame.subtitle("Project page");
+        AbstractWidget[] abstractWidgetArray = new AbstractWidget[]{fileImageWidget, SettingsScreenEndgame.url(96, "github.com/"), SettingsScreenEndgame.url(121, "rtammekivi/"), SettingsScreenEndgame.url(146, "mmi3g-endgame")};
+        AbstractWidget[] abstractWidgetArray2 = new AbstractWidget[abstractWidgetArray.length + 1];
+        System.arraycopy(abstractWidgetArray, 0, abstractWidgetArray2, 0, abstractWidgetArray.length);
+        abstractWidgetArray2[abstractWidgetArray.length] = new SnakeWidget(68, 68, 12, 25, abstractWidgetArray, labelWidget, SettingsScreenEndgame.score(68, 33, 60, 30, 1), SettingsScreenEndgame.score(258, 33, 74, 30, 3));
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110108, labelWidget, abstractWidgetArray2);
+    }
+
+    private static LabelWidget subtitle(String string) {
+        LabelWidget labelWidget = CommonWidgetTemplatesBasic.getBasicSubtitleLabel(-1);
+        labelWidget.setText(string);
+        return labelWidget;
+    }
+
+    private static LabelWidget score(int n, int n2, int n3, int n4, int n5) {
+        LabelWidget labelWidget = new LabelWidget(n, n2, n3, n4);
+        labelWidget.setAlignment(n5, 5);
+        return labelWidget;
     }
 
     private static LabelWidget url(int n, String string) {
@@ -43,13 +61,11 @@ public class SettingsScreenEndgame {
         return labelWidget;
     }
 
-    private static Screen screen(SettingsScreenFactory settingsScreenFactory, int n, String string, AbstractWidget[] abstractWidgetArray) {
+    private static Screen screen(SettingsScreenFactory settingsScreenFactory, int n, LabelWidget labelWidget2, AbstractWidget[] abstractWidgetArray) {
         LabelWidget labelWidget = new LabelWidget(100, 2, 200, 25);
         labelWidget.setAlignment(2, 5);
         labelWidget.setTextId(117004);
         labelWidget.setFonts(FontFactory.getFonts(1));
-        LabelWidget labelWidget2 = CommonWidgetTemplatesBasic.getBasicSubtitleLabel(-1);
-        labelWidget2.setText(string);
         FishcanWidgetBasic fishcanWidgetBasic = new FishcanWidgetBasic(1, 39, 31, 322, 178);
         fishcanWidgetBasic.setMulticolorBitmaps(new int[][]{{8124, 8125, 8126}, {8010, 8011, 8012}});
         fishcanWidgetBasic.add(labelWidget2);
