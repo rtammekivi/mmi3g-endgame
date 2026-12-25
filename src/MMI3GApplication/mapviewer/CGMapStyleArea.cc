@@ -1,13 +1,22 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11CGNameColorC1Ej=0x08cf939e _ZN15CGMapAreaStylesC1Ev=0x0927d3bc _ZN12CGNameEngineC1Ev=0x08cfc1a0 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
+/* asmtree-syms: sprintf=0x0804bf58 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11CGNameColorC1Ej=0x08cf939e _ZN15CGMapAreaStylesC1Ev=0x0927d3bc _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZN14CGMapStylePath7setHashEij=0x08d1c288 _ZN12CGNameEngineC1Ev=0x08cfc1a0 */
 #include "CGMapStyleArea.h"
 #include "CHBTrace.h"
 
+extern const CHBTraceInfo traceSomethingChanged __asm__("d_09d858e4");
 extern const CHBTraceInfo traceDrawText __asm__("d_09d858c0");
+extern int areaStyleHashes[17] __asm__("d_09a5f1c4");
+extern const char textArea[] __asm__("s_099fd5bc");
+extern const char textRendering[] __asm__("s_099fd5c4");
+extern const char textHeightFormat[] __asm__("s_099fd5d0");
+extern const char textNaming[] __asm__("s_099fd5dc");
 extern const char mapStyleAreaFile[] __asm__("s_099fd5a8");
 
+extern "C" int sprintf(char *target, const char *format, ...);
 extern "C" int pthread_mutex_lock(void *mutex) __asm__("FUN_0804c770");
 extern "C" int pthread_mutex_unlock(void *mutex) __asm__("FUN_0804bd28");
+
+enum { FirstAreaStyle = 16 };
 
 class CGNameOpaqueColor : public CGNameColor {
 public:
@@ -162,6 +171,58 @@ void CGMapStyleArea::apply()
         areaDevice()->setAreaStyle(m_areaStyle, styles);
     } else {
         hide();
+    }
+}
+
+void CGMapStyleArea::load(int isStyleChanged, int scale, bool isForced, int mode)
+{
+    CHBTrace trace(&traceSomethingChanged);
+    if (isStyleChanged || isForced) {
+        m_entries = 0;
+        m_context->m_path.set(textArea, 3);
+        m_context->m_path.set(textRendering, 6);
+        if (m_isHeight) {
+            char name[12];
+            sprintf(name, textHeightFormat, m_type);
+            m_context->m_path.set(name, 5);
+        } else {
+            m_context->m_path.setHash(areaStyleHashes[m_type - FirstAreaStyle], 5);
+        }
+        m_entryCount = m_context->m_properties.areaFills(m_context->m_path, &m_entries);
+        m_context->m_path.set(textNaming, 6);
+        m_nameCount = m_context->m_properties.areaNames(m_context->m_path, &m_names);
+    }
+    if (m_entries) {
+        const SGMapStyleAreaFill *previous = isForced ? 0 : m_fill;
+        unsigned i = 0;
+        m_fill = 0;
+        for (; i < m_entryCount; i++) {
+            if (m_context->m_scale >= m_entries[i].m_from && m_context->m_scale <= m_entries[i].m_to) {
+                m_fill = &m_entries[i].m_fill;
+                break;
+            }
+        }
+        if ((m_fill != previous || mode == 1) != 0) {
+            if (m_fill)
+                apply();
+            else
+                hide();
+        }
+    } else {
+        m_fill = 0;
+        hide();
+    }
+    if (m_names) {
+        unsigned i = 0;
+        m_name = 0;
+        for (; i < m_nameCount; i++) {
+            if (m_context->m_scale >= m_names[i].m_from && m_context->m_scale <= m_names[i].m_to) {
+                m_name = &m_names[i].m_name;
+                break;
+            }
+        }
+    } else {
+        m_name = 0;
     }
 }
 

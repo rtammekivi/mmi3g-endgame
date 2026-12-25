@@ -14,10 +14,18 @@ struct SGMapNameElement {
     int m_element;
 };
 
-struct CGMapNameElementCompare : CHBCompareKeys<SGMapNameElement> {
+struct CGMapNameElementCompare {
     CGMapNameElementCompare() {}
     CGMapNameElementCompare(const CGMapNameElementCompare &) {}
     ~CGMapNameElementCompare() {}
+    int operator()(const SGMapNameElement &a, const SGMapNameElement &b) const
+    {
+        if (a > b)
+            return -1;
+        if (b > a)
+            return 1;
+        return 0;
+    }
 };
 
 typedef CHBSortedList<SGMapNameElement, CGMapNameElementCompare> CGMapNameElements;

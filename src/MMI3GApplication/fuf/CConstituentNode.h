@@ -59,11 +59,7 @@ public:
 class CPatternRef {
 public:
     CPatternRef(CPattern *pattern);
-    CPatternRef(const CPatternRef &other) : m_pattern(other.m_pattern)
-    {
-        if (m_pattern)
-            m_pattern->addReference();
-    }
+    CPatternRef(const CPatternRef &other);
     CPatternRef &operator=(CPattern *pattern) __asm__("FUN_08e61364");
     CPatternRef &operator=(const CPatternRef &other) { return *this = other.m_pattern; }
     CPattern *get() const { return m_pattern; }

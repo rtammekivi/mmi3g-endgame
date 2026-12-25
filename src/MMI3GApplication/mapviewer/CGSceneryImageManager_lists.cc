@@ -38,10 +38,13 @@ CGSceneryQueuedImages &CGSceneryQueuedImages::operator=(const CGSceneryQueuedIma
     return *this;
 }
 
+template <> CGSceneryImageTexture::CHBMapEntry() : m_value(0)
+{
+}
+
 template CGSceneryTextureImageList::CHBList(int capacity);
 template void hbListCopy(CGSceneryTextureImage *to, const CGSceneryTextureImage *from, int count);
 template void CGSceneryTextureImageList::insert(int index, int count, const CGSceneryTextureImage *values);
 template CHBList<CGHydraTileId>::CHBList(int capacity);
-template CGSceneryImageTexture::CHBMapEntry();
 template int CGSceneryImageTextureMap::find(const CGSceneryImageTexture &value) const;
 template int CGSceneryImageTextureMap::insertSorted(const CGSceneryImageTexture &value);

@@ -128,14 +128,8 @@ template <class E, class C> struct CHBCompareEntries : private C {
 };
 
 template <class K> struct CHBCompareKeys {
-    int operator()(const K &a, const K &b) const
-    {
-        if (a > b)
-            return -1;
-        if (b > a)
-            return 1;
-        return 0;
-    }
+    ~CHBCompareKeys() {}
+    int operator()(const K &a, const K &b) const { return a > b ? -1 : b > a ? 1 : 0; }
 };
 
 #endif
