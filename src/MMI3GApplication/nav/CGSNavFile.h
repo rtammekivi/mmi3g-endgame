@@ -5,6 +5,9 @@
 #include "CGSNavEntryData.h"
 
 struct SGSNavParameter {
+    SGSNavParameter(const CHBString &name, const CHBString &text);
+    ~SGSNavParameter();
+
     CHBString m_name;
     CHBString m_text;
 };
@@ -14,6 +17,7 @@ public:
     CGSNavParameterList();
     ~CGSNavParameterList();
     SGSNavParameter &operator[](int index) __asm__("FUN_0868accc");
+    void append(const SGSNavParameter &parameter) __asm__("FUN_08dbdd20");
     void remove(int first, int last) __asm__("FUN_08dbd578");
     int count() const { return m_count; }
 

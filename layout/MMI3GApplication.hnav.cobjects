@@ -4960,6 +4960,7 @@ split src/MMI3GApplication/nav/CGSNavLI_setDestination.cc
 split src/MMI3GApplication/nav/CGSNavFile.cc
 split src/MMI3GApplication/nav/CGSNavFilteredLocation.cc
 split src/MMI3GApplication/nav/CGSNavFile_requests.cc
+split src/MMI3GApplication/nav/parseParameters.cc
 split src/MMI3GApplication/nav/CGSNavDBID.cc
 split src/MMI3GApplication/nav/CGSNavDialogue.cc
 split src/MMI3GApplication/nav/CGSNavPOI.cc
