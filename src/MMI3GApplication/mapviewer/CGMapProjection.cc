@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN14CGMapTransformC1Ev=0x08d59844 _ZN18CGProjectionCameraC1Ev=0x08d30aa4 _ZN20CGProjectionViewportC1Ev=0x080bbd60 _ZN15CGMapProjectionC1ERK16CGProjectionSizef=0x09334efc div=0x0804cd74 printf=0x08048fc4 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN14CGMapTransformC1Ev=0x08d59844 _ZN18CGProjectionCameraC1Ev=0x08d30aa4 _ZN20CGProjectionViewportC1Ev=0x080bbd60 _ZN15CGMapProjectionC1ERK16CGProjectionSizef=0x09334efc _ZN18CGProjectionMatrixC1Ev=0x093c6644 div=0x0804cd74 printf=0x08048fc4 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CGMapProjection.h"
@@ -116,4 +116,37 @@ void CGMapProjection::setArea(const CGProjectionSize &size, const CGProjectionSi
 float CGMapProjection::toRadians(int latitude) const
 {
     return latitude / 20000000.0f * Pi;
+}
+
+class CGProjectionMatrix {
+public:
+    CGProjectionMatrix();
+    CGProjectionMatrix(const CGProjectionMatrix &other);
+    void setRotationZ(float angle) __asm__("FUN_093c6534");
+    void setRotationX(float angle) __asm__("FUN_093c65bc");
+    CGProjectionMatrix operator*(const CGProjectionMatrix &other) const __asm__("FUN_093c6660");
+    CGProjectionVector operator*(const CGProjectionVector &vector) const __asm__("FUN_093c69d4");
+
+private:
+    float m_values[4][4];
+};
+
+static inline CGProjectionMatrix rotationZ(float angle)
+{
+    CGProjectionMatrix matrix;
+    matrix.setRotationZ(angle);
+    return matrix;
+}
+
+static inline CGProjectionMatrix rotationX(float angle)
+{
+    CGProjectionMatrix matrix;
+    matrix.setRotationX(angle);
+    return matrix;
+}
+
+CGProjectionVector CGMapProjection::direction() const
+{
+    return (rotationZ((float)(m_heading / 180.0f * Pi)) * rotationX((float)(m_pitch / 180.0f * Pi))) *
+           CGProjectionVector(0.0f, 0.0f, -1.0f);
 }
