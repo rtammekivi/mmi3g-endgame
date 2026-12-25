@@ -11187,6 +11187,7 @@ split src/MMI3GApplication/car/COnOffPresCtrl_onOffEvent.cc
 split src/MMI3GApplication/hb/CSGNetworkMasterDiagnosticsClientBaseMessage.cc
 split src/MMI3GApplication/hb/CSGBrowserClientBaseMessage.cc
 split src/MMI3GApplication/hb/CSGAudioManagementClientBaseMessage.cc
+split src/MMI3GApplication/hb/CSPHPersistenceClientBaseMessage.cc
 split src/MMI3GApplication/nav/CGMap2DClientBaseMessage.cc
 split src/MMI3GApplication/nav/CDeadReckoningStatistics.cc
 split src/MMI3GApplication/mapviewer/SGTmcMessageEntry.cc

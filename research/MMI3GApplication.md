@@ -3324,16 +3324,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     needs the value's note first, as when the address is already `(plus this index)` at the first life pass. Ruled out:
     `-fforce-addr`, `-fforce-mem`, `-fno-gcse`, `-fno-regmove`, `-fno-expensive-optimizations`, cse rerun after loop,
     `-O1`/`-O2`, explicit stores through an `r0` offset (same order, and more differences).
-  - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
-    flag and of the fourth reference. Ruled out: value types, declaration orders, local copies.
-    Retry: Firmware flags are r2, r6, r7 (ours r2, r7, r6), the fourth reference is in r9 and the fourth validity in
-    r1 with a copy to r0. Binding the fourth reference inside the test of the third flag (`if (valid) { const T
-    &fourth = ...; if (fourthState == 2)`) gives exactly these registers (6 lines left), but then its address is
-    formed after the compare instead of before the flag test: the firmware forms all four before their tests. So the
-    third flag must outrank the second in global alloc with the address still inside its range. Ruled out: separate
-    int/bool flags with an inline isValid, flags declared up front in all six orders, all 60 orders of the third and
-    fourth state/reference/update lines, the fourth state or reference moved to any earlier place, nine forms of the
-    last test, 18 flags, 54 `__builtin_expect` weights.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local. Retry: the implicit conversion and
     `-fno-cse-follow-jumps`, `-fno-if-conversion(2)`, `-fno-thread-jumps`, `-fno-delete-null-pointer-checks` give the same code.
