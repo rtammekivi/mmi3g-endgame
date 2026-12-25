@@ -13121,3 +13121,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   loads with the same `mov.w` but no longer conflicts with the store (`nv_vp1_dec_p.cc`, `int h`).
 - When the second of two header writers needs a new `r15` base and different spill reloads, let it reuse the first one's
   pointer variable instead of declaring a second pointer.
+- **`add #68,rN` then `add #64,rN` then `@(16,rN)`** (each nested object's address made separately) is inline member functions
+  on the members (`p->ctx.Top()`), not a `ctx` pointer local per arm. A tail that the original shares and ours keeps
+  twice differs in its reload register, which rotates in source order: try each `if (!a) A else B` as `if (a) B else A`, all
+  arms together (`nv_h264p_luma_nbr.cc`, 92 with an asm to 0 without).
