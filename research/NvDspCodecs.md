@@ -184,7 +184,7 @@ arrive within one frame period.
 
 ## Picture over PCI instead of the video port
 
-Desk study of 2026-12-25: nothing built, nothing run on the car. The way from a decoded picture to the last captured
+Desk study of 2026-12-25; `src/pciprobe` measures it on the car (below), not run there yet. The way from a decoded picture to the last captured
 line takes about 67 ms through the video port (0-33 ms to the next field 1, 17 ms lead, 33 ms for two fields). The
 DSP could write the picture into graphics memory instead.
 
@@ -197,6 +197,8 @@ What is there already:
 - One master engine, owned by the scheduler (0x8079694c), one transfer at a time. Channels have a direction (+84: 0
   host to DSP, 1 DSP to host, dspwatch's "DSP Push") and a priority (+156, 1 first, up to 5). Audio shares it, so
   pictures belong on a lower priority. Writing the registers past the scheduler would break its transfers.
+- Transfers that follow each other without a timer: the MASTEROK interrupt handler (0x807967b4, registered in
+  0x807c6348) calls the scheduler itself.
 - The graphics chip, the DSP, the USB host and the FPGA are devices on one PCI bus. io-media has the whole graphics
   memory mapped linearly (`nvma_mem_alloc.cc`: address = `d->base` + offset), so a surface's PCI address is the
   chip's memory BAR plus that offset.
@@ -212,8 +214,6 @@ and a shared bus 8-15 ms is an estimate. 30 pictures a second are 17 MB/s, at le
 
 Not settled:
 
-- Whether a finished transfer starts the next one at once or waits for the scheduler's timer. If it waits, ten
-  transfers per picture eat the gain.
 - Room for the repacked picture (645 KB) and the code. The heaps are 0x80f00000 (2 MB) and 0x81100000 (15 MB); from
   0x809eab24 to 0x80f00000 no load record and no constant address was found, which does not prove it unused.
 - Whether the graphics chip takes long bursts from another device.
@@ -221,7 +221,35 @@ Not settled:
 - Telling io-media. A sequence word written after the picture, to the same memory, cannot arrive before it; io-media
   would poll it once a millisecond as it polls the VIP now.
 
-Order of work: read the PCI configuration, 0x809eab24-0x80f00000 and the scheduler's longest completed transfer
-(scheduler object +8280, clock ticks) on the car, which changes nothing; then a DSP image that writes a test block to
-unused graphics memory and logs the time, with audio playing; the display path only if both are good, behind a switch
-with the video port as the way back.
+A BMW CIC project (github.com/wdijahah/bmw-cic-mmi, `com/c64avc/shim`, GPL-3.0) sends decoded pictures this way from
+a DM642 to a Fujitsu graphics chip. It starts each piece from the MASTEROK interrupt, gives the engine to a waiting
+transfer between pieces, and writes a sequence number after the picture to a page in host memory. A comment there
+expects 40 MB/s, which would be 14 ms for our picture.
+
+### pciprobe
+
+The host can write DSPMA, PCIMA and PCIMC through the DSP's second BAR (SPRU581), so the test needs no DSP image and
+nothing is flashed. `make out/build-hnav/pciprobe/pciprobe hnav` builds it; it is not on the card.
+
+    tools/mmi.sh push out/build-hnav/pciprobe/pciprobe /fs/tmpfs/pciprobe
+    tools/mmi.sh run '/fs/tmpfs/pciprobe'
+    tools/mmi.sh run '/fs/tmpfs/pciprobe -m'
+    tools/mmi.sh run '/fs/tmpfs/pciprobe -s'
+
+- No option: PCI devices, status bits and latency timers, the DSP's PCI registers, the scheduler's counters and open
+  channels. It starts no transfer.
+- `-m`: the DSP copies its own memory into a buffer of the tool. Shows the scheduler's longest transfer in ms and
+  which parts of 0x809eac00-0x80f00000 hold one value (`-o` saves them). Data still in the DSP's cache is not seen.
+- `-s`: the DSP sends 50 (`-n`) pictures of 576000 bytes from its code at 0x80008f00, first to main memory, then to an
+  invisible graphics surface, and the tool compares the last one. Times cover the transfers only, not the checks between.
+- It refuses while a DSP channel is open, so stop media and Android Auto first and play the radio. `-f` accepts open
+  channels whose counters stand still. The check and the start are not atomic: a channel that opens in between can
+  collide with the test.
+- It writes to graphics memory only after two colours drawn into the surface showed up at that address. A transfer that
+  takes 50 ms is flushed and ends the run.
+
+Tested in the emulator with a stand-in for the DSP (its DM642 runs no code), so its speeds mean nothing. Audio from the DSP
+during a transfer cannot be tested with it.
+
+Order of work: the three runs above; then a DSP image that sends real pictures with audio playing; the display path
+only if both are good, behind a switch with the video port as the way back.

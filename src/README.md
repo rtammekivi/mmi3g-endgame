@@ -46,6 +46,7 @@
 - `inic-flasher`: INIC firmware flash client
 - `dev-inic-flasher`: INIC flash resource manager
 - `dspwatch`: DSP debug area monitor
+- `pciprobe`: DSP PCI transfer speed test
 - `mmelauncher`: MME launcher and supervisor
 - `dev-ipc`: Harman IPC resource manager
 - `dev-mlb`: MOST MediaLB resource manager
