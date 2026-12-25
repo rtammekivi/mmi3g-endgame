@@ -961,9 +961,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `&&`/`||` tests come out as `movt`/`and`/`tst` without the `extu.b` C++ adds, while `crc16` (0x8089fdc) is C++ (no
   `extu.w` of its `unsigned short` parameter). `aclineCommand` (0x80898c8): 20 of 174, the original copies
   `"acline"` to its frame array before loading `"ackey"`, ours interleaves both copies; C and C++, `-fno-builtin`,
-  declaration orders and explicit sizes give the same 20. `openConsole` (0x8089a24): 141 of 254 as C, control flow
-  matches; the original keeps `until` in r11 and the first `now` in r12, ours the other way
-  round (declaration orders and an `until` copy tried). `waitInput` (0x8089c1c, `select` on the console and channel
+  declaration orders and explicit sizes give the same 20. `waitInput` (0x8089c1c, `select` on the console and channel
   fds): 92 of 160; the original reloads the `consoleFd` address after `select` where ours keeps it in r11.
   slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
 - `COperator` (`CDiagState.cc`, vtable 0x8097af8, a `CComponent`) evaluates an operator list: operands and
