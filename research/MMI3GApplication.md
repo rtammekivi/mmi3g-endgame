@@ -5041,10 +5041,8 @@ Where only the count of differing lines is given, the function has the right str
 - `CCISSotGpsMost::update` (08f3bb10), 3 lines: at the last timer check the frame is popped and pushed again around the branch.
 - `CCISSotGpsMost::handleCommand` (08f3bd4c), 29 lines: the frequency is in r7, ours in r2. `checkFrequency` (08f426e8), 18 lines:
   frequency and queue swap r8 and r9.
-- `SotWayPointTracer::enterEquidistant` (08f40a0c), 4 lines: `&m_points` is computed again for `at(1)`, ours keeps it in r9 from the
-  loop. Tried: a pointer or reference local after the loop, scopes of the step and distance.
 - `SotWayPointTracer::flushPending` (08f40cb0), 6 lines: the address of `notify` is loaded for each of the last two calls, ours keeps
-  it in r8. Tried: the test of the flag as loop, switch, else branch and helper.
+  it in r8. Tried: the test of the flag as loop, switch, else branch and helper. Draft `out/drafts/08f40cb0.cc`; ruled out now: `do`/`while (0)`, `switch`, `while` and `?:` forms of the reduced test.
   Draft `out/drafts/08f40cb0.cc` (written again from the asm; `time` declared ahead of `isChanged` gives the slots). One cause is left. Ours calls both
   `notify` through one pseudo in `r8`: cse1 follows the branch around `traceInfo()` (a skipped block whose label has one use), and with
   `-fno-cse-skip-blocks -fno-cse-follow-jumps` the classic gcse of `-Os` replaces the second load all the same (`GCSE: Replacing the source in insn 528

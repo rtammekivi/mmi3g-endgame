@@ -12632,3 +12632,8 @@ the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
   nested struct's pointer, and the source pointer reloaded for the next call**: the field is a one-member struct on
   both sides and the statement assigns the struct (`m_info.m_kind = m_maneuver->m_kind;`). The copy reads through an
   address that is not marked as a pointer, so the pointer becomes the index (MMI3GApplication `082be8b0`).
+- **An address recomputed behind a search loop** (`mov r11,r9; add #8,r9` for `&m_list` again, where ours keeps the
+  loop's register): under `-Os` gcse is the classic pass, which drops a computation only when one earlier one reaches
+  it. The firmware has two: the loop's and one in a block of its own behind the loop. The index is set after the loop,
+  under a test of its start value that cprop folds: `for (;;) { p = list.next(); if (!p) { index = 1; break; } if
+  (ok(p)) break; } if (index < 0) index = list.position() - 1;` (MMI3GApplication `SotWayPointTracer::enterEquidistant`).
