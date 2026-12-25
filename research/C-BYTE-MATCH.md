@@ -12774,3 +12774,24 @@ A constant pool two insns too early with all code equal: a test through a helper
   also decides whether the constant is substituted at each use.
 - A dead `mov rN,r4` far ahead of a call is that call's object, moved up by the scheduler: a wrong source register means the
   method is called on another object with the same value (`camera->angle()`, not `m_projection.angle()`).
+The failure block of a loop lands right behind an `if/else` in the middle of the code that follows it: loop.c moves such a block to
+the nearest barrier before the jump's target. That code is an inline helper of its own, whose `return 0` jumps to the helper's end
+(`tmcLocationNames`). Counts and loop counters in different registers per `case` say the same: one helper per case.
+
+Two registers swapped over a whole function with equal code: one local reused for unrelated values gets a higher priority
+(`blockJam`), or two assignments ahead of a call are in the other order (`tmcLocationNames`). A pointer in r5 where ours takes r4:
+the variable first held the pointer passed as second argument of a call.
+
+The listing is equal but the bytes are not: a conditional branch was threaded past a later test of the same value. Return the value
+from the helper and test it in the caller; the other way round, `if (isForced) goto turning; break;` and
+`if (!isForced) break; goto turning;` give `bt` + `bra` and `bf` + `bra` (`announceEarly`).
+
+The first reload register is rotated from the start of a function (r1 for r0), or a `jsr` goes through the other one: a callee's
+return type. The address of an `int` call can't take r0, that of a `void` one can (`runMainLoop`).
+
+The address of a local is formed again where the firmware keeps it: a range test through an inline helper broke the cse path. Write
+`turn > 1 && turn <= 19` in the `&&` chain (`announceEarly`). An early `return` in an inlined helper also stops the frame slots of its
+struct locals from being shared; use `if/else` (`scoutInitBlocks`).
+
+Constants kept in registers over two equal tests in one `&&` chain (`and r4,r3; cmp/eq r5,r3` twice), where ours loads them again:
+the test is written out in the condition. An inline helper with `&&` inside joins its result first, which ends the cse block.

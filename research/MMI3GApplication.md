@@ -5991,6 +5991,33 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `082b0e78` (`updateWayPoints`), same 2656 bytes, one swap left: in the look-ahead loop the firmware has the lot
+  distance `line` in r12 and `&m_ahead[i]` in r13, ours the other way round (31 lines). Global alloc ranks `line`
+  5 refs / 133 insns below the pointer's 7 refs / 180; `line` would need 128 or less. Ruled out: other forms of the radius
+  limit, of the compare, of the tail and of the pointer's place, a second variable for `line`, shared loop
+  variables. Draft: `out/drafts/082b0e78_wayPointUpdate.cc`.
+- `08273434` (`xacGetMetaInfo`), same 2004 bytes, 16 lines differ in four spots: the firmware forms `&count` before
+  `&offsets` for the call of `xacGetBlockIndex`; in the reading of the attribute's flags the `add #28` comes before the shift
+  of the index (near half) and the pointer is copied to `r3` and back (far half); in the loop over the links the swapped word is
+  extended in the delay slot's place. Ruled out: a helper with swapped arguments (right registers, swapped stack slots), a
+  struct of both, helpers for the flags pointer, `testBit`. Draft: `out/drafts/08273434_xacMetaInfo.c`.
+- `08240fd4` (`scoutTurnCost`, `_KOSTEN.cpp`), structure complete, about 2900 bytes, 412 lines differ through registers: the
+  firmware leaves the parameter `cost` in its frame slot (@52) and gives r8-r12 to both links, the region, the two flags, the
+  limit and `&s_rootLabel`; ours gives `cost` r11. Ruled out: a helper for `*cost +=`, `int *const`, variants of the two flags,
+  short or int region, C instead of C++, the two costs with a constructor. Drafts: `out/drafts/08240fd4_scoutTurnCost_noEnd.cc`
+  and `out/drafts/08240fd4_scoutTurnCost.cc` (end pointer in the loops, their registers right, 426 lines).
+- `082a8af8` (`announceMain`), structure and frame complete, 5484 bytes, 145 lines differ. In the target case (23) the firmware
+  loads `spoken` and forms `flags & 6` again in the default arm and tests `isReached` after the three arms that set it; ours
+  folds all three. Letting the default arm run into that test keeps it (122 lines), but the firmware jumps out there. Smaller:
+  `m_repeatedTurn` is read through a shared constant 1788 plus 20, and `m_laneCount` in case 7 is addressed anew, not through
+  r9. Ruled out: `-fno-gcse`, short `spoken`, bool/short/char `isReached`, helpers for the default arm and for the lanes, a
+  member function or an out pointer for the repeated turn. Draft: `out/drafts/082a8af8_announceMain.cc` with
+  `out/drafts/082a8af8_maneuverRecord.h` as `out/sp/maneuverRecord.h` (`m_laneKind`, `m_isGuided`).
+- `0828fd38` (`findTurn`, a method of the class in `maneuverChoice.cc`), 29 listing lines differ, part of them behind the end:
+  two delay slots. With `m_71 && m_0` set, ours forms `&m_21` ahead of the test of `m_16`, the firmware in each arm; in the test
+  of `m_112`, `m_84` and the lane count the firmware fills the slot of the `m_84` branch with the `return 1`, ours that of the
+  `m_112` branch. Ruled out: other orders of the three arms, nested and early returns. The draft still has placeholder member
+  names; `CRGManeuverCalc.h` has most of the real ones. Draft: `out/drafts/0828fd38_findTurn.cc`.
 - `0827659c` (`xacReadTmcInfo`, the reading of a traffic location), 1073 of 1081 instructions, 62 lines differ: in the plain
   half the shared result sits in `r3` (firmware `r1`, which then fills the delay slots with `mov #-1,r1`), because
   `update_equiv_regs` lengthens a result set to -1 several times and it is allocated after the offset; in the packed half

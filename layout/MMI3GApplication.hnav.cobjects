@@ -11330,3 +11330,14 @@ split src/MMI3GApplication/nav/CGtmTourImport.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_setupFog.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_triangulateTerrain.cc
+split src/MMI3GApplication/nav/blockJam.c
+split src/MMI3GApplication/navcore/scout/scoutReadLeads.cc
+split src/MMI3GApplication/navcore/scout/scoutInitBlocks.c
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_ctor.cc
+split src/MMI3GApplication/nav/announceNow.cc
+split src/MMI3GApplication/nav/offroadGuidance.cc
+split src/MMI3GApplication/nav/runMainLoop.cc
+split src/MMI3GApplication/nav/CScoutWayList_readRules.cc
+split src/MMI3GApplication/nav/CRouteSegmentSender_result.cc
+split src/MMI3GApplication/navcore/tmc/tmcLocationNames.c
+split src/MMI3GApplication/nav/announceEarly.cc

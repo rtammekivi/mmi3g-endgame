@@ -59,32 +59,6 @@ int timeToNextAnnouncement() __asm__("FUN_082b5a98");
 int currentTime() __asm__("FUN_082ad058");
 void startOutput(int source) __asm__("FUN_082a603c");
 void traceAnnouncement(const char *caller, int flags, int result) __asm__("FUN_082a5270");
-struct SStreetRecord {
-    int m_id;
-    unsigned short m_number;
-    char m_6;
-    char m_name[224];
-    char m_231[13];
-};
-
-struct SSpokenAnnouncement {
-    int m_distance;
-    SStreetRecord m_record;
-    int m_side;
-    int m_street;
-    short m_exitNumber;
-    short m_road;
-    char m_direction;
-    char m_isRamp;
-    int m_phase[2];
-    const char *m_signpost;
-    const char *m_symbols;
-    int m_hasSymbols;
-    int m_284[6];
-    int m_numbering;
-    short m_lane;
-};
-
 short zfsage_folgen(int flags, int isFirst, int isLater, SManeuverRecord *maneuver) __asm__("FUN_082a7e10");
 
 static inline int areBoth(int first, int second)
@@ -98,18 +72,18 @@ short zfsage_folgen(int flags, int isFirst, int isLater, SManeuverRecord *maneuv
     int isShown = flags & 2;
     int wasSpoken = 0;
     int wasShown = 0;
-    SSpokenAnnouncement data;
+    SAnnouncement data;
     memset(&data, 0, sizeof(data));
     if (isSpoken) {
         rgTrace(&traceDebug, s_call, isSpoken, isShown, isFirst);
-        fillAnnouncement((SAnnouncement *)&data, maneuver);
-        if (data.m_record.m_231[5] && !isMessageNumber(data.m_record.m_number)) {
+        fillAnnouncement(&data, maneuver);
+        if (data.m_record.m_isNumbered && !isMessageNumber(data.m_record.m_number)) {
             rgTrace(&traceInfo, s_notSpeakable, data.m_record.m_name);
             memset(&data.m_record, 0, sizeof(data.m_record));
             if (maneuver->m_announcement == 20)
                 maneuver->m_announcement = 0;
         }
-        SSpokenAnnouncement *out = &data;
+        SAnnouncement *out = &data;
         splitPhase(streetPhase(maneuver, 1), &out->m_phase[0], &out->m_phase[1]);
         memcpy(&out->m_record, &currentSegment, sizeof(out->m_record));
         CRGSegInfo street(*segment(&maneuver->m_previous));
@@ -189,7 +163,7 @@ short zfsage_folgen(int flags, int isFirst, int isLater, SManeuverRecord *maneuv
             data.m_phase[1] = 0;
         }
         if (phrase)
-            buildSentence(&job, isSpoken, phrase, (SAnnouncement *)&data);
+            buildSentence(&job, isSpoken, phrase, &data);
         speechOutput->speakLane(data.m_phase[1]);
         speechOutput->speakStreet(data.m_street, 0);
         speechOutput->setPhrase(data.m_distance);

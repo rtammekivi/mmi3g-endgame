@@ -137,7 +137,7 @@ void CGMapViewerApp::requestSetModeEx(const int &mode)
             if (route.count() > 0)
                 routes.append(route);
         }
-        if (m_isRouteInfoAvailable == 0) {
+        if (m_settings.m_isRouteInfoAvailable == 0) {
             m_mapCtrl->setViewMode(0);
             m_mapCtrl->showFeatures(routes, 0, group, priority, firstRouteFeature);
             updateRouteVisibilityList(visibilities, 1);
