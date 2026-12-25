@@ -5379,13 +5379,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   declaration orders.
 - `08f2e620` (`CGraIZManDescGenerator::buildLaneChunk`): only `isBuilt` (`r11`) and the chunk size (`r10`) swap. The loop index and
   the chunk start are declared first. Ruled out: declaration orders, `if` and `?:` forms of the `isBuilt` updates.
-- `08f2e23c` (`CGraIZManDescGenerator::buildVectorChunk`): 5 lines; the test that a roundabout vector is not the start vector is
-  `(isRoundabout ^ 1) | (start != i)` without a branch in the firmware, ours branches. Ruled out: `!= 0`, `?:` and negated forms.
-  Draft `out/drafts/08f2e23c.cc`: an inline `isDifferent(int, int)` for `start != i` (or `isEither(a, b)` returning `a | b`) gives the branch-free
-  test, but then the vector pointer and the chunk size swap r10/r11 (22 lines): in `.lreg` the vector has 17 references across 213 insns (211 with the
-  branch) against 4 across 25 for the size, and it needs 212 or less, or the size 26, to be allocated first. `reached = 0` behind the size gives the
-  registers and moves its store (5 lines). Ruled out: `bool` and `unsigned` helper parameters, swapped operands (worse), `!isSame()`, a local for the
-  comparison, casts, a `bool` roundabout flag.
 - `08f2f5e4` (`CGraIZServer::measureArms`): same instructions and size, but `xx`, `yy` and the first eigenvalue sum use `r10`, `r11`,
   `r9` in the firmware and `r9`, `r10`, `r12` in ours. The variables are reused through the function (the coordinate offsets are
   `xx`/`yy`, the axis is the last loop's difference). Ruled out: separate variables, declaration orders.

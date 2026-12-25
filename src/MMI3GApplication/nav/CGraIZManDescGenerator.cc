@@ -18,6 +18,7 @@ struct SWayEnds {
     int m_28[10];
 };
 
+extern STraceChannel graError __asm__("d_09d66a08");
 extern STraceChannel graWarning __asm__("d_09d669f8");
 extern SGraCallback lastCallback __asm__("d_09d694f0");
 extern const char *errorText __asm__("d_09d66a28");
@@ -34,6 +35,9 @@ extern const char s_descriptionIsIncomplete[] __asm__("s_099235f4");
 extern const char s_tooManyManeuversShould[] __asm__("s_09923614");
 extern const char s_logicalErrorDuringGeneration[] __asm__("s_0992363c");
 extern const char s_errorStateUndefined[] __asm__("s_09923670");
+extern const char s_startTwid[] __asm__("s_09923688");
+extern const char s_foundPoint[] __asm__("s_09923698");
+extern const char s_routeEndMissing[] __asm__("s_099236ac");
 extern const char s_nmdForManidNumdescr[] __asm__("s_099236f8");
 extern const char s_x[] __asm__("s_09923718");
 extern const char s_descriptionGeneratedPointsVectors[] __asm__("s_09923728");
@@ -231,6 +235,77 @@ unsigned int CGraIZManDescGenerator::laneAttributes(unsigned int lane)
     result |= (lane >> 29 & 1) << 19;
     result |= lane >> 30 << 20;
     return result;
+}
+
+static inline int isDifferent(int a, int b) { return a != b; }
+
+int CGraIZManDescGenerator::buildVectorChunk()
+{
+    SGraIZManeuverPoint points[MaxManeuvers];
+    unsigned int count;
+    unsigned int i;
+    int isBuilt = 0;
+    const CGraIZVector *vector = m_vectors.items();
+    const CGraIZPoint *items = m_points.items();
+    unsigned short begun = 0;
+    unsigned short reached = 0;
+    count = m_vectors.count();
+    int size = count * 20 + 2;
+    if (!m_server->points(m_id, points, m_count)) {
+        points[0].m_point.m_y = 0;
+        points[0].m_point.m_x = 0;
+    }
+    putShort(VectorChunk);
+    putLong(size);
+    isBuilt = putShort((short)count);
+    int isRoundabout = points[0].m_kind == 2 || points[0].m_kind == 3;
+    int start = -1;
+    i = 0;
+    if (isBuilt) {
+        while (i < count) {
+            putShort((short)vector->m_from);
+            putShort((short)vector->m_to);
+            putShort(0);
+            putLong(vector->m_id);
+            unsigned int attributes = vectorAttributes(vector);
+            if (vector->hasFlag(2)) {
+                if (((start == -1) & (begun < MaxManeuvers)) != 0 && vector->hasFlag(256)) {
+                    if (isRoundabout)
+                        attributes |= 0x10000000;
+                    start = i;
+                    rgTrace(&graWarning, s_startTwid, vector->m_id | (vector->direction() == 1));
+                    begun++;
+                }
+                if (start >= 0 && (isRoundabout ^ 1 | isDifferent(start, i)) && reached < MaxManeuvers) {
+                    if (points[reached].m_point.m_x == items[vector->direction() == 1 ? vector->m_to : vector->m_from].m_x
+                        && points[reached].m_point.m_y == items[vector->direction() == 1 ? vector->m_to : vector->m_from].m_y) {
+                        start = -1;
+                        attributes |= 0x8000000;
+                        rgTrace(&graWarning, s_foundPoint, points[reached].m_point.m_x, points[reached].m_point.m_y);
+                        reached++;
+                        if (reached < MaxManeuvers)
+                            isRoundabout = points[reached].m_kind == 2 || points[reached].m_kind == 3;
+                    }
+                }
+            }
+            putLong(attributes);
+            putShort((short)vector->m_fromNext);
+            putShort((short)vector->m_toNext);
+            isBuilt = putShort(0);
+            i++;
+            vector++;
+            if (!isBuilt)
+                break;
+        }
+    }
+    if (!isBuilt) {
+        m_error = BufferTooSmall;
+    } else if (reached != m_count) {
+        rgTrace(&graError, s_routeEndMissing);
+        m_error = LogicalError;
+        isBuilt = 0;
+    }
+    return isBuilt;
 }
 
 int CGraIZManDescGenerator::buildDescriptionChunk()
