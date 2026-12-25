@@ -3647,16 +3647,6 @@ Parked:
 
 ## MME ripper and folder jobs (`mme/`), 0x83d0000-0x83effff
 
-- `083ef244` (`CGMmeFolder::searchForSubDir`): one place differs. After `readDirectory` the firmware stores `entry`, clears
-  the flag and tests `entry` reloaded from its stack slot; ours tests `r0`. The condition is
-  `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`, and `stateName` is `const`. An `entry`
-  passed or bound by reference gives the reload but swaps its slot with the flag's. Ruled out: `volatile`, inline
-  predicates, assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.
-  In the plain draft both are spilled pseudos in the firmware's slots (`entry` 140, flag 148) and the test is done on
-  `r0` ahead of the store; an `entry` set through an inline `nextEntry(directory, entry)` taking `dirent *&` has the
-  reload and rotates the three slots (`entry` 148, flag 144, the third 140), in every declaration order. Also ruled
-  out: the flag cleared first and set in an `if`, nested `if`s, the flag assigned in a statement of its own, a
-  `void *` return cast to `dirent *`, `entry` declared last.
 - `083d831c` (`CGMmeRipImpl::onCopyStatus`): one place differs. The last branch, `else if (status.m_units == 0)
   progress.m_percent = 0`, and the `updateProgress` argument compute the address of `progress` again from `r14`; ours
   reuse `r8`. A separate `if` after the chain fixes the argument only. Ruled out: `switch`, `goto`, pointer, reference and
