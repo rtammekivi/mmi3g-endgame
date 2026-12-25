@@ -159,7 +159,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   original spills `type` and has two copies of the configuration), `08093890` (95).
 - `0806d624` and `0806d3c0` (file path builders): two registers swap and the third `strcat` block is not crossjumped.
 - StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
-  ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `08110470` (56, one shape tried), `080b2224` (`SearchTask_Create`, 3: the window fills from `data += size; a = *--data; ...` after
+  ternary tried), `0810d5ac` (44), `08110470` (56, one shape tried), `080b2224` (`SearchTask_Create`, 3: the window fills from `data += size; a = *--data; ...` after
   `window->data = data`, which makes the reload of `window->data`, and `search = task->search` before each error test;
   left is the `Chart_Start` call, where the original loads `count` (`@(32,r14)`) behind the store of the last stack
   argument and has it in the delay slot, ours loads it one cycle earlier, while the store waits for its value, and

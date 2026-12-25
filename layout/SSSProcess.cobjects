@@ -1792,6 +1792,7 @@
 0810d060 src/SSSProcess/starrec/PreFilter_Reset.c
 0810d094 src/SSSProcess/starrec/FftWork_Free.c
 0810d0fc src/SSSProcess/starrec/Analysis_Create.c .rodata=0817ae20
+0810d4e0 src/SSSProcess/starrec/Features_AddPenalties.c
 0810d674 src/SSSProcess/DsrPhase_2558.c
 0810d688 src/SSSProcess/starrec/MemBlock_FreePair.c
 0810d6dc src/SSSProcess/starrec/MeanBlock_Create.c

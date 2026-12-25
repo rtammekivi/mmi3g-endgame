@@ -12777,3 +12777,6 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   r1,r0` at the exit). **`cmp/gt; sub; mov` in one arm and `sub; cmp/gt; mov` in its twin**: the first has the
   subtraction inside the `else` (`else { a -= ret; ret = a; }`, hoisted by ce3), the second ahead of the `if`
   (`LogAdd`).
+- **Two spilled locals in each other's stack slot** (`@(4,r14)` and `@r14` exchanged, registers right): reload hands
+  out the slots by pseudo number, so swap the two declarations; the one declared first gets the lower slot
+  (`Features_AddPenalties`: `int *index;` ahead of `int max = table->max;`).
