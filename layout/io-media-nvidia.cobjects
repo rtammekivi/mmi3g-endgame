@@ -2012,6 +2012,7 @@
 08206dc0 src/io-media-nvidia/nv_vplay_disp.cc
 08206f40 src/io-media-nvidia/nv_navhal_ctor.cc
 08207340 src/io-media-nvidia/nv_vplay_dev.cc
+08207440 src/io-media-nvidia/nv_vplay_open_file.cc
 082075e0 src/io-media-nvidia/nv_vplay_ctl.cc
 08207a60 src/io-media-nvidia/nv_vplay_pos.cc
 08207b00 src/io-media-nvidia/nv_vplay_play.cc

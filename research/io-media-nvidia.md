@@ -3126,7 +3126,7 @@ they wait for a separate agent with a fresh approach.
   region start, not a function.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
-- **Hard-parked.** Rounds m3, m5, m6, m8, m9, hp6, hp10, hp23, hp33. Parked in `park/`: `nv_vplay_find.cc` (`FUN_08207440`, 92, path loop register allocation; hp10: the original calls `ctl()` before building the path and keeps its vptr from a C-style vtable local, as `nv_vplay_span.cc`, 114 to 92 with `-fno-cprop-registers` dropped; left: the `i` loop takes r8 where the original has r9 and the found arm's path temporaries; `++i`, `int i` and a `do`/`while` stay 93-94; hp23: without the r5 pin 93; hp33: `gl_path_file` `void`, as `nv_dvd_names.cc` declares it, stays 92 and is in the draft).
+- `nv_vplay_open_file.cc` (`FUN_08207440`): matched cleanly with no asms or pins using `gl_VName`/`gl_FName` temporaries (`gl_VName(...).str()` inside `query(...)`, `const char *path = gl_FName(...).str();`) and early `if (r != 0) return r;`.
 - `nv_vplay_span.cc` (`FUN_08209340`): matched cleanly with no `volatile` or asms using a temporary `gl_VName(gl_play_dir(d->get()->play()), d->title).str()` inside `d->get()->ctl()->query(...)` (which loads `ctl`'s vptr before evaluating the path argument) and `if (a != 5) { ... *end = *start + (e - c); return 1; } else { ... *end = *start + (e - c); return 1; }`.
   SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
