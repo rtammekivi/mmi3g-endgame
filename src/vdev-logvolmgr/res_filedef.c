@@ -679,7 +679,7 @@ int res_filedef_if_mount(res_object_t *obj, int arg)
             def->base.callbacks.changing(0, 0, &change);
         }
         res_env_process_next(&process);
-        ret = res_config_read_filedef(def->path, &def->config);
+        ret = loader_filedef_read(def->path, &def->config);
         if (ret == 0) {
             checks = 0;
             strncpy(def->base.info.name, def->config.name, sizeof(def->base.info.name) - 1);

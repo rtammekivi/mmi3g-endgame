@@ -57,11 +57,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: `last = percent` behind the compare (gives `last` a register),
   an inline function that takes `last` (the copy is propagated away), other forms of the `RES_BADOBJ` guard (a main path
   at 45-47% would also free the registers, no guard gives that), 48 ways to set and mask the flags.
-- `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
-  registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
-  `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
-  `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
-  lookup. Ruled out for the loop: sum, xor and count accumulators, an inline counting helper, a test of the sum.
 - `res_package_if_ctl` (0805a580): the calls and the block layout match, about 70 instructions differ besides registers. The
   `-O3` renamer gives the `case` order: `SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK
   (with QUICK_CHECK), 4, WRITE_ENABLE, 0xb, LOCK, UNLOCK, DESTROY`, then `GET_DESCRIPTION`, and `ACTIVATE, DEACTIVATE,

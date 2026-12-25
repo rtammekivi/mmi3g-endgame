@@ -12724,3 +12724,27 @@ reload (`strcpy(arg, name); return (int)name;`) has its one chain with the later
 stand ahead. Then try every single case move and keep the furthest first difference (`res_filedef_if_ctl`: `4` and
 `GET_NAME` ahead of `ACTIVATE` took it from chain 81 to 109 of 263 with 124 halfwords off instead of 55, and the
 write enable arm behind the quick check gave the match).
+
+**What the renamer left free tells the statement order.** Under `-frename-registers` a chain takes the register used
+longest ago that is free over the chain's span. When the firmware took a newer one where ours took the oldest, the
+oldest was not free there: its last use stands behind the chain in the source. `mov #3,r5` against ours `mov #3,r14`
+for `state = 3` beside `pkg->filedefs[i] = NULL` through `@r14`: the firmware has `state = 3;` first, so the address
+is still live over the constant (`res_package_if_ctl`). When no order inside the block can keep the register busy,
+some other block was renamed in between: move each neighbouring block there in turn and read the picks of the block,
+not the score. A `switch` case whose picks come right only with any other block ahead of it is not in the `switch`:
+the firmware renamed the statement behind the `switch` first. The case sets a flag and breaks, and its body is the
+`else` of `if (!crc_line) config->crc = crc; else { ... }` behind the `switch`; jump threading sends the case straight
+there and drops the flag (`loader_filedef_parseline`, 759 halfwords to 0).
+
+**An empty counting loop that counts up from a zero of its own** (`mov #0,r10; cmp/ge r9,r10; mov #0,r2; bt.s skip;`
+then `add #1,r2; cmp/ge r9,r2; bf.s; add #1,r2`, ours `dt`): loop.c reverses only a loop with the exit test copied
+to its entry (`loop->vtop`), which a `do` loop does not have, and the entry test is on another variable. `i = 0; j =
+0; while (i < len) { do j++; while (j < len); break; }` gives it; an `if` in place of the outer `while` aligns the
+loop to 32 bytes (`loader_filedef_read`).
+
+**Which of two hoisted values keeps the last saved register is their order in the source.** Values loop.c hoists
+(a constant offset, a frame address, a callee's address) have two or three references each and tie in `global.c`;
+the lower pseudo wins, and that is the one expanded first. The loser is rebuilt at each use (`mov.w K,r6; add r1,r6;
+mov r15,r0; mov.l @(r0,r6),r5` for a frame array, ours `mov r9,r13` ahead of the loop): the arm that uses the
+winner stands first, `if (p == NULL) { config->digest_type = 'i'; } else { strncpy(...); }` (same function).
+An index sum built as `mov r1,r8; add r4,r8` is `n + first`, `mov.l @(12,r5),r8; add r4,r8` is `first + n`.
