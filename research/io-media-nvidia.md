@@ -1554,30 +1554,7 @@ they wait for a separate agent with a fresh approach.
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
   (copy_rect, large). Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_08154c80` (`park/nv_gr_copy_field.cc`: `src`/`w`/`x` kept in stack slots, frame 12
-  vs 8); VIP capture object (type 9, struct size 144): **Hard-parked.** Rounds b26, b28, b29, b31, b32, b33, b34, b35, b36, b38, b40, hp1, hp11, hp14, hp19, hp22, hp27, hp32. hp32: rno.py on the asm-free draft (5) finds one chain,
-  the `x4` load, a tick difference: the zero (`or r0,r7`) and `x0` chains are renamed zero first (r0) then `x0`
-  (r2), so `x4` takes r0; the original's r2 needs the `x0` chain renamed first, i.e. closing after the zero's, but
-  the DImode `|=` splits low word first. Keeping `x0` live past the `|=` (an asm use of the low word) is 85-86, a
-  `"+r"` `x4` local 18-20, the `=z` dummy elsewhere or non-volatile 5-49. hp22: strict aliasing with only `nvma_vip` in alias set 0 (an `NvVB` member with a virtual base in its first pad) gives the same 5 as `-fno-strict-aliasing` (plain strict 41), and 48 `*ts` forms on it (`x4` stored by `<<= 32`, `(u64) << 32`, word stores, `*ts = 0; |=`, `*= 2^32`; `x0` or-ed plain, cast, masked, `+=`, `<< 32 >> 32`) stay at 5 or worse, as on the plain draft. hp19 (9 to 4): `*ts = v->ents[i].x4; *ts <<= 32; *ts |= *(unsigned long long *)&v->ents[i] & 0xffffffffULL;` with no asm is 5: the masked 64-bit read gives the original's `add r3,r7; mov.l @r7` and its own zero for the high word (C-BYTE-MATCH.md), and `*ts = x4; *ts <<= 32` gives the copies of the forwarded `*ts`. Left: the `x4` load takes r0 where the original has r2 (so the high-word zero cannot be hoisted between the two stores): in the block's rename order the `x4` chain closes first and is renamed last, after the zero and the `x0` chains have ticked r0 and r2. A `"=z"` dummy before the `|=` makes it 4 (the draft). `(u64)x4 << 32`, an `unsigned hi` local (pinned r0-r7 or not), word stores of the first `*ts`, a masked or shifted 64-bit read for `x4`, `<< 32 >> 32`, `(unsigned)` and `+=` for the low word, two `if (ts)` blocks, expects and strict aliasing are 5-85; an r0 window held over the `x4` statements by asm is 23-63. hp14: the original's `mov r2,r5`/`mov r4,r6` are cse's copies for a `*ts` reread it forwarded (no reload of `*ts`), and its x0 address is `add r3,r7; mov.l @r7` because r0 already holds the zero-extension's high word; expand sets that word after the x0 load, so ours takes r0 for `@(r0,r7)`. 23 forms (`t` locals, `*ts = *ts | x0`, casts, `z |= x0`, union and word views of the zero, with and without strict aliasing) are 25-100. hp11: `x4` read into a local and the first `*ts` written as two word stores gives the original's `x4` copy, but the high-word zero still loads after the `x0` load (26); strict aliasing with a volatile read of `v->ents` for `x0` lets flow delete the first `*ts` store (24). hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (9). b40: without the asm, `lo` locals, `^=`, `(u64)0 << 32 |` and `t`-then-`t | x0` forms are 25-32. `FUN_081567c0` (`park/nvma_vip_next.cc`, 4 since hp19, above; before, 9 with an asm use of `ts` between the two `*ts` stores: the original keeps
-  the stored words in registers (`mov r2,r5`, `mov r4,r6`) and loads `mov #0,r0` before `x0`, so the `x0` load is
-  `add; mov.l @r7` where ours indexes `@(r0,r7)`: the zero high word of `x0` is in r0 before the `ents` reload;
-  a 64-bit local, `<<=`/`|=`/`+=` and cast forms give 25-33; b26: the entry as an NV notifier
-  `{ u32 ns[2]; u32 info32; u16 info16; u16 status; }` (9 with the asm use, 25 without), `*ts = x4; *ts <<= 32;`
-  then `|=`/`+=` (13-25), an entry pointer (38-41); b28: a 64-bit local stored then or-ed and stored again,
-  `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16; b29: `t = x4 << 32; *ts =
-  t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
-  word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38;
-  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9;
-  b32: the original's `*ts` value is the stored pair itself (no reload), `t = (u64)x4 << 32; *ts = t;` with an asm
-  use of `x4` before `*ts = t | x0` gives its `x4` copy into the pair (32), but `x4` then takes r0 and the `ents`
-  reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66;
-  b38: `t |= x0`, `*ts = t | x0`, `*ts = t = ...` and a separate `lo` local are 25, `t += x0` 31;
-  b33: the `t` pair with asm uses of `t`, `ts` or `x4` between its two stores is 22-51; b34: without the asm, `t`
-  pairs with an `unsigned long long lo` local, `*ts = *ts | x0`, `+=`, word stores into `t` are 25-97, and 42-81
-  under strict aliasing; b35: r0 held over the `x0` load by an `"=z"` def and a `"+r" (x0) : "z"` tie, or the
-  zero high word as a `"+z"` asm operand or-ed in, with or without the asm use of `ts`, are 42-101; b36: the high
-  word as an `"=z" : "0" (0)` output or an r0 `register` zero or-ed in is 9-66),
-  hp27: virtual bases per struct (strict or not) and the draft without its asm are 4-5.
+  vs 8); VIP capture object (type 9, struct size 144): `FUN_081567c0` (`nvma_vip_next.cc`) matched cleanly with `volatile nvma_vip_ent *ents;` and `*ts = v->ents[i].x4; *ts <<= 32; *ts |= v->ents[i].x0;` (no asms).
   **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9, m10, m11. `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
   blit call, but that order is 110 and a swap sweep on it 107).
