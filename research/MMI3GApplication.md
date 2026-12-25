@@ -6048,12 +6048,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   command: the firmware has the argument pointer in `r11` and the number of words in `r10`, the draft the other way round
   (allocation priorities 2182 and 2174). Ruled out: a helper for counting, the loop shapes, operand orders, types and
   declaration order of both variables, extra pointers, initialisers of the result.
-- `09304ec4` `CG3DRenderer::renderTiles` (draft `09304ec4.cc`, the headers have its facts): blocks, calls and frame agree, 4392
-  against 4400 bytes, 59 lines. Most come from the list of the visible tiles: the firmware loads the offset of the list before the
-  constructor's address and reads `tiles` again into `r0` for the test, and the other choice of registers moves the reloads of all
-  calls after it by one. The rest is FP register numbers in the mesh height factor and one `add` in the corner loop. Ruled out:
-  `for`, `while` and `do` loops, a stepping pointer, a filling constructor or `append(tiles, count)`, helpers, clamps, locals and
-  reference accessors for the factor, the argument orders of `dot`.
 - `092fe028` `CG3DRenderer::finishRender` (draft `092fe028.cc` with its header patch): same size (4512), 6 lines differ, all
   FP register numbers in the call of `findHeight` (`FUN_092a6cf4`): firmware keeps x, the view scale and y in fr1, fr2
   and fr3, the draft in fr4, fr1 and fr2. Local allocation takes the view scale first (shorter life); firmware takes x

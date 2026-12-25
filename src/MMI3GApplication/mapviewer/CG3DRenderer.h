@@ -479,7 +479,7 @@ public:
     void setViewType(unsigned type) __asm__("FUN_092f68b8");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092f75d4");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092f76ec");
-    void unlockTiles(double scale, const CG3DCamera *camera) __asm__("FUN_092f7748");
+    void unlockTiles(const CG3DCamera *camera, double scale) __asm__("FUN_092f7748");
     void deleteTextures() __asm__("FUN_092f77f0");
     void freeGraphicMemory() __asm__("FUN_092f78b0");
     void allocateGraphicMemory() __asm__("FUN_092f88e0");
@@ -522,7 +522,7 @@ public:
         __asm__("FUN_09304784");
     int renderTiles(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int unknown, int isRedrawForced, SGGlobeStyles *styles)
         __asm__("FUN_09304ec4");
-    int renderStripes(float scale, const CGGRTilePointers &tiles, const CG3DCellList &cells, const SG3DViewChanges &changes, int kind, int isFinal,
+    int renderStripes(const CGGRTilePointers &tiles, const CG3DCellList &cells, float scale, const SG3DViewChanges &changes, int kind, int isFinal,
         signed char &remaining) __asm__("FUN_09301bd0");
     void drawTerrain() __asm__("FUN_092f7fc4");
     void finishRender() __asm__("FUN_092fe028");
