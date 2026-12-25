@@ -139,7 +139,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `SSVERulePatternList_GetFileName4Rule` (`080703f0`): 283 of 356 halfwords; the original spills the rule name, file name
   and dot index, ours keeps them in registers. Probably an inlined helper builds the "@voice:" name. `080706d4`
   (`LookUp4IncompleteEncodedVEPrompt`): 3 of 352 halfwords, the "@voice:" text is in r8 instead of r11.
-- `0806fee4` (free list of the rule patterns, 15 lines), `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
+- `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
   swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
   early returns and nested ifs tried.
 - `prompterInitConceptPrompting` (`080584cc`): the frame is 24 bytes in the original and 20 in the draft: the constant 6 of

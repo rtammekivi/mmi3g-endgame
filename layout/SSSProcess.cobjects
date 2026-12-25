@@ -311,6 +311,7 @@
 0806fba8 src/SSSProcess/AmxSvcComp_RemoveExOutputChannel.c
 0806fc34 src/SSSProcess/audiomatrix/AmxSvcComp_DeInit.c
 0806fd08 src/SSSProcess/verulelist/SSVERulePatternList_Init.c
+0806fee4 src/SSSProcess/verulelist/SSVERulePatternList_FreeList.c
 0806ff4c src/SSSProcess/verulelist/SSVERulePatternList_GetPatternfile4VERule.c
 08070048 src/SSSProcess/verulelist/CreateVERulePatternListElement.c
 0807015c src/SSSProcess/verulelist/SSVERulePatternList_SetVERulePatternInList.c
