@@ -6,6 +6,7 @@
 0804419c src/layermanager/displayable.c
 0804433c src/layermanager/videolayermoved.c
 080443ec src/layermanager/layerposition.c
+08044424 src/layermanager/videolayerposition.c
 08044568 src/layermanager/buffers.c .rodata=08051a08
 080449e8 src/layermanager/alphasurface.c .rodata=08051b14
 08044bfc src/layermanager/mergedisplayable.c .rodata=08051c28
@@ -29,6 +30,7 @@
 0804db40 src/layermanager/splashscreen.c .rodata=08052c84
 0804e470 src/layermanager/list.c
 0804e4f8 src/layermanager/intmap.c
+0804e6f4 src/layermanager/parseoption.c
 0804e85c src/layermanager/blendargb1555.c
 0804eb90 src/layermanager/blendbgra8888.c
 0804ee58 src/layermanager/blendargb8888.c

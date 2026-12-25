@@ -12698,3 +12698,29 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   the block's one statement in its delay slot: another one-statement block sat between it and the exit and went into
   the delay slot of its own jump. The early `result = 1` for a missing member is then the `else` at the end
   (`if (m_vectors) { ... failed: result = 7; } else { result = 1; }`), not `if (!m_vectors) result = 1; else`.
+Two tests of one character that return the same value, where the firmware has two jumps and still compares the character with
+the second constant again further down, while ours folds that later compare (`-Os`, cse1 `record_jump_cond`, one comparison kept
+per quantity): the tests set a flag and the flag is tested after each (`if (*line == '\0') bad = 1; if (bad) return -1; if (*line
+== '=') bad = 1; if (bad) return -1;`). A body that falls through into the join is followed AROUND, which records nothing; jump
+threading then turns the flag tests back into jumps on the character, and each `result = -1` lands in its test's own block with the
+character still live, so the result conflicts with it and leaves `r0`. One shared `if (bad)` behind both gives the jumps but
+not the register; one `if (a || b)` comes out branch-free (`movt`/`or`); a `switch` loads the character again (`parseOption`).
+
+**Where a search loop's misses go tells whether a `return` follows it.** In a chain of `else if` branches that each hold a search
+loop, a loop with no `return -1` behind it falls out of the chain to the function's last `return -1`: its zero-trip branch is
+threaded to that one shared block (`bt.s <last mov #-1>`), and its exhaustion is a `bra` with the `mov #-1` in the slot or a
+`mov #-1,r1; bra; mov r1,r0`. A `return -1` behind the loop gives the zero-trip its own block instead. A different register
+set per loop is a counter declared in each branch's block (one function-level counter is one pseudo, which then outranks the
+pointer that should get the first free register). A hit that sits inline with the other early return out of line is the nested
+form `if (n > 1) { if (hit) return i; } else return 0;`, not two ifs in a row (`getVideoLayerPosition`).
+
+**A `switch` whose scratch registers turn from one case on: find the case order by the first chain that differs in
+renaming order, not by the halfword count.** The renamer walks the case bodies in source order whatever the layout, so
+the count of differing halfwords can rise while the order gets closer. List the chains of the `.rnreg` dump (`-dn`)
+with the firmware's register for each (assembly from `-dP` carries the insn numbers; align it with the compare
+output) and take the index of the first chain that differs as the score. The firmware's pick there says what has to
+be renamed ahead of it: a register older than ours means one more chain ahead, and a tail that two cases share after
+reload (`strcpy(arg, name); return (int)name;`) has its one chain with the later of the two, so both cases must
+stand ahead. Then try every single case move and keep the furthest first difference (`res_filedef_if_ctl`: `4` and
+`GET_NAME` ahead of `ACTIVATE` took it from chain 81 to 109 of 263 with 124 halfwords off instead of 55, and the
+write enable arm behind the quick check gave the match).

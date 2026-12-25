@@ -38,6 +38,10 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   and `goto` at `c < 0`, `continue` for the line end, a local pointer to the input buffer, inline helpers for the line end,
   `if (c >= 0) {...; continue; }` forms of the read loop (78 at best). The firmware's `bf.s`/`bt.s` with `mov #0,r0` say
   its `c < 0` exit is predicted taken while the loop stays hot; ours predicts it as a loop exit (5%).
+  Also ruled out: `if (c < 0) continue;` (the exit is then predicted 25% by the continue and opcode heuristics instead
+  of 5% as a loop exit, the slots stay empty and the order becomes `comm`, base, offset, `c`; 41), the whole character
+  handling in an inline that returns at `c < 0` (same code as the draft), the line end as a flag or an inline predicate
+  compared with 1 or 0, `__builtin_expect`. Draft: `out/drafts/vdev-logvolmgr/res_comm_check_input.c`.
 - `res_filedef_check_integrity` (`0x08052120`): 1208 of 2144 halfwords, 1038 of 1431 instructions equal; exact up to
   `0x080521a6`, so the prologue and both flags in `r13`/`r14` match. Draft `out/drafts/vdev-logvolmgr/
   res_filedef_check_integrity.c`. What the allocator says is still missing:
@@ -53,22 +57,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: `last = percent` behind the compare (gives `last` a register),
   an inline function that takes `last` (the copy is propagated away), other forms of the `RES_BADOBJ` guard (a main path
   at 45-47% would also free the registers, no guard gives that), 48 ways to set and mask the flags.
-- `res_filedef_if_ctl` (`0x080531e0`): 55 of 2304 halfwords at the exact size, block layout and callee-saved registers
-  match; left are 16 of 263 rename chains, the first in `ACTIVATE`: the address of `basename` in `r9` (ours `r14`), then
-  the trace's `printf` in `r13` (ours `r9`) and `links` in `r14` (ours `r13`), and the same turn carried on to the end.
-  All chains ahead of `ACTIVATE` match, so the case order up to there is right (`SET_CALLBACKS, 0x4395, GET_PATH,
-  GET_STATE, LOCK, UNLOCK, 0x8056, 0x100b, 0xb, ACTIVATE, THOROUGH_CHECK, 4, WRITE_ENABLE, QUICK_CHECK, 0xb001, GET_NAME,
-  DEACTIVATE, ...`); no move of one arm or of two to four neighbours improves it. The firmware's turn says `r14` was
-  given out once more just ahead of that call and the address did not take a call-clobbered register. Needed: `return X`
-  in every case and `return -1` behind the switch, `obj->unmount(obj); ret = -20;` in `DESTROY` (its `return ret` then
-  shares `r8` and the exit with the thorough check's), `if (ret != 0) { trace; state = 3; } return ret;` in the thorough
-  check, `int ret = -22;` local to the `ACTIVATE` block (the lower pseudo wins the tie against the target path's
-  address), `owner->ctl` in the write enable/disable arm with a `break` for no owner, `ret = trylock; if (ret != 0)
-  {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the chunk check. Ruled out in `ACTIVATE`: `ret =
-  -8` ahead of the second join or only in the `NULL` arm, a local for `basename`'s result, the first join inside the
-  test, nested tests, doubled statements (they merge before the renamer), 45 more forms of the
-  `ACTIVATE` and `0xb` arms, `WRITE_ENABLE` and its counterpart as separate cases, about 7000 `if`/`else` arm swaps. The `strcpy` tails of `GET_NAME` and `4` merge
-  after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
 - `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
