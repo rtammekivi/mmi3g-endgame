@@ -9639,6 +9639,7 @@ split src/MMI3GApplication/navcore/tmc/tmcTreeDump.cc
 split src/MMI3GApplication/navcore/tmc/tmcScoutJobs.c
 split src/MMI3GApplication/navcore/tmc/tmcLocationText.c
 split src/MMI3GApplication/navcore/tmc/tmcAffectedLocations.c
+split src/MMI3GApplication/navcore/tmc/tmcVisitLocations.c
 split src/MMI3GApplication/navcore/tmc/tmcRouteTotals.c
 split src/MMI3GApplication/navcore/tmc/tmcNextMessage.c
 split src/MMI3GApplication/navcore/tmc/tmcRomanNumber.cc

@@ -12809,3 +12809,11 @@ the test is written out in the condition. An inline helper with `&&` inside join
 - `&local` recomputed (`mov.w #off; add r14`) in the middle of what looks like one straight block, with the result of a
   call in it unused: a branch stood there and folded away late. `bool isX = call(); if (isX && isY) ...` with `isY` a
   local that is still `false` gives this; an `int isX`, or the call inside the condition, does not.
+- Spill slots follow pseudo numbers, so in a big C function the slots above the arrays give the declaration order of the
+  top-level locals; a local whose slot lies past the later temporaries is declared in an inner block.
+- `code.m_kind = flag ? 1 : 2` gives `xor #1; add #1` without `and #7` once every set of `flag` is known to be 0 or 1.
+  A bitfield read straight into `flag` is not (the shift is a set of its own): read it through an inline function's local.
+  The branch, gone after if-conversion, also keeps the address of `code` apart between the stores on its two sides, which
+  `(flag ^ 1) + 1` does not (one shared address register, no `mov.w rN,@(r0,r14)`).
+- The last few lines differ only in reload registers (`r0` base against `r1`): check the return type of the called
+  function pointers; `int` against `void` shifts them (`tmcVisitLocations`).
