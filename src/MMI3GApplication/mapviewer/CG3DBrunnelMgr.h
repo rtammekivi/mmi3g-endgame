@@ -417,7 +417,7 @@ public:
     void draw(CGVertexBufferManager *manager, CGBrunnelRoadList &roads) __asm__("FUN_092df8b0");
     void removeRoads(int layerHandle, unsigned long long containerHandle, CGBrunnelRoadList &roads, int isAll)
         __asm__("FUN_092df6ec");
-    CGBrunnelRouteSegment *addRoute(CHBList<SGBrunnelVertex> points, const CGGRLineStyle *style) __asm__("FUN_092dcba8");
+    CGBrunnelRouteSegment *addRoute(CHBList<SGBrunnelVertex> points, const CGGRLineStyle *style) const __asm__("FUN_092dcba8");
     int segmentCount() const { return m_segments.count(); }
     inline void invalidate();
     void collectKeys(CHBList<SGBrunnelKey> &keys) __asm__("FUN_092df50c");

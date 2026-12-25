@@ -13119,3 +13119,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **The first test of a skip loop uses a value that is already loaded, the loop itself loads again** (`while (*text && *text != separator) text++;` with the
   first character at hand): `if (c) { if (c != separator) { do { text++; } while (*text && *text != separator); } }`. Nested `if`s keep the two tests apart;
   `c && c != separator` in one condition is merged into one branch-free test (`CLwtCountryDetails::splitFields`, `08f1519c`).
+- **A flag set to 0, conditionally to 1 and then tested, where the firmware keeps the test on every path and ours jumps past it:** gcse's jump bypassing needs
+  the compare alone in its block. Test the flag through `static inline bool isSet(const int &flag) { return flag != 0; }`: the reference leaves a copy
+  ahead of the compare until combine (`CG3DBrunnel::addRoute`, `092dcba8`).

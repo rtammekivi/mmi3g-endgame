@@ -5227,9 +5227,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   same length and instructions, only callee-saved registers differ: the firmware keeps the address of the edge list's `operator[]`
   in r13 through the loop and rebuilds `&next` each time, ours keeps `&next`. Ruled out: passing the edge without a local, loop as
   `while`, condition as `&&`/`continue`/a flag, inline accessors for the edge and the knot.
-- `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
-  in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
-  named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
 - `092e1944` (`CGGlobeRenderer::updateHeight`): 19 of 137 lines. The `add #4,r15` that pops the level argument of `cellAt` comes
   after both `wrap` calls in the original, right after `cellAt` in ours; the other lines are registers that follow. The key
   is eight bytes that compare as a `long long`. Comma expressions, nested calls and `do {} while (0)` do not defer the pop.
