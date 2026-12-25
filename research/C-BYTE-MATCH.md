@@ -12662,3 +12662,9 @@ A constant pool two insns too early with all code equal: a test through a helper
 - A spilled pointer parameter whose reloads stay behind the stores to other spill slots (yours move ahead) has a slot
   without a declaration: the argument is a class with a copy constructor passed by value (`CGMeshArea area`), which
   arrives as an invisible reference. A `const T &` or `T *` parameter names its slot and the scheduler moves the loads.
+- A stack argument evaluated before every other argument (its call comes first, then the stack adjustment) contains an
+  inline accessor. Reached through plain members (`m_context.m_surface->kind()`) it is evaluated last, in place.
+- An inline constructor stores its float arguments from fr1, fr2, fr3 where yours uses fr2, fr3, fr4: a constant argument
+  gets its register too early. `const float w` on that parameter substitutes the constant at its use.
+- A constant offset loaded into its own register for a store through a pointer just loaded (`mov.w =424,r1`,
+  `mov.l @r0,r0`): the store sits in an inline member function of the pointed-to class (`segment(i)->invalidate()`).

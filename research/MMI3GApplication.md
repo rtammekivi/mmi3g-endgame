@@ -6059,6 +6059,12 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   command: the firmware has the argument pointer in `r11` and the number of words in `r10`, the draft the other way round
   (allocation priorities 2182 and 2174). Ruled out: a helper for counting, the loop shapes, operand orders, types and
   declaration order of both variables, extra pointers, initialisers of the result.
+- `092fe028` `CG3DRenderer::finishRender` (draft `092fe028.cc` with its header patch): same size (4512), 6 lines differ, all
+  FP register numbers in the call of `findHeight` (`FUN_092a6cf4`): firmware keeps x, the view scale and y in fr1, fr2
+  and fr3, the draft in fr4, fr1 and fr2. Local allocation takes the view scale first (shorter life); firmware takes x
+  first. Ruled out: parameter order, casts, locals, inline wrappers with float/int/double/reference parameters, nested
+  `if`s instead of `int isInside`. The patch holds facts for the headers: `m_layers` + `m_4200` are one
+  `CGGlobeFrustum`, `m_tunnels` is a `CG3DBrunnelMgr`, `draw3DCarsor` takes the flag before the two floats.
 - `0939f4f0` `mostAddNextDestination` (draft `0939f4f0.cc` with its header patch, which moves the class into `CMostTrail.h`):
   calls and blocks agree, 4152 against 4052 bytes and about 500 lines. In the firmware cse stops at the test
   `point.m_speed == UNKNOWN_SPEED` in `addWayPoint`: the addresses of the scale and of `trip->m_target` are computed again after it.
