@@ -2391,6 +2391,7 @@
 08268080 src/io-media-nvidia/nv_vts_tmapt_load.cc .gcc_except_table=0837f470
 08268260 src/io-media-nvidia/nv_vts_tmapt_map.cc
 082682e0 src/io-media-nvidia/nv_vts_ptt_srpt_ctor.cc
+08268320 src/io-media-nvidia/nv_vts_ptt_srpt.cc .gcc_except_table=0837f484
 082686a0 src/io-media-nvidia/nv_vts_pgcit_ctor.cc
 08268700 src/io-media-nvidia/nv_vts_pgcit_find.cc .gcc_except_table=0837f498
 08268960 src/io-media-nvidia/nv_vmgm_pgci_ut.cc .gcc_except_table=0837f4ac

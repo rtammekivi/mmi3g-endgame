@@ -2535,14 +2535,8 @@ they wait for a separate agent with a fresh approach.
   (unlike an `unsigned char` one, alias set 0) lets the stream's reload move above it.
 - `nv_vts_pgcit_find.cc` (`CVts_Pgcit::find`, 0x8268700): the stream's slot 15 is `seek(long long)` (the 0 in r6
   is the high word, loaded ahead of `this`), and the angle-block test is `__builtin_expect(..., 0)`.
-- Parked **Hard-parked.** Rounds h1, h2, h4, hp12. `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
-  (offsets into a stack `off[100]`, per-title counts, then the PTT entries at +0x324), but the frame slots differ
-  from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first; frame 0x204 vs 0x200).
-  The body nested in `if (n != 0)` instead of an early return is 341 of 400; the throw test without the
-  `__builtin_expect(.., 1)` grows it to 416 and a `vp_ttu *` walk doesn't help. The original stores `p` at the lowest slot of the main block and `this` at +60 off the function-context
-  base, ours `this` then `p` in one block. Ruled out: one `i` (or `i, j, t, total`, `end`) declared at the top
-  before or after `off`, a plain `sr_stream *p`.
-  hp12: a `"+r"` launder of `n`, 278 to 274 ld.py lines.
+- `nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt::load`, 0x8268320, `.gcc_except_table=0837f484`): matched cleanly with
+  `unsigned off[99]` (matching `ttu[99]` and giving the exact `0x200` frame) and `sr_stream *const p` (zero asms).
 - `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the second parameter is `const sp_cmd &a`
   (an 8-byte command passed by reference to `sp_buf b(0, &a, 0, sizeof(a))`, not `r` — the parked draft had a real bug
   ignoring `a`, and passing `const sp_cmd &` gives `RTX_UNCHANGING_P` on the home slot so `sched2` matches the store/load order).

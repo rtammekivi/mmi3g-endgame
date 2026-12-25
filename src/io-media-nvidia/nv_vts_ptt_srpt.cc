@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 __cxa_call_unexpected=0x08045228 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 __cxa_allocate_exception=0x08045c00 __cxa_throw=0x080458e8 __cxa_call_unexpected=0x08045228 */
 __asm__(".set _ZTIi, d_082a9f28");
 
 struct sr_stream {
@@ -40,9 +40,8 @@ struct vp_srpt {
 
 void vp_srpt::load(sr_stream *const p) throw(int)
 {
-    unsigned off[100];
+    unsigned off[99];
     n = p->u16();
-    __asm__ ("" : "+r" (n));
     p->skip(2);
     unsigned end = p->u32();
     if (n != 0) {
