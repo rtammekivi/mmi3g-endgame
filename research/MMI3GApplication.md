@@ -5718,7 +5718,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CGyroKalman::processSample` 0937eac4, 44 bytes: `time` and `isValid` swap r8 and r9, and one fadd in the offset arm has the other destination
 - `CGyroKalman::addSensors` 0937f348, 5: flag bit 5 is read with a zero extension or shad; the firmware uses mov.b and shlr2, shlr
 - 09383164 CSensorQueue readQueue: 30 of 192 bytes; the firmware saves r11 without using it (an unused register shifts the others) and compares 436 >= size with the constant on the left. Tried: limit as local, as inline argument, as caller's local. Draft out/parked/CSensorQueue.cc
-- `09385dd8` (`CLevenshteinMatcher`: characters up to a separator), 37 of 232: the loop's end tests the size and the next character ahead of the jump back; ours jumps to the character test at the top.
 - `CAbbreviationReplacer::shorten` (`09386f38`), 98 of 364: the firmware keeps the result flag on the stack and the text
   in r13, ours the reverse. Draft `out/parked/CAbbreviationReplacer.cc`.
 - `CAbbreviationReplacer::expand` (`093870a4`), 18 of 348: `if (!word) isReplaced = 0;` ahead of `if (isReplaced)` gives the
