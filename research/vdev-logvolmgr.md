@@ -57,11 +57,18 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: `last = percent` behind the compare (gives `last` a register),
   an inline function that takes `last` (the copy is propagated away), other forms of the `RES_BADOBJ` guard (a main path
   at 45-47% would also free the registers, no guard gives that), 48 ways to set and mask the flags.
-- `res_package_if_ctl` (0805a580): the calls and the block layout match, about 70 instructions differ besides registers. The
-  `-O3` renamer gives the `case` order: `SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK
-  (with QUICK_CHECK), 4, WRITE_ENABLE, 0xb, LOCK, UNLOCK, DESTROY`, then `GET_DESCRIPTION`, and `ACTIVATE, DEACTIVATE,
-  GET_FILEDEFS, GET_PROJECT, GET_INFO` last; `7`/`GET_DESCRIPTION` and `4`/`GET_NAME` can trade places. Needed: `state = 2;
-  checks = 0; pkg->base.info.checks = 0;` in the recalculation. Left: `DESTROY` keeps `i` in `r11` and the lookup's address
-  in `r14` (ours `r13`, `r11`), `GET_DIGEST` tests its byte in `r0`, `INSTALL` has a zero register for each 64-bit half.
-  Ruled out for `DESTROY`: `i` local, declaration orders, loop forms, `continue`, nested tests, a separate reference count.
-  The epilogue's stack adjustment takes its scratch from the same renamer ticks: `r3` in the firmware, `r9` in ours.
+- `res_package_if_ctl` (0805a580): 204 of 3392 halfwords at the firmware's size, the calls and the block layout match.
+  Draft `out/drafts/vdev-logvolmgr/res_package_if_ctl.c`. The `-O3` renamer gives the `case` order: `0x100b,
+  SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK (with QUICK_CHECK), 4, WRITE_ENABLE,
+  0xb, LOCK, UNLOCK, DESTROY, GET_DESCRIPTION, GET_CUSTOMER, GET_STATE, GET_MARKET, GET_DIGEST, GET_ERROR_TEXT,
+  GET_SIGNATURE, GET_PATH, GET_TYPE, GET_NAME, 0x8056, 0x1009, INSTALL, ACTIVATE, DEACTIVATE, GET_FILEDEFS, GET_PROJECT,
+  GET_INFO`. Needed: `state = 2; checks = 0; pkg->base.info.checks = 0;` in the recalculation and `state = 3;
+  pkg->filedefs[i] = NULL;` in its CRC arm. The first rename chain that differs (164 of 478) is `case 4`: the firmware
+  loads `arg` into `r5` for the test and copies it to `r4`, ours loads it into `r4`. That is reload's rotation of spill
+  registers (`allocate_reload_reg`, one step per reload in source order): ours gives `r1`, `r2`, `r3` to the three
+  reloads of the check case and `r4` to the test, the firmware is one step further, so one more reload stands somewhere
+  ahead of `case 4`. The check case itself is identical. Two getters behind it show the same (`r2` then `r0`, ours `r2`
+  twice), and the rest follows from it: the epilogue's scratch (`r3`, ours `r9`), `DESTROY` (`i` in `r11`, the lookup's
+  address in `r14`), `INSTALL`. In the recalculation's "Failed to bind" arm the firmware has `mov #3,r3` in the slot of
+  the branch around the trace, ours has `stuff_delay_slot` there. Ruled out: every single move of one `case` from this
+  order (moving `LOCK` ahead of `4` fixes that chain and breaks 80 others).
