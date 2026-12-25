@@ -1718,6 +1718,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_undervoltage.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_playbackUpdate.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playerModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_devices.cc
+split src/MMI3GApplication/mme/CPMediaListCtrl_mediastores.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playableFiles.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_capacity.cc
 split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_blockedOperations.cc

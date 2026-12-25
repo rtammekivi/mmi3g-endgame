@@ -1481,17 +1481,7 @@ Parked:
   (`computing_insn`), so in the firmware two reached the content filter trace or the browse mode one was not a
   computation of its own; no source form that does it was found.
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not); 38 flags and 30 branch weights change nothing).
-- Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither). Retry: the zero is its own register (`mov #0,r1; cmp/ge r2,r1` with `mov #0,r12` for the counter in the slot), so the entry test does not read the counter; `if (media.size() > 0)` around the loop gives `cmp/pl`. Also ruled out: `do`/`while` with the pre-test, a search loop followed by `if (i < media.size())` or by `if (i >= media.size()) return;`, an early `return` inside the loop, an index local set at the match, a found flag in the loop condition.
-- Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, 24 of 376 halfwords): everything matches with
-  `const CDeviceList &devices = m_devices;` as a local (keeps the list address in `r13` and spills the device counter)
-  except the argument setup of the `readMedium(rows, device, i, medium)` call. The firmware loads `rows` from its slot
-  into `r5` ahead of the `long long` temporary for `i` (so sched2 fills the waits with the `r5` and call address loads
-  and `mov r12,r6` lands in the delay slot); ours builds the temporary first, the load then depends on the two stores
-  and comes last, and the push lands in the slot. The dumps show no sched1 pass, so the order is the one expand emits.
-  Ruled out: a `long long` local or `const long long &` for the row, an inline `rowIndex(i)`, a pointer local or a
-  reference local for `rows`, inline helpers taking `rows` by const reference or by address, `self()->readMedium`, an
-  inline `int row` overload of `readMedium`.
 - `08775c34` retry (see the note with `0878097c` above; 17 of 290 halfwords): a member predicate
   `inline bool isHddMediaStore()` with the state by value, the id through a reference local and two negative early
   returns (`if (state != 2) return false; if (id != hddMediaID()) return false; return true;`) keeps the
