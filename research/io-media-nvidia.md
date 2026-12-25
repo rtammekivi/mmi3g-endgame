@@ -3107,16 +3107,9 @@ they wait for a separate agent with a fresh approach.
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
   `CSappt::load(name, i)` eight times. `nv_navctx_load.cc` and `nv_navctx_vmg_load.cc` need `str()` and `retry`
   `throw()`, `const char *s = name.str();` ahead of the load and a `return ret` in each arm of the `retry` test.
-  **Hard-parked.** Rounds b28, b33, b34, b38, b40, hp3, hp11, hp19, hp22, hp27. hp22: hp18's flag sweep over the draft and its asm-free form moves nothing; a virtual base on any `ns_*` struct is 74-246. hp19: rnreg runs before bbro, so the BUP arm is renamed in source order, before the `cur = n` tail; moving it after the tail (`if (retry(ret)) goto bup;`, the tail duplicated in both arms, `if (!retry(ret)) {...} else {...}`) is 71-147 per copy over the whole span (the draft 32, 21 scored to the last `.bodies` range). hp11: both functions appended to `nv_navctx_load.cc` (their neighbours `load_amgi`/`load_vmgi`, which stay matched) score the same as alone, with and without the draft's asm lines; the `load_amgi` shape with the `n` test is 169. Parked: `park/nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520, the name built inside the `try`): only the BUP arm's
-  registers differ (frame base in r2 where the original renames it to r9 and hoists it over `__cxa_begin_catch`);
-  `ret = 0` placement, temporaries, `const`/`unsigned` `n`, `__builtin_expect` and the return structure do not move
-  it; b28: `n` copied to a local, `if (!retry(ret))` first, a nested `n != cur` body, `s` outside the `try`, the
-  directory or `regs()` in a local, `load(name.str())` in place and a `self` pointer are 32-176. b38: the matched
-  `load_amgi`/`load_vmg` bodies verbatim (name outside the `try`, `ret = 0` after `str()`) are 282, with the name
-  built in the `try` 116-118. hp3: the 21 per copy are all regrename picks in the BUP arm and its landing pad
-  (ours r10, r5, r9, r6, r8, r13, r11, r12, r6 against r6, r9, r6, r5, r11, r8, r12, r13, r5), not a shifted
-  cycle, so a different set of chains is live there; not worked further.
-  hp27: strict aliasing is the same 32/32; an `NvVB` member in a pad of `ns_ctx` 74 in sum, of the name structs 246; without its asm 32/32.
+- `nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520): dropping the spurious `throw()` from `str()` splits the `str()` and
+  `load()` calls into separate basic blocks inside the `try`, matching `rnreg` tick order (`r9` before `r2/r5/r6`) and
+  stopping `sched2` from hoisting `load()` setup above `bup.str()`, matching both functions with zero asm.
 
 ## Decoder media interface and queues (0x81f8940 on)
 
