@@ -69,6 +69,7 @@
 0804e94c src/SSSProcess/GcfGdmData_GetParser.c
 0804e9a4 src/SSSProcess/GcfGdmData_SetF52.c
 0804e9fc src/SSSProcess/GcfGdmData_GetF52.c
+0804ea54 src/SSSProcess/GcfGdmData_Open.c
 0804ebf8 src/SSSProcess/GcfGdmData_GetHandle.c
 0804ec44 src/SSSProcess/GcfGdmData_FreeHandle.c
 0804eca0 src/SSSProcess/GcfGdmData_SetGddName.c
@@ -115,6 +116,7 @@
 080519c4 src/SSSProcess/GDM_AppendRanges.c
 08051b9c src/SSSProcess/GDM_AppendValues.c
 08051d98 src/SSSProcess/GDM_AppendField.c
+08051f5c src/SSSProcess/GDM_BuildRequest.c
 080528d8 src/SSSProcess/GDM_BuildErrorReply.c
 08052970 src/SSSProcess/GDM_BuildStatusReply.c
 08052a08 src/SSSProcess/GDM_BuildScopeReply.c
@@ -287,6 +289,8 @@
 0806c51c src/SSSProcess/dsrenroll/DSR_GetPrompt.c
 0806d0e4 src/SSSProcess/dsrenroll/SSDsrEnroll_SendRespMsgOfBlockingGetPrompt.c
 0806d184 src/SSSProcess/dsrenroll/SSDsrEnroll_VEPromptEncodedCb.c
+0806d3c0 src/SSSProcess/dsrenroll/SS_GetCatFilePath.c
+0806d624 src/SSSProcess/dsrenroll/SS_GetFilePath.c
 0806d7a0 src/SSSProcess/Prompt_764.c
 0806d7c0 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeLinks.c
 0806d810 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeModeData.c
@@ -316,6 +320,7 @@
 08070048 src/SSSProcess/verulelist/CreateVERulePatternListElement.c
 0807015c src/SSSProcess/verulelist/SSVERulePatternList_SetVERulePatternInList.c
 0807030c src/SSSProcess/verulelist/SSVERulePatternList_FindVERuleInList.c
+08070994 src/SSSProcess/verulelist/SSVERulePatternList_SetIncompleteEncodedVEPrompt.c
 08070b3c src/SSSProcess/verulelist/SSVERulePatternList_DeInit.c
 08070bc8 src/SSSProcess/verulelist/SSVERulePatternList_RequireVEPrompt.c
 08070c50 src/SSSProcess/verulelist/SSVERulePatternList_RemoveVEPrompt.c
@@ -815,9 +820,12 @@
 080a49a4 src/SSSProcess/starrec/PdbLayout_Create.c
 080a4a08 src/SSSProcess/EncoderWbe11_1410.c
 080a4a30 src/SSSProcess/starrec/PdbLayout_Init.c
+080a4a5c src/SSSProcess/starrec/PdbLayout_AddEntry.c
 080a4b1c src/SSSProcess/EncoderWbe11_ReadF36.c
 080a4b40 src/SSSProcess/starrec/Pdb_Write.c
 080a4c74 src/SSSProcess/starrec/Pdb_Read.c
+080a4d40 src/SSSProcess/starrec/Pdb_FindEntry.c
+080a4dd4 src/SSSProcess/gdmres/GdmRes_FillArgs.c
 080a4e98 src/SSSProcess/gdmres/GdmRes_FetchOp.c
 080a4ff0 src/SSSProcess/gdmres/GdmRes_StartDebug.c
 080a5070 src/SSSProcess/gdmres/GdmRes_CreateDynamic.c
@@ -858,6 +866,7 @@
 080a7240 src/SSSProcess/EncoderWbe11_1455.c
 080a7278 src/SSSProcess/gdmres/GdmRes_NewFields.c
 080a72e4 src/SSSProcess/EncoderWbe11_1457.c
+080a72fc src/SSSProcess/gdmres/GdmRes_GetElement.c
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
 080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
@@ -975,6 +984,7 @@
 080b26e8 src/SSSProcess/TtsTab_1595.c
 080b2712 src/SSSProcess/starrec/seg_SetF224.c
 080b272a src/SSSProcess/TtsTab_1598.c
+080b2742 src/SSSProcess/starrec/seg_ResetUtterance.c
 080b27d4 src/SSSProcess/TtsTab_Wrap.c
 080b27e8 src/SSSProcess/starrec/seg_PrevIndex.c
 080b280a src/SSSProcess/starrec/seg_IsQuiet.c
@@ -1797,6 +1807,7 @@
 0810c8a4 src/SSSProcess/starrec/NoiseModel_Reset.c
 0810c8d4 src/SSSProcess/DsrPhase_GetF12.c
 0810c8e4 src/SSSProcess/starrec/NoiseModel_SetMean.c
+0810c9e0 src/SSSProcess/starrec/ConfNet_Sigmoid.c .rodata=0817ad70
 0810caa0 src/SSSProcess/starrec/Confidence_Compute.c
 0810ce14 src/SSSProcess/DsrPhase_2545.c
 0810ce2e src/SSSProcess/starrec/DataBuf_Write.c

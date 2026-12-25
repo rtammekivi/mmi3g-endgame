@@ -1661,6 +1661,7 @@ split src/MMI3GApplication/mme/CPCDCPlayerPresCtrl_activeMedia.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDelete_constructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDelete_selectResult.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDelete_updateAfterFolderSelection.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_readInt.cc

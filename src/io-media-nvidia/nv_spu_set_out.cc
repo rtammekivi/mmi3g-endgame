@@ -59,7 +59,7 @@ struct FpsCur {
     int d;
     int e;
     char pad18[44 - 24];
-    int x2c;
+    long x2c;
 };
 
 struct FpsBc {
@@ -84,19 +84,20 @@ void fps_render_area(void *r, int b) __asm__("FUN_081f00a0");
 int fps_update(FpsSpu *s) __asm__("FUN_08194840");
 
 int fps_set_out(FpsSpu *s, int id, int a, int b, int c) __asm__("FUN_081937c0");
-int fps_set_out(FpsSpu *s, const int id, int a, int b, int c)
+int fps_set_out(FpsSpu *s, int id, int a, int b, int c)
 {
     FpsScope sc(s->notify, s->id, 6);
+    s->out_id = id;
     FpsCur *cur = &s->cur;
-    FpsArea area = { a, b };
     cur->x2c = 0;
+    FpsArea area = { a, b };
     FpsBc *bc = &s->bc;
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    int r = 0;
     if (bc->out)
         bc->out->Set(id, &area);
-    s->out_id = id;
+    if (r != 0)
+        return r;
     fps_render_area(bc->render, b);
     cur->c = c;
     return fps_update(s);
 }
-

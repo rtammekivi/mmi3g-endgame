@@ -39,4 +39,6 @@ struct hf_sei {
     unsigned int fg_colour_desc;
     char pb08[0xbac - 0xb08];
     int fg_x_bac;
+
+    int GetFilmGrain(struct hf_film_grain *o) __asm__("FUN_08258460");
 };
