@@ -12644,3 +12644,7 @@ through a second local (`len = strlen(text) + 1; size = len;`): the copy vanishe
 (`STTS_FireText`). `*out = 0` from r0 at the top with a later `add #4,r15` after the last call: `int ret = 0;`, the call
 assigned to it and an empty `if (ret != 0) { }` ahead of `return ret;`, which flushes the pending stack adjust
 (`STTS_FindVoiceName`).
+
+A test the firmware builds from two `negc` and a `tst` where ours has `movt`, `movt`, `or`: the condition is written the other
+way round, `if (*a != 0 || (*b != 0 && *b != '.')) next; else {...}` for `if (*a == 0 && (*b == 0 || *b == '.')) {...} else
+next;`. Read the branch targets off the firmware before trying forms (`GdmRes_FindNode`).

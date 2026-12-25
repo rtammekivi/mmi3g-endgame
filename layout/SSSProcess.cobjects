@@ -1557,6 +1557,7 @@
 080fc09c src/SSSProcess/gdmres/GdmResBits_Set.c
 080fc0d0 src/SSSProcess/gdmres/GdmResBits_Create.c
 080fc114 src/SSSProcess/SAIPDevCBData_2306.c
+080fc144 src/SSSProcess/gdmres/GdmRes_FindNode.c
 080fc218 src/SSSProcess/gdmres/GdmRes_StrToInt.c
 080fc268 src/SSSProcess/gdmres/GdmRes_StrChr.c
 080fc294 src/SSSProcess/gdmres/GdmRes_Join.c
