@@ -6019,6 +6019,13 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   limit and `&s_rootLabel`; ours gives `cost` r11. Ruled out: a helper for `*cost +=`, `int *const`, variants of the two flags,
   short or int region, C instead of C++, the two costs with a constructor. Drafts: `out/drafts/08240fd4_scoutTurnCost_noEnd.cc`
   and `out/drafts/08240fd4_scoutTurnCost.cc` (end pointer in the loops, their registers right, 426 lines).
+- `082a8af8` (`announceMain`), structure and frame complete, 5484 bytes, 145 lines differ. In the target case (23) the firmware
+  loads `spoken` and forms `flags & 6` again in the default arm and tests `isReached` after the three arms that set it; ours
+  folds all three. Letting the default arm run into that test keeps it (122 lines), but the firmware jumps out there. Smaller:
+  `m_repeatedTurn` is read through a shared constant 1788 plus 20, and `m_laneCount` in case 7 is addressed anew, not through
+  r9. Ruled out: `-fno-gcse`, short `spoken`, bool/short/char `isReached`, helpers for the default arm and for the lanes, a
+  member function or an out pointer for the repeated turn. Draft: `out/drafts/082a8af8_announceMain.cc` with
+  `out/drafts/082a8af8_maneuverRecord.h` as `out/sp/maneuverRecord.h` (`m_laneKind`, `m_isGuided`).
 - `0827659c` (`xacReadTmcInfo`, the reading of a traffic location), 1073 of 1081 instructions, 62 lines differ: in the plain
   half the shared result sits in `r3` (firmware `r1`, which then fills the delay slots with `mov #-1,r1`), because
   `update_equiv_regs` lengthens a result set to -1 several times and it is allocated after the offset; in the packed half
