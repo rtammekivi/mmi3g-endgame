@@ -128,10 +128,18 @@ struct GdmResExtern {
     int *values;
 };
 
+struct GdmResVersion {
+    unsigned char major;
+    unsigned char minor;
+    unsigned char patch;
+};
+
 struct GdmResInfo {
     char name[6];
-    unsigned char version[7];
-    unsigned char minVersion[3];
+    struct GdmResVersion fileVersion;
+    unsigned char flags;
+    struct GdmResVersion runtimeVersion;
+    struct GdmResVersion minVersion;
     unsigned char f16[2];
     unsigned char f18[6];
 };
