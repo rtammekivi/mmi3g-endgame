@@ -13098,3 +13098,9 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   decide, so an initialisation placed between the two loads (`int blk = 0;`) or ahead of the first flips them. Members spelled
   out at each use (`c->s.mbs[n].type`) instead of a named element pointer keep the original's registers through a lookup
   function (`nv_h264_nbr_ab.cc`, 132/134 to 0). `(x & 4) >> 2` is not shared with an earlier `x >> 2`, `(x >> 2) & 1` is.
+- **Same code, only scratch registers rotated from one point on**: `-frename-registers` hands out the least recently used
+  register, block by block in source order, never the chain's own one. Find the first differing halfword (not the count), look
+  its chain up in `-dn` (`Register rX in insn N, renamed as rY`) and work out which register it had before renaming. A shift
+  there comes from a reload register taken once more or less earlier in the function: `sh.field = 0; skip = 0;` against
+  `skip = 0; sh.field = 0;`, the order of the initialisers after a call, then `void` against `int` callees
+  (`nv_h264p_slice_data.cc`, 111 to 0; ranked by first difference, 117 to 124 halfwords on the way).
