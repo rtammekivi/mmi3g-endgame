@@ -4375,6 +4375,7 @@ split src/MMI3GApplication/nav/routeWarnings.cc
 split src/MMI3GApplication/nav/ipdEvents.cc
 split src/MMI3GApplication/nav/repeatedText.cc
 split src/MMI3GApplication/nav/solutionCheck.cc
+split src/MMI3GApplication/nav/solutionStep.cc
 split src/MMI3GApplication/nav/streetComparison.cc
 split src/MMI3GApplication/nav/manPointRating.cc
 split src/MMI3GApplication/nav/newInput.cc
