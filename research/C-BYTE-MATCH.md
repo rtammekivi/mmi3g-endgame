@@ -13102,3 +13102,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`list[i]` in a loop kept as `mov i,r1; shll2 r1; mov.l @(r0,r1)` with `list` in memory, while ours makes an auto-increment pointer of it:**
   set a pointer and step it in a second statement, `const int *index = list; index += i;`; `list + i`, `&list[i]` and helpers all give the
   auto-increment (`CtemicBthsApi::respSmsRead`, `08fc2a24`).
+- **An unreferenced string in `.rodata` ahead of each function's constants** (`Class::method` with nothing pointing at it): `static const char name[] = "...";`
+  in the function; GCC 3.4 writes it although nothing uses it. With it several functions, their thunks and 64-bit constants fit one object with one
+  `.rodata` address (`CGAtlasGetContainersInAreaTask::execute`, `08c8fbe0`).
+- `mov r15,r1; add #4,r1` between two signed divisions by a power of two of neighbouring fields: divide in an inline helper with a `const int &` parameter.
+- `shar` of `level + 1` but `shlr` of `level` (masked to 6 bits): `/ 2`, not `>> 1`, on a signed `level` (`08c8fdfc`).

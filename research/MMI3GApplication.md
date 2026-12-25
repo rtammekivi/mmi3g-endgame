@@ -4441,8 +4441,7 @@ Parked functions, each complete in logic; the differences are what is left after
   something after that last position is probably missing; empty constructors behind it, flags and key forms ruled out.
 - Parked in the log functions: `08c81080` (range decoder loop, 4 bytes longer), `08c82fe8` (the window id stays in a register and the
   sender's address is spilled, ours the other way round).
-- `08c8fbe0` and `08c8fdfc` (Atlas area tasks) use 64-bit literals, which a `split` source cannot bind (`08c8eefc` and `08c8efdc` did, see
-  `CGAtlasSurfaceContainerId.cc`). `08c8f704`: 4 lines left.
+- `08c8f704` (`CGAtlasGetSurfaceContainersInAreaTask::deliver`): 4 lines left.
 - A default `SGRouteKey` built inside another constructor or assignment is scheduled differently in `08c907cc`, `08c96c24`, `08c99018`,
   `08c9908c` (the last two also need `CHBLIST_BASE_INIT`) and `08c9a640` (which also swaps r11 and r12). About 45 forms of the key's
   constructor ruled out; one solution should fix all.
@@ -5063,7 +5062,12 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   (`c = *++text`, or an `if` on `c` ahead of a `do` or pre-increment loop: the two tests merge into `negc`/`and`), the assignment inside the outer
   condition (the early read is dropped), a hand-rotated `if`/`do`/`while`.
 - `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
-- `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the final `isFound = 1` uses r1 in the firmware, r2 in ours. Ruled out: order of the locals, `bool`, comparison forms. A rewrite from the asm is in `out/drafts/08f10e18.cc` (84 lines, not the 2-line state): nested `if`s with one exit (early returns turn the stack read of the result into `mov #0,r0`), the scan loop as `while (*digits) { scanText(digits++, ...); if (number) break; }`, and the exact search and the nearest search as `if (search && (getNextCharacters, !characters[0])) best = number; else if (isNearest)` (an `isExact` flag stays in a register). Left there: ours keeps `&number` in r9 from the test behind the scan loop to the end, the firmware computes it again.
+- `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the `1` of the final `isFound = 1` is reloaded into r1 in the firmware, r2 in ours.
+  Settled: `sprintf` returns `void` for this file, `bool isMissing = true; if (search) { getNextCharacters; if (!characters[0]) isMissing = false; }`
+  ahead of `if (isMissing) { if (isNearest) ... } else best = number;` (an `isExact` that starts at 0 lends its zero to the store into the text),
+  `int first = 0;` ahead of the results array, `while (first < amount)`, `bestDistance` set before `best`. Reload hands out r0 to r3 in turn; only the
+  reloads between `if (best)` and the store matter. Ruled out: other prototypes or helpers for one of the two `sprintf` calls, helpers returning 1,
+  orders and types of the locals (330 pairs), all flag sets.
 - `08f141e8` (`CLwtTBMRankingList::containsLocation`), 118 instructions against 117: the default case of the switch jumps to the test of the result in the firmware, straight to the return in ours. Ruled out: `do`/`while` loops, result in the loop condition, explicit default.
 - `CLwtPoiResultList::add` (08f2bbd0): 38 lines differ, only the last branch: the firmware reads both `m_index` values as `@(r0,r3)` with 524 in r3, ours reuses the entry + 508 base left by the `find` arguments. Local, reference, helper and accessor forms and inverted branches were tried.
 - `08f2ce78` (`CLwtPoiSearch::run`): 13 lines. The firmware zero-extends the list amount again before passing it to the handle constructor and clears the result before that call instead of after the notification; comma, helper and early assignment forms did not give both.
@@ -5511,6 +5515,8 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `08f43408` (`SotAcdList::insert`): one cause left, 18 lines with the registers it swaps. The address of `position->m_layer` in the block for new entries is
   `mov r12,r1; add #10,r1` in the original; ours adds to the dying `position` register itself. Reading the layer through a pointer made before `m_y`
   gives 5 lines. Ruled out: orders of the three copies, references, inline setters, all flag sets.
+  In ours `regmove` ties `position + 10` to the dying `position`; the original keeps `position` alive past the block or never ran into the tie. Also ruled
+  out: bit field, union, packed and volatile layers, a position copy or reference, a base class pointer.
 - `08f49458` (`xacGetLaneLinks`, the links of a lane from the record `CXacLaneInfo` reads): 3 lines, only `r6`/`r7` of `&offsets` and `&count` in the inlined block
   index lookup of `xacVectors.h` (which needs `*count = 0; *offsets = 0;` in that order). The original allocates `&offsets` first. Ruled out: seven
   shapes of the lookup, both parameter orders, a struct for the pair, all flag sets. `08f490b4` (reads the lane record) inlines the same lookup.
