@@ -3101,12 +3101,7 @@ they wait for a separate agent with a fresh approach.
 - `nv_h264_dblk_filter_mb.cc` (0x81ecee0, the six edge passes of one macroblock): the flag pointer `f` declared
   first gives the slot at sp12 and the frame; the flags read as a byte `b & 1` / `b & 2`; `stride * (i * 4 - 4)`
   operand order. With `-fno-rerun-loop-opt` the loop iteration counts are not predicted and `j` outranks `d`.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_spu_pes_header.cc` (0x81f00e0, 138 of 192 halfwords, the flag test as `switch (flags & 0xc0)` on a `char`: size, flow and the 18-entry `braf` table match with
-  the switch written as `case 0, 1, 2, 3, 17` (all but 1 empty), the pos increments as `data[pos++]`, `== 0` bit
-  tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
-  flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
-  ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
-  `|=` and one-expression forms don't help). The large deblock functions and the RLE decoder are left in asm.
+- `nv_spu_pes_header.cc` (0x81f00e0): matched cleanly with three `ge_byte(r)` skips (for `stream_id` and 2-byte packet length), 3-arg `ge_descramble`, `unsigned char f = ge_byte(r) & 0xc0;` with `if (f == 0x80) ... else if (f == 0xc0) return 1;`, and `len -= 5;` before `s->pts = pts / 90;`. The large deblock functions and the RLE decoder are left in asm.
 - `nv_spu_render_open.cc` (0x81ef460): parameters typed so the stack loads issue before the `b`/`a` stores, the
   free loop and `state = 5; return r;` inside the alloc loop's failure test, and the loop as `for (;;) { ...; i++;
   register int k __asm__ ("r5") = 7; if (i > k) break; }`: the `7` chain starts in r5, so regrename has to move it
