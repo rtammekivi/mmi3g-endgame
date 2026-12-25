@@ -10206,6 +10206,7 @@ split src/MMI3GApplication/xac/CXacDataBlockLoader_loading.cc
 split src/MMI3GApplication/xac/CXacDb_access.cc
 split src/MMI3GApplication/xac/CXacDb.cc
 split src/MMI3GApplication/xac/CXacDb_creation.cc
+split src/MMI3GApplication/xac/CXacDb_initFeTable.cc
 split src/MMI3GApplication/xac/CXacDbPointers.cc
 split src/MMI3GApplication/xac/CXacFileJob.cc
 split src/MMI3GApplication/xac/CXacLayerGroup.cc

@@ -33,8 +33,11 @@ struct SXacFeatureLayer {
 struct SXacFeature {
     enum { LayerAmount = 4 };
 
+    SXacFeature();
+
     SXacFeatureLayer m_layers[LayerAmount];
-    char m_112[20];
+    int m_bounds[4];
+    int m_featureGroup;
     int m_level3Group;
     CHeapObjectBasePointer m_pointer;
 };
