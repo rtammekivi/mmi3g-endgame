@@ -178,7 +178,7 @@ decompiled code elsewhere); `src/lsd-stubs/` declares two classes the HMI refere
 ## Firmware update
 
 `make fw hnav` puts every component that rebuilds byte for byte into the stock K0257_6 update with `tools/pack_fw.sh`;
-everything else stays the original. `version.txt` sets `metainfo2.txt`'s `release` and the ifs-root and efs-system
+everything else stays the original. `version-hnav.txt` sets `metainfo2.txt`'s `release` and the ifs-root and efs-system
 versions. `FLASHING.md` describes getting a card onto the car.
 
 Both images are packed by QNX's own `mkifs`/`mkefs`: openQNX `utils/m/mkxfs` (6.4.0) built for the host with

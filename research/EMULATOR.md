@@ -207,7 +207,7 @@ reports IOCBoloMode 1, as the model leaves its bootloader only on a KWP ECUReset
 (`CSWDLIocClient`, the jobs `CHBJobIOCErase`/`Program`/`Verify` on `/dev/ipc/ch7`) waits for in the bootloader boot
 is open. The SWDL reads a module's installed version
 from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw hnav` writes from
-`version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
+`version-hnav.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
 ("2001 -> 2001"), and the card keeps that summary on screen.
 
 ## The board

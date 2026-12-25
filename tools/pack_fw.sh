@@ -63,7 +63,7 @@ while IFS== read -r key value; do
     case $key in
         release) ;;
         ifs-root|efs-system) meta+=("version:$key=$value") ;;
-        *) echo "version.txt: unknown key $key" >&2; exit 1 ;;
+        *) echo "$FW_VERSION: unknown key $key" >&2; exit 1 ;;
     esac
 done < "$root/$FW_VERSION"
 python3 -I "$root/tools/fw_metainfo.py" "$out/card/metainfo2.txt" "$FW_MU" "${meta[@]}"
