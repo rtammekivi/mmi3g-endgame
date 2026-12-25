@@ -25,6 +25,17 @@ static inline const CLwtTileArea *getPoiArea(const CISLitDatabaseIterator *itera
     return (const CLwtTileArea *)&iterator->m_poiArea;
 }
 
+static inline int isSame(const short &first, const short &second)
+{
+    short value = first;
+    return second == value;
+}
+
+static inline int isEqual(const CISLitLocation &first, const CISLitLocation &second)
+{
+    return first.m_block == second.m_block && isSame(first.m_index, second.m_index);
+}
+
 int CLwtTileArea::overlaps(const CLwtTileArea &other) const
 {
     int isOverlapping = 0;
@@ -381,4 +392,60 @@ int CLwtPoiDatabase::searchNumbers(int depth, int distance, int *const amount, s
         return 1;
     }
     return 0;
+}
+
+int CLwtPoiDatabase::searchAllTypes(int x, int y, int distance, CLwtPoiTileTarget *target)
+{
+    m_tileAmount = 0;
+    m_poiAmount = 0;
+    m_x = x;
+    m_y = y;
+    if (isNullLocation(&m_root)) {
+        if (!m_iterator.seek(0, 0, 0, 0))
+            return 0;
+        m_root = m_iterator.getCountry();
+        if (isNullLocation(&m_root))
+            return 0;
+    }
+    int result = m_iterator.position(&m_root, 0, 0);
+    if (!result)
+        return 0;
+    int levelAmount = m_iterator.m_priority;
+    for (m_level = 0; m_level < levelAmount; m_level++) {
+        if (m_level) {
+            result = m_iterator.position(&m_root, 0, 0);
+            if (!result)
+                return 0;
+        }
+        m_iterator.rewind();
+        for (int i = 0; i <= m_iterator.getPoiAmount() + m_level; i++) {
+            result = m_iterator.parseNext(0, 0);
+            if (!result)
+                return 0;
+        }
+        CISLitLocation tree = m_iterator.getElementStart();
+        if (!isNullLocation(&tree)) {
+            short numbers[NumberAmount];
+            int amount = 0;
+            m_iterator.rewind();
+            for (int i = 0; i < m_iterator.getPoiAmount() && amount < NumberAmount; i++) {
+                result = m_iterator.parseNext(0, 0);
+                if (!result)
+                    return 0;
+                if (isEqual(m_iterator.getElementStart(), tree))
+                    numbers[amount++] = m_iterator.getElementIndex();
+            }
+            result = m_iterator.position(&tree, 0, 0);
+            if (!result)
+                break;
+            m_level = m_iterator.m_priority;
+            result = m_iterator.next();
+            if (!result)
+                break;
+            result = searchNumbers(0, distance, &amount, numbers, target);
+            if (!result)
+                break;
+        }
+    }
+    return result;
 }
