@@ -1761,6 +1761,7 @@
 081cd2a0 src/io-media-nvidia/nv_dvec_alloc_copy.cc
 081cd3c0 src/io-media-nvidia/nv_h264dec_create.cc .gcc_except_table=0837dd7c
 081cdce0 src/io-media-nvidia/nv_ps_demux_dtor.cc .gcc_except_table=0837ddaa
+081ce820 src/io-media-nvidia/nv_ps_demux_open.cc .gcc_except_table=0837ddec
 081cea20 src/io-media-nvidia/nv_ps_demux_close.cc
 081cecc0 src/io-media-nvidia/nv_h264p_scan.cc
 081cefe0 src/io-media-nvidia/nv_h264p_flush.cc

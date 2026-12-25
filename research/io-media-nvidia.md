@@ -2026,7 +2026,7 @@ they wait for a separate agent with a fresh approach.
   per-file element type names, explicitly instantiated and bound to `FUN_` labels. Nothrow callees (POD element copies)
   are explicit specializations with `__attribute__((nothrow))`, or extra SjLj regions appear. With `-nopad`, build.sh
   appends `.p2align 5` to each `.gnu.linkonce.t.*` section so the gaps between template functions are nop-filled.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m12. `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation).
+- `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`): matched cleanly with multiple inheritance (`psdo_demux : psdo_base, psdo_state`), `psdo_head` sub-struct at `0x40`, `arg = a;` first in `psdo_state::Init(int a)`, `__builtin_memset(params, ...)` in `Open`, and `AllocBuf()`/`PostOpen()` inline helpers on `psdo_state`.
 - **Hard-parked.** Rounds h2, h4, h13, hp24. hp24, 690 (was 742): launder sweep, `b7da0` and `cur` x1. `nv_ps_demux_ctor.cc` (C2/C1 0x81cd4a0/0x81cd8c0; its D2/D1/D0 are `nv_ps_demux_dtor.cc`: the first loop stores
   `this+0x84` (state `obj`) every iteration from its own zero register; only a cast access to `bufs` keeps that store
   in the loop, and then `obj`'s address is still `this+68+64` instead of `this+0x84`).
