@@ -6039,7 +6039,9 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
 - `0931c4dc` `CGGlobeRendererBase::draw3DCarsor` (draft `CGRenderer_draw3DCarsor.cc` with its header patch): same size
   (2092), 4 lines differ. The firmware stores the depth of the bitmap face two instructions later and loads
   `styles->m_direction` before the constant 180. Ruled out: every order of the four statements around it, setters by
-  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction.
+  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction, a `const` field,
+  `-fstrict-aliasing` (364 lines), `-fargument-noalias`. The order fits a load that does not depend on the depth store.
+  Draft and patch rebased on the present headers: `0931c4dc.cc`, `0931c4dc.patch`.
 - `09314ed8` `CG2DRenderer::computeExtension` (draft `CG2DRenderer_computeExtension.cc` with its header patch): same size
   (2740), 25 lines differ in three places. The firmware's cse forgets addresses after every condition: `&m_surface.m_visibleSize` and the
   second `&area` are computed again, and `&m_3640` is in `r2`, not `r0`. The draft needs `-fno-cse-follow-jumps`, probably not
