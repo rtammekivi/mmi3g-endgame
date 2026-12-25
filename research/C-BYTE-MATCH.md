@@ -13090,3 +13090,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   expanded inline (`DImode` pieces). **`memcpy` calls of 4 bytes**: assignments of a struct of `short`s, whose alignment of 2
   keeps them out of line. An array walked through a pointer set up ahead of a loop: the loop is an inline helper taking it
   (`nvma_surface_blit.cc`).
+- **A scaled index is spilled where the original has it in a callee-saved register (or the other way round)**: `idx * 0x80000`
+  and `idx << 19` give the same instructions but different reference counts, so different allocation. Try both, and both operand
+  orders of the sum it goes into. A 64-bit temporary's frame slot shows its place among the declarations: `fence` of a loop
+  body was declared at the top of the function (`nvma_dev_copy.cc`, 158/174 to 0).
