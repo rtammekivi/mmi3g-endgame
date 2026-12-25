@@ -46,3 +46,13 @@ the asm-first link (ld 2.16.1, `hashorder split`).
     its seven copies and `r3` in the other two: their last stores were one crossjumped
     block at regrename, copied back into each case by bbro. Ours shares only the two COUNT cases from
     `mov.l @(20,r14),r2` on and renames the rest.
+  - In renaming order (chains of the `.rnreg` dump against the firmware's registers) `VERSION` is the first case body:
+    with `INTERFACE_COUNT` first the first chain of the first body already differs (ours `r3`, the firmware `r7`: four
+    more chains were renamed ahead of it), with `VERSION` first all its nine chains take the firmware's registers. No
+    case fits as the second: whichever follows, its first chain takes `r0`, the oldest register, and the firmware never
+    does there (`COMMAND`'s `mov #11` is in `r6`), so `r0` and the registers of `VERSION` are given out again or busy
+    before the second body, which is the shared `_RESMGR_PTR` tail above. Best kept draft
+    `out/drafts/srv-starter-QNX/io_devctl_starter.c` (order `VERSION, COMMAND, INTERFACE_COUNT, PACKAGE_COUNT,
+    WAIT_INTERFACES, GET_CONFIGID, default, GET_PACKAGE_INFO, GET_PACKAGE_INFO_BLK, WAIT_ALL_PKG_STATE,
+    GET_PKG_INTERFACE_INFO`; 189 lines off, three instructions short); the exact-size draft named above was not kept.
+
