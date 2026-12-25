@@ -809,11 +809,9 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path branches back to the
   shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied to `r0` in a delay
   slot; `t->mValid = c = 0` did not help), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame),
-  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`). `tokQuoted` (0x8081258)
-  and `tokToken` (0x80813cc, the 4.2.0 `quoted`/`token` without the null `dst` test; draft
-  `src/ndr/park/tokStrings.c`, an object of its own at 0x8081258): 163 of 184 and 76 of 112; the original reloads
-  `mPos` at the top of the quote scan and `mDelims` inside the delimiter loop where ours keeps both in registers
-  (the parked `tokSkip`/`skipDelims` pattern). `for`/`do` loops, a static delimiter helper and the vdev-flexgps
+  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`). `tokQuoted` (0x8081258,
+  draft `src/ndr/park/tokStrings.c`): 163 of 184; the original reloads
+  `mPos` at the top of the quote scan where ours keeps it in a register. `for`/`do` loops, a static delimiter helper and the vdev-flexgps
   shape tried.
 
 - NavLibs Util (`navutil.cc` neighbours): `stricmp` (0x80807a4) 22 of 37, the original builds the
