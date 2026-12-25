@@ -1,7 +1,6 @@
-diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
 --- a/accel/tcg/cpu-exec.c
 +++ b/accel/tcg/cpu-exec.c
-@@ -232,16 +232,18 @@ static inline TranslationBlock *tb_lookup(CPUState *cpu, TCGTBCPUState s)
+@@ -232,16 +232,18 @@
      TranslationBlock *tb;
      CPUJumpCache *jc;
      uint32_t hash;
@@ -22,7 +21,7 @@ diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
                 tb->cs_base == s.cs_base &&
                 tb->flags == s.flags &&
                 tb_cflags(tb) == s.cflags)) {
-@@ -253,7 +255,7 @@ static inline TranslationBlock *tb_lookup(CPUState *cpu, TCGTBCPUState s)
+@@ -253,7 +255,7 @@
          return NULL;
      }
  
@@ -31,7 +30,7 @@ diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
      qatomic_set(&jc->array[hash].tb, tb);
  
  hit:
-@@ -886,6 +888,8 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+@@ -886,6 +888,8 @@
      return false;
  }
  
@@ -40,7 +39,7 @@ diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
  static inline void cpu_loop_exec_tb(CPUState *cpu, TranslationBlock *tb,
                                      vaddr pc, TranslationBlock **last_tb,
                                      int *tb_exit)
-@@ -924,7 +928,10 @@ static inline void cpu_loop_exec_tb(CPUState *cpu, TranslationBlock *tb,
+@@ -924,7 +928,10 @@
       * execute we need to ensure we find/generate a TB with exactly
       * insns_left instructions in it.
       */
@@ -52,7 +51,7 @@ diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
          assert(insns_left <= CF_COUNT_MASK);
          assert(cpu->icount_extra == 0);
          cpu->cflags_next_tb = (tb->cflags & ~CF_COUNT_MASK) | insns_left;
-@@ -970,6 +977,7 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+@@ -970,6 +977,7 @@
              if (tb == NULL) {
                  CPUJumpCache *jc;
                  uint32_t h;
@@ -60,7 +59,7 @@ diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
  
                  mmap_lock();
                  tb = tb_gen_code(cpu, s);
-@@ -979,9 +987,10 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+@@ -979,9 +987,10 @@
                   * We add the TB in the virtual pc hash table
                   * for the fast lookup
                   */
@@ -73,10 +72,9 @@ diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
                  qatomic_set(&jc->array[h].tb, tb);
              }
  
-diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
 --- a/accel/tcg/cputlb.c
 +++ b/accel/tcg/cputlb.c
-@@ -156,6 +156,11 @@ static void tb_jmp_cache_clear_page(CPUState *cpu, vaddr page_addr)
+@@ -156,6 +156,11 @@
          return;
      }
  
@@ -88,7 +86,7 @@ diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
      i0 = tb_jmp_cache_hash_page(page_addr);
      for (i = 0; i < TB_JMP_PAGE_SIZE; i++) {
          qatomic_set(&jc->array[i0 + i].tb, NULL);
-@@ -598,6 +603,38 @@ static void tlb_flush_page_by_mmuidx_async_2(CPUState *cpu,
+@@ -598,6 +603,38 @@
      g_free(d);
  }
  
@@ -127,10 +125,9 @@ diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
  void tlb_flush_page_by_mmuidx(CPUState *cpu, vaddr addr, MMUIdxMap idxmap)
  {
      tlb_debug("addr: %016" VADDR_PRIx " mmu_idx:%" PRIx16 "\n", addr, idxmap);
-diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
 --- a/accel/tcg/icount-common.c
 +++ b/accel/tcg/icount-common.c
-@@ -289,6 +289,28 @@ static void icount_timer_cb(void *opaque)
+@@ -289,6 +289,28 @@
      icount_warp_rt();
  }
  
@@ -159,7 +156,7 @@ diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
  void icount_start_warp_timer(void)
  {
      int64_t clock;
-@@ -342,6 +364,10 @@ void icount_start_warp_timer(void)
+@@ -342,6 +364,10 @@
          return;
      }
  
@@ -170,10 +167,9 @@ diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
      if (deadline > 0) {
          /*
           * Ensure QEMU_CLOCK_VIRTUAL proceeds even when the virtual CPU goes to
-diff --git a/accel/tcg/tb-hash.h b/accel/tcg/tb-hash.h
 --- a/accel/tcg/tb-hash.h
 +++ b/accel/tcg/tb-hash.h
-@@ -51,6 +51,22 @@ static inline unsigned int tb_jmp_cache_hash_func(vaddr pc)
+@@ -51,6 +51,22 @@
             | (tmp & TB_JMP_ADDR_MASK));
  }
  
@@ -196,7 +192,7 @@ diff --git a/accel/tcg/tb-hash.h b/accel/tcg/tb-hash.h
  #else
  
  /* In user-mode we can get better hashing because we do not have a TLB */
-@@ -59,6 +75,17 @@ static inline unsigned int tb_jmp_cache_hash_func(vaddr pc)
+@@ -59,6 +75,17 @@
      return (pc ^ (pc >> TB_JMP_CACHE_BITS)) & (TB_JMP_CACHE_SIZE - 1);
  }
  
@@ -214,7 +210,6 @@ diff --git a/accel/tcg/tb-hash.h b/accel/tcg/tb-hash.h
  #endif /* CONFIG_SOFTMMU */
  
  static inline
-diff --git a/accel/tcg/tb-jmp-cache.h b/accel/tcg/tb-jmp-cache.h
 --- a/accel/tcg/tb-jmp-cache.h
 +++ b/accel/tcg/tb-jmp-cache.h
 @@ -12,7 +12,7 @@
@@ -222,7 +217,7 @@ diff --git a/accel/tcg/tb-jmp-cache.h b/accel/tcg/tb-jmp-cache.h
  #include "exec/cpu-common.h"
  
 -#define TB_JMP_CACHE_BITS 12
-+#define TB_JMP_CACHE_BITS 13
++#define TB_JMP_CACHE_BITS 15
  #define TB_JMP_CACHE_SIZE (1 << TB_JMP_CACHE_BITS)
  
  /*
@@ -235,7 +230,6 @@ diff --git a/accel/tcg/tb-jmp-cache.h b/accel/tcg/tb-jmp-cache.h
      struct {
          TranslationBlock *tb;
          vaddr pc;
-diff --git a/accel/tcg/tcg-accel-ops.c b/accel/tcg/tcg-accel-ops.c
 --- a/accel/tcg/tcg-accel-ops.c
 +++ b/accel/tcg/tcg-accel-ops.c
 @@ -45,6 +45,7 @@
@@ -246,7 +240,7 @@ diff --git a/accel/tcg/tcg-accel-ops.c b/accel/tcg/tcg-accel-ops.c
  #include "tcg-accel-ops-mttcg.h"
  #include "tcg-accel-ops-rr.h"
  #include "tcg-accel-ops-icount.h"
-@@ -89,6 +90,7 @@ int tcg_cpu_exec(CPUState *cpu)
+@@ -89,6 +90,7 @@
  static void tcg_cpu_reset_hold(CPUState *cpu)
  {
      tcg_flush_jmp_cache(cpu);
@@ -254,10 +248,9 @@ diff --git a/accel/tcg/tcg-accel-ops.c b/accel/tcg/tcg-accel-ops.c
  
      tlb_flush(cpu);
  }
-diff --git a/include/exec/cputlb.h b/include/exec/cputlb.h
 --- a/include/exec/cputlb.h
 +++ b/include/exec/cputlb.h
-@@ -174,6 +174,9 @@ void tlb_flush_page_by_mmuidx_all_cpus_synced(CPUState *cpu, vaddr addr,
+@@ -174,6 +174,9 @@
   * MMU indexes.
   */
  void tlb_flush_by_mmuidx(CPUState *cpu, MMUIdxMap idxmap);
@@ -267,10 +260,9 @@ diff --git a/include/exec/cputlb.h b/include/exec/cputlb.h
  
  /**
   * tlb_flush_by_mmuidx_all_cpus_synced:
-diff --git a/include/exec/icount.h b/include/exec/icount.h
 --- a/include/exec/icount.h
 +++ b/include/exec/icount.h
-@@ -24,6 +24,7 @@ typedef enum {
+@@ -24,6 +24,7 @@
  
  #ifdef CONFIG_TCG
  extern ICountMode use_icount;
@@ -278,10 +270,9 @@ diff --git a/include/exec/icount.h b/include/exec/icount.h
  #define icount_enabled() (use_icount)
  #else
  #define icount_enabled() ICOUNT_DISABLED
-diff --git a/target/sh4/cpu.h b/target/sh4/cpu.h
 --- a/target/sh4/cpu.h
 +++ b/target/sh4/cpu.h
-@@ -123,7 +123,8 @@ typedef struct tlb_t {
+@@ -123,7 +123,8 @@
  
  #define UTLB_SIZE 64
  #define ITLB_SIZE 4
@@ -291,7 +282,7 @@ diff --git a/target/sh4/cpu.h b/target/sh4/cpu.h
  
  enum sh_features {
      SH_FEATURE_SH4A = 1,
-@@ -192,6 +193,8 @@ typedef struct CPUArchState {
+@@ -192,6 +193,8 @@
  
      uint32_t asid_pages[SH4_ASID_PAGES];
      int n_asid_pages;
@@ -300,20 +291,20 @@ diff --git a/target/sh4/cpu.h b/target/sh4/cpu.h
  
      /* Fields up to this point are cleared by a CPU reset */
      struct {} end_reset_fields;
-@@ -204,6 +207,9 @@ typedef struct CPUArchState {
+@@ -204,6 +207,10 @@
  
      void *intc_handle;
      int in_sleep;               /* SR_BL ignored during sleep */
 +    bool keep_tlb;
++    bool kept_pages;
 +    bool qnx_idle;
 +    bool idle_halted;
      memory_content *movcal_backup;
      memory_content **movcal_backup_tail;
  } CPUSH4State;
-diff --git a/target/sh4/helper.c b/target/sh4/helper.c
 --- a/target/sh4/helper.c
 +++ b/target/sh4/helper.c
-@@ -310,6 +310,45 @@ static int find_itlb_entry(CPUSH4State *env, vaddr address,
+@@ -310,6 +310,45 @@
      return e;
  }
  
@@ -359,7 +350,7 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
  /* Find utlb entry
     Return entry, MMU_DTLB_MISS, MMU_DTLB_MULTIPLE */
  static int find_utlb_entry(CPUSH4State *env, vaddr address, int use_asid)
-@@ -317,6 +356,20 @@ static int find_utlb_entry(CPUSH4State *env, vaddr address, int use_asid)
+@@ -317,6 +356,20 @@
      /* per utlb access */
      increment_urc(env);
  
@@ -380,15 +371,20 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
      /* Return entry */
      return find_tlb_entry(env, address, env->utlb, UTLB_SIZE, use_asid);
  }
-@@ -452,13 +505,21 @@ hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
+@@ -452,13 +505,26 @@
      return -1;
  }
  
++/*
++ * A kernel invalidates a page by scanning the arrays for it, and may not find
++ * one that keep_tlb still holds: the scan's first read has to flush as well.
++ */
 +static void flush_kept_pages(CPUSH4State *s)
 +{
-+    if (s->keep_tlb) {
++    if (s->kept_pages) {
 +        tlb_flush_by_mmuidx(env_cpu(s), SH4_MMU_IDX_BITS);
 +        s->n_asid_pages = 0;
++        s->kept_pages = false;
 +    }
 +}
 +
@@ -403,7 +399,7 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
                       (env->mmucr & MMUCR_SV))) {
          /* Overwriting valid entry in utlb. */
          vaddr address = entry->vpn << 10;
-@@ -469,6 +530,9 @@ void cpu_load_tlb(CPUSH4State * env)
+@@ -469,6 +535,9 @@
      entry->asid = (uint8_t)cpu_pteh_asid(env->pteh);
      entry->vpn  = cpu_pteh_vpn(env->pteh);
      entry->v    = (uint8_t)cpu_ptel_v(env->ptel);
@@ -413,7 +409,7 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
      entry->ppn  = (env->ptel & ppn_mask(env)) >> 10;
      entry->sz   = (uint8_t)cpu_ptel_sz(env->ptel);
      switch (entry->sz) {
-@@ -495,6 +559,7 @@ void cpu_load_tlb(CPUSH4State * env)
+@@ -495,6 +564,7 @@
      entry->wt   = (uint8_t)cpu_ptel_wt(env->ptel);
      entry->sa   = (uint8_t)cpu_ptea_sa(env->ptea);
      entry->tc   = (uint8_t)cpu_ptea_tc(env->ptea);
@@ -421,7 +417,7 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
  }
  
   void cpu_sh4_invalidate_tlb(CPUSH4State *s)
-@@ -505,6 +570,7 @@ void cpu_load_tlb(CPUSH4State * env)
+@@ -505,6 +575,7 @@
      for (i = 0; i < UTLB_SIZE; i++) {
          tlb_t * entry = &s->utlb[i];
          entry->v = 0;
@@ -429,7 +425,7 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
      }
      /* ITLB */
      for (i = 0; i < ITLB_SIZE; i++) {
-@@ -520,7 +586,11 @@ void cpu_sh4_write_pteh(CPUSH4State *s, uint32_t pteh)
+@@ -520,7 +591,11 @@
      CPUState *cs = env_cpu(s);
  
      if ((s->pteh ^ pteh) & PTEH_ASID_MASK) {
@@ -442,24 +438,52 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
              tlb_flush_by_mmuidx(cs, SH4_MMU_IDX_BITS);
          } else {
              for (int i = 0; i < s->n_asid_pages; i++) {
-@@ -553,6 +623,8 @@ void cpu_sh4_write_mmaped_itlb_addr(CPUSH4State *s, hwaddr addr,
+@@ -539,6 +614,7 @@
+     int index = (addr & 0x00000300) >> 8;
+     tlb_t * entry = &s->itlb[index];
+ 
++    flush_kept_pages(s);
+     return (entry->vpn  << 10) |
+            (entry->v    <<  8) |
+            (entry->asid);
+@@ -553,7 +629,9 @@
  
      int index = (addr & 0x00000300) >> 8;
      tlb_t * entry = &s->itlb[index];
+-    if (entry->v) {
 +
 +    flush_kept_pages(s);
-     if (entry->v) {
++    if (entry->v && !s->keep_tlb) {
          /* Overwriting valid entry in itlb. */
          vaddr address = entry->vpn << 10;
-@@ -595,6 +667,7 @@ void cpu_sh4_write_mmaped_itlb_data(CPUSH4State *s, hwaddr addr,
+         tlb_flush_page_by_mmuidx(env_cpu(s), address, SH4_MMU_IDX_BITS);
+@@ -570,6 +648,7 @@
+     int index = (addr & 0x00000300) >> 8;
+     tlb_t * entry = &s->itlb[index];
+ 
++    flush_kept_pages(s);
+     if (array == 0) {
+         /* ITLB Data Array 1 */
+         return (entry->ppn << 10) |
+@@ -595,7 +674,8 @@
  
      if (array == 0) {
          /* ITLB Data Array 1 */
+-        if (entry->v) {
 +        flush_kept_pages(s);
-         if (entry->v) {
++        if (entry->v && !s->keep_tlb) {
              /* Overwriting valid entry in utlb. */
              vaddr address = entry->vpn << 10;
-@@ -637,6 +710,7 @@ void cpu_sh4_write_mmaped_utlb_addr(CPUSH4State *s, hwaddr addr,
+             tlb_flush_page_by_mmuidx(env_cpu(s), address, SH4_MMU_IDX_BITS);
+@@ -620,6 +700,7 @@
+     int index = (addr & 0x00003f00) >> 8;
+     tlb_t * entry = &s->utlb[index];
+ 
++    flush_kept_pages(s);
+     increment_urc(s); /* per utlb access */
+ 
+     return (entry->vpn  << 10) |
+@@ -637,6 +718,7 @@
      uint8_t asid = (uint8_t)(mem_value & 0x000000ff);
      int use_asid = !(s->mmucr & MMUCR_SV) || !(s->sr & (1u << SR_MD));
  
@@ -467,7 +491,7 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
      if (associate) {
          int i;
          tlb_t * utlb_match_entry = NULL;
-@@ -662,6 +736,7 @@ void cpu_sh4_write_mmaped_utlb_addr(CPUSH4State *s, hwaddr addr,
+@@ -662,6 +744,7 @@
                      needs_tlb_flush = 1;
                  entry->v = v;
                  entry->d = d;
@@ -475,7 +499,23 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
                  utlb_match_entry = entry;
              }
              increment_urc(s); /* per utlb access */
-@@ -699,6 +774,7 @@ void cpu_sh4_write_mmaped_utlb_addr(CPUSH4State *s, hwaddr addr,
+@@ -682,13 +765,13 @@
+             }
+         }
+ 
+-        if (needs_tlb_flush) {
++        if (needs_tlb_flush && !s->keep_tlb) {
+             tlb_flush_page_by_mmuidx(env_cpu(s), vpn << 10, SH4_MMU_IDX_BITS);
+         }
+     } else {
+         int index = (addr & 0x00003f00) >> 8;
+         tlb_t * entry = &s->utlb[index];
+-        if (entry->v) {
++        if (entry->v && !s->keep_tlb) {
+             CPUState *cs = env_cpu(s);
+ 
+             /* Overwriting valid entry in utlb. */
+@@ -699,6 +782,7 @@
          entry->vpn = vpn;
          entry->d = d;
          entry->v = v;
@@ -483,15 +523,25 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
          increment_urc(s);
      }
  }
-@@ -741,6 +817,7 @@ void cpu_sh4_write_mmaped_utlb_data(CPUSH4State *s, hwaddr addr,
+@@ -710,6 +794,7 @@
+     int index = (addr & 0x00003f00) >> 8;
+     tlb_t * entry = &s->utlb[index];
+ 
++    flush_kept_pages(s);
+     increment_urc(s); /* per utlb access */
+ 
+     if (array == 0) {
+@@ -741,7 +826,8 @@
  
      if (array == 0) {
          /* UTLB Data Array 1 */
+-        if (entry->v) {
 +        flush_kept_pages(s);
-         if (entry->v) {
++        if (entry->v && !s->keep_tlb) {
              /* Overwriting valid entry in utlb. */
              vaddr address = entry->vpn << 10;
-@@ -755,6 +832,7 @@ void cpu_sh4_write_mmaped_utlb_data(CPUSH4State *s, hwaddr addr,
+             tlb_flush_page_by_mmuidx(env_cpu(s), address, SH4_MMU_IDX_BITS);
+@@ -755,6 +841,7 @@
          entry->d   = (mem_value & 0x00000004) >> 2;
          entry->sh  = (mem_value & 0x00000002) >> 1;
          entry->wt  = (mem_value & 0x00000001);
@@ -499,10 +549,17 @@ diff --git a/target/sh4/helper.c b/target/sh4/helper.c
      } else {
          /* UTLB Data Array 2 */
          entry->tc = (mem_value & 0x00000008) >> 3;
-diff --git a/target/sh4/op_helper.c b/target/sh4/op_helper.c
+@@ -842,6 +929,7 @@
+                 env->asid_pages[env->n_asid_pages] = address;
+             }
+             env->n_asid_pages = MIN(env->n_asid_pages + 1, SH4_ASID_PAGES + 1);
++            env->kept_pages = env->keep_tlb;
+         }
+         tlb_set_page(cs, address, physical, prot, mmu_idx, TARGET_PAGE_SIZE);
+         return true;
 --- a/target/sh4/op_helper.c
 +++ b/target/sh4/op_helper.c
-@@ -95,8 +95,31 @@ void helper_sleep(CPUSH4State *env)
+@@ -95,8 +95,31 @@
      raise_exception(env, EXCP_HLT, 0);
  }
  
@@ -534,28 +591,25 @@ diff --git a/target/sh4/op_helper.c b/target/sh4/op_helper.c
      env->tra = tra << 2;
      raise_exception(env, 0x160, 0);
  }
-diff --git a/tcg/region.c b/tcg/region.c
 --- a/tcg/region.c
 +++ b/tcg/region.c
-@@ -230,6 +230,17 @@ void tcg_tb_insert(TranslationBlock *tb)
+@@ -230,6 +230,15 @@
      qemu_mutex_unlock(&rt->lock);
  }
  
-+#define LOOKUP_CACHE_SIZE 1024
++#define LOOKUP_CACHE_SIZE 16384
 +
 +static unsigned lookup_gen;
 +static __thread struct {
++    uintptr_t tc_ptr;
++    TranslationBlock *tb;
 +    unsigned gen;
-+    struct {
-+        uintptr_t tc_ptr;
-+        TranslationBlock *tb;
-+    } e[LOOKUP_CACHE_SIZE];
-+} lookup_cache;
++} lookup_cache[LOOKUP_CACHE_SIZE];
 +
  void tcg_tb_remove(TranslationBlock *tb)
  {
      struct tcg_region_tree *rt = tc_ptr_to_region_tree(tb->tc.ptr);
-@@ -237,6 +248,7 @@ void tcg_tb_remove(TranslationBlock *tb)
+@@ -237,6 +246,7 @@
      g_assert(rt != NULL);
      qemu_mutex_lock(&rt->lock);
      q_tree_remove(rt->tree, &tb->tc);
@@ -563,33 +617,31 @@ diff --git a/tcg/region.c b/tcg/region.c
      qemu_mutex_unlock(&rt->lock);
  }
  
-@@ -250,13 +262,25 @@ TranslationBlock *tcg_tb_lookup(uintptr_t tc_ptr)
+@@ -250,13 +260,23 @@
      struct tcg_region_tree *rt = tc_ptr_to_region_tree((void *)tc_ptr);
      TranslationBlock *tb;
      struct tb_tc s = { .ptr = (void *)tc_ptr };
-+    unsigned i = (tc_ptr ^ tc_ptr >> 10) % LOOKUP_CACHE_SIZE;
++    unsigned gen, i = (tc_ptr ^ tc_ptr >> 14) % LOOKUP_CACHE_SIZE;
  
      if (rt == NULL) {
          return NULL;
      }
-+    if (lookup_cache.gen != qatomic_read(&lookup_gen)) {
-+        memset(&lookup_cache, 0, sizeof(lookup_cache));
-+        lookup_cache.gen = qatomic_read(&lookup_gen);
-+    }
-+    if (lookup_cache.e[i].tc_ptr == tc_ptr) {
-+        return lookup_cache.e[i].tb;
++    gen = qatomic_read(&lookup_gen);
++    if (lookup_cache[i].tc_ptr == tc_ptr && lookup_cache[i].gen == gen) {
++        return lookup_cache[i].tb;
 +    }
  
      qemu_mutex_lock(&rt->lock);
      tb = q_tree_lookup(rt->tree, &s);
 +    if (tb) {
-+        lookup_cache.e[i].tc_ptr = tc_ptr;
-+        lookup_cache.e[i].tb = tb;
++        lookup_cache[i].tc_ptr = tc_ptr;
++        lookup_cache[i].tb = tb;
++        lookup_cache[i].gen = gen;
 +    }
      qemu_mutex_unlock(&rt->lock);
      return tb;
  }
-@@ -430,6 +454,7 @@ void tcg_region_reset_all(void)
+@@ -430,6 +450,7 @@
      unsigned int i;
  
      qemu_mutex_lock(&region.lock);
