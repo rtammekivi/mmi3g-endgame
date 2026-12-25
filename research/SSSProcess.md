@@ -182,7 +182,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
   split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register), `STTS_FindVoice`
-  `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (25: `ret` and the engine base swap),
+  `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
   `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `ExportChannel_SendMsg` `080e38e8`
   (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
   `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites
@@ -218,18 +218,18 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   the loop; the table indexed inside the loop keeps the copy and loses the walk; a result variable takes r3. Also
   open: the original keeps `code` in r4 in the class 11 arm (`mov r4,r1; add #-40,r1`), ours adds in place; draft
   `out/drafts/StarRecPhone_IsClass.c`),
-  `08100c18` (23), `08103440` (13), `081040ec` (24), `08107ab0` (18), `081080e4` (11),
+  `08100c18` (23), `08103440` (13), `08107ab0` (18), `081080e4` (11),
   `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20).
 - Dialog interpreter (`gdmres/`): `080a7694` (41), `080a7774` (76),
   `080fc144` (20), `080fcf88` (41).
-- SAIP: `0809ae5c` (10), `0809af90` (29), `0809a570` (12), `080981b8` (8),
+- SAIP: `0809ae5c` (`SaipEventLists_Remove`, 8 halfwords: `lists` in r9 and the strcmp address in r10, swapped; their priorities are 2*5/66 against 1*3/20, so one insn more in the life of `lists` or one less for the address flips them; while/for/guarded do loops, the null tests split and all declaration orders and inits are further off; draft `out/drafts/SaipEventLists_Remove.c`), `0809af90` (29), `0809a570` (`SAIPDbgData_SetSSECallback`, 14 halfwords: the original has `prev` in r9, `id` in r10 and `dbg` in r11, ours `dbg`, `id`, `prev`; `prev` at 7 refs across 156 insns needs an eighth to pass both, and `id` has to pass `dbg`, 2*6/84 against 2*6/82; draft `out/drafts/SAIPDbgData_SetSSECallback.c`), `080981b8` (`SAIP_AmxPostModeSwitchCB`, 5 halfwords with `struct Saip *saip = data;` at the declaration: the original schedules `mov r4,r8` ahead of the `type = 1` store, which lands in the `bf.s` slot, ours the other way; all 120 declaration orders, the inits as statements in every order, `saip = 0` then assigned before or after the test and a typed parameter (7) tried; draft `out/drafts/SAIP_AmxPostModeSwitchCB.c`),
   `08099f0c` (30), `08098dbc` (22).
-- SAOP: `08091d44` (35), `0809283c` (15), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
+- SAOP: `08091d44` (35), `0809283c` (15), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
   ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
   40 s permuter run tried).
 - SPM and DSR: `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
   `0808306c` (70), `08082918` (28), `08077d68` (14), `08082768` (34),
-  `0807d830` (52), `08083934` (10).
+  `0807d830` (52), `08083934` (`SCLFile_GetCollation`, 10 lines: the original zeroes a register of its own after the null tests (`mov #0,r12` in the `bf.s` slot) and stores it as `str = 0` after the failed ReadString8, and copies `collation` early; ours takes the zero from the StrLen result (`mov r0,r11`). An extra zeroed local assigned there is folded back to the result register by cse; `if (ret != 1)` after StrLen moves it to the FindTag result; sequential `if (ret == 1)` blocks are further off; draft `out/drafts/SCLFile_GetCollation.c`).
 - Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
   the heap. The original allocates `child` before the two heap values; ours has `child` at 7 references across 83
   insns (0.169), `a` 7 across 78 (0.179) and `b` 4 across 39 (0.205), so `b` takes r9. Ruled out: the comparison as
