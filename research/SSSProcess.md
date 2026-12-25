@@ -180,9 +180,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 Drafts with the right calls and blocks, by differing lines of the disassembly. For most of them only declaration
 orders and split conditions were tried; "swap" is two callee-saved registers exchanged throughout.
 
-- Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
-  split state test bring it down from 29),
-  `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code; a second variable for the converted text, copied at four places, is 16 to 60 off),
+- Speech output (`stts/`): `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code; a second variable for the converted text, copied at four places, is 16 to 60 off),
   `ExportChannel_SendMsg` `080e38e8`
   (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
   `ExportChannel_Send`; ours has one register, because cse's first path runs from the copy to that call and rewrites

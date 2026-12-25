@@ -12764,3 +12764,9 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   (`int *words = net->words;`); read through `net->words[mid]` the load stays in the loop. **`mov.l @r1,r6; mov r6,r1`
   for `mid = lo` where ours loads into `mid` and copies to `lo`**: `lo` is declared ahead of `hi`
   (`DecoderNet_HasArc`).
+- **`cmp/eq #4,r0; bt.s; mov #10,r9; bra; nop` after a call, where `else if`/`else` arms with the same store are
+  merged**: the result goes through a `switch` whose `case 4:` and `default:` both hold `ret = 10;`. **Two callee-saved
+  registers swapped where the priorities are within a few percent** (`ret` 13 refs over 138 insns against an address
+  with 5 over 34): move a store of the long-lived one across a call inside the other's life (`ret = 2;` after the
+  call instead of before it) or turn the enclosing `if (ret == 0) {` into an early `return ret;`; either flipped
+  the two (`SttsJob_Send`).
