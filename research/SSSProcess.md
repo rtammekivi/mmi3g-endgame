@@ -206,10 +206,6 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
   of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
   last band's modes.
-- Recognition service (`dsrservice/`): `DSR_GetErrorMsg` `080ec914` (17: the original holds a second copy of the
-  handle in r8 for the `GCFStruct_AppendStringFV` failure arm only, ours uses r9 throughout; a `dsr` local in every mix of
-  handle/`dsr` uses and three places for the copy, `?:` forms of the text and a shorter cse path tried; draft
-  `out/drafts/DSR_GetErrorMsg.c`).
 - Recognizer lists, lexicon and signal code (`starrec/`): `08100bbc` (`StarRecPhone_IsClass`, registers only, size right: the
   original has the result in r0 from the hoisted `mov #-1,r0` on, `cls` in r3 and a copy of it in r0 (`mov r3,r0`)
   for the `== 11` test and the table index, with the pointer walk in r0 as well; ours gives r0 to `cls` and r1 to the
