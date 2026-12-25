@@ -5594,14 +5594,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   search, `rank = 3` variable in an inline, one `return 1` for a missing sort. Ruled out: all store orders, early and late pointers, all flag sets.
 - `08ecdcec` (`scale`): `cmp/eq r4,r1` for our `cmp/eq r1,r4` with `long long product = value; product = product * numerator`. Ruled out:
   operand orders, narrowed locals, helpers, the inverted condition, all flag sets.
-- `08ec1e0c` (`isWholeArea`): the result is in `r0`, ours in `r1` (11 lines). Best: the body of `isInsideArea` with line 476 and an
-  inline `isWholeType` (`switch` with returns; type 3 is `n = isMapDisc(); n > 0 ? 0 : n == 0 ? 1 : -1`). Then only the trace arm's
-  `-1` is in `r1` and the join has `mov r0,r1; mov r1,r0`: the helper's result and the function's are two pseudos. Ruled out: one
-  result variable, nested tests, a `switch` in the function itself (24), the trace arm inside the helper (10), `else return`, a
-  helper for the legal test, nested helpers for the stripped case, inline helpers for type and part count, all flag sets.
-  Draft `out/drafts/08ec1e0c.cc` (inline `fullState`/`fullType`): 2 lines, `subc r1,r1; not r1,r0` where ours has `subc r0,r0; not r0,r0`: the flag
-  temporary takes the dying state register. Ruled out for the state result: the state reassigned, a result preset to 0, `if`/`else` statements, three
-  returns, `-(state != 0) | 1`, a flag local.
 - `08ed7204` (`CKdvMetaArray::add`): `r11`-`r13` rotate and the original loads the twid before the member offset. Ruled out: declaration
   orders, all flag sets.
 - `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`.

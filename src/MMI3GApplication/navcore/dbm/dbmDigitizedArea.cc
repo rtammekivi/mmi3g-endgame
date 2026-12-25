@@ -16,6 +16,7 @@ extern const char s_areaChanged[] __asm__("s_0989777c");
 
 const char *feName(int fe) __asm__("FUN_08eb5ba4");
 void signalAreaChanged(int isInside, int isWhole) __asm__("FUN_08ea2c04");
+int isMapDisc() __asm__("FUN_08f4a8fc");
 int isWholeArea(int fe, int part, int type) __asm__("FUN_08ec1e0c");
 int strippedParts() __asm__("FUN_08f4a7ec");
 int requestedPart(int *part, int disc) __asm__("FUN_08eb1928");
@@ -91,6 +92,48 @@ int isInsideArea(int fe, int, int type)
         return -1;
     }
     return isInsideType(type);
+}
+
+static inline int fullState()
+{
+    int state = isMapDisc();
+    if (state > 0)
+        return 0;
+    return state == 0 ? 1 : -1;
+}
+
+static inline int fullType(int type)
+{
+    switch (type) {
+    case WHOLE_DATABASE:
+        return 1;
+    case STRIPPED_DATABASE:
+        return fullState();
+    case 0:
+        return -1;
+    default:
+        return -1;
+    }
+}
+
+static inline int wholeAreaForFe(int fe, int type)
+{
+    if (fe == NO_FE)
+        return -1;
+    if (fe == CLOSED_FE)
+        return 0;
+    if (fe < 0) {
+        dbmTrace(&traceNavError, s_illegalFe, -1, 476, fe);
+        return -1;
+    }
+    return fullType(type);
+}
+
+int isWholeArea(int fe, int, int type)
+{
+    if (!s_isDbmValid)
+        return -1;
+    return wholeAreaForFe(fe, type);
 }
 
 static inline int partOf(int type)
