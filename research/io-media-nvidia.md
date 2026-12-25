@@ -2900,7 +2900,6 @@ they wait for a separate agent with a fresh approach.
   `Flag() >= 0`, returning `Locate2(...)` directly at each failure site instead of a shared `goto`, branching
   `if (go_stream_mode(...) != 0)` first, and writing `*lbn = base + ...; return 1;` in each arm instead of
   mutating `base`.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_ats_error.cc` (0x8214f20: retry loop and jump table, register allocation).
 
 ## Video player (0x8206000 on)
 

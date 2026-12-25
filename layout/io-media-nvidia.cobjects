@@ -2097,6 +2097,7 @@
 08214a80 src/io-media-nvidia/nv_ats_stop.cc
 08214ce0 src/io-media-nvidia/nv_ats_save.cc
 08214ee0 src/io-media-nvidia/nv_ats_resume.cc
+08214f20 src/io-media-nvidia/nv_ats_error.cc
 082152e0 src/io-media-nvidia/nv_ats_events.cc
 08215440 src/io-media-nvidia/nv_ats_select.cc
 08215640 src/io-media-nvidia/nv_ats_track.cc

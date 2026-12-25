@@ -13109,3 +13109,11 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   inside it have two uses, which stops cse's path, and the shared `return 0` block keeps its own registers
   (`nv_ts_packet_parse.cc`, 129 to 0 without flags, `goto`s or launders). With `if (len != 0) return 1; return 0;`
   ahead of the final `return 1;`. Before anything else, try 4 or 5 ways of combining the guards over 4 or 5 return shapes.
+- **A tail shared by several exits is hoisted, or renamed differently after it**: write it out at every exit
+  (`if (Flag() >= 0) return NextFwd(); return NextBack();` in the early `if (!x84)` too). Crossjumping keeps one copy, and
+  which one survives decides its place in the rename order. `x = x >= 3 ? x : 3;` gives `cmp/hs` and one shared store,
+  `if (x < 3) x = 3;` `cmp/hi 2`. A `s < 0` or `s >= 0` that shows as `shld -31` (with a `not`) and a test is an inline
+  `bool` helper (`Failed(s)`, `Succeeded(s)`).
+- **`mov.l @(r0,rN)` with table and index swapped**: regclass makes the operand with a pointer flag the base and sends the
+  other to r0. A table address that went through an `unsigned` has no flag, so the table gets r0 and the index another
+  register (`nv_ats_error.cc`, 118 to 0).
