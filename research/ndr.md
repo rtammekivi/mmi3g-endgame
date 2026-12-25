@@ -172,9 +172,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   differently; single-exit and early-return forms tried. `publishQueues` (0x8054478, both queues into values
   0x203b5/0x203b4 via `CValue::setElement`): 157 of 168, register allocation and the reused `this + 0xf68`.
   `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
-  the force flag to a 72-byte frame where ours needs 76. `addLVMResources` (0x8055378): 199 of 296 with the
-  extended-userflags case first and the split index kept in its own local; register allocation (the `memset`
-  address and the count). `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
+  the force flag to a 72-byte frame where ours needs 76. `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
   `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
   registers only. `initializeLVM` (0x8055ac8, mounts each entry of value 0x203bb, waits for `mf64` (+0xf64)
   between them): 212 of 304; same frame and flow, the hoisted `this + offset` pointers sit in other spill slots.
