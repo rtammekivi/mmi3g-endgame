@@ -576,10 +576,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   where the original shares r8 between `o` and the member list. `CThreadSupervision::threadInit` (0x8049870):
   130 of 170, a permutation of the callee-saved registers over the whole loop; `threadRun` (0x8049428): 17 of
   148, the original loads the `+0xbc` field base after the `threadLoops()` call, ours before it.
-- `CStartup::stage2` (0x804b640): 7 of 136; the `sis` configuration strings go through an inline `*s ? s : 0`
-  (written in place, fold drops the test), and the original loads `sisMain`'s address into r0 and the `2` for
-  the sixth argument into r1, ours r9 and r0; setting `r = 0` before the call or folding the call into the test
-  were worse.
 - The timer list's `add` (0x8043b00): 28 of 112, the original keeps `this` in r9 and the delay in r8, ours the
   other way round (a separate delay local, statement orders of the `nextTimer++` and the count tried); one
   exit with `break` was what took it from 88. `release` (0x8043d30): 25 of 31, the original starts the loop

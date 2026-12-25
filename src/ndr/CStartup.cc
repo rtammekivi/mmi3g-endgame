@@ -93,7 +93,59 @@ extern CClassInfo startupClass __asm__("d_0809af9c");
 extern CClassInfo iosObjectClass __asm__("d_0809abf8");
 extern CClassInfo storageQueueClass __asm__("d_0809afa4");
 extern CIOSErrorObject errorObject __asm__("d_0809ac10");
+extern char gCfgPath[] __asm__("d_080996f8");
+extern char gBinPath[] __asm__("d_08099678");
+extern char gLogPath[] __asm__("d_080995f8");
 static void ndrSystemDestroy() __asm__("FUN_08049e8c");
+
+class CSisConfig {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual int processConfig();
+};
+
+CSisConfig *sisMain(int id, const char *cfg, const char *bin, const char *log, int a, int b) __asm__("FUN_080691b4");
+
+static inline const char *optStr(const char *s)
+{
+    return *s ? s : 0;
+}
 
 static void cmdLineDestroy() __asm__("FUN_0804afd8");
 CContainer *rootObject() __asm__("FUN_08048abc");
@@ -270,6 +322,28 @@ int CStartup::stage1()
     CTrace::point(1400, 14);
     CTrace::log(5, "stage1 [ms] %d\n", t1 - t0);
     return 1;
+}
+
+int CStartup::stage2()
+{
+    int r = 1;
+    unsigned t0 = getTimeMs();
+    if (optStr(gCfgPath) != 0) {
+        CSisConfig *c = sisMain(0x7c00000a, optStr(gCfgPath), optStr(gBinPath), optStr(gLogPath), 10, 2);
+        if (c->processConfig() == 0) {
+            debugErr("sismain failed to process config file (%s)\n", optStr(gCfgPath));
+            CTrace::instance();
+            CTrace::point(1400, 1);
+            CTrace::log(5, "failed to process sis config file (%s)", optStr(gCfgPath));
+            exit(-1);
+        }
+        r = 0;
+    }
+    unsigned t1 = getTimeMs();
+    CTrace::instance();
+    CTrace::point(1400, 14);
+    CTrace::log(5, "stage2 [ms] %d\n", t1 - t0);
+    return r;
 }
 
 int CStartup::run()
