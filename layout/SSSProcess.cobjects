@@ -462,6 +462,7 @@
 0808287c src/SSSProcess/spm/SPMResult_CompareFlags.c
 080828b0 src/SSSProcess/spm/SPMResult_CompareF8.c
 080828e4 src/SSSProcess/spm/SPMResult_CompareStrings.c
+08082918 src/SSSProcess/spm/SPMResult_RemoveDuplicates.c
 08082adc src/SSSProcess/spm/SCLFile_ReadInt32.c
 08082b74 src/SSSProcess/spm/SCLFile_ReadString.c
 08082c38 src/SSSProcess/SCLList_980.c

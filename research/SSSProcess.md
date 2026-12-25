@@ -223,7 +223,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
   40 s permuter run tried).
 - SPM and DSR: `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
-  `0808306c` (70), `08082918` (28), `08077d68` (14),
+  `0808306c` (70), `08077d68` (14),
   `0807d830` (52), `08083934` (`SCLFile_GetCollation`, 10 lines: the original zeroes a register of its own after the null tests (`mov #0,r12` in the `bf.s` slot) and stores it as `str = 0` after the failed ReadString8, and copies `collation` early; ours takes the zero from the StrLen result (`mov r0,r11`). An extra zeroed local assigned there is folded back to the result register by cse; `if (ret != 1)` after StrLen moves it to the FindTag result; sequential `if (ret == 1)` blocks are further off; draft `out/drafts/SCLFile_GetCollation.c`).
 - Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
   the heap. The original allocates `child` before the two heap values; ours has `child` at 7 references across 83

@@ -12705,3 +12705,11 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
   `-fcse-skip-blocks` from stepping over the block; `goto done;` to a label ahead of the one `return ret;` is a single
   conditional jump, the block is skipped and the later index is shared (`SaopDbgInfo_Trace`, 110 to 0; the firmware's
   branch goes straight to the epilogue, past the `dynstring_deInit`). The diagnosis flags change nothing in this case.
+- **`mov #0,r0` for the failed-argument return at the top where ours keeps a zero in r3 and stores it as the locals'
+  zero**: `int ret;` without initialiser, set only in the arm (`if (a == 0 || b == 0) ret = 0; else ...`). The zero inits
+  of an inlined helper then come from the `or` result of the null test, known zero on that path (`mov.l r1,@r14`), and
+  `ret` can live in r0 (`SPMResult_RemoveDuplicates`).
+- **Which of two zero-initialised locals of a helper is spilled, the other's register being stored as its zero** (`mov.l
+  r13,@(12,r14)` with r13 the counter): the one in the register is declared first. **A spilled `i` loaded twice at a loop
+  head (`mov.l @r14,r8; mov.l @r14,r10`) where ours copies `mov r8,r10`**: `j = i + 1;` stands ahead of `kept = i;`,
+  before cse knows the two as equal (same function, 190 to 0).
