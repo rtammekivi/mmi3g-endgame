@@ -13128,3 +13128,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`level = (int)whole; if (rest < 0) level--;` takes its register too early:** the count of references decides (`-dg`, `-dl`). `int part = (int)whole;
   level = part; if (rest < 0) level = part - 1;` gives the same code with one reference less on the variable, and a copy set after the last call
   (`resetTiles(); level = otherLevel;`) lands in that call's delay slot (`CG3DRenderer::levelFor`, `092f8e5c`).
+- A function that ends in `bf.s end; mov #1,r0; mov #0,r0` after a call and leaves a failed check with `bt over; bra end; mov #0,r0` has one
+  shared `return 0` at its end that several arms fall into: write the check as `if (ok) { ...; return 1; }` inside an `else if` chain. An early
+  `return 0` gives `negc`/`subc` for the last test and lets the failed check reuse the `bra` of an earlier arm (`CGyroKalman::load`).

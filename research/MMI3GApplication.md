@@ -5636,7 +5636,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CSensorPhalanx::encodeCalibration` 09377cb0, 37: the last write loads the function address again instead of keeping it in r10
 - `CGyroKalman::store` 0937bd0c, 130: the write function's address gets r8 instead of r12, all else follows from it
 - `CGyroKalman::trace` 0937c29c (95 of 504): the standstill flag is computed after the call of `sensorPhalanx()` as `subc; add #1`; with a getter it is computed before the call, with `? 1 : 0`, `!= 0` or a cast it is `negc` with the -1 shared with `hasHeading()`. The reference to the counters at 1084 is right.
-- `CGyroKalman::load` 0937c8b0, 9 lines: the last `load() ? 1 : 0` is a branch in the firmware and a `negc` or `subc` in the draft, and one delay slot is filled from the epilogue. Ruled out: a result variable, an else-if chain, `!= 0`, inverted test.
 - `CGyroKalman::checkMovement` 0937df60, 3: the stack adjustment after the first trace is scheduled one instruction later
 - `CGyroKalman::processSample` 0937eac4, 44 bytes: `time` and `isValid` swap r8 and r9, and one fadd in the offset arm has the other destination
 - `CGyroKalman::addSensors` 0937f348, 5: flag bit 5 is read with a zero extension or shad; the firmware uses mov.b and shlr2, shlr
