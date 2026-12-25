@@ -6004,6 +6004,11 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `08273434` (`xacGetMetaInfo`), same 2004 bytes, 16 lines differ in four spots: the firmware forms `&count` before
+  `&offsets` for the call of `xacGetBlockIndex`; in the reading of the attribute's flags the `add #28` comes before the shift
+  of the index (near half) and the pointer is copied to `r3` and back (far half); in the loop over the links the swapped word is
+  extended in the delay slot's place. Ruled out: a helper with swapped arguments (right registers, swapped stack slots), a
+  struct of both, helpers for the flags pointer, `testBit`. Draft: `out/drafts/08273434_xacMetaInfo.c`.
 - `0827659c` (`xacReadTmcInfo`, the reading of a traffic location), 1073 of 1081 instructions, 62 lines differ: in the plain
   half the shared result sits in `r3` (firmware `r1`, which then fills the delay slots with `mov #-1,r1`), because
   `update_equiv_regs` lengthens a result set to -1 several times and it is allocated after the offset; in the packed half
