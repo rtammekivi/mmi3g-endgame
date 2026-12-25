@@ -932,6 +932,7 @@
 080b09b4 src/SSSProcess/starrec/DsrF_GetResult.c
 080b1450 src/SSSProcess/starrec/DsrF_StartSpeakerTraining.c
 080b1554 src/SSSProcess/starrec/DsrF_ContinueTraining.c
+080b1628 src/SSSProcess/starrec/DsrF_RequestResultAlternativeEx.c
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
 080b18c4 src/SSSProcess/starrec/DsrF_StartTraining.c
 080b19a0 src/SSSProcess/starrec/DsrF_LoadSpeaker.c
@@ -942,6 +943,7 @@
 080b20f8 src/SSSProcess/EncoderWbe11_1577.c
 080b21b0 src/SSSProcess/starrec/SearchTask_Clear.c
 080b21d8 src/SSSProcess/starrec/Search_TakeError.c
+080b2224 src/SSSProcess/starrec/SearchTask_Create.c
 080b2328 src/SSSProcess/starrec/SearchTask_MarkRecords.c
 080b2478 src/SSSProcess/starrec/seg_RingNext.c
 080b24b0 src/SSSProcess/starrec/seg_RingPrev.c
@@ -1307,6 +1309,7 @@
 080e37e4 src/SSSProcess/ExportChannel_2024.c
 080e381c src/SSSProcess/stts/ExportChannel_Send.c
 080e3878 src/SSSProcess/stts/ExportChannel_SendInfo2Router.c
+080e38e8 src/SSSProcess/stts/ExportChannel_SendMsg.c
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
 080e39b8 src/SSSProcess/stts/ExportChannel_Shut.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c

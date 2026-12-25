@@ -10689,12 +10689,14 @@ split src/MMI3GApplication/mapviewer/CGMapNameCollection_streets.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_select.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_presorted.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_targets.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_tmc.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_steps.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_poi.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_response.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_event.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_lookup.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_collect.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_shapes.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_circle.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_poi.cc
