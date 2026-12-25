@@ -139,9 +139,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `SSVERulePatternList_GetFileName4Rule` (`080703f0`): 283 of 356 halfwords; the original spills the rule name, file name
   and dot index, ours keeps them in registers. Probably an inlined helper builds the "@voice:" name. `080706d4`
   (`LookUp4IncompleteEncodedVEPrompt`): 3 of 352 halfwords, the "@voice:" text is in r8 instead of r11.
-- `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
-  swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
-  early returns and nested ifs tried.
+- `08070e54` (`ReadFileToBuffer`, 13 of 130, size right: `size` in r10 and `ret` in r11 swapped): `ret = 1; if (size < 0) ret = 0;` and `size != StarRec_PAL_fread(...)` match the rest; declaration orders, early returns, nested ifs, `&&`/`||` groupings, split-lifetime locals and an inline read helper tried.
 - `prompterInitConceptPrompting` (`080584cc`): the frame is 24 bytes in the original and 20 in the draft: the constant 6 of
   the `inst == 0` arm and the zero of the stack arguments (r3, saved at `@(20,r14)`) are separate values there. The delay
   computation reads `f184` and `f188` in the other order. The calls and blocks match. Only one draft was tried.

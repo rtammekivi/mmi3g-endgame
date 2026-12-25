@@ -316,6 +316,7 @@
 08070048 src/SSSProcess/verulelist/CreateVERulePatternListElement.c
 0807015c src/SSSProcess/verulelist/SSVERulePatternList_SetVERulePatternInList.c
 0807030c src/SSSProcess/verulelist/SSVERulePatternList_FindVERuleInList.c
+08070994 src/SSSProcess/verulelist/SSVERulePatternList_SetIncompleteEncodedVEPrompt.c
 08070b3c src/SSSProcess/verulelist/SSVERulePatternList_DeInit.c
 08070bc8 src/SSSProcess/verulelist/SSVERulePatternList_RequireVEPrompt.c
 08070c50 src/SSSProcess/verulelist/SSVERulePatternList_RemoveVEPrompt.c
