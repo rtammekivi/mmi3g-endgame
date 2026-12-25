@@ -12785,3 +12785,14 @@ A constant pool two insns too early with all code equal: a test through a helper
 - `add #8,r15` after the last call, before a destructor: that object's scope ends in an inner block ahead of `return`
   (a `return` in the same block throws the pending pops away).
 - `x == 2 || x == 3` left as two compares goes through an inline accessor; on a plain member GCC folds it to a range.
+- One index `int i` declared ahead of several loops against `for (int i ...)` in each: with separate ones GCC gives every
+  loop its own pseudo and the callee-saved registers of the whole function move. Try it first when many lines differ by registers.
+- Address pointers that overlap where yours follow each other (`mov r14,r2; add #60,r2` with `mov.w =128,r1` between):
+  both were arguments of one inline helper (`advance(offset, drawn, position, size, step)`).
+- `@(r0,r14)` against `@r9` for the same stack address: at `-Os` GCSE reuses an address only when a single computation of it
+  reaches. A reference to the array element (`const Point &course = deltas[1]`) declared before the loops, or two separate
+  values instead of a two-member object, decides which form comes out.
+- The prologue stores the last register argument in the delay slot of the first call (`mov.l r7,@(16,r0)` after `jsr`): that
+  argument is a class passed by value (by invisible reference), not a `const &`.
+- An address computed after a call inside the assigned value: the assignment is a setter (`next.setY(value(..))`); `next.m_y = ..`
+  computes it before the call.
