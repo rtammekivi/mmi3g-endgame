@@ -5122,9 +5122,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   inline helper for the larger extent.
 - `08f209a4` (`CLwtSDSDataCollectorSpellchars::moveToFirst`): 144 against 136. The firmware spills the statistics address and the character
   pointer to the stack and derives the end of the text from the former. Ruled out: index and pointer loops, a separate end pointer.
-- `08f21964` (`CLwtSDSDataCollectorStrList::getData`): right size, 12 lines. For the arguments of the "Seek failed" trace the firmware copies
-  the address of the location and reads it with a post-increment; a reference to the location reads the index first.
-  Needs a nested test of a flag for the positioned record and `_Ctype` declared as a constant pointer.
 - `08f22cb8` (`CLwtSDSRowData` constructor): 105 against 99. The firmware has the zero of the first loop test in its own register and so keeps
   the created flag on the stack. Ruled out: `bool`, a guard before the loop, `do`, unsigned index.
 - `08f22e18` (`CLwtSDSFileHeader` constructor): only the store order and address registers differ (31 lines after permuting the statements);
