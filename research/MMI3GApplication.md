@@ -6046,6 +6046,14 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   function scope; the zero angle is a `const float` ahead of `glClearColor`. Ruled out: `*const` parameters, helpers for the
   tunnel test and the maneuvers, vertices as struct, flat array or stores after `memset`, `-fno-builtin`, rerun cse.
   Draft: `out/drafts/080bc854_drawTile.cc`.
+- `082b6f94` `handleDbmJobs`: 68 lines, same size (draft `out/drafts/082b6f94_handleDbmJobs.cc`); frame, blocks and
+  calls match. Three things left, the rest is registers that follow from them. (1) The corridor branch of the OK state
+  loads the address of `rgTrace` before `routeWay(2)` and uses it only in the "opt. Korridor" trace; ours loads it there.
+  gcse hoists only into the immediate dominator of two blocks, and that block has one such child here. (2) After
+  `get_dbm_status("handle_dbm_jobs/5")` and in the reset, each store of 0 loads its own 0; ours shares one register.
+  `bool`, inline setters, `switch` and `?:` change nothing or lose. (3) `isOptimizeForced` is cleared with the result
+  of `isPriorityRaised` instead of the zero of `isNeeded`. The names object sits on the stack from the start
+  (`volatile` in the draft), or its slot swaps with `distance`.
 - `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
   channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
   (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
