@@ -12650,3 +12650,17 @@ the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
   are different fields of one struct type, which is the only case sched2 treats as independent without strict aliasing.
   An `int m_values[n]` placeholder hides that: give both sides the real struct (`TLitPoint m_lower` in the area and
   `TLitPoint m_position` in the result, so the store of `m_x` does not hold back the load of `m_y`).
+- A default for a zero member where the firmware loads into a scratch register and copies in the delay slot
+  (`mov.l @(24,r10),r1; tst r1,r1; bf.s L; mov r1,r12; mov.w #2500,r12`, ours loads straight into `r12` with a plain
+  `bf`): the member is read in the condition and again in the branch, `if (request.m_width) width = request.m_width;
+  else width = DefaultWidth;`. A local tested with `!width`, `?:` in any form and the default set first all load
+  straight into the variable (MMI3GApplication `CLwtPoiSearchManager::startNameSearch`).
+- A local the firmware keeps in a stack slot although its address is never taken (frame 4 bytes larger, the value
+  stored and loaded back around calls) is a spilled pseudo: one more value is live over the calls than in ours. Look
+  for an address the firmware computes before the calls and keeps in a saved register (`mov r11,r8; add #36,r8`):
+  a pointer local to the member object set ahead of the calls (`CLwtPoiSearch *search = &m_search;`) fills the last
+  register and spills the other value (same function).
+- A block that ends in `bra L; <first epilogue insn>` right before the epilogue, entered only by a branch that carries
+  the block's one statement in its delay slot: another one-statement block sat between it and the exit and went into
+  the delay slot of its own jump. The early `result = 1` for a missing member is then the `else` at the end
+  (`if (m_vectors) { ... failed: result = 7; } else { result = 1; }`), not `if (!m_vectors) result = 1; else`.
