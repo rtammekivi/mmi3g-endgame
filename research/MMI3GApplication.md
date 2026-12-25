@@ -5240,16 +5240,18 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
   rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
   layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
-- `0927131c` (`CGMapStyleTrail::update`): 2 of 438 lines, the symptom of `0926af54`: without traces the firmware stores
-  `m_lines[1].m_isEnabled` between the address of `m_lines[2]` and its store. Ruled out: all store orders, chained stores, references,
-  pointers, loops, a local zero.
 - `09270c20` (`CGNamingTexturedInitializer::initialize`): 34 of 513 lines. The counter's zero in `r8` is reused for the glyph
   constructor's zeros (the firmware has a separate `r3`), and the first parameter spill and the arguments of the last `upload` call are
   ordered differently. Ruled out: about 40 single flags, places and types of the counter, length helpers, `?:`.
 - `09286a5c` (`CGMapNameManager::setVisible`): 4 of 109 lines. When nothing is selected the firmware stores `m_isSelectionChanged` before
   `m_selection.m_number`. Ruled out: all orders of the five stores, chained assignments, an inline `set` on the key.
-  Draft `out/drafts/09286a5c.cc`. Also ruled out: the result assigned from `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one
-  chained assignment, returning the member.
+  Draft `out/drafts/09286a5c.cc` (best draft `out/drafts/neon15b/MMI3GApplication/09286a5c.cc`). Also ruled out: the result assigned from
+  `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one chained assignment, returning the member; all 720 permutations
+  of `result` with the five stores, moving `result = 1` in the target branch, `const int number`, `bool isChanged`, `volatile`/pointer casts,
+  member inline helpers, and single GCC 3.4 flags / GCC 3.3. In `.lreg`/`.sched2`, placing `m_isSelectionChanged` inside the three `m_selection`
+  stores grows the `this + 0x43c` base's live length from 16 to 18 (18/6 > 4/2, swapping `r1`/`r2` with `999`) and `number`'s from 56 to 57
+  (tying `type` and swapping `r9`/`r10`); placing it after `m_selection` matches all registers and pool order, leaving `m_selection.m_number`
+  ahead of `m_isSelectionChanged` at `t=27` solely by LUID tiebreak.
 - `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
   the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
 - `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
@@ -5273,11 +5275,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - 09281c9c (`CGMapNameCollection` constructor): 9 of 240 lines, order only. The store of the member at 4 comes before the spill of
   the handler parameter, and in the last loop the store through the 16-byte step comes earlier. A base at offset 4, a base with
   an argument and all single moves of the loop's nine statements were tried.
-- `09287700` (`CGMapNameManager::placeTmcSigns`): 3 of 161 lines, with the `appendName` of `placeTargets`: in the inlined `markShown`
-  the type and the factor 24 swap `r1` and `r2`. A plain `return append(...)` fixes that but moves the first 24 to `r2`. Ruled out: other
-  forms of both helpers, array accessors.
-  Draft `out/drafts/09287700.cc` (with `appendName`: 3 lines; with a plain `append` in the test only the first 24 differs, `r2` for `r1`). Also ruled
-  out: the shown count through a pointer variable `m_names + name->m_type` in place of `markShown` (same registers, one `add` more).
 - `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
   after `update`, the firmware keeps it. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
 - `09287f20` (`CGMapNameManager::placeLine`): 88 of 312 lines, 15 with `-fno-gcse`: as `placeStreetSign`; `isPlaced` is on the stack in
