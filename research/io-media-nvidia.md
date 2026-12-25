@@ -1597,9 +1597,8 @@ they wait for a separate agent with a fresh approach.
   `nv_timer_thread.cc` (0x8163fc0, the timer thread): loop.c hoists only the `pthread_cond_timedwait` address
   (`-fno-loop-optimize` hoists the lock's instead), and the seconds are an `unsigned long` local, `ts.tv_sec = sec;
   ts.tv_nsec = (next - sec * 1000) * 1000000;`.
-- Parked: `FUN_08168ba0`/**Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
-  constructors: the member-struct init stores are scheduled differently; plain body assignments were worse),
-  **Hard-parked.** Rounds m7, m8, m9, m10, m11, m12, hp2, hp6, hp10, hp20, hp29, hp33. `FUN_081608c0` (`park/nvma_ring_term.cc`, 17 of 144: m12: the busy wait as `goto test; body: wait(); test: if
+- `nv_spy_listener_ctor.cc` (`FUN_08168ba0`/`FUN_08168de0`, LSDA `0x0837c57e`): `m_targetA`, `m_targetB`, `unsigned char m_addr[5]`, and `unsigned long m_port` are direct members initialized in the ctor body (`m_targetA = 0; m_targetB = 0; m_port = 0; memset(m_addr, 0, 5);`, matching `nv_spy_params.cc`), not an `NvSpyStats` sub-object; `NvSpyRect::h` and `NvSpyMode::on`/`paused` are `long` (strict aliasing separates them from the `int` fields).
+- Parked: **Hard-parked.** Rounds m7, m8, m9, m10, m11, m12, hp2, hp6, hp10, hp20, hp29, hp33. `FUN_081608c0` (`park/nvma_ring_term.cc`, 17 of 144: m12: the busy wait as `goto test; body: wait(); test: if
   (busy) goto body;` puts its block before the test's, which fits every regrename pick (rnsim); left only the
   reserve arm's own `put` load and the 4-byte pool shift it causes. Before m12: the first wait loop calls through `nvma_ops_obj.wait`
   (`@(0,rN)`), the second through `nvma_ring_ops_obj.wait`; left: the busy loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
