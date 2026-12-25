@@ -1227,13 +1227,9 @@ they wait for a separate agent with a fresh approach.
 - A store to a member of a member (`m_st.x = 0`) written in the outer constructor body carries the full field path, so
   sched2 tells it apart from an outer field at the same displacement off a reused base register; the same store in
   the member's inline constructor (`CNvCdDrive` C1, `cd_drive_ctor.cc`) conflicts and hoists the outer store.
-- **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_081937c0` (SPU output select, `src/io-media-nvidia/park/nv_spu_set_out.cc`, LSDA 0x837d010): the size
-  matches with `FpsBc *bc = &s->bc` and `FpsCur *cur = &s->cur` locals (70+ lines left). The original loads the
-  `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
-  with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
-  don't give that, nor does a member function `FpsSpu::set_out` or an inline taking `cur`/`bc` as parameters (119).
-  `s->out_id = id` after the `FpsScope` gives 224 bytes against 240; the original builds the first call's flag
-  argument with `sett; movt` (m5, 69-70 over the head orders).
+- `nv_spu_set_out.cc` (`FUN_081937c0`, LSDA 0x837d010): matched with `s->out_id = id;` right after `FpsScope`,
+  `cur->x2c = 0;` (`long x2c`, distinct alias set from `FpsArea`) before `FpsArea area = { a, b };` and `FpsBc *bc`,
+  and a folded `int r = 0; ... if (r != 0) return r;` check producing the `sett; movt` call-site `#1` before `fps_render_area`.
 - A volatile `__asm__ ("" : : "r" (x))` adds a reference and is a scheduling barrier; swept over every statement
   boundary and the commonest locals (greedy, up to five insertions) it matched `mp4_open.cc`, `mp4_track_map_time.cc`,
   `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads, and brought
