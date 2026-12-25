@@ -5,7 +5,11 @@
 #include "qemu/timer.h"
 #include "qemu/units.h"
 #include "qapi/error.h"
+#include "qemu/main-loop.h"
+#include "qemu/rcu.h"
+#include "qemu/thread.h"
 #include "hw/pci/pci_device.h"
+#include "hw/core/qdev-properties.h"
 #include "hw/sh4/mmi3g.h"
 #include "hw/sh4/mmi3g_nv18.h"
 #include "qemu/module.h"
@@ -25,6 +29,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GNV18, MMI3G_NV18)
 #define USER_DMA_PUT 0x40
 #define USER_DMA_GET 0x44
 #define USER_REF 0x48
+#define PFIFO_CACHE_ERROR 0x002080
 #define PFIFO_CACHE1_PUSH1 0x003204
 #define PFIFO_CACHE1_STATUS 0x003214
 #define PFIFO_CACHE1_DMA_PUSH 0x003220
@@ -39,6 +44,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GNV18, MMI3G_NV18)
 #define FB_SIZE VRAM_SIZE
 #define NR_CHANNELS NV18_NR_CHANNELS
 #define NR_SUBCH 8
+#define KICKS 1024
 
 #define PMC_INTR_0 0x000100
 #define PMC_INTR_EN_0 0x000140
@@ -94,8 +100,21 @@ static const struct {
     { 0x6033d4, 3 },
 };
 
+typedef struct {
+    unsigned chid;
+    uint32_t put;
+} Kick;
+
 struct MMI3GNV18 {
     PCIDevice parent_obj;
+
+    bool async;
+    QemuThread thread;
+    QemuMutex lock;
+    QemuCond work, done;
+    Kick kick[KICKS];
+    unsigned kick_rd, kick_n;
+    QEMUBH *irq_bh;
 
     MemoryRegion regs, vram;
     uint8_t *store;
@@ -112,7 +131,7 @@ struct MMI3GNV18 {
 
 static uint32_t pmc_intr(MMI3GNV18 *s)
 {
-    uint32_t v = s->pgraph_intr ? PMC_INTR_PGRAPH : 0;
+    uint32_t v = qatomic_load_acquire(&s->pgraph_intr) ? PMC_INTR_PGRAPH : 0;
 
     if (nv18_video_pending(s->video)) {
         v |= PMC_INTR_PMEDIA;
@@ -128,7 +147,8 @@ static uint32_t pmc_intr(MMI3GNV18 *s)
 
 static void nv18_update_irq(MMI3GNV18 *s)
 {
-    bool pending = (s->pgraph_intr & ldl_le_p(s->store + PGRAPH_INTR_EN)) ||
+    bool pending = (qatomic_load_acquire(&s->pgraph_intr) &
+                    ldl_le_p(s->store + PGRAPH_INTR_EN)) ||
                    nv18_video_pending(s->video);
 
     for (int h = 0; h < 2; h++) {
@@ -342,7 +362,9 @@ static void write_notifier(MMI3GNV18 *s, uint32_t inst)
     stq_le_p(n, ns);
     stl_le_p(n + 8, 0);
     stl_le_p(n + 12, 0);
-    dma_write(s, inst, 0, n, sizeof(n));
+    dma_write(s, inst, 0, n, 12);
+    smp_wmb();
+    dma_write(s, inst, 12, n + 12, 4);
 }
 
 static void pgraph_load_ctx(MMI3GNV18 *s, unsigned chid, unsigned subc,
@@ -378,8 +400,12 @@ static void do_notify(MMI3GNV18 *s, unsigned chid, unsigned subc,
         stl_le_p(s->store + PGRAPH_TRAPPED_ADDR,
                  chid << 20 | subc << 16 | mthd);
         stl_le_p(s->store + PGRAPH_TRAPPED_DATA, val);
-        s->pgraph_intr |= PGRAPH_INTR_NOTIFY;
-        nv18_update_irq(s);
+        qatomic_or(&s->pgraph_intr, PGRAPH_INTR_NOTIFY);
+        if (s->async) {
+            qemu_bh_schedule(s->irq_bh);
+        } else {
+            nv18_update_irq(s);
+        }
     }
 }
 
@@ -399,7 +425,7 @@ static void fifo_method(MMI3GNV18 *s, unsigned chid, unsigned subc,
         sc->class = ctx ? pramin_rd(s, sc->inst) & 0xfff : 0;
         return;
     case MTHD_SET_REF:
-        s->ch[chid].ref = val;
+        qatomic_set(&s->ch[chid].ref, val);
         return;
     case MTHD_SET_DMA_NOTIFY:
         ctx = ramht_lookup(s, chid, val);
@@ -430,14 +456,21 @@ static uint32_t channel_pushbuf(MMI3GNV18 *s, unsigned chid)
     return (pramin_rd(s, RAMFC + chid * RAMFC_SIZE + 0xc) & 0xffff) << 4;
 }
 
-static void fifo_kick(MMI3GNV18 *s, unsigned chid)
+static void set_get(MMI3GNV18 *s, unsigned chid)
+{
+    uint8_t *p = s->store + USER_BASE + chid * 0x10000 + USER_DMA_GET;
+
+    qatomic_store_release((uint32_t *)p, cpu_to_le32(s->ch[chid].get));
+}
+
+static void fifo_run(MMI3GNV18 *s, unsigned chid, uint32_t put)
 {
     Channel *c = &s->ch[chid];
     uint32_t inst = channel_pushbuf(s, chid);
     uint32_t hdr;
     unsigned budget = 1 << 20;
 
-    while (c->get != c->put && budget-- &&
+    while (c->get != put && budget-- &&
            (ldl_le_p(s->store + PGRAPH_FIFO) & 1)) {
         if (!dma_read32(s, inst, c->get, &hdr)) {
             qemu_log_mask(LOG_GUEST_ERROR, "nv18: ch%u pushbuf read fault "
@@ -451,6 +484,7 @@ static void fifo_kick(MMI3GNV18 *s, unsigned chid)
             if (!c->ninc) {
                 c->mthd += 4;
             }
+            set_get(s, chid);
         } else if ((hdr & 0xe0000003) == 0x20000000) {
             c->get = hdr & 0x1ffffffc;
         } else if ((hdr & 3) == 1) {
@@ -468,7 +502,69 @@ static void fifo_kick(MMI3GNV18 *s, unsigned chid)
             c->get += 4;
         }
     }
-    stl_le_p(s->store + USER_BASE + chid * 0x10000 + USER_DMA_GET, c->get);
+    set_get(s, chid);
+}
+
+static void *gpu_thread(void *opaque)
+{
+    MMI3GNV18 *s = opaque;
+
+    rcu_register_thread();
+    qemu_mutex_lock(&s->lock);
+    for (;;) {
+        Kick k;
+
+        while (!s->kick_n) {
+            qemu_cond_wait(&s->work, &s->lock);
+        }
+        k = s->kick[s->kick_rd];
+        qemu_mutex_unlock(&s->lock);
+        fifo_run(s, k.chid, k.put);
+        qemu_mutex_lock(&s->lock);
+        s->kick_rd = (s->kick_rd + 1) % KICKS;
+        s->kick_n--;
+        qemu_cond_broadcast(&s->done);
+    }
+    return NULL;
+}
+
+static void fifo_kick(MMI3GNV18 *s, unsigned chid)
+{
+    Kick k = { chid, s->ch[chid].put };
+
+    if (!s->async) {
+        fifo_run(s, k.chid, k.put);
+        return;
+    }
+    qemu_mutex_lock(&s->lock);
+    while (s->kick_n == KICKS) {
+        qemu_cond_wait(&s->done, &s->lock);
+    }
+    s->kick[(s->kick_rd + s->kick_n++) % KICKS] = k;
+    qemu_cond_signal(&s->work);
+    qemu_mutex_unlock(&s->lock);
+}
+
+static void gpu_drain(MMI3GNV18 *s)
+{
+    if (!s->async) {
+        return;
+    }
+    qemu_mutex_lock(&s->lock);
+    while (s->kick_n) {
+        qemu_cond_wait(&s->done, &s->lock);
+    }
+    qemu_mutex_unlock(&s->lock);
+}
+
+static bool engine_reg(hwaddr addr)
+{
+    return (addr >= 0x002000 && addr < 0x004000) ||
+           (addr >= 0x400000 && addr < 0x402000 && addr != PGRAPH_INTR &&
+            addr != PGRAPH_INTR_EN) ||
+           (addr >= PRAMIN && addr < USER_BASE) ||
+           (addr >= USER_BASE && addr < USER_END &&
+            (addr & 0xffff) == USER_DMA_GET);
 }
 
 static int vga_port(hwaddr addr, bool *data)
@@ -509,7 +605,10 @@ static uint64_t nv18_read(void *opaque, hwaddr addr, unsigned size)
         return v;
     }
     if (addr >= USER_BASE && addr < USER_END && (addr & 0xffff) == USER_REF) {
-        return s->ch[(addr - USER_BASE) >> 16].ref;
+        return qatomic_read(&s->ch[(addr - USER_BASE) >> 16].ref);
+    }
+    if (addr < USER_BASE && addr != PFIFO_CACHE_ERROR && engine_reg(addr)) {
+        gpu_drain(s);
     }
     if (addr == PMC_INTR_0 || addr == PCRTC_INTR(0) ||
         addr == PCRTC_INTR(1)) {
@@ -521,7 +620,7 @@ static uint64_t nv18_read(void *opaque, hwaddr addr, unsigned size)
     case PMC_INTR_0:
         return pmc_intr(s);
     case PGRAPH_INTR:
-        return s->pgraph_intr;
+        return qatomic_load_acquire(&s->pgraph_intr);
     case PCRTC_INTR(0):
         return s->crtc_intr[0];
     case PCRTC_INTR(1):
@@ -580,7 +679,7 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
         return;
     }
     if (addr == PGRAPH_INTR) {
-        s->pgraph_intr &= ~val;
+        qatomic_and(&s->pgraph_intr, ~val);
         nv18_update_irq(s);
         return;
     }
@@ -592,6 +691,9 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
         s->crtc_intr[addr == PCRTC_INTR(1)] &= ~val;
         nv18_update_irq(s);
         return;
+    }
+    if (engine_reg(addr)) {
+        gpu_drain(s);
     }
     stn_le_p(s->store + addr, size, val);
     if (addr == PMC_INTR_EN_0 || addr == PGRAPH_INTR_EN ||
@@ -637,6 +739,20 @@ static const MemoryRegionOps nv18_ops = {
     .valid.max_access_size = 4,
 };
 
+static void nv18_irq_bh(void *opaque)
+{
+    nv18_update_irq(opaque);
+}
+
+static void nv18_reset(DeviceState *d)
+{
+    gpu_drain(MMI3G_NV18(d));
+}
+
+static const Property nv18_props[] = {
+    DEFINE_PROP_BOOL("async", MMI3GNV18, async, true),
+};
+
 static void nv18_realize(PCIDevice *d, Error **errp)
 {
     MMI3GNV18 *s = MMI3G_NV18(d);
@@ -658,6 +774,14 @@ static void nv18_realize(PCIDevice *d, Error **errp)
                      PCI_BASE_ADDRESS_MEM_PREFETCH, &s->vram);
     s->gr = nv18_gr_new(s);
     s->disp = nv18_disp_new(s, DEVICE(d));
+    if (s->async) {
+        s->irq_bh = qemu_bh_new(nv18_irq_bh, s);
+        qemu_mutex_init(&s->lock);
+        qemu_cond_init(&s->work);
+        qemu_cond_init(&s->done);
+        qemu_thread_create(&s->thread, "nv18", gpu_thread, s,
+                           QEMU_THREAD_DETACHED);
+    }
 }
 
 static void nv18_class_init(ObjectClass *klass, const void *data)
@@ -669,6 +793,8 @@ static void nv18_class_init(ObjectClass *klass, const void *data)
     k->device_id = 0x0187;
     k->revision = 0xa2;
     k->class_id = PCI_CLASS_DISPLAY_VGA;
+    device_class_set_props(DEVICE_CLASS(klass), nv18_props);
+    device_class_set_legacy_reset(DEVICE_CLASS(klass), nv18_reset);
 }
 
 static const TypeInfo nv18_types[] = {

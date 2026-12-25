@@ -159,7 +159,12 @@ static void mmi3g_reset(void *opaque)
 static void mmi3g_pci_devices(PCIBus *bus, const MMI3GVariant *v)
 {
     if (v->high) {
-        pci_create_simple(bus, PCI_DEVFN(1, 0), TYPE_MMI3G_NV18);
+        PCIDevice *gpu = pci_new(PCI_DEVFN(1, 0), TYPE_MMI3G_NV18);
+
+        if (!fast) {
+            qdev_prop_set_bit(DEVICE(gpu), "async", false);
+        }
+        pci_realize_and_unref(gpu, bus, &error_fatal);
     }
     mmi3g_usb_init(bus, 2);
 
