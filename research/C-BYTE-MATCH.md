@@ -12759,3 +12759,8 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
 - **One of several `Send(...); status = 6;` arms is not folded into the shared tail and has its `mov #6,r8` ahead
   of the `jsr` instead of in its slot**: that arm is written `status = 6; Send(...);`. Crossjumping compares from
   the end of the arms, so the swapped pair keeps it apart (`SPM_CheckLanguageSupportCB`, 439 to 3).
+- **A binary search whose loop is unrotated (`cmp/gt`, `bt` out, `bra` back) with the table pointer loaded once
+  ahead of it**: `for (;;) { if (lo > hi) break; ... }` and the table in a local declared last
+  (`int *words = net->words;`); read through `net->words[mid]` the load stays in the loop. **`mov.l @r1,r6; mov r6,r1`
+  for `mid = lo` where ours loads into `mid` and copies to `lo`**: `lo` is declared ahead of `hi`
+  (`DecoderNet_HasArc`).
