@@ -4275,7 +4275,7 @@ Parked functions, with the best attempt and what was ruled out:
   variable passed as the value.
   Global allocates the stream first (r12), then the tied pair: the first takes r13, the second steals r11 from the local that
   held the constructor's address. Also ruled out: a stream reference or pointer local, early returns, nested `if`s, inline
-  helpers taking the object or the stream (their copies of `this` are merged back into the parameter's pseudo).
+  helpers taking the object or the stream (their copies of `this` are merged back into the parameter's pseudo). One `__asm__ volatile ("");` at the top gives the registers (size 2424, `this` 2352) but keeps the prologue out of the body (14 lines); an asm use of the size and `CNetworkLong(size)` change the code. Draft `out/drafts/08204798.cc`.
 - Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
   delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
   reads, parameter types and flags ruled out.
@@ -5774,7 +5774,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
 - `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
   register, ours into the width's (`bit += from + width` gives the add but swaps the mask and the start). Ruled out: order
-  of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope.
+  of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope. With `bit += from + width` the start ranks 4242 (7 uses over 33) against 4166 for the mask (10 over 72): one `__asm__ volatile ("");` behind the width gives every register, and as a barrier keeps `mask = 0` and the delay slot store in place (6 lines). Behind the mask loop both grow; the first `mask = 0` moved to its loop changes the code. Draft `out/drafts/093b599c.cc`.
 - `093b6040` (`CRBDiagFormat::reformat`): 8 of 356 lines: `format / 100` ends in `shld #-5; extu.w`, ours is combined into
   `shld #11; shlr16`. Ruled out: inline helpers, casts, unsigned and int quotients, types of the group, no local.
 - `093b2860` (`CRBDiagIOSub::Impl::readFile`): 27 of 306 lines: the four stacked locals behind the 500 byte buffer go through one
