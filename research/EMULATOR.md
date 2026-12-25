@@ -78,7 +78,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
   WAV, otherwise the phone sends a 1 kHz sine.
 - QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
-- The guest runs with `-icount shift=2,sleep=on`: the same guest timeline in every boot (Timing). `ICOUNT=0` runs it
+- The guest runs with `-icount shift=2,sleep=on` and halts while procnto is idle (Timing); `-machine fast=off` turns
+  that off and gives the same guest timeline in every boot. `ICOUNT=0` runs it
   in real time, which boots on devbox but not on a slower host (the HMI's 5 s DSIStartup wait fails on a laptop
   core with the host otherwise idle); any other value is passed to `-icount`.
 
@@ -1419,9 +1420,14 @@ In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/ups
   OHCI frame wrote the main loop's eventfd, and the main loop took the BQL for nothing.
 - sh4 flushes only its MMU indexes 0 and 1 (`SH4_MMU_IDX_BITS`), not all 16. An ASID change (PTEH write,
   `cpu_sh4_write_pteh`) flushes only the pages `superh_cpu_tlb_fill` installed through the UTLB/ITLB since the
-  last change (up to 64, then the whole TLB), so the kernel's P1 mappings and their jump-cache entries stay.
+  last change (up to 256, then the whole TLB), so the kernel's P1 mappings and their jump-cache entries stay.
   `ldtlb` skips the flush of a replaced non-shared entry of another ASID (with MMUCR.SV clear), whose pages that
   ASID change removed.
+
+`fast.patch` is what the machine's `fast` property (default on, `-machine fast=off`) switches: the vCPU halts in procnto's
+idle loop, and a clock that is behind the host skips idle time (at most 100 ms at once); QEMU's TLB keeps pages the UTLB
+replaced until the guest invalidates something; the jump cache is tagged with the ASID; a timer deadline waits for the
+end of its TB (about 2 µs).
 
 The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
 
@@ -1455,8 +1461,12 @@ other agents at load 3-4), First Screen in wall and guest seconds:
 | before the celsius replay, host time, free core | 0 of 7 | 86-131 s | | |
 | before the celsius replay, `shift=2,sleep=off` | all | | 86-131 s | 16 s |
 
-With icount guest time is 4 ns per executed instruction (`shift=2`; the CPU never sleeps, below): JDSI at 10 s
-(car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every boot and under any host
+The boots in this table and the rates below are from before `fast` (QEMU fixes), as `-machine fast=off` still runs.
+With `fast` the guest clock follows the host's while procnto is idle, so boots differ slightly; JDSIBundle
+still takes 4.6-4.7 s.
+
+With icount guest time is 4 ns per executed instruction (`shift=2`; with `fast=off` the CPU never sleeps, below): JDSI at
+10 s (car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every boot and under any host
 load. `shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` only
 prints "The guest is now late"; `shift=auto` follows host time, and two of its five boots lost the DSIStartup wait
 below. `sleep=off` skips idle time, so the guest clock then races, also against anything timed on the host.
@@ -1464,16 +1474,16 @@ below. `sleep=off` skips idle time, so the guest clock then races, also against 
 `[0xf0][8][virtual ms, u64 LE]`, and the script sleeps until enough guest time has passed. Without an answer it
 falls back to host seconds. `emu/mkhdd.py` keeps `shift=2,sleep=on`: without it `mkqnx6fs` did not finish.
 
-procnto never executes SLEEP, so `sleep=on` adds nothing and guest time under icount is the instruction count
-alone (hence the same 16 s with `sleep=off`). The idle hook at cpupage - 48 (`*0x880858ac - 48`, 0x8ffe7000) stays 0
+procnto never executes SLEEP, so with `fast=off` `sleep=on` adds nothing and guest time under icount is the instruction
+count alone (hence the same 16 s with `sleep=off`). The idle hook at cpupage - 48 (`*0x880858ac - 48`, 0x8ffe7000) stays 0
 in every boot, and the idle thread's loop at 0x88073436 calls kernel call 2 (`trapa #2` at 0x88079228, which runs
 0x88073640 in the kernel: next timer expiry, no hook, return) back to back, about 90000 times per second. The car
 spins the same way: without an idle hook kerext_idle (0x88073640) calls halt() (0x8805f780), which is an empty
 function, as in openQNX's SH kernel (`halt()`: "NIY: add power management"). The hook comes only from a process
 calling InterruptHookIdle, and no firmware binary but libc names it; the one SLEEP opcode in procnto-instr is
 literal-pool data (0x88082308). No boot path or device model can change that. The car pays nothing for the
-spinning; in QEMU the vCPU thread never idles, without icount as well, so its CPU share says little about guest
-load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
+spinning; in QEMU with `fast=off` the vCPU thread never idles, without icount as well, so its CPU share says little about
+guest load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
 (0x8ffefac4) in physical page 0x0ffef000, which also holds the kernel's exception and interrupt code
 (0x8ffef0d0-0x8ffef81a); every one of those stores went through QEMU's SMC invalidation until the fast path (QEMU
 fixes): 36% of host time in an idle boot on host time, 73% with an AAC stream under icount, under 1% after.
@@ -1517,8 +1527,8 @@ Guest time on Radio FM climbs from about 1.0 to 1.4 of real time over the first 
 `cpu_io_recompile` went from about 10% of the vCPU's host time to 0.5%, the TLB page flushes from 5.6% to 0.9%,
 the ASID changes to 0.4%. What remains: jump-cache misses (15%: every `ldtlb` page flush also clears two 64-entry
 regions of the 4096-entry jump cache), soft-TLB fills with the 64-entry UTLB scan (16%), and the TB lookup of
-every TLB-miss unwind (`tcg_tb_lookup`, 3.5%). Not flushing on UTLB replacement would keep QEMU's TLB larger than
-the chip's UTLB and make the guest's miss count depend on QEMU's TLB size, which resizes on host time.
+every TLB-miss unwind (`tcg_tb_lookup`, 3.5%). Not flushing on UTLB replacement (`fast`) makes the
+guest's miss count depend on QEMU's TLB size, which resizes on host time.
 Measuring guest time through the IOC chardev needs a client that keeps reading it: the IOC model writes the
 SH4's frames with `qemu_chr_fe_write_all`, which sleeps in the vCPU thread while the socket is full.
 

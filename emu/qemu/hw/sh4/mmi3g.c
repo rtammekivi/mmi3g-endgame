@@ -16,6 +16,7 @@
 #include "hw/core/qdev-properties.h"
 #include "hw/core/qdev-properties-system.h"
 #include "chardev/char.h"
+#include "exec/icount.h"
 #include "system/address-spaces.h"
 #include "system/reset.h"
 #include "system/block-backend.h"
@@ -35,6 +36,7 @@
 #define FLASH_IFS_EMG 0x001c0000
 
 static char *gps_pos;
+static bool fast = true;
 
 typedef struct {
     uint16_t devid;
@@ -178,6 +180,9 @@ static void mmi3g_init_variant(MachineState *machine, const MMI3GVariant *v)
     MemoryRegion *low = g_new(MemoryRegion, 1);
 
     boot->cpu = SUPERH_CPU(cpu_create(machine->cpu_type));
+    boot->cpu->env.qnx_idle = fast;
+    boot->cpu->env.keep_tlb = fast;
+    icount_whole_tbs = fast;
     boot->ifs_root = v->ifs_root;
     qemu_register_reset(mmi3g_reset, boot);
 
@@ -248,10 +253,22 @@ static void mmi3g_set_gps(Object *obj, const char *value, Error **errp)
     gps_pos = g_strdup(value);
 }
 
+static bool mmi3g_get_fast(Object *obj, Error **errp)
+{
+    return fast;
+}
+
+static void mmi3g_set_fast(Object *obj, bool value, Error **errp)
+{
+    fast = value;
+}
+
 static void mmi3g_machine_common(MachineClass *mc)
 {
     object_class_property_add_str(OBJECT_CLASS(mc), "gps", mmi3g_get_gps,
                                   mmi3g_set_gps);
+    object_class_property_add_bool(OBJECT_CLASS(mc), "fast", mmi3g_get_fast,
+                                   mmi3g_set_fast);
     mc->default_cpu_type = TYPE_SH7785_CPU;
     mc->default_ram_size = DDR_SIZE;
     mc->default_ram_id = "mmi3g.ram";
