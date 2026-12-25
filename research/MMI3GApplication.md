@@ -2818,16 +2818,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
   (`m_services` load and the zero belong to it), so it has no source of its own.
-- `089aa1d4` (`CTTSPresCtrl::initTTS`): the original keeps a zero in a saved register (`mov #0,r12`) from before the device
-  check and uses it for the `funcJobAdd` value and `m_currentParameter = 0`; ours loads `mov #0,r1` for the first and takes
-  the `isEmpty()` flag for the second. The rest of the function is identical (early `return`s, `!(validity == 2 &&
-  getConnectionState() == 2)`, the 2 of `TTSJOB_VALUE_NONE` taken from the state register by cse). Ruled out: a zero
-  local (int, pointer, declared at three places; constant propagation removes it again), an int connected flag in six
-  shapes, an inline helper. With a zero local used at both
-  places every other register already matches, but the local keeps its constant equivalence, gets no hard register
-  and is loaded again at each use; the firmware's zero is a pseudo that lost the equivalence (set twice or not from a
-  constant). Also ruled out: `register`, `unsigned`, a pointer local, an inline returning the zero, an inline around
-  `funcJobAdd`, a state local set to 0 and then to the connection state, int and bool flags set before the warning.
 - `089abde8`: static-initialiser glue of the audio handler source, skipped.
 - **`089a1680`** (`CPhonebookDeviceClient::responseSwitch`): the firmware keeps the address of `CHBTrace::info` in r8
   across the four `m_storages[i] ==` tests and calls through it again, ours reloads it; `j` is compared and

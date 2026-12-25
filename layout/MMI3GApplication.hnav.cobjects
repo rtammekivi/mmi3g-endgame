@@ -9044,6 +9044,7 @@ split src/MMI3GApplication/tts/CTTSPresCtrl_callback.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_check.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_ctor.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_event.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_init.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_job.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_language.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_parameter.cc
