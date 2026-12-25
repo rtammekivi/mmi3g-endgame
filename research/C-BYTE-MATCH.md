@@ -12656,3 +12656,8 @@ next;`. Read the branch targets off the firmware before trying forms (`GdmRes_Fi
 - When a parked draft is cse-shaped, compile it once each with `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps` and
   `-fno-cse-skip-blocks`: a match names the flag the file needs, a near match which path cse must not see (DSR_GetErrorMsg
   matched as written with the first once the parameter had a `self` copy).
+- **One argument register off with a `mov r3,r4` ahead of a call, in a function whose two arms end in the same stores**: the
+  arms were written out in full, each with its own locals (`newSize`/`p` for the `malloc` arm, `ns`/`q` for the `realloc` arm,
+  the null test and the stores repeated in both). A shared tail in the source makes one pseudo of the size, whose preference
+  for the first arm's argument register takes it from the loaded pointer; crossjumping merges the written-out tails again
+  (`DynBuf_Extend`, 40 to 0).
