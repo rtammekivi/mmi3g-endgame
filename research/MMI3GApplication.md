@@ -5144,7 +5144,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `08f1ae5c` (`CLwtPoiCategorieSpeller::isSameSearch`): the loop condition is joined with `and` in ours, two branches in the firmware.
 - `08f1cc3c` (`CLwtPoiSearchManager::handleRequest`), 13 lines: the virtual-bit test of the member pointer is a plain `and #1` in the firmware, `xor`/`and` in ours. Ruled out: `!= 0`, `*this.*`, a copy of `this`.
 - `08f1d84c` (`CLwtPoiSearchManager::startSearch`), 395 instructions against 388: the same/sorted/change tests are separate branches in the firmware and joined in ours. Ruled out: `bool` flags, reordered condition.
-- `08f1dc1c` (`CLwtPoiSearchManager::startNameSearch`), 9 lines: the firmware loads the width into a scratch register and copies it. Ruled out: ternary forms, inline helper.
 - `08f1ef58` (`CLwtListRequest::select`), 18 lines: register and order of -1 and the amount, order of the bases of the members at 3708 and 3738.
 - `08f1f168` (`CLwtListRequest::request`): as `08f19240`, the firmware copies the columns pointer before adding the offset at the second use.
 - `08f1f5a0` (`CLwtNameList::searchAll`), 118 instructions against 119: the firmware computes the base of the columns once per block and keeps the pool in a register.
@@ -5622,7 +5621,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   declared ahead of the lock call, `if (0 < count) do ... while` (gives `tst` and takes the index init out of the lock call's delay slot).
 - `08f32d2c` (`CGraIZRouteExpander::expand` from one way to another inside an area): 9 lines left. The loops are `while (way && (m_isInside = isInside(...)))`,
   the results go through one `result` and a `failed:` label. The original keeps the blocks `result = 7` and `isComplete = isFound` behind the last
-  `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets.
+  `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets. Retry (`out/drafts/08f32d2c.cc`, 7 lines): the tail is right with `if (m_vectors) { ... failed: result = 7; } else { result = 1; }`, the block of `result = 7` then keeps its jump over the `else`. Left: the branch on the found test goes to `isComplete = isFound` and falls into `isComplete = 1` (ours the other way round, in every `if`/`?:` form, negated or not, and with the value preset), the reload of `this + 64` after it is dropped at the second branch as redundant, and the store of `area`. A local copy of `area` changes nothing.
 - `08f428ec` (`CCISSotGpsMost::sendAttributes`): 13 lines left, all from one place: the original computes `position + 70` in `r1` and keeps
   `position` in `r13`, ours adds to the register of `position` and so swaps it with `this`. The attributes go through a pointer set before the queue
   is fetched, the segment info through a pointer that is set twice. Ruled out: inline helpers, bit fields, copies of the position, all flag sets.
