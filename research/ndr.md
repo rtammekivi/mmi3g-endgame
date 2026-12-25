@@ -551,8 +551,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   realloc of the header and calls the virtual `update`, `touch` stamps `sub` with the time; every setter is
   `doSet` plus `touch`. Parked: `doSet` 126 of 136 (the original spills `type`, `sub` and `ret` to a 12-byte
   frame and keeps a second copy of `size + 8` for the `m12` store; a separate `cap` local copy-propagates away),
-  `le`/`ge` (0x8047308/0x8047434) 14 and 30 of 150 (`r` and `t1` swap r11/r12 against the original; `r` declared
-  first schedules the zero right but swaps them back), `update` (0x8047560) 109 of 162 (the jump table matches
+  `update` (0x8047560) 109 of 162 (the jump table matches
   with explicit `case 0` and `case 10`; the case bodies come out in another order whatever the source order),
   `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and `member`, `at`, `add`, `resize`, `append`, `setAt`
   and the list constructor (0x80477b8, 0x80478c8, 0x80479e0, 0x8047cdc, 0x8047e18, 0x8047f74, 0x80487c0) on

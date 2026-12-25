@@ -278,6 +278,56 @@ int CValue::isNumeric()
     return t == 1 || t == 2 || t == 4 || t == 5 || t == 6 || t == 7 || t == 8;
 }
 
+int CValue::equals(const CValue &v)
+{
+    int r = 0;
+    int t1 = type();
+    int t2 = ((CValue &)v).type();
+    if (isNumeric() && ((CValue &)v).isNumeric()) {
+        if ((t1 == 8 || t2 == 8) != 0) {
+            r = asFloat() <= ((CValue &)v).asFloat();
+        } else if (t1 == 7) {
+            if (t2 == 7)
+                r = asUInt() <= ((CValue &)v).asUInt();
+            else if (((CValue &)v).asInt() >= 0)
+                r = asUInt() <= ((CValue &)v).asUInt();
+        } else if (t2 == 7) {
+            if (asInt() < 0)
+                r = 1;
+            else
+                r = asUInt() <= ((CValue &)v).asUInt();
+        } else {
+            r = asInt() <= ((CValue &)v).asInt();
+        }
+    }
+    return r;
+}
+
+int CValue::greater(const CValue &v)
+{
+    int r = 0;
+    int t1 = type();
+    int t2 = ((CValue &)v).type();
+    if (isNumeric() && ((CValue &)v).isNumeric()) {
+        if ((t1 == 8 || t2 == 8) != 0) {
+            r = asFloat() >= ((CValue &)v).asFloat();
+        } else if (t1 == 7) {
+            if (t2 == 7)
+                r = asUInt() >= ((CValue &)v).asUInt();
+            else if (((CValue &)v).asInt() >= 0)
+                r = asUInt() >= ((CValue &)v).asUInt();
+            else
+                r = 1;
+        } else if (t2 == 7) {
+            if (asInt() >= 0)
+                r = asUInt() >= ((CValue &)v).asUInt();
+        } else {
+            r = asInt() >= ((CValue &)v).asInt();
+        }
+    }
+    return r;
+}
+
 void CValue::init(unsigned n)
 {
     m12 = n + 8;
