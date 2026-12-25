@@ -4361,6 +4361,7 @@ split src/MMI3GApplication/nav/announcementData.cc
 split src/MMI3GApplication/nav/signpostText.cc
 split src/MMI3GApplication/nav/announcementChoice.cc
 split src/MMI3GApplication/nav/maneuverChoice.cc
+split src/MMI3GApplication/nav/findTurn.cc
 split src/MMI3GApplication/nav/maneuverEvaluation.cc
 split src/MMI3GApplication/nav/maneuverIconKind.cc
 split src/MMI3GApplication/nav/maneuverIcon.cc

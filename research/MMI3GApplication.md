@@ -6013,11 +6013,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   r9. Ruled out: `-fno-gcse`, short `spoken`, bool/short/char `isReached`, helpers for the default arm and for the lanes, a
   member function or an out pointer for the repeated turn. Draft: `out/drafts/082a8af8_announceMain.cc` with
   `out/drafts/082a8af8_maneuverRecord.h` as `out/sp/maneuverRecord.h` (`m_laneKind`, `m_isGuided`).
-- `0828fd38` (`findTurn`, a method of the class in `maneuverChoice.cc`), 29 listing lines differ, part of them behind the end:
-  two delay slots. With `m_71 && m_0` set, ours forms `&m_21` ahead of the test of `m_16`, the firmware in each arm; in the test
-  of `m_112`, `m_84` and the lane count the firmware fills the slot of the `m_84` branch with the `return 1`, ours that of the
-  `m_112` branch. Ruled out: other orders of the three arms, nested and early returns. The draft still has placeholder member
-  names; `CRGManeuverCalc.h` has most of the real ones. Draft: `out/drafts/0828fd38_findTurn.cc`.
 - `0827659c` (`xacReadTmcInfo`, the reading of a traffic location), 1073 of 1081 instructions, 62 lines differ: in the plain
   half the shared result sits in `r3` (firmware `r1`, which then fills the delay slots with `mov #-1,r1`), because
   `update_equiv_regs` lengthens a result set to -1 several times and it is allocated after the offset; in the packed half
