@@ -5603,7 +5603,6 @@ Differences are the number of instructions of the best draft that differ. The fl
     and index registers swapped.
   - `09347aa0` (`CGSurfaceData` constructor, class in `CGSurfaceData.h`): 8 lines; the client cast of `self()` stays in
     `r0` until after the null test. Ruled out: casts, inline accessors, a reference parameter of the timer.
-  - `0934abcc` (`CGTmcData::printEvent`): 1 line; the loop end reads the point count through `@r11`.
 
 
 ## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
