@@ -581,8 +581,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   exit with `break` was what took it from 88. `release` (0x8043d30): 25 of 31, the original starts the loop
   counter from the return value's zero (`mov r0,r2`) and copies the count from its guard load; `int`/`bool`
   flags, `-(a != b)`, a guard and `do`/`while` forms tried.
-- `CSensorReplay::load` (0x80522b8): 14 of 57, the fail arm's temporaries take r2-r4 where the original uses
-  r5-r7 (the argument registers of the other arm's call); store orders and constants for `r` tried.
 - `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
   `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
@@ -600,9 +598,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `new` result (`_Znwj`) and lays the constructor call out of line, which a plain `new` does not give (a `throw()`
   class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66); `dump`
   (0x8085b6c) 42 of 64, the null-node branch order. `for`/`while` and early-return forms tried.
-- `CAttribPool::alloc` (0x8085d54, first attribute with `inode == 0`): 36 of 42; the original reloads the array
-  pointer and count after the guard tests and walks `+48` with a second pointer. `CAttribPool::notify`
-  (0x8085df8): 66 of 74; the original reloads the 0x98 stride in the loop and keeps the result in r12, ours
+- `CAttribPool::notify` (0x8085df8): 66 of 74; the original reloads the 0x98 stride in the loop and keeps the result in r12, ours
   hoists the stride and spills the result. Early-return, nested and pointer forms tried.
 - `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,

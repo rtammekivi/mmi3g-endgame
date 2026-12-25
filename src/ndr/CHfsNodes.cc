@@ -235,6 +235,18 @@ CAttribPool *CAttribPool::instance()
     return &attribPool;
 }
 
+HfsAttr *CAttribPool::alloc()
+{
+    if (mAttrs == 0)
+        return 0;
+    for (int i = 0; i < mCount; i++) {
+        if (mAttrs[i].attr.inode == 0)
+            return &mAttrs[i];
+    }
+    traceOut(75, 2, "Pool empty No free Attrib struct\n");
+    return 0;
+}
+
 void CAttribPool::release(HfsAttr *a)
 {
     if (mAttrs == 0)
