@@ -859,6 +859,7 @@
 080a7240 src/SSSProcess/EncoderWbe11_1455.c
 080a7278 src/SSSProcess/gdmres/GdmRes_NewFields.c
 080a72e4 src/SSSProcess/EncoderWbe11_1457.c
+080a72fc src/SSSProcess/gdmres/GdmRes_GetElement.c
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
 080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
