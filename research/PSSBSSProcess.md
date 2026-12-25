@@ -540,37 +540,6 @@ it scored nothing; it was not started this round.
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- **Hard-parked.** Rounds a25, a26, a27, a35, a43. sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
-  copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
-  rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
-  The draft in out/wip is 157 of 192 halfwords; `break` instead of the early `return 1` (the `return 1` after the
-  do-while serves both) gives the original's `bt`/`bra` over the return and an `__asm__ volatile ("" : : "r" (in))`
-  at the top brings it to 61 (out/wip/be2.c). Still ours reuses the compare's loaded `len`/`pos` (cse follows the
-  taken branch) where the original reloads them, and keeps `in` in r5 where the original copies it to r4; single asm
-  uses of every variable at every statement change nothing more.
-  Asm-run sweep: 61 to 58.
-  Flag/expect sweep: no change.
-  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
-  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
-  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
-  Round a26 (out/wip/unpark-pss-a26/sml_b64Encode.c, 151 raw, 8 aligned lines, all in the copy loop's preheader):
-  the outer loop is a `goto top` loop (`if (in) goto top;` at the end, `goto out` to the final `return 1`), not a
-  do-while. A do-while's LOOP_BEG note makes its first insn a sched2 barrier, so the `in == 0` test stays after the
-  prologue; with no loop notes it moves up between the pushes like the original's, and `out`/`in`/3 take r9/r4/r8
-  (with an `__asm__ volatile ("" : : "r" (in))` in the copy loop instead of the top, and an empty asm after the
-  `goto out` that keeps the `bt; bra; mov #1,r0` slot). Left: cse2 turns both hoisted copy-loop addresses into copies
-  of the earlier `in + 10` and `sv + 4` pseudos, so `sv + 4` takes r7 and `&pos` is `mov r0,r8`; the original copies
-  only `sv + 4` (`mov r0,r5`) and recomputes `in + 10` into r7. Flushing asms after the test or after `d`, volatile
-  struct fields, a `&sv->cnt` pointer local (with and without `-fno-rerun-cse-after-loop`), six copy-loop forms and
-  the flag sweep don't separate the two. Base64_Encode is no sibling (other signature, no shared return block in a
-  loop).
-  Round a27: `in + 10` and `pos`-pointer forms of the copy loop are unchanged; `"+r" (in)` is worse.
-  Round a35: an `__asm__ ("" : "+r" (in));` right before the copy loop does give the original's preheader (`in +
-  10` recomputed into r7, `sv + 4` in r0 and copied), but `in` then lives in r5 with no entry `mov r5,r4` (2 bytes
-  short, 182 raw); with `m = 3 - *(volatile unsigned char *)&sv->cnt` as well the size is right (56 raw, 24
-  aligned) only because the second `cnt` load pads it. A laundered `ip` copy for the loop, `unsigned short *pp =
-  &in->pos` with `"+r"`, raw `(char *)in + 10`, and `in` pinned to r4 (172) don't keep both. So the original's `in
-  + 10` is not in cse2's table at the preheader while `sv + 4` is.
 - **Hard-parked.** Rounds pss-r3d, a29, a30, a31. WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -769,74 +738,6 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8, hp26, hp31, ns8. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
-  in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
-  `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
-  into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
-  its own `mov #0,r0; bra; add #4,r14` block; ours routes through the label blocks. Return types char/short, label
-  orders, `goto` for each of the loop and length exits, a `ret` variable and `-fno-if-conversion` don't fix it.
-  Retry 2: plain returns with `-fno-if-conversion` (143), `goto no` for the loop's `return 0`, `yes`/`no` label order
-  (33) don't separate the loop's `return 0` block.
-  Retry 3: the postreload RTL already has the original's blocks; flow2's crossjumping merges the loop's `return 0`
-  into `no` and the default `return 1` into `yes`. `--param max-crossjump-edges=5`..`7` (no crossjumping into the
-  epilogue) with `goto yes` after the switch keeps both (13): left is the shared case test, `bt yes` falling into
-  `no` where the original has `bf no; bra yes` with the loop's `return 0` block between (loop.c puts it after `no`).
-  The 1024 `goto`/`return` forms of the four case tails, label orders and the loop exit as `goto no`/`return r`/
-  `break` don't move it.
-  The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it. Round ns8: all 120 orders of the five case groups: the current order is the best (13, next 23).
-  Round a30: Ghidra's form (`return (*p & 7) == 0;` and the like per case, `default: return 1;`) with `int`,
-  `unsigned char` or `_Bool` returns, `-fno-if-conversion` and `max-crossjump-edges=6` is 82 at best.
-  Round a36: the `"=z"`/volatile/`"=r"` dummy sweep, a `default:` arm (`return 1` or `goto yes`) and
-  `-fno-guess-branch-probability` don't move it. The three unfilled `bt`s before `mov #1,r0; bra; add #4,r14` are
-  filled from the fall-through in ours: the original either predicted them taken or did not own that block.
-  Round a37: before dbr each leaf is `bt case; bra yes`, and ours fills the `bt` slot by following that `bra` into
-  `yes` (its `mov #1,r0`); the target threads start with a byte load, which may trap and can't be stolen. So the
-  original's empty slots suggest dbr did not own the fall-through thread there (fill_eager_delay_slots only steals from
-  an owned fall-through), i.e. another branch also reached the leaf's `bra`; not reproduced.
-  Round a39: `__builtin_expect(..., 0)` and `(..., 1)` on each leaf test, the entry tests and the loop's recursive
-  test, on all leaf tests at once, and `switch (__builtin_expect(*p & 0xf8, K))` for five case values leave it at
-  13; a `default:` arm (`goto yes`, `return 1`, `break`, the `yes:` label inside it) with or without the
-  crossjump-edges param is 13-122. In ours the three dispatch copies of `mov #1,r0; bra` come from dbr itself
-  (pre-dbr each leaf is `bt case; bra yes`; the `bra` copies `yes`'s `mov #1,r0` into its slot and the `bt` then
-  steals it from that filled fall-through), so the original's `bt` must have found a label in front of its
-  fall-through (own_thread_p fails on any code label there).
-  Round a40 (out/wip/unpark-pss-a40/sd3): in the original each leaf's fall-through is `mov #1,r0; bra; add #4,r14`
-  with the `mov` outside the slot, i.e. a `r0 = 1; goto return` block of its own before dbr, where ours is `bra yes`.
-  A labelled default (`dflt: return 1;` after the switch, jumped to from case 0x30's `n == 0`, from the loop exit or
-  both), plain `return 1` after the switch, `yes:` falling out of the switch and those exits as `goto yes` are
-  13-30 aligned lines. `-freorder-blocks` (bb-reorder's tail copies; off at `-Os`) is 79, `-ftracer` 44.
-  Round a41: the three dispatch fall-throughs are `mov #1,r0; bra 4ec; add #4,r14` where the `bra` was filled
-  from its target (the epilogue's `add #4,r14`, redirected 2 bytes on), so dbr's backward fill found nothing: a
-  code label between `mov #1,r0` and the `bra` stops it (same as AT_Process's `ok` block). The leaves' `bra 4ea;
-  mov #1,r0` then come from jumping to the `mov #1,r0` of such a block (dbr copies it into the slot and follows
-  the `bra`), and 4dc (`bf.s; mov #0,r0; bra; mov #1,r0`) is a crossjumped return-bool tail. The unfilled `bt`s
-  mean the fall-through was not owned (a label before `mov #1,r0`) or r0 counted as live at the case targets.
-  Round a42 (out/wip/unpark-pss-a42/sd): AT_Process's form (value set, label, return; C-BYTE-MATCH.md) does not carry
-  over. An `int ret` with `yes: ret = 1; out: return ret;`, `no`/the loop's failure as `ret = 0; goto out;` or
-  `return 0`, and the loop's success as `ret = 1; goto out;` (30 combinations) all compile to the base's 13: cse
-  and reload fold `ret` back into the return register and the `out` block threads away. `int ret = 0;` at the top
-  with every early exit a `goto out` keeps `ret` in r12 across the calls (92-140). In the original every `return
-  1` is its own `mov #1,r0; bra` copy (the three dispatch leaves, case 0x08/0x10, the loop exit) while the three
-  bool-returning cases share a crossjumped tail, so the crossjump limit and the per-copy labels both matter.
-  Round hp4 (out/wip/unpark-hp4/sd): the original's tail before dbr reads as `L31: bf no; bra yes; no: r0 = 0; bra
-  L1; yes: r0 = 1; L1:`, with the loop's `return 0` crossjumped into `no` (its `bra` filled from the target because
-  dbr's redirect of the `bf` put a label after `mov #0,r0`); ours is `bt yes` falling into its own `no` copy, with
-  the loop's `return 0` a second block. The loop exit as `return 0`/`goto no`, both arms of case 0x08 and case
-  0x20 inverted, `no`/`yes` order and the trailing `goto yes`, each with crossjump edges 5, 6, 8 and the default
-  (96 builds) stay at 9 halfwords.
-  Round hp8: the loop's failure as `goto fail` with a `fail: return 0;` label of its own before, between or after
-  `no`/`yes` (crossjump edges 2-8 or default, with and without `-fno-if-conversion`) is 9 at best (fail before yes,
-  no last, no param), so a separate loop-failure block alone does not give `bf no; bra yes`. `cc.sh` in
-  out/wip/unpark-hp4 compiles with `-Os -fno-gcse` unless given flags; out/wip/unpark-hp8/cc.sh reads the file's
-  `asmtree-cflags`.
-  Round hp26: GCC 3.3.5 and QNX 3.3 at `-Os -fno-gcse` are 176 (no other compiler); no twin in the binary
-  (twins.py). The leaves' unfilled `bt` followed by `mov #1,r0; bra 4ec; add #4,r14` mean each dispatch leaf had
-  its own `r0 = 1; bra` block before dbr, with a label between the two (another branch filled from it); the
-  decision tree's leaves all jump to the one default label and nothing at `-Os` copies a block, so the
-  original's switch tail is not the one-label default this draft has.
-  Round hp31: `-fno-crossjumping` and `max-crossjump-edges=1`..`4` on out/wip/unpark-hp4/sd/sd0.c are 119-122
-  halfwords (the case tails need crossjumping). The draft's three leaf blocks exist and only their `bt` slots
-  differ, so the original's leaf blocks probably had a second predecessor each (a case's crossjumped `return 1`).
 - **Hard-parked.** Rounds a10, a16, a17, a19, a27, a28, a29, a30, a31, a38, a39, a40, a43. bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
