@@ -376,8 +376,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
 A draft named here as `src/ndr/park/<file>` is the function as it scored, to paste into its unit (the
 `asmtree-syms` line goes into the unit's own); entries without one keep only the note.
 
-- `CTrace::log` (0x804443c) and the four `debug*` varargs printers (0x80444d0-0x804462c): the `va_start` save-area
-  pointer is in r2/r0 in the original, r7/r2 ours; `va_end`, a `TraceOut` local, `__builtin_va_start` and flags tried.
 - `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
   `objOfKey` (0x8045622) and `findKey` (0x80455ec, counter and capacity registers swapped) stay in asm in every
   `TList` copy, as explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
@@ -876,10 +874,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
   the loop and the factory address is `+0x43c + 32` where the original loads `0x45c`.
-- `CConfigLogger` helpers (draft `src/ndr/park/CConfigLogger.cc`): `getDir` (0x806ae24) 89 of 100, the
-  `path == 0 || buf == 0` test is `movt`/`or`/`tst` in the original, ours adds a C++ `extu.b` (`|`, `!` and nested
-  forms tried, and as C 93); `open` (0x806aee8) 43 of 86, the `fopen` null test branches to the shared `return 0`
-  block in the original; `vprint` (0x806af90) 34 of 88 and the varargs `print` (0x806b034) 23 of 56.
+- `CConfigLogger` helpers (draft `src/ndr/park/CConfigLogger.cc`): `open` (0x806aee8) 43 of 86, the `fopen` null test branches to the shared `return 0`
+  block in the original.
 - Multicore client (draft `src/ndr/park/mcdebug.c`): `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
   stack adjust are scheduled the other way round.
   The rest of the drafts there (scores of total halfwords): `mcAddCommand` (0x806d4a4, `acline_set_function`) 35 of
