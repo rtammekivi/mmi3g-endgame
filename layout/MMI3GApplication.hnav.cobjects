@@ -10525,6 +10525,7 @@ split src/MMI3GApplication/tmc/CSGTmcWndCmdProxy_showMessages.cc
 split src/MMI3GApplication/mapviewer/CGManeuverStreet_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapViewImpl_dtor.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImpl_ctor.cc
 split src/MMI3GApplication/mapviewer/appendStreetBlock.cc
 split src/MMI3GApplication/tmc/CGTmcTimedBuffer_ctor.cc
 split src/MMI3GApplication/hb/CSGTmcWndCmdProxyMessage.cc
