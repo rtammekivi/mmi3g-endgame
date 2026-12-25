@@ -12648,3 +12648,11 @@ assigned to it and an empty `if (ret != 0) { }` ahead of `return ret;`, which fl
 A test the firmware builds from two `negc` and a `tst` where ours has `movt`, `movt`, `or`: the condition is written the other
 way round, `if (*a != 0 || (*b != 0 && *b != '.')) next; else {...}` for `if (*a == 0 && (*b == 0 || *b == '.')) {...} else
 next;`. Read the branch targets off the firmware before trying forms (`GdmRes_FindNode`).
+- **`movt` behind the null-test branch used as the zero of two stores** (`tst r7,r7; bt.s out; ...; movt r0; mov.l r0,@r14;
+  mov.l r0,@(4,r14)`): a flag set from the tested pointer as the first statement of the `else` arm and stored as the
+  zero, `if (p == 0) ret = E; else { err = p == 0; *a = err; *b = err; ...`. Set ahead of the `if` the `movt` sits before
+  the branch; constants hoisted ahead of that branch (`mov #1`, `mov r14,r5`) are locals initialised at their declaration
+  that belong inside the arm (SAIPDbgData_SSECallback, still 9 off elsewhere).
+- When a parked draft is cse-shaped, compile it once each with `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps` and
+  `-fno-cse-skip-blocks`: a match names the flag the file needs, a near match which path cse must not see (DSR_GetErrorMsg
+  matched as written with the first once the parameter had a `self` copy).
