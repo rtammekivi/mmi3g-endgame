@@ -11328,3 +11328,4 @@ split src/MMI3GApplication/nav/runMainLoop.cc
 split src/MMI3GApplication/nav/CScoutWayList_readRules.cc
 split src/MMI3GApplication/nav/CRouteSegmentSender_result.cc
 split src/MMI3GApplication/navcore/tmc/tmcLocationNames.c
+split src/MMI3GApplication/nav/announceEarly.cc
