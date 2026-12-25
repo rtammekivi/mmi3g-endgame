@@ -12795,3 +12795,14 @@ struct locals from being shared; use `if/else` (`scoutInitBlocks`).
 
 Constants kept in registers over two equal tests in one `&&` chain (`and r4,r3; cmp/eq r5,r3` twice), where ours loads them again:
 the test is written out in the condition. An inline helper with `&&` inside joins its result first, which ends the cse block.
+- **A bit test on an `int` that ends in `shlr; xor #1; and #1; tst`** where the original has `mov #N; and; tst` (and
+  reuses the masked value as the 0 it stores next): `!(flags & 2)` and `(flags & 2) && ...` are folded to a shift. An
+  inline helper returning `int` keeps the mask. `hasFlag(flags, 2)` and one helper per flag (`isPartial(flags)`) differ:
+  the parameter leaves the constant in a register that later stores of the same value pick up (`handleDbmJobs`).
+- **One register holds a 0 for a `char` and an `int` store, or two stores of 0 each load their own**: an inline setter
+  `setFlag(char &flag, int value)` stores from an `int` pseudo; a plain `flag = 0` uses a `char` one. Mix both forms.
+- **`bt/bf` over `bra end; mov #0,r0`** where ours has `bt.s` with the `mov` in the slot and `bra; nop`: it is one long
+  conditional branch to the last `return 0`. Nest the body (`if (a) { ... } return 0;`) instead of returning early.
+- **`(mode == 2 && a) || (mode == 3 && b)` that loads `mode` again for the second half**: an inline function with one
+  `if (...) return 1;` per case; the `||` chain threads the jump past the second compare (`sorge_fuer_so_und_route`).
+- **`subc rN,rN; not rN,rN; and #1` for `x == K ? 0 : 1`**: `int v = 1; if (x == K) v = 0;`.
