@@ -720,9 +720,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   stores tried).
   `CSenName::Next` (0x8071fe4, the configuration text's key/value reader): 48 of 92, the original branches to
   the `return 0` block where ours fills each branch's delay slot with its `mov #0,r0` (the same as `UcpCheck`);
-  `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
-  the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
-  local and a named zero make it worse).
+  `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried.
   `CSenName::Put` (0x8072c28, the key/value writer behind `Remove` 0x8072e0c and `Add` 0x8072e28): 103 of 242.
   The original sets `pos = 0`, `add = 1` and `buf[0] = 0` from three separate constant registers ahead of the parser
   `init`, all three spilled; ours shares the zero or stores `add` after the call (all 24 orders of the three stores

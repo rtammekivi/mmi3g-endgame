@@ -304,6 +304,7 @@ public:
     void UseManufacturerCalibration() __asm__("FUN_080729a0");
     void CheckManufacturer() __asm__("FUN_08072a1c");
     void ReadConfig() __asm__("FUN_080720f8");
+    void CalibChanged() __asm__("FUN_0806f594");
     void PrintInfo() __asm__("FUN_0807216c");
     const char *Milage(const char *arg, int n) __asm__("FUN_08071858");
     const char *UcpMode(const char *arg, int n) __asm__("FUN_08071934");
@@ -744,6 +745,41 @@ int CSensorPhalanx::WheelSeen()
         mWheelSeen = 0;
     }
     return mWheelSeen;
+}
+
+void CSensorPhalanx::ApplyCalib()
+{
+    if (mNewCalib != 1)
+        return;
+    mNewCalib = 0;
+    Trace(2, "New Calib Request is detected");
+    Trace(2, "Reset SensorPhalanx with (%ld)", mCalibValue);
+    m14 = -1;
+    mCalib = 0;
+    mWheel.Idle();
+    mPol.Reset();
+    mKalman.ResetAll(mCalibValue);
+    m1c = mCalibValue;
+    Trace(2, "New DiagCalib data %d", m1c);
+    if (mCalibValue != 0) {
+        mCalib = 3;
+        m10 = 0;
+        m14 = 1;
+    } else {
+        m10 = 0;
+        if (gSenCfg.mNoWheel == 2 || gSenCfg.mNoWheel == 3) {
+            mCalib = 5;
+            m14 = 1;
+        } else {
+            mCalib = 0;
+            m14 = 0;
+            Trace(4, "CheckNewCalib: Data insufficient, Calibration necessary");
+        }
+    }
+    Run(1);
+    PrintInfo();
+    e14(mCalib);
+    CalibChanged();
 }
 
 int CSensorPhalanx::NewCalib(int calib, int force)
