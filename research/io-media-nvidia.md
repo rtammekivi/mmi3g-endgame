@@ -1748,15 +1748,8 @@ they wait for a separate agent with a fresh approach.
   UDF catch-block users 0x81802e0, 0x8180840 and 0x8180a80 (`nv_udf_find.cc` and `nv_udf_walk.cc` match
   with `try` around the whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
   catch-block user 0x8180140..0x8180a80.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6, hp23, hp29. `nv_udf_vds.cc` (`FUN_0817fe60`, CNvUdf volume descriptor scan, `try`/`catch (int)`): the
-  frame, jump table and blocks match with a `goto` loop (a `for` hoists `&file` and adds four fewer slots), `case
-  1..4, 7` labels, return statements and `__builtin_expect` on the AVDP test. Left: the `have_pd` test reuses the
-  `r15+64` base of the `have_lvd` test (`@(12,r3)`) where the original reloads it as `mov #76,r0; @(r0,r15)`, as if
-  the test were a jump target, and the block before uses r3 for that base instead of r2. Unused labels, nested `if`s,
-  `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it. m10: moving each `if`
-  arm behind a label after the function's `return` (what gave the sibling section filter its reload) stays 33.
-  hp23: without its r1 pin and `"=z"` dummies it is 81; the scan as `for (;;)` with `if (have_lvd && have_pd)
-  break;`, `do`/`while` or `while` on the two flags, and a label before the `have_pd` test, are 81-117. hp29: virtual bases on `CNvParseFile`/`CNvUdf`, strict or not, stay 33.
+- `nv_udf_vds.cc` (`FUN_0817fe60`, CNvUdf volume descriptor scan, `try`/`catch (int)`): `i++` before `loc++` puts
+  `r15+64` into r2 so `have_lvd` clobbers it before `have_pd`.
 - UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
   whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
 - Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_udf_open.cc` (0x8180a80: a stack `FsFile` of 0x44
