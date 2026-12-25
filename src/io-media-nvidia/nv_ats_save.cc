@@ -73,13 +73,12 @@ int go_ats::Save(int cell)
         rs.cell = cell;
         x184 = 0;
     } else {
-        if (x68 != 0) {
-            x184 = cell;
-            rs.cell = x104;
-        } else {
+        if (x68 == 0) {
             rs.cell = x108;
-            int c = go_cell_cur(go_cell_info(dvd()->info()));
-            x184 = c;
+            x184 = go_cell_cur(go_cell_info(dvd()->info()));
+        } else {
+            rs.cell = x104;
+            x184 = 0;
         }
     }
     rs.title = go_id_title(go_disc_id(dvd()->disc()));

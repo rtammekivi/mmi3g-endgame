@@ -3055,8 +3055,9 @@ they wait for a separate agent with a fresh approach.
 
 - `nv_ats_locate2.cc` starts at 0x8212f60 inside `FUN_08212ce0.S`. A scoped `int r` per switch case matched Open;
   sign tests as `(unsigned)s >> 31`.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_ats_locate.cc` (0x8212ce0: stack-arg registers), **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `nv_ats_save.cc` (0x8214ce0: resume
-  bitfields and 24-byte copy), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_ats_error.cc` (0x8214f20: retry loop and jump table, register allocation).
+- `nv_ats_save.cc` (0x8214ce0): testing `if (x68 == 0)` first with direct `x184 = go_cell_cur(...)` (no `int c` local)
+  and `rs.cell = x104; x184 = 0;` in the `else` arm matches the basic-block order, constant pool alignment, and `rnreg` picks.
+- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_ats_locate.cc` (0x8212ce0: stack-arg registers), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_ats_error.cc` (0x8214f20: retry loop and jump table, register allocation).
 
 ## Video player (0x8206000 on)
 
