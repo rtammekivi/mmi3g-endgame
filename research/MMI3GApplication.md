@@ -4467,9 +4467,6 @@ Parked functions, each complete in logic; the differences are what is left after
   pointer), 30 lines. Loop forms, `goto`, reference parameters and nine flags do not change it.
 - `082adcbc` (`zfdoit_mache_ggf_zielansage`): 31 lines. The trace function sits in `r11` where ours takes `r8`, and the announcement flags
   (2 when silent, else 3) come from `subc; not; add #3` against `movt; add #2`; the ternary, `3 - (x != 0)` and a decrement were tried.
-- `082be8b0` (maneuver record update): 7 lines. The original calls `08ecccf4` without loading the way into `r4`, and reads the maneuver's kind
-  through swapped base and index registers. The fields from offset 4 are a nested struct written through setters; a kind getter, a static
-  `cutAt` and an uninitialised way pointer were tried.
 
 ## Speech driver for the navigation (`nav/CSecDriver*`, 0x82f0000-0x830ffff)
 

@@ -12627,3 +12627,8 @@ the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
   loser alone is live. At a join it blocks the delay slots that steal the join's first insn; inside a trace macro's block
   it costs nothing: `CGCHECK(..., (text); __asm__ volatile (""); __asm__ volatile (""))` puts two behind the `log` call
   (MMI3GApplication `CGdbBagContent::setElements`: the trace info to r9, the offset to r10).
+- **Base and index of a far field read swapped** (`mov.w #652,r1; mov.l @(56,r10),r0; mov.l @(r0,r1),r1` for the
+  constant in r0 and the pointer in r1) **with the value stored at `this` + offset where the neighbours go through the
+  nested struct's pointer, and the source pointer reloaded for the next call**: the field is a one-member struct on
+  both sides and the statement assigns the struct (`m_info.m_kind = m_maneuver->m_kind;`). The copy reads through an
+  address that is not marked as a pointer, so the pointer becomes the index (MMI3GApplication `082be8b0`).

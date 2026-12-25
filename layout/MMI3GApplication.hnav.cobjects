@@ -4316,6 +4316,7 @@ split src/MMI3GApplication/nav/zfscControl.cc
 split src/MMI3GApplication/nav/CRGIPD.cc
 split src/MMI3GApplication/nav/CManeuverRules.cc
 split src/MMI3GApplication/nav/CManeuverScreenList.cc
+split src/MMI3GApplication/nav/CManeuverRecord_update.cc
 split src/MMI3GApplication/nav/CTmcWayListener.cc
 split src/MMI3GApplication/nav/lastVector.cc
 split src/MMI3GApplication/nav/leavingAnnouncement.cc
