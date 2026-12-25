@@ -822,12 +822,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
   (0x8066588, draft `src/ndr/park/CDrAdapter_init.cc`): 22 root values (0x205c6-0x205db, type 6 int or 8 float, with
   defaults) handed to `setParamI`/`setParamF` (0x8071c04/0x8071a0c) as parameters 100-404; 1586 of 1642 with inline
-  read helpers, frame 72 against 80. The position log `LogOdo` (0x80654f8, draft
-  `src/ndr/park/CDrAdapter_logodo.cc`): 97 of 700 differ, same instructions, frame and length. It encodes the
-  record, then at most every 2 s (or with map feedback off) traces POS DR/POS GPS/DR, publishes the 44-byte DR line
-  to 0x2028a and builds a 68-byte raw record that it never sends (0x20317 gets the DR line too), then stores the
-  odometry to 0x205c4. Storing the throttle time and `m12d4` before taking `&mGps` helps; left are the registers of
-  the POS DR arguments (the `b0` load and `&fc[7]`) and the scheduling of the trace call address from there.
+  read helpers, frame 72 against 80.
 - `CConfig::convertConfig` (0x806949c) and `processConfig` (0x8069730, draft `src/ndr/park/CConfig.cc`): 69 of 84
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
