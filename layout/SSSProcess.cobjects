@@ -357,6 +357,7 @@
 08077bb4 src/SSSProcess/SPMConvert_LockedOp.c
 08077c10 src/SSSProcess/SPMConvert_GetF36.c
 08077c28 src/SSSProcess/spm/SPMConvert_Destroy.c
+08077d68 src/SSSProcess/spm/SPMConvert_Create.c
 08077f08 src/SSSProcess/SPMConvert_GetF12.c
 08077f7c src/SSSProcess/SPMConvert_849.c
 08077fa8 src/SSSProcess/spm/SPMConvert_CreateResp.c
