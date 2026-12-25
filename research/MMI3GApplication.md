@@ -5693,9 +5693,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 
 - `CGTmcData::checkDirectoryQueue` (`0934ff88`), 38 of 240: the firmware loads the list's offset 324 in the loop twice,
   ours keeps the list's address; `count()`, a named list and the loop flags do not change it.
-- `CGSoarTerrainProxy::processEvent(const CGClientNotification &)` (`09353c0c`), 22 of 460: both `default` branches read the
-  identifier and the type again although r6 and r7 hold them, and the layer and `CHBTrace::info` swap r12 and r13. Ruled
-  out: the cse and gcse flags, a local identifier, the warnings without arguments.
 - `CGSurfaceTexManager::getUpdatedAreas` (`09360e7c`): 25 lines, order only, where the box's two corners are copied into
   points and subtracted. Ruled out: both orders of the points, coordinates in locals, corner, extent and area helpers by
   value, copies through references.
