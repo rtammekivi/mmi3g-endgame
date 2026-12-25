@@ -10586,6 +10586,7 @@ split src/MMI3GApplication/mapviewer/CGMapStyleHandler_perspective.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_target.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_dump.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_adjustColor.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleHandler_loadStyles.cc
 split src/MMI3GApplication/mapviewer/CGMapScrollParameters.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet_perpendicular.cc
 split src/MMI3GApplication/mapviewer/CGTileAccessor.cc
@@ -11271,6 +11272,7 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_drawTextures.cc
 split src/MMI3GApplication/mapviewer/SG3DPlane.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_setView.cc
 split src/MMI3GApplication/mapviewer/CG3DFrustum_depthPlanes.cc
+split src/MMI3GApplication/mapviewer/CG3DFrustum_setView.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_heights.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_heightAt.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_meshHeight.cc
@@ -11288,6 +11290,9 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_createTiles.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_createTiles.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_textureLevels.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_finishRender.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_renderTiles.cc
+split src/MMI3GApplication/mapviewer/CGPrimitiveLineRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_findSigns.cc
 split src/MMI3GApplication/nav/announceNavCd.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_ctor.cc
@@ -11356,6 +11361,7 @@ split src/MMI3GApplication/nav/scoutTreeImprove.cc
 split src/MMI3GApplication/navcore/scout/scoutReadBranch.cc
 split src/MMI3GApplication/nav/CGtmTourImport.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_render.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_renderTiles.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_setupFog.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_triangulateTerrain.cc
 split src/MMI3GApplication/nav/blockJam.c

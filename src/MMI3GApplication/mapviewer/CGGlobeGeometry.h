@@ -86,7 +86,7 @@ public:
         for (int i = 0; i < Size; i++)
             m_values[i] = 0;
     }
-    CGGlobeVector(float x, float y, float z, float w)
+    CGGlobeVector(float x, float y, float z, const float w)
     {
         m_values[0] = x;
         m_values[1] = y;
@@ -193,6 +193,7 @@ public:
     enum { PlaneCount = 6 };
 
     CGGlobeFrustum();
+    inline void setPerspective(float angle, float aspect, float nearPlane, float farPlane);
     void setScale(const CGGlobeVector &scale) __asm__("FUN_092e4730");
     void setView(const CGGlobeVector &origin, const CGGlobeVector &direction, const CGGlobeVector &up) __asm__("FUN_092e5c5c");
 

@@ -26,7 +26,7 @@ static inline double binaryLog(double value)
     return log(value) / log(2.0);
 }
 
-void CGGlobeRenderer::updateTextureLevels(double scale, const CGGlobeCamera &camera)
+void CGGlobeRenderer::updateTextureLevels(const CGGlobeCamera &camera, double scale)
 {
     enum { UseMipmapOffset = 4096 };
 

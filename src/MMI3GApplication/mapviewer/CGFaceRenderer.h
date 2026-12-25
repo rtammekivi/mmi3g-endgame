@@ -11,6 +11,7 @@ struct SGFacePosition {
     float operator*(const SGFacePosition &other) const __asm__("FUN_093c750c");
     SGFacePosition cross(const SGFacePosition &other) const __asm__("FUN_093c74b0");
     void normalize() __asm__("FUN_093c75f8");
+    SGFacePosition &operator*=(float factor) __asm__("FUN_093c76ac");
     float x() const { return m_x; }
     float y() const { return m_y; }
     float z() const { return m_z; }

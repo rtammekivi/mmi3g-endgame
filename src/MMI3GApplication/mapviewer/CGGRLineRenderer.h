@@ -138,6 +138,11 @@ inline int operator>(const CGGRValue &a, const CGGRValue &b)
     return a.value() > b.value();
 }
 
+inline int operator<(const CGGRValue &a, const CGGRValue &b)
+{
+    return a.value() < b.value();
+}
+
 inline int operator>=(const CGGRValue &a, const CGGRValue &b)
 {
     return (a.value() >= b.value());

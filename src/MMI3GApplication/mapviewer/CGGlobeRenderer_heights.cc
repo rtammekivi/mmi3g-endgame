@@ -34,7 +34,7 @@ void CGGlobeRenderer::cellAt(int &x, int &y, const SGGlobeVector &position, int 
     }
 }
 
-int CGGlobeRenderer::heightAt(float &height, const SGGlobeVector &position) const
+int CGGlobeRenderer::heightAt(float &height, SGGlobeVector position) const
 {
     for (int i = 0; i < TileCount; i++) {
         const SGGlobeTile &tile = m_tiles[i];

@@ -11,6 +11,8 @@ extern const char fileCG3DRenderer[] __asm__("s_09a0a6d0");
 struct SG3DCell {
     SG3DCell(int x, int y) : m_x(x), m_y(y) {}
     SG3DCell(const SG3DCell &other) : m_x(other.m_x), m_y(other.m_y) {}
+    const int &x() const { return m_x; }
+    const int &y() const { return m_y; }
 
     int m_x;
     int m_y;
@@ -26,6 +28,8 @@ struct SG3DPoint {
     SG3DPoint() : m_x(0), m_y(0) {}
     SG3DPoint(int x, int y) : m_x(x), m_y(y) {}
     SG3DPoint(const SG3DPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SG3DPoint(const SG3DCell &cell) : m_x(cell.m_x), m_y(cell.m_y) {}
+    int operator==(const SG3DPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
     SG3DPoint &operator=(const SG3DPoint &other)
     {
         m_x = other.m_x;
@@ -124,6 +128,8 @@ struct SG3DVertex {
     inline SG3DVertex negated() const;
     inline SG3DVertex operator+(const SG3DVertex &other) const;
     inline SG3DVertex operator*(double factor) const;
+    inline SG3DVertex operator-() const;
+    inline SG3DVertex &operator*=(const SG3DVertex &other);
 
     double m_values[Size];
 };
@@ -153,6 +159,9 @@ struct SG3DTile {
     int isLoaded() const { return m_flags & Loaded; }
     int isUnlocked() const { return !(m_flags >> 4 & 1); }
     int isUnloaded() const { return !(m_flags & Loaded); }
+    int isVisible() const { return m_flags >> 1 & 1; }
+    int isUnchecked() const { return !(m_flags >> 1 & 1); }
+    int isHidden() const { return m_flags >> 2 & 1; }
     int isTriangulated() const { return !(m_flags >> 5 & 1); }
 
     SGGlobePosition m_position;
@@ -288,6 +297,7 @@ public:
     }
     static void corners(SGGlobeCorner *corners, unsigned quadrant, unsigned size) __asm__("FUN_092e03ec");
     void fill(SG3DHeights &heights, const SG3DMeshIndex &index) __asm__("FUN_093549fc");
+    float error(const SGGlobeVector &position, const SG3DMeshIndex &index) __asm__("FUN_09355058");
 
     SGGlobeCorner m_corners[4][4];
     CG3DTerrain *m_terrain;
@@ -364,6 +374,7 @@ struct SG3DHint {
 
 struct SG3DViewChanges {
     SG3DViewChanges() : m_flags(0) {}
+    unsigned flags() const { return m_flags; }
 
     unsigned m_flags;
 };
@@ -416,6 +427,7 @@ struct SG3DHeights {
     float m_scale;
 };
 
+class CGGRTilePointers;
 struct SG3DNamingRequest;
 class CGFaceRenderer;
 
@@ -432,7 +444,7 @@ public:
     SGGlobeVector toTile(const SGGlobeVector &position, const SG3DTilePosition &tile) const __asm__("FUN_092f4c08");
     SG3DCell cellAt(const SGGlobeVector &position, int level) const __asm__("FUN_092f4c94");
     void reset(SG3DTile &tile) const __asm__("FUN_092f4dec");
-    int wrap(int value, int count) const __asm__("FUN_092f4e3c");
+    int wrap(int value, int count) const __asm__("FUN_092f4e3c") __attribute__((const));
     SG3DVertex vertexAt(const SG3DPoint &point, int step) const __asm__("FUN_092f4f40");
     const float &currentScale() const { return m_heightScale; }
     float &nextScale() { return m_nextHeightScale; }
@@ -467,7 +479,7 @@ public:
     void setViewType(unsigned type) __asm__("FUN_092f68b8");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092f75d4");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092f76ec");
-    void unlockTiles() __asm__("FUN_092f7748");
+    void unlockTiles(const CG3DCamera *camera, double scale) __asm__("FUN_092f7748");
     void deleteTextures() __asm__("FUN_092f77f0");
     void freeGraphicMemory() __asm__("FUN_092f78b0");
     void allocateGraphicMemory() __asm__("FUN_092f88e0");
@@ -508,7 +520,12 @@ public:
         const CGGlobeCamera &camera, int textureSize, int listener, int isShared) __asm__("FUN_09304274");
     void render(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera *camera, unsigned changes)
         __asm__("FUN_09304784");
+    int renderTiles(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int unknown, int isRedrawForced, SGGlobeStyles *styles)
+        __asm__("FUN_09304ec4");
+    int renderStripes(const CGGRTilePointers &tiles, const CG3DCellList &cells, float scale, const SG3DViewChanges &changes, int kind, int isFinal,
+        signed char &remaining) __asm__("FUN_09301bd0");
     void drawTerrain() __asm__("FUN_092f7fc4");
+    void finishRender() __asm__("FUN_092fe028");
     void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
     int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");
     int makeDrawArraysFromSoar(SG3DTile *tile, int isFast) __asm__("FUN_092faa84");
