@@ -1,4 +1,6 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 /* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
+#define CVALUE_IMPL
 #include <string.h>
 #include "CContainer.h"
 #include "CTrace.h"
@@ -157,6 +159,26 @@ int CProcessCh5::processOutsideTemp(unsigned char id, const unsigned char *msg, 
         debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "Tempr", ts, t);
     m138.assign(-80);
     member(0x204a6)->update(m138, -1);
+    return 0;
+}
+
+int CProcessCh5::processProtocol(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 4) {
+        debugErr("CProcessCh5::processPROTOCOL length error %i/%i\n", len, 4);
+        return -1;
+    }
+    const unsigned short *p = (const unsigned short *)msg;
+    m138.assign(mTime10);
+    member(0x2036c)->update(m138, -1);
+    m138.setBytes(msg, 4);
+    member(0x2036b)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 4, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %04X %04X\n", getTimeMs(), "PrVer", ts, p[0], p[1]);
+    else
+        debugStd("[%010lu]!%s %04X %04X %04X\n", getTimeMs(), "PrVer", ts, p[0], p[1]);
     return 0;
 }
 

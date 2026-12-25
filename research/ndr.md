@@ -421,8 +421,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   placement, the `msg` copy and loop forms tried. `processBrakeLightESP` (0x805d6a8): 95 of 154, the original walks
   `msg` with a post-increment copy and saves `r13`; `processWiper` (0x805db54): 164 of 180, the original spills the
   three flags to the frame, the second twice, and prints the copies (helper calls per use and locals tried).
-- `CProcessCh5::processPROTOCOL` (0x805e614): 31 of 154 with `*v++, *v` in both prints (`v` a `const unsigned
-  short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
+- `CProcessCh5::processTIMEDATE`
   (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
   register choices (62 of 146, as in `CProcessCh5_hfs`).

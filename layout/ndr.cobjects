@@ -59,7 +59,7 @@ split src/ndr/CGpsLog.cc
 split src/ndr/CDummyCh5.cc
 split src/ndr/CInCh5.cc
 split src/ndr/CProcessCh5_hfs.cc
-split src/ndr/CProcessCh5.cc
+split src/ndr/CProcessCh5.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CSocketBase.cc
 split src/ndr/CGyroDiagBD315.cc
 split src/ndr/CGpsDiagBD320.cc
