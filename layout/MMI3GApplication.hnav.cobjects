@@ -9968,6 +9968,7 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_tiles.cc
 split src/MMI3GApplication/mapviewer/CGGRVertexContainer.cc
 split src/MMI3GApplication/mapviewer/CGGRVertexArray.cc
 split src/MMI3GApplication/mapviewer/CGGRVBOBackend.cc
+split src/MMI3GApplication/mapviewer/CGGRVBOBackend_drawArrays.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRenderer_strips.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRenderer_lines.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRenderer_draw.cc
