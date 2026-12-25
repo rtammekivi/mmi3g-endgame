@@ -12641,3 +12641,6 @@ return type. The address of an `int` call can't take r0, that of a `void` one ca
 The address of a local is formed again where the firmware keeps it: a range test through an inline helper broke the cse path. Write
 `turn > 1 && turn <= 19` in the `&&` chain (`announceEarly`). An early `return` in an inlined helper also stops the frame slots of its
 struct locals from being shared; use `if/else` (`scoutInitBlocks`).
+
+Constants kept in registers over two equal tests in one `&&` chain (`and r4,r3; cmp/eq r5,r3` twice), where ours loads them again:
+the test is written out in the condition. An inline helper with `&&` inside joins its result first, which ends the cse block.
