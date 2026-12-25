@@ -686,9 +686,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   the first trace helped.
 - `CAttribPool::dump` (0x8085e88): 113 of 130, same shape; the original calls the first trace through r0 and
   loads the trace address into r11 only before the loop (ours hoists it), so every register after shifts.
-- `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
-  r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
-  `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
 
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an

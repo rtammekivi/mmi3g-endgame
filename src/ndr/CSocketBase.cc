@@ -58,6 +58,32 @@ int CSocketBase::send(const void *buf, int len)
     return r;
 }
 
+int CSocketBase::receive(void *buf, int *len)
+{
+    if (mState != 2)
+        return 0;
+    if ((*len == 0 || buf == 0) != 0)
+        return 0;
+    int r = -1;
+    if (buf != 0) {
+        int err;
+        do {
+            err = 0;
+            r = recv(mFd, buf, *len, 0);
+            if (r == -1) {
+                err = errno;
+                if (err == EINTR)
+                    debugInfo("CSocketBase::receive error: recv interrupted\n");
+                else
+                    debugInfo("CSocketBase::receive --- error (%s)\n", strerror(errno));
+            }
+        } while (err == EINTR);
+    } else {
+        debugErr("CSocketBase::receive() --- error buffer pointer is null\n");
+    }
+    return r;
+}
+
 void CSocketBase::close()
 {
     mMutex.lock(-1);
