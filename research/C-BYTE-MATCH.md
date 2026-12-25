@@ -12795,3 +12795,127 @@ struct locals from being shared; use `if/else` (`scoutInitBlocks`).
 
 Constants kept in registers over two equal tests in one `&&` chain (`and r4,r3; cmp/eq r5,r3` twice), where ours loads them again:
 the test is written out in the condition. An inline helper with `&&` inside joins its result first, which ends the cse block.
+- **One argument register off with a `mov r3,r4` ahead of a call, in a function whose two arms end in the same stores**: the
+  arms were written out in full, each with its own locals (`newSize`/`p` for the `malloc` arm, `ns`/`q` for the `realloc` arm,
+  the null test and the stores repeated in both). A shared tail in the source makes one pseudo of the size, whose preference
+  for the first arm's argument register takes it from the loaded pointer; crossjumping merges the written-out tails again
+  (`DynBuf_Extend`, 40 to 0).
+- **Only `mov.l` pool displacements differ, the pool one entry longer in the firmware**: two of the calls go to different
+  functions. The compare masks relocated words, so read the pool of `out/build-hnav/<name>/asm/.../FUN_<addr>.S`: the
+  "unknown mode" message of `SAIP_AmxPostModeSwitchCB` goes to `SAIP_SendInfo`, its other five to `SAIP_SendError`. The note
+  had it as a scheduling difference after 120 declaration orders.
+- **A load through a parameter scheduled behind stack-argument stores it does not depend on** (`dbg->trace` loaded last,
+  right ahead of its `jsr`, where ours loads it first): the pointer is a local copy of the parameter (`struct SAIPDbgData
+  *dbg = self;`). The copy insn of a parameter pseudo stands ahead of `NOTE_INSN_FUNCTION_BEG` and gets the argument's base
+  value in `init_alias_analysis`; a copy in the body (`mov r7,r9` either way) has no base value after reload, so sched2 sees
+  every load through it as depending on the pending `@(n,r15)` stores. The code is otherwise the same with or without the
+  copy, so try it on any sched2-only difference around a call with stack arguments (`SAIPDbgData_SSECallback`, 9 to 0).
+- **A conditional branch left unfilled where ours takes the fall-through's `mov rA,rB` into the slot**: look further down
+  for a call whose own delay slot sets the same register. dbr fills call slots first, and `mark_target_live_regs` then
+  counts a register set in a call's slot as live at the branch target (the call kills, then the slot sets). Fix the later
+  call's slot and the branch follows; it is one difference, not two (same function).
+- **An inlined helper keeps its own copy of a pointer in one arm only** (`mov r9,r11` at its head, the stores behind the
+  `calloc` through r11, everything else through r9), and `-fno-cse-skip-blocks` gets nearer: the clamp ahead of that call
+  is an `if`/`else` diamond (`if (count <= 2) size = 3; else size = count;`), not `size = 3; if (count > 2) size = count;`.
+  cse1 and cse2 both stop at a diamond's join and forget that the copy equals the original; ce2 (IF-CASE, which needs
+  life data, so not ce1) then hoists one arm and leaves exactly the code of the skip form. The arm written first is the
+  one hoisted (`mov #3,r8` in the `bf.s` slot). The skip form of the other arm (`if (size < count) size = count;` on a
+  memory field) is followed (`SPMResult_GetStrings`, 62 to 0, with one `||` of all four null tests and `item = first;`
+  ahead of `if (ret == 1)` for the `bf.s` slot).
+- **A parameter copied twice at entry (`mov r4,r8` … `mov r8,r12`) and an address-taken pointer parameter that is also
+  kept in a register** (`mov.l r9,@r14` behind the first call, then `tst r9,r9`, reads of the slot only after the next
+  call): the body is an inlined helper and the function a wrapper. The helper's parameter copies are the second moves, its
+  address-taken parameter is the slot, and cse forwards the caller's register into the helper's reads up to the helper's
+  first call. `GdmRes_ResizeString` is `pos = GdmRes_StrLen(value); return GdmRes_InsertString(res, value, pos, len - pos);`
+  beside its matched list twin `GdmRes_ResizeList` (105 to 0). `a >= b ? a + n : b + n` gives the add in both arms.
+- **A real recursive call (or `jsr` plus epilogue) in a `void` function where ours loops back or makes a sibcall**, with
+  the callee address loaded late into r1 (so the callee is `void`, not the `int`-without-`return` case): some register
+  variable had its address taken. `optimize_sibling_and_tail_recursive_calls` gives up both when any insn still holds an
+  `ADDRESSOF` (`sequence_uses_addressof`, sibcall.c); `purge_addressof` then puts the variable back in its register, so
+  the code shows nothing else. `GdmRes_SetElement` defaults `elem` through an inlined helper,
+  `GdmRes_DefaultElement(res, &elem)` (`if (*elem == 0) *elem = res->empty;`). An argument cast to another pointer type
+  does not stop the tail recursion.
+- **A value kept in r7 or r3 between two calls with `bt.s`/`mov rX,r7` and `bt.s`/`mov #0,r7` ahead of a jump table**: an
+  inlined helper with `return` in every arm (`if (v->refs == 1) return v; switch (v->type) {...}`); one variable assigned
+  in the caller's `switch` takes a callee-saved register instead (same function, 92 to 0 with the item above).
+- **A scaled index (`module << 2`) computed again late in a function, the original value kept in a register for it and
+  one local pushed to a frame slot (frame 4 bytes larger)**: cse lost its path at a join. An early `return ret;` inside
+  an `if` block is, at cse time, a conditional jump over an unconditional one, and the label between them stops
+  `-fcse-skip-blocks` from stepping over the block; `goto done;` to a label ahead of the one `return ret;` is a single
+  conditional jump, the block is skipped and the later index is shared (`SaopDbgInfo_Trace`, 110 to 0; the firmware's
+  branch goes straight to the epilogue, past the `dynstring_deInit`). The diagnosis flags change nothing in this case.
+- **`mov #0,r0` for the failed-argument return at the top where ours keeps a zero in r3 and stores it as the locals'
+  zero**: `int ret;` without initialiser, set only in the arm (`if (a == 0 || b == 0) ret = 0; else ...`). The zero inits
+  of an inlined helper then come from the `or` result of the null test, known zero on that path (`mov.l r1,@r14`), and
+  `ret` can live in r0 (`SPMResult_RemoveDuplicates`).
+- **Which of two zero-initialised locals of a helper is spilled, the other's register being stored as its zero** (`mov.l
+  r13,@(12,r14)` with r13 the counter): the one in the register is declared first. **A spilled `i` loaded twice at a loop
+  head (`mov.l @r14,r8; mov.l @r14,r10`) where ours copies `mov r8,r10`**: `j = i + 1;` stands ahead of `kept = i;`,
+  before cse knows the two as equal (same function, 190 to 0).
+- **A call result copied to the return register (`mov r0,r8`), zeros stored from it in the arms, and still `mov #0,r8`
+  in each arm**: the result has its own variable (`set = SetFV(...)`), and `ret` is dead across it. Both land in one
+  register, cse cannot fold `ret = 0` into the known-zero result, and the `ret = 0` of the failing arm ahead of it is
+  hoisted by ce2 into the call's delay slot. With `ret = SetFV(...)` the later `ret = 0` disappears and `ret` drops to
+  the last callee-saved register (`SPMAddEmptyResult`, 111 to 0). Identical `switch` arms must be written identically,
+  or crossjumping gives two shared tails.
+- **`negc` of a pointer test and `and rN,r1` with the status register, no second `negc`**: `p != 0 && ret == 1` with
+  `ret` only ever set to 0 and 1: combine knows its nonzero bits and drops the compare. `&& ret` gives two `negc`
+  and a `tst`, `(p != 0) & ret` an `and #1`.
+- **`tst r0,r0` on a loop's call result where the original tests the callee-saved copy**: `while ((res = f()) != 1)`
+  makes a second pseudo for the value of the assignment, and cse stores that one as the known zero;
+  `while (res = f(), res != 1)` has only `res`.
+- **Which stack local gets a callee-saved register's zero (`mov.l r10,@r14`) and which the scratch one**: the zero
+  inits run in declaration order, and each store takes the latest register known zero: declare the register
+  variable (`node = 0`) between the two (all three from `MatcherReadSCT`).
+- **A callee-saved register zeroed in a call's delay slot at the head of an arm, its zero stored through pointers,
+  and the same register counting a loop further down** (`mov #0,r10` ... `mov #1,r10`): the loop counter is zeroed
+  there (`sub = 0; i = 0;`), and the stores take it as the latest known zero. The extra variable use also decides
+  which parameters stay in registers (`SCLFile_Open`, 270 to 4).
+- **Early failures branch to a `ret = 0` far down that skips a later `if (p != 0 && ret == 1)`, while a later failure
+  falls into that test**: the `if` is nested in the `else` of the argument check, not a sibling after it (same
+  function, 4 to 0).
+- **A failure block that sits ahead of the `||` chain jumping to it, entered in the middle by the arm before it**
+  (`bra L` after loading that arm's string, the chain's `bf` going backwards to the string load ahead of `L`): the
+  chain is one `else if (f() != 1) { ... }` arm per call with the same body. Crossjumping folds them into the first
+  one and into the tail of the arm above; one `if (a != 1 || b != 1 ...)` leaves the block after the chain
+  (`SPM_ConvertListCB`, 86 to 2).
+- **Only a delay slot differs (a `bt` left unfilled where the original has `bt.s` with the target's first insn)**:
+  build once with `-fno-guess-branch-probability` as a diagnosis. If that matches, the branch's predicted
+  direction is off: reorg takes from the target first only for a branch predicted taken. A null test on a pointer
+  variable gets the pointer heuristic (not taken); the same test on a variable whose address is taken
+  (`list = PopRef(res); if (list == 0 ...)` with `&list` passed later) is a stack load without the pointer flag and
+  is predicted by the call heuristic instead. A separate register copy (`ref = PopRef(res); list = ref;`) gives the
+  same insns and the wrong prediction (`GdmRes_OpSubList`).
+- **One callee-saved register fewer than ours and the loop running on `from` itself**: the loop has no counter of
+  its own (`for (; from <= to && from < list->len; from++)`), same function.
+- **A status variable and a short-lived state swap their callee-saved registers**: count the references. A second
+  assignment that only feeds a test (`state != 0 || (state = GetState(c)) != 0`) gives `state` two more references
+  and puts it ahead of `status`; without the assignment the call result is an anonymous pseudo that still lands in
+  the same register (`mov r0,r10` in the `bt.s` slot) when cse stores it as a known zero. **A helper result that
+  shares the status register (`mov #1,r8` again at the helper's head)**: the caller assigns it,
+  `status = Create(...); if (status != 1)`, so `status` is dead across the inlined body (`SPM_GetVersionInfoCB`,
+  507 to 0 with the zero-init order above).
+- **One of several `Send(...); status = 6;` arms is not folded into the shared tail and has its `mov #6,r8` ahead
+  of the `jsr` instead of in its slot**: that arm is written `status = 6; Send(...);`. Crossjumping compares from
+  the end of the arms, so the swapped pair keeps it apart (`SPM_CheckLanguageSupportCB`, 439 to 3).
+- **A binary search whose loop is unrotated (`cmp/gt`, `bt` out, `bra` back) with the table pointer loaded once
+  ahead of it**: `for (;;) { if (lo > hi) break; ... }` and the table in a local declared last
+  (`int *words = net->words;`); read through `net->words[mid]` the load stays in the loop. **`mov.l @r1,r6; mov r6,r1`
+  for `mid = lo` where ours loads into `mid` and copies to `lo`**: `lo` is declared ahead of `hi`
+  (`DecoderNet_HasArc`).
+- **`cmp/eq #4,r0; bt.s; mov #10,r9; bra; nop` after a call, where `else if`/`else` arms with the same store are
+  merged**: the result goes through a `switch` whose `case 4:` and `default:` both hold `ret = 10;`. **Two callee-saved
+  registers swapped where the priorities are within a few percent** (`ret` 13 refs over 138 insns against an address
+  with 5 over 34): move a store of the long-lived one across a call inside the other's life (`ret = 2;` after the
+  call instead of before it) or turn the enclosing `if (ret == 0) {` into an early `return ret;`; either flipped
+  the two (`SttsJob_Send`).
+- **Both parameters copied at entry (`mov r4,r3`, `mov r5,r2`) with the compares still on r4/r5 and the result built in
+  r0 with no copy at the exit**: the parameters themselves are modified (`a -= ret;`) and compared through copies
+  declared at the top (`int x = a; int y = b;`), and one `ret` holds the difference, the table value and the result,
+  every path assigning it ahead of a single `return ret;`. Early returns put the value in a pseudo of its own (`mov
+  r1,r0` at the exit). **`cmp/gt; sub; mov` in one arm and `sub; cmp/gt; mov` in its twin**: the first has the
+  subtraction inside the `else` (`else { a -= ret; ret = a; }`, hoisted by ce3), the second ahead of the `if`
+  (`LogAdd`).
+- **Two spilled locals in each other's stack slot** (`@(4,r14)` and `@r14` exchanged, registers right): reload hands
+  out the slots by pseudo number, so swap the two declarations; the one declared first gets the lower slot
+  (`Features_AddPenalties`: `int *index;` ahead of `int max = table->max;`).
