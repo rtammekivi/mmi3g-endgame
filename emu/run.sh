@@ -85,7 +85,7 @@ if [ -n "${PANEL:-}" ]; then
   [ "$FW_MACHINE" != mmi3g-basic ] || opts+=(--no-joystick)
   rm -f "$emu/ioc.sock"
   "$panel" "${opts[@]}" </dev/null &
-  display=(-display gtk -chardev "socket,id=ioc,path=$emu/ioc.sock,server=on,wait=off")
+  display=(-display gtk,show-cursor=on -chardev "socket,id=ioc,path=$emu/ioc.sock,server=on,wait=off")
 fi
 exec "$qemu" -M "$FW_MACHINE" "${boot[@]}" -drive if=pflash,format=raw,file="$flash" -global mmi3g-pflash.secsi="$secsi" \
   -drive if=ide,bus=0,unit=0,media=cdrom ${hdd:+-drive if=ide,bus=1,unit=1,format=raw,file="$hdd"} \

@@ -17,6 +17,7 @@
 #include "hw/core/qdev-properties-system.h"
 #include "chardev/char.h"
 #include "exec/icount.h"
+#include "ui/input.h"
 #include "system/address-spaces.h"
 #include "system/reset.h"
 #include "system/block-backend.h"
@@ -173,6 +174,18 @@ static void mmi3g_pci_devices(PCIBus *bus, const MMI3GVariant *v)
     }
 }
 
+/* The display windows grab the mouse unless a device takes absolute positions */
+static void no_pointer_event(DeviceState *dev, QemuConsole *src,
+                             QemuInputEvent *evt)
+{
+}
+
+static const QemuInputHandler no_pointer = {
+    .name = "mmi3g-no-pointer",
+    .mask = INPUT_EVENT_MASK_BTN | INPUT_EVENT_MASK_ABS,
+    .event = no_pointer_event,
+};
+
 static void mmi3g_init_variant(MachineState *machine, const MMI3GVariant *v)
 {
     MemoryRegion *sysmem = get_system_memory();
@@ -189,6 +202,7 @@ static void mmi3g_init_variant(MachineState *machine, const MMI3GVariant *v)
     boot->cpu->env.keep_tlb = fast;
     icount_whole_tbs = fast;
     boot->ifs_root = v->ifs_root;
+    qemu_input_handler_register(NULL, &no_pointer);
     qemu_register_reset(mmi3g_reset, boot);
 
     if (machine->ram_size != DDR_SIZE) {
