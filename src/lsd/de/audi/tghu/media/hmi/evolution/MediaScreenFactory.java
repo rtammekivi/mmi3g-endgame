@@ -188,7 +188,7 @@ extends AbstractScreenFactory {
                 return MediaScreenBag1.cdaMain(this);
             }
             case 20003: {
-                return MediaScreenBag1.dELETEMEREFTEMPLATE(this);
+                return MediaScreenBag1.btFuncMain(this);
             }
             case 20010: {
                 return MediaScreenBag1.mediaUnavailable(this);
@@ -2245,7 +2245,7 @@ extends AbstractScreenFactory {
     public void executeCondition(int n, int n2, HMIView[] hMIViewArray) {
         switch (n2) {
             case 20003: {
-                this.executeConditiondELETEMEREFTEMPLATEScreen(n, hMIViewArray);
+                this.executeConditionmediaMvAuxMainScreen(n, hMIViewArray);
                 break;
             }
             case 20023: {
@@ -2706,29 +2706,6 @@ extends AbstractScreenFactory {
             }
             case 20047: {
                 this.executeConditionvideoPlayDvdvScreen(n, hMIViewArray);
-                break;
-            }
-            default:
-        }
-    }
-
-    public void executeConditiondELETEMEREFTEMPLATEScreen(int n, HMIView[] hMIViewArray) {
-        switch (n) {
-            case -1: {
-                ((LabelWidget)hMIViewArray[0]).setVisible(MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkSELabelEOLBluetoothpresentCondition());
-                ((SoftKeyWidgetEvolution)hMIViewArray[1]).setEnabled(MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkSEEOLBluetoothpresentANDSettingsinitializedCondition());
-                break;
-            }
-            case 61: {
-                ((SoftKeyWidgetEvolution)hMIViewArray[0]).setEnabled(MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkSEEOLBluetoothpresentANDSettingsinitializedCondition());
-                ((SoftKeyWidgetEvolution)hMIViewArray[1]).setEnabled(MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkNEAppSettingsInitializedCondition());
-                ((SoftKeyWidgetEvolution)hMIViewArray[2]).setEnabled(MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkSWAppSettingsInitializedCondition());
-                ((SoftKeyWidgetEvolution)hMIViewArray[3]).setEnabled(!MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkNWTimeSettingsSoftkeygreyoutCondition());
-                break;
-            }
-            case 79: {
-                ((LabelWidget)hMIViewArray[0]).setVisible(!MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkNWLabelTimeSettingsSoftleyhideCondition());
-                ((SoftKeyWidgetEvolution)hMIViewArray[1]).setEnabled(!MediaScreenFactory.evaluateDELETEMEREFTEMPLATEScreenSkNWTimeSettingsSoftkeygreyoutCondition());
                 break;
             }
             default:

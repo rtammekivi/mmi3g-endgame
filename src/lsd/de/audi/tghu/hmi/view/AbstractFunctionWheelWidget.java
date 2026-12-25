@@ -5,6 +5,8 @@ package de.audi.tghu.hmi.view;
 
 import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.atip.hmi.event.WheelButtonEvent;
+import de.audi.atip.hmi.modelaccess.ButtonModelGUI;
+import de.audi.atip.hmi.modelaccess.HMIModelGUI;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
 import de.audi.atip.hmi.view.AnimationListener;
 import de.audi.tghu.hmi.view.AbstractButtonWidget;
@@ -87,7 +89,18 @@ AnimationListener {
     }
 
     public void disconnecting() {
+        this.releasePressedButton();
         this.storeState();
+    }
+
+    private void releasePressedButton() {
+        if (0 <= this.pressedOnPosition && this.pressedOnPosition < this.buttonCount) {
+            HMIModelGUI model = this.buttons[this.pressedOnPosition].model;
+            if (model instanceof ButtonModelGUI) {
+                ((ButtonModelGUI)model).keyReleased();
+            }
+        }
+        this.pressedOnPosition = -1;
     }
 
     private boolean focusFirstVisibleButton(int n) {

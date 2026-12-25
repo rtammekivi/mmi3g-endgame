@@ -7,7 +7,8 @@ struct MediaPlayer {
     int f0f0;
     char padf4[0xf8 - 0xf4];
     int connected;
-    char padfc[0x104 - 0xfc];
+    int lastKey;
+    char pad100[0x104 - 0x100];
     int svcHandle;
     int avrcpHandle;
     char name[0x80];
@@ -72,6 +73,7 @@ int sMediaPlayer_Open(struct MediaPlayer *mp, struct MediaPlayer_scData *sc, int
                 mp->f210 = sc->f94;
                 mp->connected = 1;
                 mp->f0f0 = 0;
+                mp->lastKey = 0;
                 mp->f214 = 1;
                 state = 4;
             }

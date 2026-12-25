@@ -219,6 +219,20 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Next/previous: DSI `skip` → `skipOnPlay` (play mode DEVICE) → `_msgnext`/`_msgprev` → `iom_send_command` →
   `MM_WMS_NEXT`/`PREV` → devctl `0x50e`/`0x50f` → AVRCP forward/backward. Pause is `0x50c` from MME's speed 0.
+- Control menu: Media > Bluetooth has the "Control" softkey (`ChoiceEnablerWidget`: only while model 20167 is 11, the
+  screen is shared with AUX) and a function wheel (MediaSMM state 20243, screen 20003) with play/pause, next, previous,
+  forward and rewind; RPT, MIX and INFO are disabled, the stack sends the phone no player settings. The buttons use the
+  iPod models 20119-20125, handled by `AudioStreamContent.ControlKeys`.
+- Forward and rewind seek inside the track while the knob is held: DSI `seek` → MME speed → io-media → `0x510`/`0x511` →
+  AVRCP FAST_FORWARD/REWIND held, repeated every second; the release is DSI `resume` → speed 1000 → `0x50d` → key release.
+  The stock Bluetooth filter's trick play capability (`wms_one`) is 1, none, so `MmScanForward`/`MmScanBackward` refuse
+  with 0xfb8; the players send the devctls themselves (`nvaudio_track_speed.cc`, `a2dp_player.c`). `lastKey` in
+  `sMediaPlayer_SendCommand` releases the held key also when the phone went on reporting "playing" during the
+  seek. A seek from pause ends playing (the release is followed by PLAY). Leaving the screen with the knob held
+  releases the key (`AbstractFunctionWheelWidget.disconnecting`).
+- Play status in a register reply: a phone that changes state twice before the car has registered event 1 again
+  (paused, then playing, after a seek from pause) sends the second state only in the INTERIM reply, which the stack
+  dropped, so the HMI stayed on paused. `avrcp_connAvctpEvent` passes it on when it differs from the last one.
 - Play state: the phone's AVRCP play status (stack `MediaPlayer` → MediaRm `MEDIA_STATE` 1 playing, 2 paused, 3
   stopped, 4 seeking → `0x4004051f`) reaches io-media's `wms_poller`, which sets the `wms_control` status like the
   car's own pause and start do (playing `0x100`, paused or stopped `0x40` once it has lasted 1.5 s; stock only kept
@@ -567,8 +581,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   case 54 (or 10) notifies that slot even when another stream has it now.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
   disconnect while playing.
-- FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
-  not read. Group skip (`0x517`/`0x518`) has no stack case.
+- The Control menu and FF/REW ran only in the emulator, not on a car. How far a phone seeks per second is its own choice.
+- Group skip (`0x517`/`0x518`) has no stack case.
 - Track progress not yet confirmed on the car, including that `CPlayerTrackPosition::m_12` is the duration.
 
 ## 3G Basic

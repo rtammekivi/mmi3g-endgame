@@ -138,3 +138,7 @@
 #: patch FUN_082004dc
 08214dec src/PSSBSSProcess/btp_devEvent.c
 #: patch FUN_08214dec
+0822e8b8 src/PSSBSSProcess/sMediaPlayer_SendCommand.c
+#: patch FUN_0822e8b8
+0822e36c src/PSSBSSProcess/sMediaPlayer_Open.c
+#: patch FUN_0822e36c

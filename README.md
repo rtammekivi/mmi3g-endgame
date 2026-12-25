@@ -31,7 +31,7 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 | Feature | 3G Basic (BNav) | 3G High (HNav) | |
 | --- | :---: | :---: | --- |
-| **Bluetooth audio (A2DP)** | SBC | SBC, AAC | Music from the phone with track info, play/pause/next/previous, and volume synced both ways. |
+| **Bluetooth audio (A2DP)** | SBC | SBC, AAC | Music from the phone with track info, play/pause/next/previous, seeking from the Control menu, and volume synced both ways. |
 | **Android Auto** | ❌ | ✅ | Plug an Android phone into the AMI socket (with an [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and it just starts. See [Android Auto](#android-auto). |
 | **Navigation maps off** | ❌ | ✅ | Keeps the stock navigation's map database from starting, for those who only navigate with Android Auto. The cluster arrows and the car GPS for the phone keep working. |
 | **adblink** | ❌ | ✅ | Shell and file transfer on the MMI through the phone on the USB, even while Android Auto runs on it. See [`DEBUGGING.md`](DEBUGGING.md). |
