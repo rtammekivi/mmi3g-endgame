@@ -745,6 +745,7 @@
 0809fc2c src/SSSProcess/starrec/DecoderWav_SetOutput.c
 0809fce0 src/SSSProcess/starrec/DecoderWav_Abort.c
 0809fd70 src/SSSProcess/starrec/DecoderWav_Finish.c
+0809fde4 src/SSSProcess/starrec/DecoderWav_SetParam.c
 0809fefc src/SSSProcess/EncoderWav_Return0.c
 0809ff1c src/SSSProcess/starrec/DecoderWav_Destroy.c
 080a0044 src/SSSProcess/EncoderWav_FireCallback.c

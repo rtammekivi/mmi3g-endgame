@@ -156,7 +156,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
   ternary tried), `0810d5ac` (44), `08110470` (56, one shape tried), `080b239c` (86, one shape tried),
   `080b2742` (34: HI and SI zero share r2), `081130cc` (20).
-- StarRec session (`0809fde4`): `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
 - Dialog interpreter: `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
   (60), `080a4dd4` (36), `080a7fb4` (`GdmRes_GetInfo`, 11 lines, only the three `minVersion` stores 5, 0, 4 after the memset: the original leaves `info` in r8, takes `info + 13` into r2, adds 2 to it for the third byte and takes `info + 14` into r1; ours adds to r8 in place, `info` being dead there. `v = info->minVersion; *v = 5; v += 2; info->minVersion[1] = 0; *v = 4;` gives r2 and its `+ 2` and still adds the 14 in r8; plain index stores in any order, a packed 16-bit field for the last two bytes and the `ret == 4` test behind the join do not keep `info`; draft `out/drafts/GdmRes_GetInfo.c`).
 
