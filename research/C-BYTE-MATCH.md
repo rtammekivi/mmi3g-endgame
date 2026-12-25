@@ -12817,3 +12817,7 @@ the test is written out in the condition. An inline helper with `&&` inside join
   `(flag ^ 1) + 1` does not (one shared address register, no `mov.w rN,@(r0,r14)`).
 - The last few lines differ only in reload registers (`r0` base against `r1`): check the return type of the called
   function pointers; `int` against `void` shifts them (`tmcVisitLocations`).
+- **Which of several zero variables a store of 0 reuses:** cse takes the one whose last mention in the whole function
+  comes latest (`make_regs_eqv` compares `REGNO_LAST_UID`), so a store in one branch depends on code far below it. When
+  the original loads another local than ours, that local is mentioned once more further down, for example by a dead
+  assignment on a later path (`isValid = 0` next to `status = 0`, `end = 0` after the last use of a range).
