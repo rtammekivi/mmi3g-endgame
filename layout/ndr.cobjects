@@ -49,6 +49,7 @@ split src/ndr/CInLVM.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align
 split src/ndr/CServerSocketTask.cc
 split src/ndr/CDiagnosis.cc
 split src/ndr/CResMgr.cc
+split src/ndr/CResMgr_pulse.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop
 split src/ndr/CValue.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/CComponent.cc
 split src/ndr/CSeAct.cc
