@@ -5739,7 +5739,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CGyroKalman::checkMovement` 0937df60, 3: the stack adjustment after the first trace is scheduled one instruction later
 - `CGyroKalman::processSample` 0937eac4, 44 bytes: `time` and `isValid` swap r8 and r9, and one fadd in the offset arm has the other destination
 - `CGyroKalman::addSensors` 0937f348, 5: flag bit 5 is read with a zero extension or shad; the firmware uses mov.b and shlr2, shlr
-- `0938178c` (`CIffDataBlock::add`): everything matches except that the incomplete flag is cleared from its own `mov #0,r1`; ours reuses the result's zero. A `bool` result, setters, chained assignments and early returns do not change it.
 - 09383164 CSensorQueue readQueue: 30 of 192 bytes; the firmware saves r11 without using it (an unused register shifts the others) and compares 436 >= size with the constant on the left. Tried: limit as local, as inline argument, as caller's local. Draft out/parked/CSensorQueue.cc
 - `09384794` (quoted text of an abbreviation file): the copy loop tests the character three times ahead of the loop and again at its end; ours keeps one copy of the tests. Tried `while`, `for (;;)`, `do` and predicate helpers.
 - `093855e0` (`CInputExpander` expansion): only `r9` and `r11` are swapped between the text and the result.
