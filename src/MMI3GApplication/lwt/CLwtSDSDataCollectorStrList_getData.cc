@@ -1,9 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: strcmp=0x0804ae2c strncmp=0x0804b0cc strlen=0x0804cc08 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _Ctype=0x09a610f0 */
+/* asmtree-syms: strstr=0x0804ae2c strncmp=0x0804b0cc strlen=0x0804cc08 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _Ctype=0x09a610f0 */
 #include "CLwtSDSDataCollectorStrList.h"
 #include "lwtTracing.h"
 
-extern "C" int strcmp(const char *a, const char *b);
+extern "C" char *strstr(const char *text, const char *part);
 extern "C" int strncmp(const char *a, const char *b, unsigned size);
 extern "C" unsigned strlen(const char *text);
 extern "C" const short *const _Ctype;
@@ -70,7 +70,7 @@ int CLwtSDSDataCollectorStrList::getData(int type, char *buffer, int size)
                             *to = 0;
                         }
                         if (m_languageAmount == 0) {
-                            if (prefix == 0 || !strcmp(language, anyLanguageText))
+                            if (prefix == 0 || !strstr(language, anyLanguageText))
                                 language[0] = 0;
                         } else if (m_languageAmount > 1) {
                             for (unsigned i = 0; i < m_languageAmount; i++) {

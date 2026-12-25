@@ -643,7 +643,7 @@ struct SGVisibleCorner {
 
 class CGGlobeTunnels {
 public:
-    int findHeight(float x, float y, float direction, float scale, float &height) const __asm__("FUN_092a6cf4");
+    int findHeight(float &height, float x, float y, float direction, float scale) const __asm__("FUN_092a6cf4");
 
     int m_0[26];
     float m_largestScale;
