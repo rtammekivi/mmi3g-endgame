@@ -130,9 +130,103 @@ void CGGR25DFramebufferBackendFixed::translate(float x, float y, float z)
     m_current->m_isChanged = 1;
 }
 
+int CGGR25DFramebufferBackendFixed::clipHorizontally(CGGRPerspectiveVertex &from, CGGRPerspectiveVertex &to) const
+{
+    int slope = 0;
+    int fromCode = from.m_horizontalCode;
+    int toCode = to.m_horizontalCode;
+    if (fromCode & toCode)
+        return 0;
+    CGGRPoint first;
+    first.copy(from.m_point);
+    CGGRPoint last;
+    last.copy(to.m_point);
+    CGGRPoint p;
+    p.m_x = 0;
+    p.m_y = 0;
+    if (first.m_x != last.m_x)
+        slope = fixedQuotient(last.m_y - first.m_y, last.m_x - first.m_x);
+    while (fromCode || toCode) {
+        if (fromCode & toCode)
+            return 0;
+        int code = toCode;
+        if (fromCode)
+            code = fromCode;
+        if (code & Left) {
+            p.m_x = m_clipRange.m_left;
+            p.m_y = first.m_y + fixedProduct(p.m_x - first.m_x, slope);
+        } else if (code & Right) {
+            p.m_x = m_clipRange.m_right;
+            p.m_y = first.m_y + fixedProduct(p.m_x - first.m_x, slope);
+        }
+        if (code == fromCode) {
+            first.set(p.m_x, p.m_y);
+            fromCode = horizontalCode(p.m_x);
+        } else {
+            last.set(p.m_x, p.m_y);
+            toCode = horizontalCode(p.m_x);
+        }
+    }
+    from.m_point.copy(first);
+    to.m_point.copy(last);
+    return 1;
+}
+
 int CGGR25DFramebufferBackendFixed::verticalCode(const CGGRPoint &point) const
 {
     return point.m_y > m_clipRange.m_far ? Far : point.m_y < m_clipRange.m_near ? Near : 0;
+}
+
+int CGGR25DFramebufferBackendFixed::clipVertically(CGGRPerspectiveVertex &from, CGGRPerspectiveVertex &to) const
+{
+    int fromCode = from.m_verticalCode;
+    int toCode = to.m_verticalCode;
+    int slope = 0;
+    if (fromCode & toCode)
+        return 0;
+    CGGRPoint p;
+    p.m_x = 0;
+    p.m_y = 0;
+    CGGRPoint first;
+    first.copy(from.m_ground);
+    CGGRPoint last;
+    last.copy(to.m_ground);
+    int isSloped = first.m_x != last.m_x;
+    if (isSloped) {
+        slope = fixedQuotient(last.m_y - first.m_y, last.m_x - first.m_x);
+        if (!slope)
+            isSloped = 0;
+    }
+    while (fromCode || toCode) {
+        if (fromCode & toCode)
+            return 0;
+        int code = toCode;
+        if (fromCode)
+            code = fromCode;
+        if (code & Far) {
+            p.m_y = m_clipRange.m_far;
+            if (isSloped)
+                p.m_x = fixedQuotient(p.m_y - first.m_y, slope) + first.m_x;
+            else
+                p.m_x = first.m_x;
+        } else if (code & Near) {
+            p.m_y = m_clipRange.m_near;
+            if (isSloped)
+                p.m_x = fixedQuotient(p.m_y - first.m_y, slope) + first.m_x;
+            else
+                p.m_x = first.m_x;
+        }
+        if (code == fromCode) {
+            first.set(p.m_x, p.m_y);
+            fromCode = verticalCode(first);
+        } else {
+            last.set(p.m_x, p.m_y);
+            toCode = verticalCode(last);
+        }
+    }
+    from.m_point.copy(first);
+    to.m_point.copy(last);
+    return 1;
 }
 
 void CGGR25DFramebufferBackendFixed::drawLine(CGGRPerspectiveVertex &from, CGGRPerspectiveVertex &to)

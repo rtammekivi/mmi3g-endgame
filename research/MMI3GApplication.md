@@ -5582,8 +5582,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   second arm stores into its size. Settled: the counters set after `displaySize`, the display area as a pointer passed to inline tests returning `int`,
   `first` as two ints, one `m_signs` reload before the three loops. Ruled out: strict aliasing and seven other flags.
 - Map viewer 0932....-0934.... (`mapviewer/`, `-Os` flags of the neighbouring files):
-  - `CGGR25DFramebufferBackendFixed`: `09329488`, `09329600` (clipping) keep the clip
-    codes in stack slots, about 78 and 130 lines.
   - `0932d06c` (float triangle fill, twin of `CGGRFixedTriangleRasterizer`): 142 lines; the original reads the points' `y`
     again after the clip codes, ours shares the loads. The codes are `(x < left ? 1 : 0) | ...` in an inline function.
   - `09337758` (`CGDrawJob::findSplitPoint`): 35 lines, `r10`/`r11` swapped between the tile and the split position, the
