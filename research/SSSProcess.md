@@ -63,10 +63,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   `malloc` address afresh for each call. Early returns per failure give a different allocation; nesting the success
   path inside the tests (one shared cleanup tail) gets the registers but `cse` keeps `malloc` in r13 and the tail
   moves, 115 of 154 halfwords off. Not tried: a `goto` cleanup ladder.
-- `GcfGdmData_Open` (`0804ea54`, reads the gdd/gdb files through an inlined helper whose own `d == 0` test reuses
-  the entry test, then `GDM_Create` and the error text): all but the registers of `err` and `ds` (r11 and r12 in
-  the original, swapped in the draft), 14 of 210 halfwords. Launders on `err` before the lock, at `*err = 4` or at
-  the end, a local copy of `err` and `*err = r = ...` did not move them.
 - `GDM_SetScope` (`080505e8`, the "scope" handler: GLOBAL/DIALOG/STEP/EVENT/FUNCTION by `strncmp`, then
   "position" and "type", `FUN_080a52b0` and the reply): the original keeps `pool`, `scope` and `type` in frame
   slots 16, 20 and 24 with zero stores at entry, `scope = n` merged into one store, and `out` in r13. Plain locals
@@ -76,11 +72,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `GdmDict_GetEntry` (`08053b08`, the entry of a type 8 variable, -1 otherwise): 4 of 28 halfwords, the variable
   pointer in r1 instead of r4, and only with `-fno-cse-follow-jumps -fno-cse-skip-blocks`; without them the -1 is kept
   in r1 or r2. Tried early returns, nested ifs, `?:`, a `ret` variable, a local for the pointer and a `switch`.
-- `GDM_BuildRequest` (`08051f5c`, `GCFStruct_Init`, an inlined fill of id, to/from addresses and type 3,
-  `GCFCreator_Create`, `FreeGCFStruct`): all but the registers of the fill's error code and `target` (r10 and r9 in
-  the original, swapped in the draft), 12 of 118 halfwords. That needs a launder on the error code before its
-  return; without it `ret`, `err` and `id` permute too (18 off). Not moved by: declaration orders, parameter orders
-  of the helper, splitting its `||` tests, a launder on `target` (66 off) or on `ret`, store order.
 - `GDM_AppendFvList` (`08051640`, recursive over a node list: an inlined name resolver (UTF-8, "INVALID" test,
   inlined atoi, `GdmDict_GetName`) fills the dynstring, then an ident list, a string list or a child list per node
   type): all but the resolver's `ds` and `GdmDict_IsNumeric` result (r11 and r10 in the original, swapped in the
@@ -139,9 +130,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `SSVERulePatternList_GetFileName4Rule` (`080703f0`): 283 of 356 halfwords; the original spills the rule name, file name
   and dot index, ours keeps them in registers. Probably an inlined helper builds the "@voice:" name. `080706d4`
   (`LookUp4IncompleteEncodedVEPrompt`): 3 of 352 halfwords, the "@voice:" text is in r8 instead of r11.
-- `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
-  swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
-  early returns and nested ifs tried.
+- `08070e54` (`ReadFileToBuffer`, 13 of 130, size right: `size` in r10 and `ret` in r11 swapped): `ret = 1; if (size < 0) ret = 0;` and `size != StarRec_PAL_fread(...)` match the rest; declaration orders, early returns, nested ifs, `&&`/`||` groupings, split-lifetime locals and an inline read helper tried.
 - `prompterInitConceptPrompting` (`080584cc`): the frame is 24 bytes in the original and 20 in the draft: the constant 6 of
   the `inst == 0` arm and the zero of the stack arguments (r3, saved at `@(20,r14)`) are separate values there. The delay
   computation reads `f184` and `f188` in the other order. The calls and blocks match. Only one draft was tried.
@@ -152,12 +141,8 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - `prompter_StartPrompt` (`08060ef4`): 27 lines, registers only.
 - SAIP and SAOP: `08097f58` (26 of 256: cases 6 and 7 share `options` and `options->elem` in r1, ours in r2), `080998f4` (77: the
   original spills `type` and has two copies of the configuration), `08093890` (95).
-- `0806d624` and `0806d3c0` (file path builders): two registers swap and the third `strcat` block is not crossjumped.
-- StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
-  ternary tried), `0810d5ac` (44), `08110470` (56, one shape tried), `080b239c` (86, one shape tried),
-  `080b2742` (34: HI and SI zero share r2).
-- Dialog interpreter: `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
-  (60), `080a4dd4` (36), `080a7fb4` (`GdmRes_GetInfo`, 11 lines, only the three `minVersion` stores 5, 0, 4 after the memset: the original leaves `info` in r8, takes `info + 13` into r2, adds 2 to it for the third byte and takes `info + 14` into r1; ours adds to r8 in place, `info` being dead there. `v = info->minVersion; *v = 5; v += 2; info->minVersion[1] = 0; *v = 4;` gives r2 and its `+ 2` and still adds the 14 in r8; plain index stores in any order, a packed 16-bit field for the last two bytes and the `ret == 4` test behind the join do not keep `info`; draft `out/drafts/GdmRes_GetInfo.c`).
+- StarRec lists and scores (`starrec/`): `0810d5ac` (44), `08110470` (56, one shape tried), `080b239c` (86, one shape tried).
+- Dialog interpreter: `080a7fb4` (`GdmRes_GetInfo`, 11 lines, only the three `minVersion` stores 5, 0, 4 after the memset: the original leaves `info` in r8, takes `info + 13` into r2, adds 2 to it for the third byte and takes `info + 14` into r1; ours adds to r8 in place, `info` being dead there. `v = info->minVersion; *v = 5; v += 2; info->minVersion[1] = 0; *v = 4;` gives r2 and its `+ 2` and still adds the 14 in r8; plain index stores in any order, a packed 16-bit field for the last two bytes and the `ret == 4` test behind the join do not keep `info`; draft `out/drafts/GdmRes_GetInfo.c`).
 
 - `DsrF_Initialize` (`080ac104`, starrec: takes a free slot of `DSR_handles`, fills the config defaults, declares 73 recognizer parameters, then `Srec_Create`, `DsrLists_Create`, `SearchTask_Create`): size right but for 4 bytes, one difference. The original loads the type `0x10000001` from the pool at each of its six uses, ours keeps it in r13. The declarations are `while (error == 0) { error = Declare(...); if (error != 0) break; ...; break; }` after `error = Rps_Alloc(param)`: that puts the point where cse clears its table (1000 insns) in the right place for everything else; `if (error == 0)` chains and `do {} while (0)` move it and copy the address of `Rps_DeclareParameter`. Needs `param = &dsr->param` and `config` in that order, `int error = 0` before the defaults, pointers for `computePitch` and `volumeScale`, an `unsigned` `ret`, `id = k + 0x2001` ahead of `int2dezstr`. The type as a local (`unsigned int type = 0x10000001;`, anywhere from the function top to the head of the `while`) gives those six loads and the right size (1982); left are the six late `StarRec_PAL_strcpy` calls, `jsr @r13` in ours where the original loads the address for each call (r1, r2). How it comes about: cse sees the chain twice, once as its own block from the loop label (flush after 1000 insns, at the first late `strcpy`) and once behind the defaults through the followed loop-entry jump (flush near the 42nd declaration), so the late `strcpy` address and the `""` string are new pseudos there; cse2 has one block from the config test and turns each into a copy of the pseudo of the defaults, but its flush one declaration later leaves the calls after it on the copy, which finds r13 free. With the copy taken away (function pointer) the `""` string takes r13 instead: the original gives r13 to nothing between the `0x30000002` pair and the `id` loop, so either all its late uses are on the pseudos of the defaults (cse2 flush at least 110 insns later) or r13 is held by something that leaves no code. Ruled out: a real loop (nothing is hoisted), a run-once flag, `continue` for `break`, locals for the other types, the copy through a function pointer, at the block or inside the `while` (the calls match, 8 bytes more for the string; `out/drafts/fable8/DsrF_Initialize.copy-pointer.c`), 1 to 39 empty `__asm__("")` insns at the head of the `while` to move the flush earlier (worse at every step; they also lengthen the live ranges, so a later flush cannot be tested that way). Draft `out/drafts/fable8/DsrF_Initialize.c`
 - `Spellm_TwoListMatch_Step2` (`080d9d70`, spellm): size right (1960), 123 aligned. The original has the code in r8, the grown list's bases in r9, `row` in r13 and `bitpos` in r12; ours r9, r8, r12 and r13. The code needs 32 references (has 26) to come before the bases, so one decode step is probably written twice and merged by cross jumping; writing the skip step twice puts `row` and `bitpos` right but lets cse share the loaded byte (16 bytes more). The spelling of the nibble reads does not matter. Also open: a copy of `spellm` in r11, the store order at `0x48a`, the order of the row compare at `0x59c`. Draft in the handoff as `Spellm_TwoListMatch_Step2.c`
