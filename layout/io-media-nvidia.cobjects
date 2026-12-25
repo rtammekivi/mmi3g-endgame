@@ -1344,6 +1344,7 @@
 0815cc60 src/io-media-nvidia/nv_rm_client_free.cc
 0815d000 src/io-media-nvidia/nvma_rec_probe.cc
 0815d420 src/io-media-nvidia/nvma_obj8.cc
+0815e600 src/io-media-nvidia/nvma_vmix_hw_init.cc
 0815e880 src/io-media-nvidia/nvma_ring_reserve.cc
 0815e980 src/io-media-nvidia/nvma_ring_kick.cc
 0815ea00 src/io-media-nvidia/nvma_ring_wait_fence.cc
@@ -1802,6 +1803,7 @@
 081d63e0 src/io-media-nvidia/nv_h264_cavlc_read.cc
 081d6b00 src/io-media-nvidia/nv_h264_cabac_resid.cc
 081d6dc0 src/io-media-nvidia/nv_h264_cabac_resid8.cc
+081d6fc0 src/io-media-nvidia/nv_h264_cabac_coef.cc
 081d7140 src/io-media-nvidia/nv_h264_mb_blkidx.cc
 081d71c0 src/io-media-nvidia/nv_h264_mb_part_nbrs.cc
 081d7500 src/io-media-nvidia/nv_h264_mb_alloc.cc
