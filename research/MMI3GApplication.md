@@ -4394,11 +4394,10 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
-- `0x082399f4` (update scout link, 84): the flag mask `0x200000` is hoisted out of the branch loop into `r10`, which spills the length.
-  Settled: a `short levels[2]`, a branch reference inside the loop, way id and direction split before the call. Testing the flag twice in the
-  match condition is worse.
-- `0x0823a090` (match scout links, 199): whole logic drafted, `way` belongs in a slot and `&wayCount` in `r13`. Locals in a struct, `int`
-  parameters and `-fno-gcse` ruled out.
+- `0x0823a090` (match scout links): 7 lines, all one thing. In the branch that starts from the next way, the firmware forms `&wayCount`
+  afresh to limit the count for the result, ours reuses the pointer that the reads were given (`r13`). Settled: the reads and the cache go
+  through a `short *` set behind `result->m_count = 2`, everything after the branches names the variables. Ruled out for the last read:
+  by reference, by pointer, through an inline helper, counters in an array or a struct, a pointer set again. Draft `0823a090.cc`.
 
 - `080ac830` (`CHBFunctionMethod::readABORTACKMessage`): the second `CHBParaTag` local has its own slot in the original (frame 116), ours
   shares the first one's (68), the reverse of `080abecc`. `switch`, `do ... while (0)`, early returns and a cleanup `goto` ruled out.
