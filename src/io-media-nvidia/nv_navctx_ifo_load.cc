@@ -21,28 +21,28 @@ struct ns_title {
 struct ns_name {
     char d[28];
     ns_name(const char *dir, int n);
-    const char *str() throw() __asm__("FUN_0825ad80");
+    const char *str() __asm__("FUN_0825ad80");
 };
 __asm__(".set _ZN7ns_nameC1EPKci, FUN_0825ac00");
 
 struct ns_bup {
     char d[28];
     ns_bup(const char *dir, int n);
-    const char *str() throw() __asm__("FUN_0825ad80");
+    const char *str() __asm__("FUN_0825ad80");
 };
 __asm__(".set _ZN6ns_bupC1EPKci, FUN_0825acc0");
 
 struct ns_vname {
     char d[28];
     ns_vname(const char *dir, int n);
-    const char *str() throw() __asm__("FUN_0825ad80");
+    const char *str() __asm__("FUN_0825ad80");
 };
 __asm__(".set _ZN8ns_vnameC1EPKci, FUN_0825a900");
 
 struct ns_vbup {
     char d[28];
     ns_vbup(const char *dir, int n);
-    const char *str() throw() __asm__("FUN_0825ad80");
+    const char *str() __asm__("FUN_0825ad80");
 };
 __asm__(".set _ZN7ns_vbupC1EPKci, FUN_0825a980");
 
@@ -105,14 +105,12 @@ int ns_ctx::load_atsi(int n)
         atsi.load(s);
     } catch (int e) {
         ret = e;
-        { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     }
     if (retry(ret)) {
         ret = 0;
         try {
             ns_vbup bup(ns_audio_dir(title()->regs()), n);
             const char *s = bup.str();
-            __asm__ volatile ("" : : "r" (s));
             atsi.load(s);
         } catch (int e) {
             ret = e;
@@ -136,14 +134,12 @@ int ns_ctx::load_vtsi(int n)
         vtsi.load(s);
     } catch (int e) {
         ret = e;
-        { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     }
     if (retry(ret)) {
         ret = 0;
         try {
             ns_bup bup(ns_play_dir(title()->regs()), n);
             const char *s = bup.str();
-            __asm__ volatile ("" : : "r" (s));
             vtsi.load(s);
         } catch (int e) {
             ret = e;

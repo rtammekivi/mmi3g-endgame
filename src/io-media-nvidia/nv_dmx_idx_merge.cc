@@ -1,7 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __fixdfdi=0x08045b10 _Znaj=0x08044fdc _ZdaPv=0x08045984 */
-static inline bool NV_FAILED(int r) { return r < 0; }
-static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
 struct NvDmxDur {
     long long dur;
@@ -85,37 +83,7 @@ struct NvDemux {
     unsigned cnt[2];
 };
 
-int nv_dmx_parse_hdr(NvDemux *d) __asm__("FUN_08114120");
-int nv_dmx_parse_list(NvDemux *d) __asm__("FUN_08115be0");
-int nv_dmx_parse_chunk(NvDemux *d, int x) __asm__("FUN_081163a0");
-int nv_dmx_read32(NvDemux *d, unsigned *v) __asm__("FUN_08116fc0");
-int nv_dmx_idx_load(NvDemux *d) __asm__("FUN_081148e0");
-int nv_dmx_idx_seek(NvDemux *d, int st) __asm__("FUN_08114280");
 int nv_dmx_idx_done(NvDemux *d) __asm__("FUN_08114360");
-
-static inline int nv_dmx_need_ctl(NvDemux *d, int n)
-{
-    NvDmxCtl *c = d->ctl;
-    int r = 0x8000000a;
-    if (__builtin_expect(c != 0, 0)) {
-        r = c->vt->need(c, d->h, n);
-        if (__builtin_expect(r == 1, 1))
-            d->need = n;
-    }
-    return r;
-}
-
-static inline int nv_dmx_seek_ctl(NvDemux *d, long long pos)
-{
-    NvDmxCtl *c = d->ctl;
-    int r = 0x8000000a;
-    if (__builtin_expect(c != 0, 0)) {
-        r = c->vt->seek(c, d->h, pos);
-        if (!r)
-            d->pos = pos;
-    }
-    return r;
-}
 
 int nv_dmx_idx_merge(NvDemux *d) __asm__("FUN_081144a0");
 int nv_dmx_idx_merge(NvDemux *d)
@@ -127,15 +95,13 @@ int nv_dmx_idx_merge(NvDemux *d)
         long long first[2];
         long long last[2];
         unsigned i[2];
+        unsigned k;
         int j = 0;
-        for (unsigned k = 0; k < 2; k++) {
+        for (k = 0; k < 2; k++) {
             i[k] = 0;
-            __asm__ volatile ("" : : "r" (k));
-            __asm__ volatile ("" : : "r" (k));
-            last[k] = -1;
-            first[k] = -1;
+            first[k] = last[k] = -1;
         }
-        for (; i[1] < d->cnt[1] && d->cnt[0] > i[0]; j++) {
+        for (; i[1] < d->cnt[1] && i[0] < d->cnt[0]; j++) {
             int sel = 0;
             if (d->a970[1] && i[1] < d->cnt[1] && d->a970[1][i[1]].pos < d->a970[0][i[0]].pos)
                 sel = 1;
@@ -155,9 +121,8 @@ int nv_dmx_idx_merge(NvDemux *d)
         if (last[1] > d->x904)
             d->x904 = last[1];
         d->dur = (long long)((double)(unsigned)(d->x94c + 1) * d->rate + 0.5);
-        for (unsigned k = 0; k < 2; k++) {
+        for (k = 0; k < 2; k++) {
             NvDmxIdx **p = &d->a958[k];
-            __asm__ volatile ("" : : "r" (k));
             delete[] p[0];
             p[0] = 0;
             delete[] p[6];

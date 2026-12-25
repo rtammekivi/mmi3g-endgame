@@ -18,7 +18,7 @@ struct nv_parse {
 __asm__(".set _ZN8nv_parseC1EiPhjj, FUN_08181fe0");
 __asm__(".set _ZTV8nv_parse, 0x082b836c - 8");
 
-extern const unsigned nv_mpa_srate[4][3] __asm__("d_082aef9c");
+extern const unsigned long nv_mpa_srate[4][3] __asm__("d_082aef9c");
 extern const unsigned nv_mpa_brate[2][3][15] __asm__("d_082aefcc");
 extern const unsigned nv_mpa_samples[2][3] __asm__("d_082af134");
 extern const unsigned nv_mpa_coef[2][3] __asm__("d_082af14c");
@@ -49,8 +49,7 @@ struct NvMpaHdr {
     unsigned side;
 };
 
-int nv_mpa_hdr_parse(NvMpaHdr *h, unsigned char *buf) __asm__("FUN_080f1040");
-
+int nv_mpa_hdr_parse(NvMpaHdr *const h, unsigned char *buf) __asm__("FUN_080f1040");
 int nv_mpa_hdr_parse(NvMpaHdr *const h, unsigned char *buf)
 {
     try {
@@ -84,15 +83,12 @@ int nv_mpa_hdr_parse(NvMpaHdr *const h, unsigned char *buf)
     } catch (int) {
         return 0;
     }
-    int lsf = h->version != 3;
-    __asm__ ("" : "+r" (lsf));
-    int l = 3 - h->layer;
-    h->samplerate = nv_mpa_srate[h->version][h->srate];
-    h->channels = h->mode == 3 ? 1 : 2;
-    h->bps = nv_mpa_brate[lsf][l][h->bitrate] * 1000;
     h->layer_n = 4 - h->layer;
-    h->size = (nv_mpa_coef[lsf][l] * h->bps / h->samplerate + h->pad) * nv_mpa_slot[l];
-    h->side = nv_mpa_side[lsf][h->channels == 1];
-    h->samples = nv_mpa_samples[lsf][l];
+    h->channels = h->mode == 3 ? 1 : 2;
+    h->samplerate = nv_mpa_srate[h->version][h->srate];
+    h->bps = nv_mpa_brate[h->version == 3 ? 0 : 1][3 - h->layer][h->bitrate] * 1000;
+    h->samples = nv_mpa_samples[h->version == 3 ? 0 : 1][3 - h->layer];
+    h->size = (nv_mpa_coef[h->version == 3 ? 0 : 1][3 - h->layer] * h->bps / h->samplerate + h->pad) * nv_mpa_slot[3 - h->layer];
+    h->side = nv_mpa_side[h->version == 3 ? 0 : 1][h->mode == 3 ? 1 : 0];
     return 1;
 }
