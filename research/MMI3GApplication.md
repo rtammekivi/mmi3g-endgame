@@ -3882,7 +3882,9 @@ Parked functions, with the best attempt and what was ruled out:
   118; the firmware has them the other way round, so three insns before allocation. Not: the counter declared before or
   after the lists, `info` before `ids` (43), a `bool` for the clear test, the known test as a statement, a type local, the
   id step as `++`, `+= 1` or with the arms swapped (16) or as a conditional expression (60), a reference to `info` in or
-  before the loop (70).
+  before the loop (70). The 118 is 59 doubled, because the address has a `REG_EQUIV`: an address set twice, or four insns
+  more outside its life, would do. Forms of the clear, mode, added and known tests leave both lives alone. Draft
+  `out/drafts/0811987c.cc`.
 - `0811d1c8` handleDCNavEvents, 41 lines, `r9`/`r10` swap in case 4. Not: `operator!=`, inline comparison, `switch`, a shared flag.
 - `08116ac4` handleEventViewInterface, 134 lines, only a `this`/temporary `r9`/`r10` swap. Not: reference or outer flags, char
   count, view local, outer index, `switch`.
@@ -5242,8 +5244,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   `m_selection.m_number`. Ruled out: all orders of the five stores, chained assignments, an inline `set` on the key.
   Draft `out/drafts/09286a5c.cc`. Also ruled out: the result assigned from `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one
   chained assignment, returning the member.
-- `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
-  the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
 - `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
   the inlined `overlaps`. The count test needs `(short)(count + 0) >= 150`, so that it is not merged with `i >= 0`. Ruled out: helpers on
   the tile collection, named references and pointers, by-value bounds.
