@@ -5827,7 +5827,10 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (fblock in r1 and instance in r2, ours the
   other way round). Ruled out: the order and type of the fblock key, value and reference accessors.
 - `nalSysLldI2cReceived` (`09372aa0`): 8 lines. The firmware loads the shift count 24 once into r0 for both length
-  computations, ours twice. Ruled out: a flag or `goto` for the shared unmask, `bool`, the order of the zero sets.
+  computations, ours twice. Ruled out: a flag or `goto` for the shared unmask, `bool`, the order of the zero sets. The
+  result is set to 0 ahead of the trace, which puts the zero in `r8`. What is left is the reload register: `r0` for the
+  address of the pending flag and both shift counts, ours `r2`, `r1`, `r2`. 20 flag changes do not alter it. Draft
+  `out/drafts/09372aa0.cc`.
 - `CSensorWheel::addCounts` 093751f4 (115 of 1204, layout right): `count4` is loaded from the stack once and early where mine loads it late or twice; other store orders, a local copy and inline setters ruled out.
 - `CSensorPhalanx::encodeCalibration` 09377cb0, 37: the last write loads the function address again instead of keeping it in r10
 - `CGyroKalman::store` 0937bd0c, 130: the write function's address gets r8 instead of r12, all else follows from it
