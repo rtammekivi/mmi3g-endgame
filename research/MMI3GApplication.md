@@ -2664,9 +2664,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Record destructors: the complete one needs `-fno-optimize-sibling-calls`, the deleting one normal flags (its
   `delete` is a sibcall).
 - Parked:
-  - `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
-    second compare's `bf`: GCC fills its slot with the loop's `cmp/pl` from the target, the original leaves it
-    unfilled (32 forms).
   - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
   - `0922e288`, `09232e5c`: lock, optional out, read, unlock; the original rematerialises `self + 0x94` for the
     unlock, ours keeps it (or the constant) in a register. With `-fno-cse-skip-blocks` only `09232e5c`'s `bt.s`
@@ -4668,10 +4665,6 @@ Differences are the number of instructions of the best draft that differ.
 - `operator-(CGPixel, CGPixel)` (08d0ba98) and `operator+(CGVector, CGVector)` (08d0f2f0), registers: the return slot in r2 is copied
   to r0 first and `b` is loaded before `a`. Tried: locals, members, a named result, the sums in the constructor body, const
   references, a destructor, a copy constructor, swapped operands.
-- `CG3DRectangleSet::splitColumns` (08d0bbd8), 5 lines: the second rectangle loads the left edge before the top edge and the width
-  between them. `splitRows` matches with the same shape. Tried: the edges in locals, the pixel constructor, the assignment order,
-  every accessor or field form of the second rectangle's four arguments (162 combinations, 5 at best), a local for its left edge
-  only, an inline wrapper around the constructor (16). Firmware order: left, width, bottom, add, right, store of bottom, top.
 - `CG3DRectangleSet::subtractFrom` (08d0c824), 4 lines: at the inserts of the top and bottom pieces the address of the piece goes
   into r7 as `mov r14,r7; add #16,r7`, ours is `mov #16,r7; add r14,r7`. Each of the four pieces is inserted at the end when it is
   not empty and clears the result; a split part is removed. Tried: an inline append by reference, a pointer or reference local,
@@ -5685,7 +5678,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   `activateTexture` on through r1 (`mov r0,r1; mov r1,r6`), and it clears the vertex count and tile index of the closing
   statistics after the `memset` of the specular colour, ours before. Ruled out: a variable for the result (local or shared),
   inline wrappers, an array or a class for the colour, `-fno-gcse`. Also ruled out: a `bool` result (with a `bool` or an `int` parameter) and a one-member struct as the result. Draft `out/drafts/093670a4.cc`.
-- `hbListLowerBound` of the image manager's texture list `093682bc` (out/parked/CGSceneryImageManager_lists.cc): 7 instructions; the firmware keeps the shift count -31 in r13 and reloads the element size 20 in the loop, ours the other way round. Ruled out: a separate index, pointer or reference for the middle entry, `count >> 1`, the order of `half`/`rest`. `find` and `insertSorted` with the same comparator match. The two hoisted constants rank 192 (20: 2 uses over 104) and 185 (-31: 2 over 108) for r13, and both are live through the whole loop, so no empty asm separates them. Draft `out/drafts/093682bc.cc` (add `-Isrc/MMI3GApplication/mapviewer`).
 - `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines (`out/ol3_chblist_default.cc`). The firmware keeps the result of `allocate` in r1
   with the zero set in both delay slots, ours in r0 with one zero at the top. Also ruled out: inline ternary `m_data(other.m_capacity ? new T[...] : 0)`, `if (!n) return 0`, `n > 0`, `m_capacity`, `T *p = 0`, explicit/inline `CGSceneryOutline` copy ctor, omitting/out-of-lining `~CGSceneryOutline`, `CGSceneryOutlines` subclass copy ctor, `-fno-gcse`, `-fstrict-aliasing`, `-frerun-cse-after-loop`, `-fno-check-new`.
 - `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (`out/HBNal_draft.cc` + `out/hbnal_hdr/`, all 8 stack slots `12..40` match; `spill_reg_order` in `reload1.c` gives `r7` for `NAL_BUSY` and `r8` for `r9+8` enabling `add #-5,r8` for `m_instance`). Also ruled out: `fblockKey` order/add, all-hi-first, `unsigned short` returns, moving `result = NAL_BUSY` before `delete[]`/`trace.error`, `-frename-registers`, `-frerun-cse-after-loop`, `-fno-check-new`, `-fstrict-aliasing`.

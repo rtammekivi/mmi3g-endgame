@@ -13080,3 +13080,10 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`const float` parameters set `RTX_UNCHANGING_P` (`/u`) to stop `combine` reuse:** marking a `float` parameter `const float`
   prevents `combine` from reusing its pseudo as the destination of a derived subtraction (`far - distance`), lowering its ref count
   so it does not steal a callee-saved FP register from a shared `0.0f` constant (`CGGlobeRenderer::updateVisibleArea`, `092e3c98`).
+- **A constant loaded inside a loop that ours hoists (and another one that then changes register):** compare the `-dL` insn count of each pass with
+  the threshold (about 62 for a loop without calls). If `-fno-rerun-loop-opt` gives the match, the original loop has a few insns more
+  before cse: write a comparison as nested inline operators (`operator>` of the key calling `operator>` of its member) instead of one flat
+  condition, and keep the standard flags (`hbListLowerBound`, `093682bc`).
+- **A width added to an edge is loaded before the arguments pushed ahead of it:** bind it to a reference (`const int &width = size.m_x;`); an `int`
+  local or an accessor keeps the argument order (`CG3DRectangleSet::splitColumns`, `08d0bbd8`).
+- Before writing a parked loop by hand, try an instantiation of the project's own template on it (`hbListLowerBound` matched `092747ac` at once).
