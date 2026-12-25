@@ -13132,3 +13132,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   shared `return 0` at its end that several arms fall into: write the check as `if (ok) { ...; return 1; }` inside an `else if` chain. An early
   `return 0` gives `negc`/`subc` for the last test and lets the failed check reuse the `bra` of an earlier arm (`CGyroKalman::load`,
   `CSensorTelegramSource::next`).
+- **The address of a member object is computed once per arm in the firmware, ours computes it in the sub-branches or ahead of both arms:** gcse hoists it
+  only where every path uses it. A path that reads a field through an inline accessor (`m_reader.getData()`, not `m_reader.m_data`) counts as a use
+  (`CGdbTmcRangeReader::next`, `09252490`).
+- **An extra `extu.w` on a call result that is already short, and the next statement's constant in the delay slot:** the callee is declared with an `int`
+  or `unsigned int` result, not `unsigned short` (`CLwtPoiSearch::run`, `08f2ce78`).

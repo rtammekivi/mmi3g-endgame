@@ -5387,8 +5387,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09250d54` (`get_lbits`): `count = -end & 7`, `255 >> (position & 7)` in every case; 19 lines differ, all from
   `position & 7` staying a second register instead of r5.
 - `09250f64` (`readExtra`): only the default case differs (29 lines), registers of the rest count and the addresses.
-- `09252490` (`CGdbTmcRangeReader::next`): 7 lines. The reader address is hoisted either above the list test or into the
-  sub-branches; the firmware computes it once per arm.
 - `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
   moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
 

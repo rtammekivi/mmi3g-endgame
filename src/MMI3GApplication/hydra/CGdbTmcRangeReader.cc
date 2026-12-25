@@ -121,6 +121,90 @@ void CGdbTmcRangeReader::setData(const char *data)
     m_hasHeader = 0;
 }
 
+inline void CGdbTmcRangeReader::readNextSegment()
+{
+    if (!m_hasNextSegment) {
+        if (m_isShort)
+            m_nextSegment = m_reader.readUInt8();
+        else
+            m_nextSegment = (short)m_reader.readUInt16();
+        m_hasNextSegment = 1;
+    }
+}
+
+inline void CGdbTmcRangeReader::readElement()
+{
+    unsigned value = m_reader.readUInt32();
+    if (value)
+        m_values[m_count++] = value & ValueMask;
+}
+
+inline void CGdbTmcRangeReader::readElements()
+{
+    int amount = m_reader.readUInt8();
+    for (int i = 0; i < amount; i++) {
+        unsigned value = m_reader.readUInt32();
+        if ((m_count < MaxElements) & (value != 0))
+            m_values[m_count++] = value & ValueMask;
+    }
+}
+
+void CGdbTmcRangeReader::next()
+{
+    if (!m_data)
+        return;
+    if (m_size <= 0) {
+        m_count = 0;
+        m_isValid = 0;
+        return;
+    }
+    m_segment++;
+    if (!m_isList && !m_numberOfRanges) {
+        m_count = 1;
+        m_isValid = m_segment == 0;
+        return;
+    }
+    if (!m_isList) {
+        if (m_segment == 0) {
+            m_count = 0;
+            readElement();
+            m_hasNextSegment = 0;
+            m_isValid = 1;
+            return;
+        }
+        m_isValid = 0;
+        if (reinterpret_cast<const char *>(m_reader.getData()) - m_data >= m_size)
+            return;
+        readNextSegment();
+        if (m_segment >= m_nextSegment) {
+            m_count = 0;
+            readElement();
+            m_isValid = 1;
+            m_hasNextSegment = 0;
+            m_range++;
+        }
+    } else {
+        if (m_segment == 0) {
+            m_count = 0;
+            readElements();
+            m_isValid = 1;
+            m_hasNextSegment = 0;
+            return;
+        }
+        m_isValid = 0;
+        if (reinterpret_cast<const char *>(m_reader.getData()) - m_data >= m_size)
+            return;
+        readNextSegment();
+        if (m_segment >= m_nextSegment) {
+            m_count = 0;
+            readElements();
+            m_isValid = 1;
+            m_range++;
+            m_hasNextSegment = 0;
+        }
+    }
+}
+
 CGdbTmcLocation CGdbTmcRangeReader::get(int index) const
 {
     char bytes[4];
