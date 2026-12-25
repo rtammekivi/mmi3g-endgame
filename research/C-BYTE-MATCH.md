@@ -12641,3 +12641,8 @@ the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
   mov r10,r1`, both skips then land behind the copy; ours has a plain `bt` and one instruction less): the tested element
   is written out at both uses (`if (m_items[i]) { name = m_items[i]->name(); ...`), not read into a local first
   (MMI3GApplication `CGLoader::canAddResource`).
+- A store to a member of a local object is scheduled ahead of an argument move or an unrelated load that the firmware
+  puts first: the local is declared as a derived class and the member belongs to the base. The access through the base
+  conversion loses the variable as `MEM_EXPR`, so sched2 sees a dependence on every later load (`-fno-strict-aliasing`)
+  and ranks the store higher. Declare the local as the class that owns the member (`CISLitColumns columns`, not a
+  derived `CLwtColumns`); the constructor symbol then is the base's.

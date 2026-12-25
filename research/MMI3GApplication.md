@@ -2531,7 +2531,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   of `r13` and the frame is 48 instead of 44. Ruled out: `const` parameters, every order of the declarations, split tests, `i + 1`
   instead of a named next index.
 - `082ca694` (drops oncoming ways of a cross): 3 of 4 functions of the family match (`zfCounterWays.cc`). Code agrees with one index for both loops and
-  `isSet`/`kindOf` helpers; the registers do not: the original has `&cross->m_way` in `r8`, ours in `r13` because it lives on into the last loop.
+  `isSet`/`kindOf` helpers; the registers do not: the original has `&cross->m_way` in `r8`, ours in `r13` because it lives on into the last loop. Draft `out/drafts/082ca694.cc`: gcse (off: the registers agree) merges the `&cross->m_way` of the last loop with the local of the first block only while one computation reaches it. With a `way` local for the first block and `&cross->m_way.m_id` written out in the shifted branch two reach the loop, the address is computed again there and all callee-saved registers and the first 190 lines agree. Left: the firmware hoists both `cross + 24` and `cross + 108` out of the last loop and reads the flags through them, ours hoists only the first (inline `isMotorway(const SCrossWay *)` per test; one helper taking both is worse). The pair test is an inline `isBoth(first != 0, second != 0)`, and the trace reads `cross->m_way.m_id`.
 - `082cc558` (oncoming flag of a cross): 7 lines left, all in the loop test `i >= 0 && sides != 3`: the shifted sign and the comparison sit in
   each other's registers and `mov r11,r1` is not pulled into two delay slots. It takes a `const` tree pointer and an `int` index stepped with
   `i = (short)(i - 1)` or a `short` one with the test in a helper.
@@ -5170,7 +5170,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   exactly (`out/drafts/08f1519c_early.cc`, 9 lines), but then the skip loop reads its first character again. Ruled out with it: the skip loop on `c`
   (`c = *++text`, or an `if` on `c` ahead of a `do` or pre-increment loop: the two tests merge into `negc`/`and`), the assignment inside the outer
   condition (the early read is dropped), a hand-rotated `if`/`do`/`while`.
-- `08f15c28` (`CLwtCountryDetails::findByAbbreviation`), 2 lines: `mov r10,r4` comes before the store of the column type in the last call. Ruled out: a local or reference for the columns, comma expression, `return` in the branch.
 - `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
 - `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the final `isFound = 1` uses r1 in the firmware, r2 in ours. Ruled out: order of the locals, `bool`, comparison forms.
 - `08f141e8` (`CLwtTBMRankingList::containsLocation`), 118 instructions against 117: the default case of the switch jumps to the test of the result in the firmware, straight to the return in ours. Ruled out: `do`/`while` loops, result in the loop condition, explicit default.
@@ -5646,7 +5645,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   shapes of the lookup, both parameter orders, a struct for the pair, all flag sets. `08f490b4` (reads the lane record) inlines the same lookup.
 - `08f490b4` (`xacGetLaneRecord`): 5 lines, `r3`/`r7` of the same two pointers, all else equal. `local_cprop` turns `r14+4` into `offsets+4`, so `count`
   loses its `REG_EQUIV` and ranks ahead of `offsets`. Passing `&count` first gives the registers but swaps the two frame slots. Ruled out: a
-  struct or union for the pair, const parameters, wrappers, an extra parameter, declaration orders.
+  struct or union for the pair, const parameters, wrappers, an extra parameter, declaration orders. Draft `out/drafts/08f490b4.c` with `out/drafts/xacLanes.h` (6 lines). The two locals are pseudos under `ADDRESSOF` until `purge_addressof`, which hands out the frame slots in the order the insn stream first names them, so the declaration order changes nothing and the parameter order decides the slots. `local_cprop` rewrites `r14 + 4` only when `offsets = r14` precedes it with no label between (cselib forgets at a `CODE_LABEL`): the original has either a label between the two pointer sets or the count pointer first with the slot of `offsets` named earlier. Also ruled out: `*const` on either or both pointer parameters (no change), the shared `xacGetBlockIndex` (far off), both swaps together.
 - `08ea4174` (`splitBlockNumber`: FE and layer of a block by interpolation search, with a cached place per process): far off (108 of 428 with register
   names ignored). `begin`/`end` stay in memory at `@(16,r14)`/`@(20,r14)` in the original, for us only as a struct or array passed on. The first layer loop
   walks one pointer, the second indexes twice. The original does not keep the address of the header pointer over the calls. Ruled out: plain, struct, array
@@ -5826,8 +5825,8 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CGCityModelRendererBase::render` (`093670a4`): same length, 10 lines. The firmware passes the result of
   `activateTexture` on through r1 (`mov r0,r1; mov r1,r6`), and it clears the vertex count and tile index of the closing
   statistics after the `memset` of the specular colour, ours before. Ruled out: a variable for the result (local or shared),
-  inline wrappers, an array or a class for the colour, `-fno-gcse`.
-- `hbListLowerBound` of the image manager's texture list `093682bc` (out/parked/CGSceneryImageManager_lists.cc): 7 instructions; the firmware keeps the shift count -31 in r13 and reloads the element size 20 in the loop, ours the other way round. Ruled out: a separate index, pointer or reference for the middle entry, `count >> 1`, the order of `half`/`rest`. `find` and `insertSorted` with the same comparator match.
+  inline wrappers, an array or a class for the colour, `-fno-gcse`. Also ruled out: a `bool` result (with a `bool` or an `int` parameter) and a one-member struct as the result. Draft `out/drafts/093670a4.cc`.
+- `hbListLowerBound` of the image manager's texture list `093682bc` (out/parked/CGSceneryImageManager_lists.cc): 7 instructions; the firmware keeps the shift count -31 in r13 and reloads the element size 20 in the loop, ours the other way round. Ruled out: a separate index, pointer or reference for the middle entry, `count >> 1`, the order of `half`/`rest`. `find` and `insertSorted` with the same comparator match. The two hoisted constants rank 192 (20: 2 uses over 104) and 185 (-31: 2 over 108) for r13, and both are live through the whole loop, so no empty asm separates them. Draft `out/drafts/093682bc.cc` (add `-Isrc/MMI3GApplication/mapviewer`).
 - `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines. The firmware keeps the result of `allocate` in r1
   with the zero set in both delay slots, ours in r0 with one zero at the top.
 - `netServiceRun` (`09370cd0`): 4 lines. The firmware clears the idle flag for the data event only in the branch's delay

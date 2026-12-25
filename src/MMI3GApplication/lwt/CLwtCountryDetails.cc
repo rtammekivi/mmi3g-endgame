@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN11CLwtColumnsC1Ev=0x08ccdc4c _ZN14SLwtNameResultC1Ev=0x08301d88 _ZN14CLwtSpellCharsC1Ev=0x08f1a1dc _ZN14CLwtSpellCharsD1Ev=0x08f1a208 _ZN13CLwtTextQueryC1EPKciPv=0x08cce034 _ZN19CLwtTextQueryBufferD1Ev=0x0822c41c memset=0x0804b7cc memcpy=0x08049910 */
+/* asmtree-syms: _ZN11CLwtColumnsC1Ev=0x08ccdc4c _ZN13CISLitColumnsC1Ev=0x08ccdc4c _ZN14SLwtNameResultC1Ev=0x08301d88 _ZN14CLwtSpellCharsC1Ev=0x08f1a1dc _ZN14CLwtSpellCharsD1Ev=0x08f1a208 _ZN13CLwtTextQueryC1EPKciPv=0x08cce034 _ZN19CLwtTextQueryBufferD1Ev=0x0822c41c memset=0x0804b7cc memcpy=0x08049910 */
 #include "CLwtCountryDetails.h"
 #include "CLwtNameList.h"
 #include "CLwtSpellChars.h"
@@ -237,6 +237,38 @@ int CLwtCountryDetails::findInColumns(const CISLitColumns *columns, const char *
                 first += count;
             } while ((isFound ^ 1) & isLess(first, amount) && count);
         }
+    }
+    return isFound;
+}
+
+int CLwtCountryDetails::findByAbbreviation(const char *abbreviation, int kind, short number)
+{
+    int isFound = 0;
+    CISLitColumns columns;
+    columns.m_number = number;
+    if (m_hasSets) {
+        columns.m_type = ColumnSet;
+        if (m_pool && m_4 && m_pool->prepare(&columns, 1)) {
+            SLwtNameResult results[PageSize];
+            int amount = getLitResultAmount(m_pool);
+            if ((short)amount > PageSize)
+                amount = PageSize;
+            short count = amount;
+            columns.m_type = ColumnCountry;
+            if (count > 0 && m_pool->find(0, count - 1, 0, 0, (CISLitSearchMatch *)results, 0, 0, 0) > 0) {
+                for (count--; count >= 0; count--) {
+                    copyLitText(columns.m_columns[0].m_text, results[count].m_name, TextSize);
+                    if (findInColumns(&columns, abbreviation, kind)) {
+                        copyLitText(m_set, results[count].m_name, TextSize);
+                        isFound = 1;
+                        break;
+                    }
+                }
+            }
+        }
+    } else {
+        columns.m_type = ColumnCountry;
+        isFound = findInColumns(&columns, abbreviation, kind);
     }
     return isFound;
 }
