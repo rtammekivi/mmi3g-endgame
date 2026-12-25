@@ -5063,6 +5063,7 @@ split src/MMI3GApplication/hydra/CGLayerInfoStream.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStub.cc
 split src/MMI3GApplication/hydra/CGHydraMessage.cc
 split src/MMI3GApplication/hydra/CGHydraMessageData.cc
+split src/MMI3GApplication/hydra/CGHydraInterfaceProxyConstructor.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceProxy.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceProxySettings.cc
 split src/MMI3GApplication/hydra/CGHydraRequestData.cc
