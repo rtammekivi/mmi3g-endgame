@@ -46,13 +46,15 @@ the asm-first link (ld 2.16.1, `hashorder split`).
     its seven copies and `r3` in the other two: their last stores were one crossjumped
     block at regrename, copied back into each case by bbro. Ours shares only the two COUNT cases from
     `mov.l @(20,r14),r2` on and renames the rest.
-  - In renaming order (chains of the `.rnreg` dump against the firmware's registers) `VERSION` is the first case body:
-    with `INTERFACE_COUNT` first the first chain of the first body already differs (ours `r3`, the firmware `r7`: four
-    more chains were renamed ahead of it), with `VERSION` first all its nine chains take the firmware's registers. No
-    case fits as the second: whichever follows, its first chain takes `r0`, the oldest register, and the firmware never
-    does there (`COMMAND`'s `mov #11` is in `r6`), so `r0` and the registers of `VERSION` are given out again or busy
-    before the second body, which is the shared `_RESMGR_PTR` tail above. Best kept draft
-    `out/drafts/srv-starter-QNX/io_devctl_starter.c` (order `VERSION, COMMAND, INTERFACE_COUNT, PACKAGE_COUNT,
-    WAIT_INTERFACES, GET_CONFIGID, default, GET_PACKAGE_INFO, GET_PACKAGE_INFO_BLK, WAIT_ALL_PKG_STATE,
-    GET_PKG_INTERFACE_INFO`; 189 lines off, three instructions short); the exact-size draft named above was not kept.
-
+  - In renaming order (chains of the `.rnreg` dump against the firmware's registers) `VERSION` is the first case body
+    and `WAIT_INTERFACES` the second: with `INTERFACE_COUNT` first the first chain of the first body already differs
+    (ours `r3`, the firmware `r7`), with `VERSION` first all its nine chains take the firmware's registers, and the
+    firmware's next picks in the oldest-first order (`r0 r11 r13`) are those of `WAIT_INTERFACES`. A climb over single
+    moves and swaps on the count of chains with the firmware's register ends at `VERSION, WAIT_INTERFACES,
+    INTERFACE_COUNT, PACKAGE_COUNT, default, COMMAND, GET_CONFIGID, GET_PACKAGE_INFO, GET_PACKAGE_INFO_BLK,
+    WAIT_ALL_PKG_STATE, GET_PKG_INTERFACE_INFO`: 89 of 205 chains and 147 lines differ, three instructions short,
+    the first wrong chain is the 29th. Behind it the order cannot help before the tails merge as in the firmware: the
+    two COUNT cases there share the tail from the `dcp->count` store on (`mov.l @(16,r5),r1`, `mov.l @(44,r14),r2`
+    unrenamed), ours only from the `ctp` load on, because the reload of the spilled `status` for `ret_val` is in `r0`
+    in one and `r3` in the other before renaming (the reload registers rotate with every reload ahead in source
+    order). Draft `out/drafts/srv-starter-QNX/io_devctl_starter.c`; the exact-size draft named above was not kept.
