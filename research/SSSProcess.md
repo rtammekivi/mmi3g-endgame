@@ -181,7 +181,7 @@ Drafts with the right calls and blocks, by differing lines of the disassembly. F
 orders and split conditions were tried; "swap" is two callee-saved registers exchanged throughout.
 
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
-  split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register),
+  split state test bring it down from 29),
   `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code),
   `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `ExportChannel_SendMsg` `080e38e8`
   (6: the original keeps the first load of `ref->chan` in r4 up to the queue read and passes a copy in r8 to
@@ -224,7 +224,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `080fc144` (20), `080fcf88` (41).
 - SAIP: `0809ae5c` (`SaipEventLists_Remove`, 8 halfwords: `lists` in r9 and the strcmp address in r10, swapped; their priorities are 2*5/66 against 1*3/20, so one insn more in the life of `lists` or one less for the address flips them; while/for/guarded do loops, the null tests split and all declaration orders and inits are further off; draft `out/drafts/SaipEventLists_Remove.c`), `0809af90` (29), `0809a570` (`SAIPDbgData_SetSSECallback`, 14 halfwords: the original has `prev` in r9, `id` in r10 and `dbg` in r11, ours `dbg`, `id`, `prev`; `prev` at 7 refs across 156 insns needs an eighth to pass both, and `id` has to pass `dbg`, 2*6/84 against 2*6/82; draft `out/drafts/SAIPDbgData_SetSSECallback.c`), `080981b8` (`SAIP_AmxPostModeSwitchCB`, 5 halfwords with `struct Saip *saip = data;` at the declaration: the original schedules `mov r4,r8` ahead of the `type = 1` store, which lands in the `bf.s` slot, ours the other way; all 120 declaration orders, the inits as statements in every order, `saip = 0` then assigned before or after the test and a typed parameter (7) tried; draft `out/drafts/SAIP_AmxPostModeSwitchCB.c`),
   `08099f0c` (30), `08098dbc` (22).
-- SAOP: `08091d44` (35), `0809283c` (15), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
+- SAOP: `08091d44` (35), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
   ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
   40 s permuter run tried).
 - SPM and DSR: `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),

@@ -564,6 +564,7 @@
 08092658 src/SSSProcess/saop/SaopDevice_SetDataCb.c
 0809271c src/SSSProcess/saop/SaopDevice_SetEndCb.c
 0809275c src/SSSProcess/saop/SaopDevice_Open.c
+0809283c src/SSSProcess/saop/SaopDevice_Close.c
 080928e0 src/SSSProcess/saop/SaopDevice_Start.c
 08092938 src/SSSProcess/SCLList_1136.c
 08092970 src/SSSProcess/saop/SaopDevice_GetBuffers.c
@@ -1184,6 +1185,7 @@
 080dc898 src/SSSProcess/stts/STTS_GetOption.c
 080dcab8 src/SSSProcess/STTS_Return02.c
 080dcac8 src/SSSProcess/stts/SttsJob_Free.c
+080dcc70 src/SSSProcess/stts/STTS_FireText.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
 080dcd10 src/SSSProcess/stts/STTS_LoadConfig.c
 080dced0 src/SSSProcess/STTS_1900.c

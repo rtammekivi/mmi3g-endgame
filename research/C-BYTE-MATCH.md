@@ -12636,3 +12636,11 @@ DeInit(&event); }`), so `&event` escapes ahead of the later calls' `&local` argu
 
 A range test whose compare and sign shift are scheduled the other way round: swap the operands of the `||`
 (`word >= total || word < 0`, `StarRecNet_GetState`).
+
+Two zero stores from one scratch register and a fresh `mov #0,r1` for a call argument later, where ours shares one callee-saved
+zero across the call (or, with `= {0, 0}`, loads two): the first zero is a local's, `int size = 0;`, which cse uses for the
+stores until the local is assigned again. If it then lands in r0 because that assignment is the call result, the result went
+through a second local (`len = strlen(text) + 1; size = len;`): the copy vanishes and the zero keeps a register of its own
+(`STTS_FireText`). `*out = 0` from r0 at the top with a later `add #4,r15` after the last call: `int ret = 0;`, the call
+assigned to it and an empty `if (ret != 0) { }` ahead of `return ret;`, which flushes the pending stack adjust
+(`STTS_FindVoiceName`).
