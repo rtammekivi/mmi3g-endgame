@@ -124,6 +124,8 @@ struct SG3DVertex {
     inline SG3DVertex negated() const;
     inline SG3DVertex operator+(const SG3DVertex &other) const;
     inline SG3DVertex operator*(double factor) const;
+    inline SG3DVertex operator-() const;
+    inline SG3DVertex &operator*=(const SG3DVertex &other);
 
     double m_values[Size];
 };
