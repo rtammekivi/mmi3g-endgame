@@ -2080,6 +2080,7 @@
 08212760 src/io-media-nvidia/nv_ats_seek.cc
 08212920 src/io-media-nvidia/nv_ats_range.cc
 08212a80 src/io-media-nvidia/nv_ats_time.cc
+08212ce0 src/io-media-nvidia/nv_ats_locate.cc
 08212f60 src/io-media-nvidia/nv_ats_locate2.cc
 082146a0 src/io-media-nvidia/nv_ats_audio.cc
 08214860 src/io-media-nvidia/nv_ats_set_audio.cc
