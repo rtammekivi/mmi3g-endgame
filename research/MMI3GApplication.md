@@ -4854,6 +4854,10 @@ Differences are the number of instructions of the best draft that differ.
 - Parked `08d51f64` (draws a label text glyph run by glyph run, 9 lines): the second bit of the flags is tested with `tst #1`, ours `and` and
   `tst`, and the width is sign-extended once more. The clip area and size are references and the engine's draw returns a value. Ruled out: bit
   fields, helpers and locals for both.
+- `08d57f54` (plots a `CGManeuverTile`): 7 lines, one thing. For the slip roads the firmware loads `m_streets` and `m_nodes` for the end
+  `y` ahead of `width -= x`, ours behind it. Settled: the coordinates are whole conditionals, `width` is the end `x` reused, the
+  quarter points are locals, `roadClass` and `type` are locals of the first loop, one loop counter for the function. Ruled out: the
+  difference in the arms, behind both conditionals, in an inline helper. Draft `08d57f54.cc` with a patch for `CGManeuverTile.h`.
 - Parked `08d52a30` (adds a text part to a line of a sign, about 45 lines): the address of the zero position at frame offset 56 is kept in `r9`
   for the later rectangle, ours computes it again. The empty rectangle comes from an inline function; 144 bytes of the frame are unused.
 - Parked `08d53724` (draws the texts of a sign line by line, 50 lines): the two loops that shorten the text test the width at the bottom without a
