@@ -170,18 +170,6 @@ Drafts with the right calls and blocks, by differing lines of the disassembly. F
 orders and split conditions were tried; "swap" is two callee-saved registers exchanged throughout.
 
 - Speech output (`stts/`): `STTS_SynthToBuffer` `080df28c` (23 halfwords: `ret` and the engine base swap; `text` at 6 refs across 52 insns ranks below both and needs 8, or 7 on a shorter life: `text = 0;` in the failing ConvertText arm gives every register and leaves that one `mov #0,r8`, 2 halfwords, draft `out/drafts/STTS_SynthToBuffer.c`; one `||` of the three null tests and the two null tests as separate arms change the code; a second variable for the converted text, copied at four places, is 16 to 60 off).
-- `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
-  the `SttsConfig_GetNumDecoders` call is missing). Structure: `ret = 0` and `i = 0` at the declarations, `stts == 0`,
-  count query, block size query, `StarRec_DecoderMgr_Init`, `itostr`, then `for (; i < count && ret == 0; i++)` with an
-  inlined helper (`stts == 0 || code == 0` gives 1, type not 2 gives 2, else `Svox_AddDecoder`). ce2 hoists `ret = 1` of
-  both failed checks above their branches and postreload drops the second as redundant; the firmware keeps it. Tried:
-  `else if` arms, `ret = 1` before the call, an early `goto`, both checks joined with `||`, `ret == 0` guards, the count
-  query in an inline helper with its own result, the `stts != 0` arm first with `ret = 1` in the else (ce2 hoists it
-  as IF-CASE-2), `ret = 1` ahead of `stts != 0 && ...`, `int ret = 1` (344), `(ret = 1, call != 0)` inside the `||`
-  (the set is dead, 344). Without the `stts` test sched2 puts the surviving set exactly where the firmware has it, so
-  both sets were hoisted by ce2 and postreload did not know r8 was 1 at the second: its cselib forgets only at a code
-  label, so a label stood between the `stts` branch and the count call whose jump went away later. An unused named
-  label there is a deleted-label note from the start and changes nothing; ce3 does not try IF-CASE.
 - `Wbd11Stream_Create` `080dab34` (26 aligned, size right, only sched2 order). Two `calloc`s, then a run of constant stores into a
   3540 byte state: `int` at 3404, four 28 byte band records from 3408 (`short mode[5], low, high, shift; int step; short f16, f18,
   f20, f22`), three table pointers at 3520, two `int`s, the stream's `in`, `out` and `state`. The order of the `short` stores is

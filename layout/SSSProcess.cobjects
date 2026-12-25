@@ -1206,6 +1206,7 @@
 080dcc70 src/SSSProcess/stts/STTS_FireText.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
 080dcd10 src/SSSProcess/stts/STTS_LoadConfig.c
+080dcd74 src/SSSProcess/stts/STTS_InitDecoders.c
 080dced0 src/SSSProcess/STTS_1900.c
 080dcef0 src/SSSProcess/stts/Text_LoadFile.c
 080dcfa8 src/SSSProcess/stts/Text_ToAnsi.c
