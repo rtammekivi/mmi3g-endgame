@@ -66,6 +66,8 @@ extern const char aa_hu_key[];
 #define HOLD_FRESH_MS 6000
 #define PHONE_WAIT_MS 20000
 #define HOLD_PACKAGE "START_RECLAIM"
+#define EARLY_FILE "/HBpersistence/aa_early"
+#define EARLY_TICK_MS 1000
 #define TRAIL_SWITCH "/HBpersistence/aa_trail"
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
@@ -160,6 +162,8 @@ static struct {
 	int graph_want;
 	int graph_busy;
 	int video_started;
+	int quiet;
+	int linked;
 	int announced;
 	int pictured;
 	volatile int closing;
@@ -333,6 +337,11 @@ static void due_min(uint64_t *best, uint64_t t)
 		*best = t;
 }
 
+static int src_limit_ms(void)
+{
+	return g.src_loading || g.quiet ? SRC_LOAD_MS : SRC_WAIT_MS;
+}
+
 static uint64_t next_tick_us(uint64_t now)
 {
 	uint64_t best = 0;
@@ -348,7 +357,7 @@ static uint64_t next_tick_us(uint64_t now)
 		due_min(&best, g.key_us + KEY_WINDOW_US);
 	if (g.native) {
 		if (g.src_ask_us)
-			due_min(&best, g.src_ask_us + (uint64_t)(g.src_loading ? SRC_LOAD_MS : SRC_WAIT_MS) * 1000ULL);
+			due_min(&best, g.src_ask_us + src_limit_ms() * 1000ULL);
 		if (g.src_drop_us)
 			due_min(&best, g.src_drop_us);
 	}
@@ -1002,7 +1011,7 @@ static void source_played(void)
 static void source_tick(void)
 {
 	uint64_t now = now_us(NULL);
-	int limit = g.src_loading ? SRC_LOAD_MS : SRC_WAIT_MS;
+	int limit = src_limit_ms();
 
 	if (g.src_ask_us && now - g.src_ask_us > limit * 1000ULL) {
 		logmsg("source: backstop, the MMI %s in %d ms, the phone loses the media focus",
@@ -1757,7 +1766,7 @@ static void *hmi_thread(void *arg)
 			hmi_send("SESSION 1\n");
 		if (g.announced && g.pictured)
 			hmi_send("VIDEO 1\n");
-		if (g.announced && g.src_ask_us && !g.src_answered) {
+		if (g.linked && g.src_ask_us && !g.src_answered) {
 			logmsg("source: the phone asked before the HMI was connected, asking now");
 			hmi_send("SRC 1\n");
 		}
@@ -1872,6 +1881,23 @@ static const char *car_model(void)
 	return model;
 }
 
+static void session_state(void)
+{
+	if (!aa_established(g.aa))
+		return;
+	if (!g.linked) {
+		g.linked = 1;
+		if (g.native)
+			player_session(1);
+	}
+	if (g.quiet || g.announced)
+		return;
+	g.announced = 1;
+	hmi_send("SESSION 1\n");
+	if (g.autoshow)
+		hmi_send("SHOW\n");
+}
+
 static void run_session(void)
 {
 	struct aa_config cfg = { "Audi", car_model(), 0, 140, 0, 0,
@@ -1899,8 +1925,10 @@ static void run_session(void)
 	unlink(IOM_PICTURE);
 	g.video_started = 0;
 	g.pictured = 0;
-	g.focus = 1;
 	pthread_mutex_lock(&g.aa_lock);
+	g.linked = 0;
+	g.focus = !g.quiet;
+	cfg.hold_video = g.quiet;
 	cfg.sensors = car_sensors();
 	cfg.video_fps_code = g.fps_code;
 	cfg.tls_chacha = g.tls_chacha;
@@ -1946,14 +1974,7 @@ static void run_session(void)
 			break;
 		}
 		aa_tick(g.aa);
-		if (!g.announced && aa_established(g.aa)) {
-			g.announced = 1;
-			if (g.native)
-				player_session(1);
-			hmi_send("SESSION 1\n");
-			if (g.autoshow)
-				hmi_send("SHOW\n");
-		}
+		session_state();
 		if (feedrm_want_idr() && g.focus && now_us(NULL) - g.idr_req_us > IDR_RETRY_MS * 1000ULL) {
 			g.idr_req_us = now_us(NULL);
 			logmsg("feed: reader needs an IDR, %s", g.idr_cycle ? "cycling video focus" : "resending video focus");
@@ -2116,6 +2137,51 @@ static void media_hold(void)
 		logmsg("hold: backstop, MME did not ask for the player in %d ms, Android Auto starts without it", HOLD_MS);
 	else
 		logmsg("hold: MME asks for the player after %ld ms, Android Auto starts", ms);
+}
+
+static void early_release(void)
+{
+	pthread_mutex_lock(&g.aa_lock);
+	g.quiet = 0;
+	g.phone_wait_us = now_us(NULL) + PHONE_WAIT_MS * 1000ULL;
+	if (g.src_ask_us)
+		g.src_ask_us = now_us(NULL);
+	logmsg("early: the unit has started, %s", g.aa ? "the phone gets the screen" : "no session yet");
+	if (g.aa) {
+		g.focus = 1;
+		aa_video_release(g.aa);
+		session_state();
+	}
+	pthread_mutex_unlock(&g.aa_lock);
+	if (!g.tcp && !usb_present())
+		phone_wait_end("none is connected");
+}
+
+static void *early_thread(void *arg)
+{
+	uint64_t t0 = now_us(NULL);
+
+	(void)arg;
+	while (starter_await(HOLD_PACKAGE, EARLY_TICK_MS) == STARTER_LIMIT && now_us(NULL) - t0 < HOLD_MS * 1000ULL) {
+		pthread_mutex_lock(&g.aa_lock);
+		if (g.aa)
+			aa_tick(g.aa);
+		pthread_mutex_unlock(&g.aa_lock);
+	}
+	early_release();
+	return NULL;
+}
+
+static void early_start(void)
+{
+	pthread_t t;
+
+	if (access(EARLY_FILE, F_OK) || starter_await(HOLD_PACKAGE, 0) != STARTER_LIMIT)
+		return;
+	logmsg("early: linking to the phone while the unit starts, without video until package %s runs", HOLD_PACKAGE);
+	g.quiet = 1;
+	if (pthread_create(&t, NULL, early_thread, NULL))
+		g.quiet = 0;
 }
 
 static int transport_open(void)
@@ -2358,14 +2424,16 @@ int main(int argc, char **argv)
 	if (!g.tcp && usb_start() < 0)
 		return 1;
 	audio_prio();
+	early_start();
 
 	start = now_us(NULL);
 	for (;;) {
 		if (seconds && now_us(NULL) - start > (uint64_t)seconds * 1000000)
 			break;
 		stall_step(STALL_MAIN, "waiting for the phone", 0);
-		media_hold();
-		if (g.phone_wait && g.phone_wait_us == UINT64_MAX) {
+		if (!g.quiet)
+			media_hold();
+		if (!g.quiet && g.phone_wait && g.phone_wait_us == UINT64_MAX) {
 			g.phone_wait_us = now_us(NULL) + PHONE_WAIT_MS * 1000ULL;
 			if (!g.tcp && !usb_present())
 				phone_wait_end("none is connected");
@@ -2375,7 +2443,7 @@ int main(int argc, char **argv)
 				phone_wait_ms();
 				delay(RECONNECT_MS);
 			} else {
-				int wait_ms = phone_wait_ms();
+				int wait_ms = g.quiet ? EARLY_TICK_MS : phone_wait_ms();
 
 				if (seconds) {
 					uint64_t el = now_us(NULL) - start;
@@ -2393,7 +2461,8 @@ int main(int argc, char **argv)
 		}
 		stall_step(STALL_MAIN, "session: start", 1);
 		run_session();
-		phone_wait_end("the session ended");
+		if (!g.quiet)
+			phone_wait_end("the session ended");
 		stall_step(STALL_MAIN, "end: transport_close", 1);
 		transport_close();
 		stall_step(STALL_MAIN, "end: SESSION 0", 1);

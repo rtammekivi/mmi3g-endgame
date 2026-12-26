@@ -11,6 +11,7 @@ test: $(OUT)/aa_loop $(OUT)/feed_test $(OUT)/key_test
 	$(OUT)/aa_loop
 	$(OUT)/aa_loop 1
 	$(OUT)/aa_loop 2
+	$(OUT)/aa_loop 0 hold
 	$(OUT)/feed_test
 	$(OUT)/key_test $(OUT)
 

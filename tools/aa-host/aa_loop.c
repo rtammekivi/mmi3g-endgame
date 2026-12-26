@@ -589,6 +589,22 @@ static int video_focus_test(void)
 	return ok;
 }
 
+static int video_hold_test(void)
+{
+	int ok = phone.nvideo_focus == 1 && phone.video_focus[0] == 2;
+
+	ok &= ask_video(1) && phone.nvideo_focus == 1 && phone.video_focus[0] == 2;
+	phone.nvideo_focus = 0;
+	aa_video_release(hu);
+	pump();
+	ok &= phone.nvideo_focus == 1 && phone.video_focus[0] == 1;
+	aa_video_release(hu);
+	pump();
+	ok &= phone.nvideo_focus == 1;
+	printf("video hold: %s\n", ok ? "ok" : "FAILED");
+	return ok;
+}
+
 static char hmi_lines[64][24];
 static int n_hmi;
 
@@ -970,11 +986,12 @@ int main(int argc, char **argv)
 				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR |
 				 1u << AA_SENSOR_PARKING_BRAKE };
 	struct aa_io io;
-	int rc, gps_ok, audio_ok, focus_ok, nav_ok, i;
+	int rc, hold_ok, gps_ok, audio_ok, focus_ok, nav_ok, i;
 	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS |
 				1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR | 1u << AA_SENSOR_PARKING_BRAKE;
 
 	cfg.tls_chacha = argc > 1 ? atoi(argv[1]) : 0;
+	cfg.hold_video = argc > 2 && !strcmp(argv[2], "hold");
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
 	mbedtls_ctr_drbg_init(&phone.drbg);
@@ -1012,6 +1029,7 @@ int main(int argc, char **argv)
 	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
 		p_pump();
 
+	hold_ok = !cfg.hold_video || video_hold_test();
 	aa_set_night(hu, 1);
 	sensor_start(AA_SENSOR_NIGHT);
 	sensor_start(AA_SENSOR_LOCATION);
@@ -1030,7 +1048,7 @@ int main(int argc, char **argv)
 	nav_ok = nav_test() && rgi_test();
 	audio_ok = audio_test() && video_focus_test();
 	focus_ok = focus_test() && resample_test() && media_test();
-	rc = audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
+	rc = hold_ok && audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
 	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL |

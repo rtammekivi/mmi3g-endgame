@@ -314,7 +314,7 @@ The design that follows from it:
 - Not asked: Apple (`05ac`, iofs-usb-ipod's), ASIX (`0b95`), mass storage (device or any interface of class 8,
   devb-umass's), and anything while `/HBpersistence/aa_off` exists (`PSSBSSProcess.sh` does not start `aad` then).
   One that does not speak AOA, or is skipped, is not asked again until it is replugged.
-- Loop protection: after a switch, no other device is switched for 60 s unless the accessory asked for service
+- Loop protection: after a switch, no other device is switched for 5 s (60 s after three such tries) unless the accessory asked for service
   discovery (`aoa: the accessory runs Android Auto, no hold-off`) or stayed 30 s (`aoa: accessory devno <n> stayed
   <ms> ms` on removal). A device met in that time is asked when the 60 s are over
   (`aoa: hold-off over, asking devno <n> again`); a phone with adb keeps its adb session meanwhile.
@@ -1205,6 +1205,32 @@ ready at 108 s).
    `the unit has started`, and the phone starting to play takes the audio.
 3. Running unit: unplug and plug the phone, and `slay aad`: no `hold: ... the unit has started` lines, Android
    Auto at once.
+
+## Car test: early link
+
+With `/HBpersistence/aa_early`, `aad` does not hold the phone back while the unit starts. It switches and links it as
+soon as io-usb reports it (`early: linking to the phone while the unit starts, ...`) and offers the player to MME
+(`player: available`), but answers every video focus with native, so the phone sends no pictures, and sends the HMI
+neither `SESSION 1` nor `SHOW`. When package `START_RECLAIM` runs, or after 180 s, `early: the unit has started, ...`
+gives the phone the video focus and the HMI the session. The thread that waits for the package also ticks the
+session every second, because a USB read only returns when the phone sends. Media audio is not held: the phone gets its
+focus from MME's play as on a running unit. Without the file, or on a running unit, the holds are as before.
+A switch to accessory mode that leads to no session is tried again after 5 s, three times, then after 60 s; this
+does not depend on the file.
+
+Not tried on the car yet. Open: whether the phone and a wireless adapter keep a session without video for 30 s, and
+whether audio alone slows the unit's start as the full session did (59 to 118 s, `out/mmi/car-boot2`).
+
+`touch /HBpersistence/aa_bootlog` saves `sloginfo` 5 s and 45 s after `PSSBSSProcess.sh` starts, in
+`/tmp/boot-slog-1.txt` and `/tmp/boot-slog-2.txt`. Restart with the phone's music playing before the restart, once
+without `aa_early` and once with it, phone on the cable, then the same with the adapter. Compare in `aad.log`:
+
+1. `usb insert` and `usb remove` lines before the first `service discovery request`: none after the switch.
+2. `channel 3` starts and `the first picture is on the screen` only after `early: the unit has started`.
+3. `player: play` and `the media connection is up`, and when the music is heard.
+4. The time of `START_RECLAIM running` in `boot-slog-2.txt`: later with the file means that the session slows the
+   start.
+
 
 ## Car test: native source, keys, mute and prompts
 

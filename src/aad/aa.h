@@ -181,6 +181,7 @@ struct aa_config {
 	int video_fps_code;
 	int version_minor;
 	int tls_chacha;
+	int hold_video;
 };
 
 struct aa_io {
@@ -200,6 +201,7 @@ struct aa_io {
 
 struct aa_session;
 
+int aa_video_release(struct aa_session *s);
 int aa_video_ack(struct aa_session *s);
 unsigned aa_video_unacked(const struct aa_session *s);
 

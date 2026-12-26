@@ -18,6 +18,8 @@
 #define ATTACH_BUSY_MS 2000
 #define AOA_LEAVE_MS 5000
 #define AOA_HOLDOFF_MS 60000
+#define AOA_RETRY_MS 5000
+#define AOA_RETRIES 3
 #define AOA_KEPT_MS 30000
 
 struct devslot {
@@ -54,6 +56,7 @@ static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t dev_cond;
 static struct timespec aoa_last;
 static int aoa_kept;
+static int aoa_tries;
 
 static int is_accessory(const usbd_device_instance_t *inst)
 {
@@ -97,6 +100,11 @@ static long ms_since(const struct timespec *t)
 	return (now.tv_sec - t->tv_sec) * 1000 + (now.tv_nsec - t->tv_nsec) / 1000000;
 }
 
+static long aoa_holdoff_locked(void)
+{
+	return aoa_tries <= AOA_RETRIES ? AOA_RETRY_MS : AOA_HOLDOFF_MS;
+}
+
 static long aoa_held_locked(void)
 {
 	long ms;
@@ -104,7 +112,7 @@ static long aoa_held_locked(void)
 	if ((!aoa_last.tv_sec && !aoa_last.tv_nsec) || aoa_kept)
 		return -1;
 	ms = ms_since(&aoa_last);
-	return ms < AOA_HOLDOFF_MS ? ms : -1;
+	return ms < aoa_holdoff_locked() ? ms : -1;
 }
 
 static void removal(struct usbd_connection *c, usbd_device_instance_t *inst)
@@ -427,6 +435,9 @@ static const char *aoa_skip(const struct devslot *d)
 static void aoa_switched(void)
 {
 	pthread_mutex_lock(&dev_lock);
+	if (aoa_kept || ms_since(&aoa_last) >= 2 * AOA_HOLDOFF_MS)
+		aoa_tries = 0;
+	aoa_tries++;
 	clock_gettime(CLOCK_MONOTONIC, &aoa_last);
 	aoa_kept = 0;
 	pthread_mutex_unlock(&dev_lock);
@@ -587,7 +598,7 @@ static int held_wait_ms_locked(void)
 		return 0;
 	for (i = 0; i < 128; i++)
 		if (devs[i].present && devs[i].held_gen == devs[i].gen)
-			return (int)(AOA_HOLDOFF_MS - ms) + 10;
+			return (int)(aoa_holdoff_locked() - ms) + 10;
 	return 0;
 }
 

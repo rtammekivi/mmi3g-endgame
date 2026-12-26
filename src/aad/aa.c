@@ -741,9 +741,17 @@ int aa_video_focus(struct aa_session *s, int focused)
 	if (s->state != ST_RUNNING || !s->ch[AA_CH_VIDEO].open)
 		return 0;
 	pbw_init(&w, b, sizeof(b));
-	pbw_uint(&w, 1, focused ? 1 : 2);
+	pbw_uint(&w, 1, focused && !s->cfg.hold_video ? 1 : 2);
 	pbw_bool(&w, 2, 0);
 	return send_pb(s, AA_CH_VIDEO, MSG_VIDEO_FOCUS_INDICATION, &w);
+}
+
+int aa_video_release(struct aa_session *s)
+{
+	if (!s->cfg.hold_video)
+		return 0;
+	s->cfg.hold_video = 0;
+	return aa_video_focus(s, 1);
 }
 
 static int handle_av(struct aa_session *s, int ch, int id, const uint8_t *p, size_t n)
