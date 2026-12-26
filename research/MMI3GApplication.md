@@ -4229,8 +4229,7 @@ Parked functions, each complete in logic; the differences are what is left after
   branch. `082afc48`: the `return 0` block is not merged: the `!news` test jumps over a
   `bra` to the epilogue with `add #12,r14` in its slot, ours shares the label of the other returns. One result variable for the first
   three returns and one combined condition in three groupings change nothing.
-- `082a86c0` (announce destination): argument
-  order and the slot of `announcement = 15`; 37 lines. `08296fc0` (find junction): frame 4 bytes too large.
+- `08296fc0` (find junction): frame 4 bytes too large.
 - `082a570c` (announce next): the tail only; the original keeps `add #-4,r15` in the slot, ours `mov #0,r0`. Ternary, `else`, result variable and
   `-fno-if-conversion` do not change it.
 - `082a5db0` (announce next street): the original adds 64 to the position pointer and takes the part address from the frame; 78 lines.
