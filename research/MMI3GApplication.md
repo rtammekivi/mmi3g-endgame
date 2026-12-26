@@ -5078,10 +5078,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   before the level. `do {} while (0)` around the array's uses and assignments to the parameter do not swap them.
 - `092dacf0` (`CGBrunnelRouteSegment::updateHeights`): 72 of 263 lines. The original keeps `0.0f` for the zeroed point in
   `fr12` and the address of `m_start` in `r9` through the distance; a `height` started at zero gives only the first part.
-- `092dc1d8` (`CGBrunnelRouteSegment` constructor: level, tile, element, options, 16-byte area by value, `signed char` width,
-  strip, textures): same instructions, 16 lines of order. The original loads the strip pointer after widening the width, and
-  the level before it stores the buffer's textures (`@(0,r1)`, which only an assignment in the body gives). Ruled out: `bool`,
-  `char` and `unsigned char` widths, `const` values, strip as a pointer, key by constructor, other store orders.
 - `092d1880` (`CGGRTile::prepare(SGGRDrawContext *, const SGGRPoint *)`: model view, view and screen transform, the two scales, the
   quad of the visible corners and the strips inside it): same instructions, 42 of 358 lines are order and two registers. The firmware
   has the quad address in r10 and the constant 1 in r11, ours the other way round, and it loads the spilled context earlier. Ruled
