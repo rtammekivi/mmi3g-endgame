@@ -3599,6 +3599,7 @@ split src/MMI3GApplication/swdl/CASWDLSendDlModeList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppListUnfinishedDL.cc
 split src/MMI3GApplication/swdl/CASWDLCrc.cc
+split src/MMI3GApplication/swdl/CASWDLCrc_byte.cc
 split src/MMI3GApplication/swdl/IASWDLDeviceInfo.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThreadCheck.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThreadWrite.cc
@@ -9313,6 +9314,7 @@ split src/MMI3GApplication/hb/CHBAbort.cc
 split src/MMI3GApplication/hb/CHBHeapCheck.cc
 split src/MMI3GApplication/hb/CHBHeap.cc
 split src/MMI3GApplication/hb/CHBListStream.cc
+split src/MMI3GApplication/hb/CHBCrc.cc
 split src/MMI3GApplication/most/CHBMOSTManager.cc
 split src/MMI3GApplication/most/CHBMOSTDeviceRegistry.cc
 split src/MMI3GApplication/most/CHBMMIStorage.cc

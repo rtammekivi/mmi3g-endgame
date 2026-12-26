@@ -13163,3 +13163,9 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Two block-local registers swapped with the code otherwise equal:** compare `refs` and `insns` of the two in `-dl`; when they are within a few
   instructions, run every statement order that keeps the data dependencies, declarations and reference bindings included. For
   `CGGRPolygonContainer::drawFill` (`092f2c04`) `width` and `height` are read ahead of a `const CGGRTransform &view` that emits no code of its own there.
+- **The pushes are scheduled first and a table entry is loaded late, ours has the whole head as one run:** a reference (or pointer) local for a
+  table entry, `const unsigned &finalXor = crcFinalXors[type];`, computes the address ahead of the other operand of the expression that reads it. The
+  same for `const unsigned short &width = crcWidths[type];` puts the store before the load of the width (`CASWDLCrc::update`, `086c4ca8`).
+- **Constants set earlier than in the firmware, across calls:** sched2 moves them up to the last barrier. GCC 3.4 makes one of every loop note, so an
+  empty `for (;;) break;` at each statement position in turn shows quickly whether and where the original had a loop there. It also ends cse's
+  block, so a value or a stack address shared across that point is computed again.
