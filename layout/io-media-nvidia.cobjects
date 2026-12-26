@@ -758,6 +758,7 @@
 080e6bc0 src/io-media-nvidia/nv_vqueue_ops.cc
 080e6de0 src/io-media-nvidia/nv_vqueue_put.cc
 080e6f00 src/io-media-nvidia/nv_vqueue_ctl.cc
+080e70a0 src/io-media-nvidia/nv_vqueue_probe.cc .gcc_except_table=0837bb9f
 080e7f60 src/io-media-nvidia/demux_raw_create.cc .gcc_except_table=0837bba9
 080e8060 src/io-media-nvidia/demux_raw_tcf.cc
 080e82e0 src/io-media-nvidia/demux_raw_dtor.cc

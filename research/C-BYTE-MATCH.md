@@ -13431,3 +13431,9 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **An unexpected variable added to a pointer** (`pos + i + 5` with `i` still 0) is real source; read each slot's writes before
   treating the add as a register accident.
 - **Only the order of address loads ahead of a loop differs**: look for a repeated `i = 0;` before the loop.
+- **A `switch` whose `default` only returns** can sit anywhere in the layout; its place in the source shifts reload's and
+  `-frename-registers`' rotation for every later case, and equal reload registers crossjump its tail with another return's.
+  Try `default` last before anything else. That and `operator T *()` on the buffer holder took `nv_vq_probe` from 1156 to 299.
+- **A load of the first argument is one slot too early in the schedule**: a `const` pointer (`this`, `T *const q`) has no
+  anti-dependences on later stores, which breaks a priority tie. Read `-dw -fsched-verbose=5` for the dependent counts.
+- **A float load that waits for an `int` store** needs the two to alias: the field is a member of a `union`.

@@ -485,49 +485,6 @@ they wait for a separate agent with a fresh approach.
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
   out-parameter as ints through a cast to stop TBAA reordering.
-- `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
-  1156 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
-  default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
-  holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
-  constructor (the spill order of `r` and `&holder`) and an `if (!q->st.dec)` through `operator T *()` after the
-  factory call (it folds the first `operator->` assert).
-  The frame needs the default cse: with `-fno-cse-skip-blocks` (the older draft) it is 0x930, without it the
-  original's 0x928 with every stack pseudo in place (return value 0x888, arguments 0x88c-0x894, `r` 0x8a0,
-  `&holder` 0x8a4, the spilled `NV_FAILED` bit of `nv_ev_start`'s result at 0x8a8, the `SjLj` context pointer
-  0x920). The flag drops the sign spill (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero") but adds three
-  other stack pseudos, so a one-`got` frame only looked right. Without the flag the `new` null test's
-  `return 0x80000010` had its constant load hoisted above the branch by if-conversion after reload
-  (`find_if_case`, the block's only insn): the original loads it into r0, which the `tst r0,r0` uses, so it stays
-  out of line and crossjumps into the factory-null tail. The null test as `goto nomem;` to a `nomem: return
-  0x80000010;` at the function end keeps it out of line (1168; the factory test as a goto too, 1340); then
-  `-fno-cprop-registers` and `-fno-loop-optimize` (single flags on that draft) give 1156. Left: the `&holder` spill
-  is stored base+disp where the original folds it to `@(r0,r15)` (its 0x818 in r8), the `shld` works in place in
-  r0 where the original copies to r7, and reload/rename register choices throughout.
-  Greedy empty asms over 64 slots (1223), asm uses of `q`/`type` (1206) and an `int`/`void` callee sweep
-  leave the older flag draft as is. Adding or dropping `throw()` on each callee (greedy) gains one halfword (`ev_reset`, not kept).
-  `nv_ev_start` is `fr_dir_open(FrDir *, int, long long off)` (`nv_file_dir_ops.cc`); a `long long` zero for its
-  two `int` zeros gives the same code.
-  `int`/`void` on each callee stays at 1226 or worse (flag draft).
-  `nv_sync_wait` is `bool nv_event_wait(CNvEvent *, unsigned)` in its unit, but the original tests its result with
-  `cmp/eq #1`, so the draft's `int` and `!= 1` stay (`bool` with `!` gives 1161). The other callees of this draft,
-  cdda open, the NEDL ctor, capture start, frame done and worker idle agree with their defining units except
-  `unsigned` returns already tried above (`nv_surf_pitch` in capture start, `nv_sem_count` in worker idle).
-  A shared `goto fail` tail for the three decoder failures (1443), one `||` test for them (1431), the read
-  failure through an empty then-arm and a label (1156) and the started test as an `if` (1503) do not help.
-  A Ghidra decompile matches the draft's flow, call-site stores (12: -1, 3, 3; 38: 2, 1, 1, ...), virtual slots
-  (Init 0, Start 2, GetInfo 7, Parse 9, Flush 11, delete 15) and the `NvDecInfo` field offsets; the callee
-  prototypes agree with `nv_vqueue_duration.cc` and the other users. Rewrites after it: case 12 with nested
-  `got > 11` success (1171), the start-code loop as Ghidra's `while (left > 3) { found = false; ...; if (found)
-  break; }` (1162), the result as `int ret = 0; if (!started) ret = ...` (1187), the decoder through an `INvH264dec
-  *d` local (1158), `NvVq *const q` (1156), `const int type` (1165) and `int r` after the holder (1154 halfwords
-  but 502 normalized lines against 500, not kept). The first difference (+0x62) is the `&holder` spill: the
-  original stores it `@(r0,r15)`, ours through a second `sp + 0x87c` base, the same r0-busy fold as the NEDL ctor.
-  By `-dg` the holder pointer (`this` of the inlined `NvByteArray` ctor, pseudo 409) is spilled and set by two
-  insns (`= 0x818`, `+= sp`) whose output reloads go through the `sp + 0x87c` base; the original's base-free
-  store needs r0 free for `reload_combine` there, a reload-register choice, so the NEDL ctor's clobber diagnosis
-  has no source counterpart to carry over.
-  1-30 dummy locals before the `switch` and dead-cycle padding in the start-code loop leave it at 1156 exactly,
-  so neither pseudo numbers nor the GCSE table size steer it (GCSE does not run in a setjmp-calling SjLj function).
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
