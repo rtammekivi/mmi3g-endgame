@@ -5563,10 +5563,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   round. It needs the light vector set by a loop, the corners as float points and the face renderer in a wrapper with a
   constructor. Ruled out: pointer and int types of the third argument, the zero member inside its neighbours, single flags.
 - `092e3c98` (`CGGlobeRenderer::updateVisibleArea`): reduced from 89 to 11 of 306 lines (`out/gva_a7_margin_double.cc`, exact 612 bytes): `const float` on `distance`/`bottom`/`far` prevents `combine` from reusing `far` for `far - distance` (keeping `0.0f` in `fr13`, `far` on stack, and `lowerWidth` in `fr13`), and `double margin` (or inline `offset`) fixes the bottom `offset` math; only `r9` (`&rotation`, 6 refs / 70 insns) and `r10` (`&operator*`, 4 refs / 62 insns) remain swapped in `local-alloc`. Also ruled out: `rotationX` helper, `m_values[16]`, `m_v[3]`, empty dtors, `-fno-regmove`, `-fschedule-insns`, `-fno-gcse`.
-- `092b33a4` (`CGGRTileRenderer`, draws all tiles through `createContext`, `loadBuffers`, `updateLevel` and `draw`): 9 of 286
-  lines, only the schedule of the mask in `if (flags & 1) level = 0;` against the stack arguments, one slot earlier in the
-  firmware. Two loops from one `int last = m_tiles.count() - 1` are needed. Ruled out: `?:`, `&= -!`, inline and bool forms
-  of the test, the mask in the argument, single flags.
 
 ## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)
 

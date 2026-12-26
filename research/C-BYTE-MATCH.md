@@ -13140,3 +13140,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **The stack is made ready for an outer call ahead of a nested call among its arguments, the firmware does it after:** the nested call sits in an inline
   accessor (`tileAt(cell)` for `m_tiles[tileIndex(cell)]`); a local for its result moves the copies of the other arguments too. An accessor for a `long long`
   that returns `const long long &` keeps the load behind the other arguments' constants (`CG3DRenderer::heightAt`, `092fa2e4`).
+- **First loop's exit lands on the second loop's `bt`**: two countdowns over one bound (`cmp/eq #-1,r0; bt.s` to the second
+  loop's own `bt` rather than behind that loop) are two `for (int i = last; i != -1; i--)`. When the second loop counts `last`
+  itself, jump threading sends the exit behind both. Only the branch displacement differs, so compare bytes, not a listing
+  with masked branch targets.
