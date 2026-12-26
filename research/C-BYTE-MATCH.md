@@ -13443,3 +13443,13 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   turn, so the order of earlier stores through copied addresses (`blk->x`, `blk->y`, ...) decides it. Permute those.
 - **A constant's register differs in one arm of an `if`**: replay `-dn` (`.rnreg`) with the last use of every register. The oldest
   free one wins, so the arms' source order shows in which arm got which register, wherever the blocks end up.
+- **A member pointer (`s = &d->sub`) reloaded from one slot in a loop where the original recomputes it, or loads hoisted by PRE**: an
+  inline accessor (`sub(d)->x`) gives every access its own pseudo; a user variable is one pseudo with one slot.
+- **`mov #16,rN; add r15,rN` inside a loop** is a pointer variable to a stack array that got no register and is rematerialised;
+  `mov r15,rN; add #16,rN` is one that did.
+- **Stack slots in the wrong order**: `if/else` and `x << 1` write the variable itself, `?:` and `x * 2` go through a temporary that is
+  propagated away, which moves the variable's slot.
+- **A pointer stepped by a loop has two registers instead of one**: declare it ahead of the `if` in the loop body, not inside it.
+- **`mov.b @p+` where the original computes `p + 1` first** in `a[0] | a[1] | ..`: assign the OR to an `unsigned char`.
+- **Two variables swap registers across the function**: read global allocation's real priorities from the unmodified `cc1plus` in gdb
+  (`allocno[]` after the sort); `continue` against `if/else` in a loop changes block frequencies and with them the order.
