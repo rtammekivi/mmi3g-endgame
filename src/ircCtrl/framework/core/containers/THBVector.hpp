@@ -114,7 +114,7 @@ inline bool THBVector<T>::empty() const
 template <class T>
 void THBVector<T>::reserve(int capacity)
 {
-    if (capacity > getCapacity())
+    if (getCapacity() < capacity)
     {
         T* pOldContent = mpContent;
         T* pNewContent = new T[capacity];
@@ -237,7 +237,7 @@ void THBVector<T>::remove(T const& element)
 template <class T>
 inline void THBVector<T>::clear()
 {
-    setSize(0);
+    resize(0, T());
 }
 
 template <class T>
@@ -246,9 +246,9 @@ void THBVector<T>::resize(int newSize, T const& element)
 #line 816
     if (checkResize(newSize, __LINE__))
     {
-        if (newSize > getSize())
+        if (getSize() < newSize)
         {
-            if (newSize > getCapacity())
+            if (getCapacity() < newSize)
             {
                 int newCapacity = calcNewCapacity(newSize);
                 reserve(newCapacity);
