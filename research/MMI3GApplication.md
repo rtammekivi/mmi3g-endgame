@@ -3082,33 +3082,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     address there is not folded into the `r6` load either. Combine links a use only to a set in the same basic block
     and refuses a set with a second use, so look for one of the two between the argument's evaluation and the call.
 - Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
-  - `0890fd28` (`CIOCPresCtrlPersistence::processResponseDataSetReadBuffer`, 1704 instructions): drafted, the four
-    static cleanups (`0890e1ec 0890e350 0890e36c 0890e388`) match and everything up to the language data set
-    (`case 37`) matches once r0-r3 are ignored; the function is 4 to 12 bytes long. Shape: `static CPersistenceData
-    buffer; buffer.resize(0, 0);`, `switch (data[0])` with the simple data sets `0 1 3 33 35 36 39 40` first, then
-    `2`, `6`, `37`, `default`; `short total = size; int expected = dataSetLength(data[0]) + 5; if (total ==
-    expected)`; locals in the order `end = data + size`, `received`, `payload = data + 5`, `int length = size - 7`;
-    the trace loop bound in its own `unsigned short`; the default builder with `CDataSetEntries entries` (a list of
-    6-byte `{offset, length, value}` entries, 20 bytes with its default entry, which is what puts the language
-    string at frame offset 20 and the name at 24), an inner switch in the order `0 1 39 3 33 35 36 40 default` with
-    `operator=` `0890fc68`, and the two trailing bytes appended as `end -= 4; append(*end++); append(*end);`; the
-    three multi-part data sets take a `static SIOCRequest request` each, in the order 2, 6, 37 (`__tcf_1` to
-    `__tcf_3`), and need `m_e4`, `m_fblockOffset` and `m_languagesOffset` of the class as three `CPersistenceData`
-    members. `0890e334` drops the last element, `09079178` is the list's CRC. The language list builder of
-    `case 37` is one counter for two jobs, declared after the string: `CPersistenceData languages; char name[6];
-    name[5] = 0; CHBString text(5u); unsigned short offset = 1; unsigned char n = 0; if (m_languageData.m_count >
-    2) n = (m_count - 3) / 5; unsigned char count = n; if (n != 0 && at(0) < n) count = at(0); for (n = 0; n <
-    count; n++, offset += 5) { ...; text = name; languages.appendString(text); }`, the count read as the member,
-    not through `size()`. With the offset declared first the address of `text` takes r12 and the offset goes
-    to the stack. The default builder declares `int count; int withCrc = 1;` in that order (slots 0xf4, 0xf8);
-    the second request bit is `((unsigned char)m_languageRequests >> 1) & 1` (`shlr`). Left, 9 lines, same size:
-    in the simple data sets the firmware loads `data` for `payload` after the store of `end` (ours before it:
-    the scheduler sees no overlap between the two slots, so in the firmware one of them is not a variable's
-    own pseudo), and one reload register (`r1` for ours `r3`) in the trace of case 2, probably a consequence.
-    Ruled out for that: `data[size - 1]` instead of `end[-1]` (15 to 25), `end` set in two steps or inside the
-    CRC expression (9), the CRC read in two statements (31), eight orders of `end`, `received`, `payload`,
-    `length` (9 to 19), `data` as a local copy of the parameter (9). In our build both slots carry their
-    variable (`data+0`, `end+0` in the flow2 dump) and the load is first in line order only after sched2.
   - `0898b7ec` (`CTelephonyCallListsImpl::updateMELists`, the call list response, 1457 instructions): drafted, same
     size and frame, about 200 lines differ once r0-r3 are ignored, nearly all of it which scratch register reload
     takes. The firmware's reload registers go round r1, r2, r3; the draft never needs a third one, so its ring is
