@@ -2984,10 +2984,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
 - Parked:
-  - `088cf2a0` (`CDisplayManagementPresCtrl::processPersistenceEvent`): matches with `int` line and model flags,
-    `if (isLineCoding || isModelCoding || m_persistence->key() == keyDerivatCoding)` and `> 0` tests below, except the
-    delay slots of the two `> 0` branches: the original fills them from the else arm (the next flag, the zero), ours
-    leaves them empty. Ruled out: forms of the tests, of the count-down and of the third comparison.
   - `088d19a4` (`CInfotainmentRecorderPresCtrl` constructor): the original keeps the `0x13c` member base in `r10` past
     the two null checks of the persistence broker, ours loads it again after them, which moves the registers below.
     Ruled out: nested and flat checks, inline assert helpers, attaching in the body, cse, gcse and rerun flags.
