@@ -756,12 +756,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `mcPutV`): 252 of 296 with `len = 0` declared before the `mcGetBuffer` call; the original copies `p` into the
   register of `flags` for the `memcpy` source and keeps `room - n` and `p + n` apart; a `msg` copy, `end` pointer
   and declaration orders tried.
-- `CBinaryParser` (`-fno-rerun-cse-after-loop`, draft `src/ndr/park/CBinaryParser.cc`): `next` (0x806b624, a
-  `switch` on the record type 16-83 into the readers, `memset` of the 0x411c-byte token first): the head matches
-  with `return r` for the early exits, `len` read straight from `*(short *)mPos`, `char *p = mPos` declared ahead of
-  the `len > 0 && p + len <= mEnd` test and the data as `d = p + 2`; left is the case layout (the original puts
-  case 82 and the join first, then 16, 22, 49, default, 52, 83, 50, 48, 80, 55, 53; ours 49 first with the default
-  in `bt` reach), which the source order of the cases does not move.
 - `CTextParser` (draft `src/ndr/park/CTextParser.cc`): the list readers 0x806bb28/0x806bd70 (first drafts). The
   tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
   compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,

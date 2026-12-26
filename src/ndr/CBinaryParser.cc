@@ -5,6 +5,11 @@
 #include <unistd.h>
 #include "CTrace.h"
 
+class CConfigLogger {
+public:
+    static void print(const char *fmt, ...) __asm__("FUN_0806b034");
+};
+
 class CParser {
 public:
     CParser();
@@ -89,6 +94,24 @@ public:
     int readList2(TokList2 *t, int *d) __asm__("FUN_0806b4f6");
     int readStr2(TokStr2 *t, char *d) __asm__("FUN_0806b530");
     int readStr4(TokStr4 *t, char *d) __asm__("FUN_0806b59c");
+
+    int readPair(int *t, int *d)
+    {
+        if (d == 0)
+            return -1;
+        t[1] = d[0];
+        t[2] = d[1];
+        return 0;
+    }
+
+    int readPair3(int *t, int *d)
+    {
+        if (d == 0)
+            return -1;
+        t[1] = d[0];
+        t[3] = d[1];
+        return 0;
+    }
 
     int mFd;
     int mSize;
@@ -213,4 +236,80 @@ int CBinaryParser::readStr4(TokStr4 *t, char *d)
     int m = t->len1;
     memcpy(t->buf2, d + m, t->len2);
     return 0;
+}
+
+int CBinaryParser::next(void *token)
+{
+    int *t = (int *)token;
+    int r = -1;
+    if (mPos == 0 || mEnd == 0)
+        return r;
+    if (mPos >= mEnd)
+        return r;
+    int len = *(short *)mPos;
+    mPos += 2;
+    memset(t, 0, 0x411c);
+    t[0] = r;
+    char *p = mPos;
+    if (len > 0 && p + len <= mEnd) {
+        int type = *(short *)p;
+        t[0] = type;
+        char *d = p + 2;
+        switch (type) {
+        case 16:
+            *(float *)&t[1] = *(float *)d;
+            break;
+        case 17:
+            *(float *)&t[1] = *(float *)d;
+            break;
+        case 29:
+            *(float *)&t[1] = *(float *)d;
+            break;
+        case 22:
+            strncpy((char *)&t[1], d, 0x4000);
+            break;
+        case 23:
+            strncpy((char *)&t[1], d, 0x4000);
+            break;
+        case 28:
+            strncpy((char *)&t[1], d, 0x4000);
+            break;
+        case 48:
+            readStr4((TokStr4 *)t, d);
+            break;
+        case 49:
+            readPair(t, (int *)d);
+            break;
+        case 51:
+            readPair(t, (int *)d);
+            break;
+        case 50:
+            readList((TokList *)t, (int *)d);
+            break;
+        case 52:
+            readStr2((TokStr2 *)t, d);
+            break;
+        case 53:
+            readList2((TokList2 *)t, (int *)d);
+            break;
+        case 55:
+            readSeven(t, (int *)d);
+            break;
+        case 80:
+            t[1] = *(int *)d;
+            break;
+        case 82:
+            readPair3(t, (int *)d);
+            break;
+        case 83:
+            t[1] = *(signed char *)d;
+            break;
+        default:
+            CConfigLogger::print("ERROR: Invalid command: 0x%02x", t[0]);
+            break;
+        }
+        mPos += len;
+        r = 0;
+    }
+    return r;
 }
