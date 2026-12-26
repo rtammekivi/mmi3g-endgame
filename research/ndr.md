@@ -795,9 +795,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
   the loop and the factory address is `+0x43c + 32` where the original loads `0x45c`.
-- Multicore client (draft `src/ndr/park/mcdebug.c`): `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
-  stack adjust are scheduled the other way round.
-  The rest of the drafts there (scores of total halfwords): `mcName` (0x806d858) 11 of 84, the `"??????"` frame copy is scheduled differently (the
+- Multicore client (draft `src/ndr/park/mcdebug.c`): `mcName` (0x806d858) 11 of 84, the `"??????"` frame copy is scheduled differently (the
   original stores the length 6 first). `mcOpenChannel` (0x806d970) 134 of 320: needs `memcpy(buf, root, len)` with
   `len` a variable (a constant 19 is inlined) and an `int c = ch` copy for the names path; left is register
   allocation around `len + strlen(n) + 1`. `mcFlushAll` (0x806de34) 185
@@ -805,8 +803,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   test. `mcAddWriteVector` (0x806e05c, needs `<sys/uio.h>`, `<sys/neutrino.h>`, `<sys/trace.h>`) 160 of 206: the
   original keeps `&mcVecCount` in r9 from the vector add to the flush test. `setdbglvl` (0x806e22c) 87 of 139: the
   original puts the jump table (halfword entries) and the case bodies after the epilogue; case orders tried.
-  `mcShowBuffers` (0x806ea04) 74 of 150: the original loads the
-  `multicoreLog` address afresh for the first loop (r12) where ours reuses the one of the calls before it.
   The `vsnprintf` writer `mcPut` (0x806eb98, `(char module, const char *fmt, va_list ap)`, the
   `va_list` passed by value on the stack; `mcWrite` calls it with two arguments, so the draft declares it as
   `mcPutV`): 252 of 296 with `len = 0` declared before the `mcGetBuffer` call; the original copies `p` into the

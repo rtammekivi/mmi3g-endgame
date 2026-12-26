@@ -614,6 +614,46 @@ char *mcGetBuffer(void)
     return 0;
 }
 
+int mcCmdShowLevels()
+{
+    int n = 0;
+    int i;
+    for (i = 0; i < 256; i++) {
+        if (mcLevels[i] != -1) {
+            char c = isprint(i) ? (char)i : '?';
+            n++;
+            multicoreLog(48, 2, "Console %c (%d) : set to %d", c, i, mcLevels[i]);
+        }
+    }
+    if (n == 0)
+        multicoreLog(48, 2, "All Consoles at default %d", mcDefaultLevel);
+    return 0;
+}
+
+void mcShowBuffers(void)
+{
+    int n = 0;
+    int i;
+    int j;
+    multicoreLog(48, 2, "cppStats\n\n");
+    multicoreLog(48, 2, "noFreeBuffers %lu", mcNoFree);
+    multicoreLog(48, 2, "noFreeBuffersFlushes %lu", mcNoFreeFlushes);
+    multicoreLog(48, 2, "noBufferAvailable %lu", mcNoBuffer);
+    multicoreLog(48, 2, "printfStats\n\n");
+    for (i = 0; i < 256; i++) {
+        if (mcSentCount[i] != 0 || mcSentBytes[i] != 0) {
+            char c = isprint(i) ? (char)i : '?';
+            n++;
+            multicoreLog(48, 2, "Console %c (%3d) : %6lu sent %6lu bytes", c, i, mcSentCount[i], mcSentBytes[i]);
+        }
+    }
+    if (n == 0)
+        multicoreLog(48, 2, "No Consoles active");
+    for (j = 0; j <= 225; j++)
+        if (mcLenHist[j] != 0)
+            multicoreLog(48, 2, "outputBufferLengthHistogram[%d] = %lu", j, mcLenHist[j]);
+}
+
 
 #include <sys/neutrino.h>
 #include <sys/syspage.h>
