@@ -18,7 +18,9 @@ public class AndroidAutoScreen extends ScreenWidget {
     public AndroidAutoScreen(AbstractScreenFactory abstractScreenFactory) {
         super(ID);
         this.setScreenFactory(abstractScreenFactory);
-        this.setDisplayController(new Video());
+        Video video = new Video();
+        video.setMaxOpacities(new int[][]{{25, 100}});
+        this.setDisplayController(video);
         this.add(this.waiting);
     }
 
@@ -48,6 +50,9 @@ public class AndroidAutoScreen extends ScreenWidget {
         if (screen != null) {
             screen.waiting.show(!bl);
             screen.getDisplayController().switchToModelContext();
+            if (bl) {
+                screen.getDisplayController().setOpacity(25, 1.0f);
+            }
             screen.triggerRepaint();
         }
     }
