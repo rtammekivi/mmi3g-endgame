@@ -29,6 +29,10 @@ public:
     CSwdlString substr(Int32 from, Int32 to) const;
     CSwdlString substr(Int32 from) const;
     CSwdlString trimmed() const;
+    CSwdlString toLower() const;
+    CSwdlString toUpper() const;
+    CSwdlString replace(char from, char to) const;
+    CSwdlString replace(CSwdlString const& from, CSwdlString const& to) const;
     CSwdlString& setDecimal(bool decimal);
     CSwdlString& setWidth(Int32 width);
     Int32 charAt(Int32 position) const;

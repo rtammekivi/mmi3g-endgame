@@ -326,5 +326,6 @@ split src/MMI3GEmergencyApp/framework/core/containers/private/vectorInstances.cp
 split src/MMI3GEmergencyApp/onoff/CEmergencyOnOffDevCtrl.cpp
 split src/MMI3GEmergencyApp/onoff/CGraphicsInterface.cpp
 split src/MMI3GEmergencyApp/onoff/COnOffIPC.cpp
+split src/MMI3GEmergencyApp/swdl/CEmergencySwdlDevCtrl.cpp
 split src/MMI3GEmergencyApp/swdl/CSwdlString.cpp
 split src/MMI3GEmergencyApp/systemconfig/HBEmergencySystemConfig.cpp
