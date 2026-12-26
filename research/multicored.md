@@ -17,6 +17,9 @@ asm with the C objects of `layout/multicored.cobjects`.
   `patches/gcc/gcc-3.4.4-sh4a-movua.patch` changes.
 - `udp_send` and `udp_receive` (`src/multicored/udp_message.c`) match byte for byte with that diagnostic build. The file is
   not linked; its functions belong in `udp.c` once the pattern changes.
+- `0x08059ba0`-`0x0805a2ff` is libgcc and stays asm: `__movstr_i4_even`/`_odd` and `__movstrSI12_i4`, `__sdivsi3_i4`,
+  `__udivsi3_i4`, `__set_fpscr`, `__floatdisf` (`0x08059c60`; Ghidra starts it at `0x08059c6a`), `__divdi3_i4`, `__udivdi3_i4`
+  and `__udivmoddi4`.
 
 ## Parked
 
