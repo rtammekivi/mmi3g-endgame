@@ -514,6 +514,18 @@ int CSensorPhalanx::UseGpsOnly()
     return mGpsOnly;
 }
 
+const char *CSensorPhalanx::GpsText(const char *arg, int n)
+{
+    CGpsCheck *g = &mGpsCheck;
+    int v;
+    if (g->mGps.m_x0 > 0)
+        v = g->mGps.m_x0;
+    else
+        v = g->m240;
+    snprintf(mText, 80, "%d", v);
+    return mText;
+}
+
 int CSensorPhalanx::UcpCheck()
 {
     if (mUcpMode == 1 || mUcpMode == 2) {

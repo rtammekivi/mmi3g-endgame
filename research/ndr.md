@@ -674,9 +674,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
   `layout/ndr.bodies` (NavLibs Sensors range): give it one before building this in C.
-- `CSensorPhalanx` (draft `src/ndr/park/SensorPhalanx.cc`): `GpsText` (0x80715ec) 30 of 48: the original loads the fix value into r1
-  and copies it to r7 in the branch delay slot, with the 0x234 offset in r0; value locals, a joined `snprintf` and
-  per-branch buffer pointers tried. `UpdateTurn` (0x806fb1c) 89 of 96: the original saves fr12-fr15 and keeps
+- `CSensorPhalanx` (draft `src/ndr/park/SensorPhalanx.cc`): `UpdateTurn` (0x806fb1c) 89 of 96: the original saves fr12-fr15 and keeps
   the scale sum in fr14 and `0.1f` in fr15 across the second `fabsf`, ours saves fr12-fr14 with the sum in fr12
   (a `GyroKalman *` local and a named `0.1f` tried). `UcpMode` (0x8071934) 58 of 108: `this` and the
   `&mUcpMode` pointer swap r8/r9, and the original keeps the stored zero and the `2` bound in one register;
