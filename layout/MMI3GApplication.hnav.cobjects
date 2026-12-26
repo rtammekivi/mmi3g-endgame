@@ -6234,6 +6234,7 @@ split src/MMI3GApplication/lwt/CLwtPoiSearchResult_iterate.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller.cc
 split src/MMI3GApplication/lwt/CLwtPoiRequest.cc
 split src/MMI3GApplication/lwt/CLwtPoiSearchManager.cc
+split src/MMI3GApplication/lwt/CLwtPoiSearchManager_handleRequest.cc
 split src/MMI3GApplication/lwt/CLwtNameList.cc
 split src/MMI3GApplication/lwt/CLwtListRequest.cc
 split src/MMI3GApplication/lwt/CLwtPoiResultEntry.cc
