@@ -20,14 +20,12 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 ### Tested head units
 
-| Part number | Car | Release | Bluetooth audio | Android Auto | Report |
-| --- | --- | --- | :---: | :---: | --- |
-| 8R0 906 961 | A5 B8 Coupé | 2003 | ✅ | ✅ | Developer's car |
-| 4E0 035 666 J | A6 C6, BOSE | 2003 | ✅ | ⏳ | [#4](https://github.com/rtammekivi/mmi3g-endgame/issues/4) |
-| 8T2 035 666 | A6 C6 | 2003 | ✅ | ✅ | [#15](https://github.com/rtammekivi/mmi3g-endgame/issues/15) |
-| 8T2 035 666 E | On the bench | 2003 | ⏳ | ⏳ | [#15](https://github.com/rtammekivi/mmi3g-endgame/issues/15) |
-
-✅ works, ⏳ not reported yet.
+| Head unit | Boots |
+| --- | :---: |
+| 8R0 906 961 | ✅ |
+| 4E0 035 666 J | ✅ |
+| 8T2 035 666 | ✅ |
+| 8T2 035 666 E | ✅ |
 
 ## Added features
 
