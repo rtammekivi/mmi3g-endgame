@@ -2025,7 +2025,7 @@ they wait for a separate agent with a fresh approach.
   `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,
   the slice header `FUN_081cfbe0` are left in asm. The CAVLC macroblock_layer `nv_h264p_mb_cavlc.cc` stores
   `cbp % 16` before `cbp / 16`, its CABAC twin the other way round. **Hard-parked.** Rounds h2, h4, h12, hp12. `nv_h264p_residual.cc` (`FUN_081d2b00`,
-  CAVLC residual, 348 of 480): the 4x4/8x8 arms, `cdc` ternary and OR loop are laid out like the original, but the
+  CAVLC residual; the draft uses getters for every nested member, hw 362, norm 126): the 4x4/8x8 arms, `cdc` ternary and OR loop are laid out like the original, but the
   outer `i8` loop hoists `c+64` and `c+0x4ebc` out of the inner loops' preheaders (the original recomputes them
   there and in the 4x4 body after each call), so the frame is 52 bytes against 44; no `-fno-*` flag is closer.
   h12: `p` laundered at the top of the `i8` loop, of the `i4` body or after the call (to stop the hoisting) is
@@ -2224,17 +2224,9 @@ they wait for a separate agent with a fresh approach.
   the original computes `&c->s` into the register that then takes 452 (so the 452 load waits and `c->mbaff` is loaded
   before the `mul.l`); ours keeps 452 apart. No `i` local, `ym = 12` first, a `c->mbaff` local or an `nc_slice *`
   local don't change it (m12's `diag.sh` wants other picks from block 24 on).
-- Parked **Hard-parked.** Rounds h2, h4, h8, hp13. `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback on its own, from `s->cur`
-  instead of `mbs[idx]`): 376 of 816 halfwords, size and flow match. What placed it: the C and D code of
-  `nv_h264_nbr_abc.cc` with a separate `xm` in both (the original copies `xn` to r6 per branch), the 35/36 width
-  test re-read from `cur`, `c->s.cur->type != 64` in the flag test, `b` declared before `bc`/`sc` (slot order),
-  the odd-field `yn > 7` arm written as `mc = l; ym = yn; mc = mc + 1; ym = ym * 2 - 15` (the original recomputes
-  both there) and no `__builtin_expect` on the D lookup. Left: in the MBAFF D arms the original loads the
-  neighbour index straight into `mc` (r8) and keeps `l` in r6; ours goes through r5, so the r4-r6 and r11-r13
-  choices differ from there and the odd-field arm is padded differently.
-  Swap and flip sweeps: `nv_h264_nbr_c.cc` 376 to 371.
-  hp13: the h13 `nbr_abc` fix (`#define n (&c->s.mbs[mc])` for the named `nc_mb *n`) is 406 for both C lookups and
-  346 for the first alone (348 before), so not this function's lever.
+- Parked: `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback), clean C++: hw 197, norm 23. The lookup is
+  spelled out (`c->s.mbs[mc].tbl->blk[(ym >> 2) & 3][(xm >> 2) & 3]`), the left-neighbour arms are plain if/else. Left: `mc` must
+  get r8 (priority 600-840, ours about 1190) and the D arms' `xm` r6.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
@@ -2244,16 +2236,11 @@ they wait for a separate agent with a fresh approach.
   In mbpos3 (227) the original lays the `!mbaff` path out first with both MBAFF paths jumping into its tail; a plain
   `if` gets that order but is 16 halfwords longer (235-237). There the original keeps `mb` in r8 and `field` in r6
   across both `__sdivsi3_i4` calls (ours: `mb` in r3, `field` copied to r10); the `-f` sweep doesn't move it.
-- Parked **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10, hp30. `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
-  the two references are `gw_ref` struct copies (the four stack slots), the weights are two variables set on both
-  paths before one tail, and the current POC's result reuses `cur` (`cur = FramePoc(cur)`, as in the temporal
-  direct sibling; 173 to 159; `cpar` for it 174). Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the
-  current POC in r10, ours `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref`/`s`,
-  reusing `r0.pic`/`cpar` for the other POCs and the parity written as `if`/ternary don't move it.
-  Swap and flip sweeps: `nv_h264_implicit_wp.cc` 159 to 142.
-  hp30: without its five asm lines the draft is the same 132. greg ranks `ref` (r10, ~1052: 5 refs over 57 insns)
-  above `cur` (r12, ~339) where the original has `cur` r10 and `ref` r12; asm uses and launders of `cur`, `ref`, `s`,
-  `cpar`, `p0`, `p1` at every statement (greedy, three rounds) reach 127 without flipping them.
+- Parked: `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights), clean C++ in the shapes of the
+  matched `nv_h264_direct_temporal.cc`: hw 107, norm 5, flow and size equal. Only a register rotation is left: the original has
+  `cur` r10, `par` r11, `ref` r12; ours allocates `ref` first (priority 60000/58 against 122304/128 and 120108/143). A
+  `__builtin_expect` on the scaled arm flips it, so the original predicts that arm at about 0.6 (ours 0.08). Predicates,
+  early-return helpers and `bool IsLong` don't reach it.
 - `nv_h264_pred_mv.cc` (motion-vector prediction with the 16x8/8x16 rules): separate neighbour locals (a `{n, x,
   y, mv, ref}` struct per neighbour lets cse address `C.ref` and `C.mv` from `&B.ref`), element-wise `out` copies,
   and the `w == h` call first as its own then-arm, the four rules and the shared call in the `else`.
