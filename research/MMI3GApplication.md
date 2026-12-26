@@ -2678,7 +2678,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Record destructors: the complete one needs `-fno-optimize-sibling-calls`, the deleting one normal flags (its
   `delete` is a sibcall).
 - Parked:
-  - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
   - `0922e288`, `09232e5c`: lock, optional out, read, unlock; the original rematerialises `self + 0x94` for the
     unlock, ours keeps it (or the constant) in a register. With `-fno-cse-skip-blocks` only `09232e5c`'s `bt.s`
     slot differs. `0922fc18`, the same getter with an early return, matches as written.
@@ -2998,10 +2997,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
 - Parked:
-  - `088cf2a0` (`CDisplayManagementPresCtrl::processPersistenceEvent`): matches with `int` line and model flags,
-    `if (isLineCoding || isModelCoding || m_persistence->key() == keyDerivatCoding)` and `> 0` tests below, except the
-    delay slots of the two `> 0` branches: the original fills them from the else arm (the next flag, the zero), ours
-    leaves them empty. Ruled out: forms of the tests, of the count-down and of the third comparison.
   - `088d19a4` (`CInfotainmentRecorderPresCtrl` constructor): the original keeps the `0x13c` member base in `r10` past
     the two null checks of the persistence broker, ours loads it again after them, which moves the registers below.
     Ruled out: nested and flat checks, inline assert helpers, attaching in the body, cse, gcse and rerun flags.
@@ -3898,8 +3893,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `080ab8e4` (`canCreateSessionRESULTMessage`) has `this` and the parameter set in swapped registers, `080ae940` its result in `r11` instead
   of `r9`, `080aba70` (`writeSessionResult`) one `extu.w r9,r8` where ours has `extu.w r5,r8`. `const` parameters do not help.
 - `080a82e4` (array of records): the branch for size 0 reuses the loaded size as the constant 0.
-- `080af5bc`: the original keeps the address of
-  `m_language` in a register. `080af7c0`: the trace info literal is loaded twice, 8 lines left.
 - `0808de88` (`CHBLogDevRegistry` destructor): the original copies the loop index to `r10`. `080969e4`: compare of two 16-bit addresses, 22 lines.
 - `080abecc`, `080ac30c` (START ACK and STARTRESULT ACK readers): the second `CHBParaTag` local, in another branch, takes the first
   one's stack slot in the original; ours gives it a new one (frame 84 against 60 and 64).
@@ -4297,7 +4290,6 @@ Parked functions, each complete in logic; the differences are what is left after
   share `r9`. `082a1c28`: 46 lines, the address of the route list getter.
 - `08294454`: temporary copy in the flags constructor. `08295dac`: the parameter's stack
   home. `08295fec`: `xor #1` on a member-pointer test.
-- `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
 - `082bba4c`: `subc; add` against `mov #-1; negc`. `082b5d20`: a mask in place of a
   branch. `082afc48`: the `return 0` block is not merged: the `!news` test jumps over a
   `bra` to the epilogue with `add #12,r14` in its slot, ours shares the label of the other returns. One result variable for the first
@@ -4363,7 +4355,7 @@ Parked functions, each complete in logic; the differences are what is left after
   ours in front of the event's constructor; loop, local, macro and nested forms ruled out), `08c85944` (`processAttributeEvent`:
   copy of the frame address and load of the proxy swapped around the inner jump table; proxy locals and the place of the switch ruled
   out).
-- Parked in the messages and proxies: `08c8b1b8` (`CGHydraMessageData` copy constructor: spill order of the member addresses), `08c89ce0` (the message
+- Parked in the messages and proxies: `08c89ce0` (the message
   register is copied and the first word stored before the type is loaded), `08c87c90` (stub attributes constructor, 3 lines),
   `08c88ea8` (r3 and r7 swapped, client in r10, ours r8).
 - Parked in the log functions: `08c81080` (range decoder loop, 4 bytes longer), `08c82fe8` (the window id stays in a register and the

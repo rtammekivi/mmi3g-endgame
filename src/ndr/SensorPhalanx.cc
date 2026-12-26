@@ -2,6 +2,7 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include "GpsCheck.h"
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -241,7 +242,7 @@ public:
     virtual void Save(const char *p, int n) = 0;
     virtual void GetBuffer(char **p, int *n) = 0;
     virtual void v9(const char *what, void *buf, unsigned long size) __asm__("FUN_08064d98");
-    virtual void v10() __asm__("FUN_08064da6");
+    virtual void Log(int kind, const char *fmt, va_list ap) __asm__("FUN_08064da6");
     virtual void v11() __asm__("FUN_08064db4");
     virtual void v12() __asm__("FUN_08064dc2");
     virtual void v13(int *mmp) __asm__("FUN_08064dd0");
@@ -383,6 +384,26 @@ public:
 
 CSenLog::CSenLog()
 {
+}
+
+void CSenLog::Print(int level, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int k;
+    switch (level) {
+    case 3:
+        k = 3;
+        break;
+    case 4:
+        k = 4;
+        break;
+    default:
+        k = 2;
+        break;
+    }
+    senPhalanx->Log(k, fmt, ap);
+    va_end(ap);
 }
 
 void CSensorPhalanx::e14(int calib)
