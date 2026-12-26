@@ -287,9 +287,8 @@ live length` from a `-dl -dg` dump.
   in the helper changed nothing. `codec = handle` has to follow the initialisation of the text buffer. The `SampleRate`
   string lies in the `.rodata` of `DecoderTts_Create.c`, so the two need one file or the `extern` form.
 - `SSDsr_RecogFromFile` (`080ea6c0`): 72 aligned, 16 bytes short.
-- `DSR_SetInfoMessage` (`080eeacc`, 84 aligned, 4 bytes short) and `DSR_CheckDSR` (`080ee68c`, 263 aligned): the search
-  loops of the original are entered with a `bra` to a bottom test on `found ^ 1`, a shape ours does not give. Untried there: the entry test as an
-  inline helper with two returns in the loop condition, which gave that shape in `SttsConfig_GetDecoder`.
+- `DSR_CheckDSR` (`080ee68c`, 263 aligned): the search loops of the original are entered with a `bra` to a bottom test
+  on `found ^ 1`, a shape ours does not give.
   `DSR_GetRecogInfo` (`080f002c`, no draft) has the same loop.
 - Drafts with the calls in place but registers or loop shapes far off, by aligned lines: `DecoderAns_Decode` `080a1954`
   (134), `Spellm_SortUnits` `080cd3f4` (47), `Spellm_UnpackLanguage` `080d2aa8` (113), `Spellm_FindLanguages` `080d4024`
