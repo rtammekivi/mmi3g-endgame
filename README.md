@@ -3,9 +3,8 @@
 Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 > [!WARNING]
-> Tested on two cars so far, both with the MMI 3G High on HNav_EU_K0257_6_D1: an Audi A5 B8 Coupé (head unit
-> 8R0 906 961) and an Audi A6 C6 (4E0 035 666 J, MU9307, BOSE). Don't install it on any other unit or firmware for
-> now. The 3G Basic build has only run in the emulator.
+> Only tested on the 3G High head units [listed below](#tested-head-units), all on HNav_EU_K0257_6_D1. Don't install it
+> on any other unit or firmware for now. The 3G Basic build has only run in the emulator.
 
 | Car | 3G Basic | 3G High | 3G+ |
 | --- | :---: | :---: | :---: |
@@ -18,6 +17,17 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 | Q7 4L | ⏳ | ⏳ | ❌ |
 
 ✅ tested, ⏳ untested, ❌ not supported.
+
+### Tested head units
+
+| Part number | Car | Release | Bluetooth audio | Android Auto | Report |
+| --- | --- | --- | :---: | :---: | --- |
+| 8R0 906 961 | A5 B8 Coupé | 2003 | ✅ | ✅ | Developer's car |
+| 4E0 035 666 J | A6 C6, BOSE | 2003 | ✅ | ⏳ | [#4](https://github.com/rtammekivi/mmi3g-endgame/issues/4) |
+| 8T2 035 666 | A6 C6 | 2003 | ✅ | ✅ | [#15](https://github.com/rtammekivi/mmi3g-endgame/issues/15) |
+| 8T2 035 666 E | On the bench | 2003 | ⏳ | ⏳ | [#15](https://github.com/rtammekivi/mmi3g-endgame/issues/15) |
+
+✅ works, ⏳ not reported yet.
 
 ## Added features
 
