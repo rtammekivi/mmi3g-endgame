@@ -135,6 +135,13 @@ about 2300 functions behind the asm-first link (ndr's layout); C++ goes to sourc
 The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
 behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`research/dev-irc.md`).
 
+## ircCtrl
+
+The InfotainmentRecorder's command line client (`efs-system/usr/bin/ircCtrl`), HB framework C++ with `.symtab` and
+DWARF, 685 Harman functions in 53 objects. One object per original source file, linked with `--gc-sections`; functions a
+source does not have yet are added to its object from the firmware (`tools/symunit.py`). Goes to C++ file by file
+under the original names (`research/ircCtrl.md`).
+
 ## srv-starter-QNX
 
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
@@ -179,7 +186,6 @@ to C unit by unit, with a `research/<name>.md` for its notes.
 - The Basic's own builds of binaries the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
   100 KB) and `libhybrid.so` (`efs-system/lsd`).
 - Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
-- `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 
 ## Out of scope
 
