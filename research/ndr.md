@@ -532,11 +532,12 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   container sort behind `if (... == 0) goto skip;`; the container and listener loops keep `o`/`key` in r9/r11
   where the original shares r8 between `o` and the member list. `CThreadSupervision::threadInit` (0x8049870):
   130 of 170, a permutation of the callee-saved registers over the whole loop.
-- The timer list's `add` (0x8043b00): 28 of 112, the original keeps `this` in r9 and the delay in r8, ours the
-  other way round (a separate delay local, statement orders of the `nextTimer++` and the count tried); one
-  exit with `break` was what took it from 88. `release` (0x8043d30): 1 of 31 (down from 25 of 31, `out/test_rel.cc`),
-  only `mov #0, r2` vs `mov r0, r2` for the loop counter start (`int`/`bool` flags, `-(a != b)`, a guard, `do`/`while`
-  and flag sweeps tried).
+- The timer list's `release` (0x8043d30): 1 of 31 with `CTimeAccess.cc` built `-fno-rerun-cse-after-loop` (the rest of
+  the unit matches with and without it; without it 25): `int ret = 0; int unique = 1; for (...) unique &= -(*handle !=
+  *mData[i].handle); if (unique) { *handle = -1; ret = 1; } return ret;`. Left is the counter start, `mov r0,r2` from
+  the zero in `ret` where ours has `mov #0,r2`, the same as in `TList::removeObj`: cse1 always prefers the constant to a
+  pseudo, and later passes do not go back. 695 forms (types, initialisers from `ret`, inline helpers, walking pointer)
+  and all pairs of 60 flags give no copy; an address-taken counter gives it but then the loop is not reduced.
 - `CMutex::timedLock` (0x80820b4): 88 of 104; loop hoists `200000000ULL` into callee-saved regs where original
   reloads it per call and keeps `&pthread_mutex_lock` in r13 (frame 8 bytes). The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
