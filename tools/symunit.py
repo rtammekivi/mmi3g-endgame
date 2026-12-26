@@ -205,120 +205,106 @@ def unquote(s):
     return bytes(out)
 
 
-def chunks(lines):
-    """GCC output cut behind each function's .size line."""
-    out = [[]]
-    infunc = False
-    for l in lines:
-        out[-1].append(l)
-        if re.match(r"\t\.section\t\.(text|gnu\.linkonce\.t)\.", l):
-            infunc = True
-        elif infunc and l.startswith("\t.size\t"):
-            infunc = False
-            out.append([])
+def items_of(text):
+    """GCC output as items: [kind, name, section line, lines, bytes of a literal]."""
+    out = []
+    sec = "\t.text"
+    pending = []
+    cur = None
+    for l in text.splitlines():
+        if re.match(r"\t\.(section|text|data|bss)\b", l):
+            sec = l
+            pending = []
+            cur = None
+            if re.match(r"\t\.section\t\.[cd]tors", l):
+                owner = next(i for i in reversed(out) if i[0] == "func")
+                owner[3].append(l)
+                cur = owner
+            continue
+        if cur is not None and cur[0] == "func" and cur[2] == sec:
+            cur[3].append(l)
+            if l.startswith("\t.size\t"):
+                cur = None
+            continue
+        if ".ctors" in sec or ".dtors" in sec:
+            cur[3].append(l)
+            continue
+        m = re.match(r"\t\.comm\t([^,]+),(\d+),(\d+)", l)
+        if m:
+            local = [p for p in pending if p.startswith("\t.local")]
+            align = max(0, int(m.group(3)).bit_length() - 1)
+            out.append(["obj", m.group(1), "\t.bss", ([] if local else ["\t.global\t" + m.group(1)]) + [
+                "\t.align %d" % align, "\t.type\t%s, @object" % m.group(1), "\t.size\t%s, %s" % m.group(1, 2),
+                m.group(1) + ":", "\t.zero\t" + m.group(2)], b""])
+            pending = []
+            continue
+        m = re.match(r"([\w.$]+):", l)
+        if m:
+            kind = "lit" if re.match(r"\.LC\d+|.*__\.\d+$", m.group(1)) else \
+                "func" if re.match(r"\t\.section\t\.(text|gnu\.linkonce\.t)\.", sec) else "obj"
+            cur = [kind, m.group(1), sec, pending + [l], b""]
+            pending = []
+            out.append(cur)
+            continue
+        if re.match(r"\t\.(align|global|weak|type|size|local|hidden|file|ml|little|ident|set)\b", l) or cur is None:
+            pending.append(l)
+            continue
+        cur[3].append(l)
+        m = re.match(r'\t\.(string|ascii)\t"(.*)"$', l)
+        if m:
+            cur[4] += unquote(m.group(2)) + (b"\0" if m.group(1) == "string" else b"")
+        elif re.match(r"\t\.(long|word|short|byte)\t[-0-9]", l):
+            n = {"l": 4, "w": 2, "s": 2, "b": 1}[l[2]]
+            cur[4] += (int(l.split()[1], 0) & (1 << 8 * n) - 1).to_bytes(n, "little")
+        elif re.match(r"\t\.zero\t", l):
+            cur[4] += bytes(int(l.split()[1]))
     return out
 
 
-def literals_of(chunk):
-    """The unnamed .rodata items of a chunk: [line index of the .align or label, bytes]."""
-    out = []
-    ro = False
-    start = None
-    for i, l in enumerate(chunk):
-        if l.startswith("\t.section\t"):
-            ro = re.match(r"\t\.section\t\.rodata(\s|,|$)", l) is not None
-            continue
-        if re.match(r"\t\.(text|data|bss)\b", l):
-            ro = False
-        if not ro:
-            continue
-        if l.startswith("\t.align"):
-            start = i
-        m = re.match(r"(\.LC\d+|[\w.$]+\.\d+):", l)
-        if m:
-            out.append([start if start is not None and start >= i - 4 else i, b""])
-            start = None
-            continue
-        if l.endswith(":"):
-            out.append(None)
-        m = re.match(r'\t\.(string|ascii)\t"(.*)"$', l)
-        if out and out[-1] is not None:
-            if m:
-                out[-1][1] += unquote(m.group(2)) + (b"\0" if m.group(1) == "string" else b"")
-            elif l.startswith("\t.long\t"):
-                try:
-                    out[-1][1] += struct.pack("<I", int(l.split()[1], 0) & 0xFFFFFFFF)
-                except ValueError:
-                    out[-1] = None
-    return [x for x in out if x]
-
-
 def merge(unit, text):
-    lines = text.splitlines()
-    parts = chunks(lines)
-    have = {}
-    for i, p in enumerate(parts):
-        for l in p:
-            m = re.match(r"\t\.section\t\.(?:text|gnu\.linkonce\.t)\.([^,]+)", l)
+    items = items_of(text)
+    here = {}
+    for i in items:
+        if i[0] != "lit":
+            here.setdefault(i[1], i)
+    place = []
+    for f in unit.funcs:
+        i = here.get(f[2])
+        place.append((f[0], [i[2]] + i[3] if i else unit.function(f)))
+    for o in unit.objs:
+        i = here.get(o[2])
+        place.append((o[0], [i[2]] + i[3] if i else unit.object(o)))
+    noobj = [o[2] for o in unit.objs if o[2] not in here]
+    free = sorted(unit.lits)
+    for i in items:
+        if i[0] != "lit":
+            continue
+        k = next((a for a in free if i[4] and unit.lits[a] == i[4][:len(unit.lits[a])]
+                  and unit.exe.get(a, len(i[4])) == i[4]), None)
+        if k is None:
+            sys.stderr.write("%s: %s %r is not in the executable\n" % (unit.name, i[1], i[4][:60]))
+            place.append((1 << 32, [i[2]] + i[3]))
+            continue
+        free = [a for a in free if not k <= a < k + len(i[4])]
+        place.append((k, [i[2]] + i[3]))
+    left = len(free)
+    place += [(a, unit.literal(a)) for a in free]
+    out = ['\t.file\t"%s"' % unit.name]
+    for a, lines in sorted(place, key=lambda p: p[0]):
+        out += lines
+    missing = [f[2] for f in unit.funcs if f[2] not in here]
+    text = "\n".join(out)
+    byaddr = {}
+    for a, lines in place:
+        for l in lines:
+            m = re.match(r"(\.LC\d+|[\w.$]*__\.\d+):", l)
             if m:
-                have[m.group(1)] = i
-    funcs = {f[2]: f for f in unit.funcs}
-    missing = [f for f in unit.funcs if f[2] not in have]
-    out = []
-    fw = sorted(unit.lits)
-    pos = 0
-    left = 0
-    last = 0
-    pending = list(missing)
-
-    def fill(upto):
-        nonlocal pos, left
-        res = []
-        while pos < len(fw) and fw[pos] < upto:
-            res += unit.literal(fw[pos])
-            left += 1
-            pos += 1
-        return res
-
-    def asm(f):
-        want = [unit.exe.word(w) for w in range((f[0] + 3) & ~3, f[0] + f[1] - 3, 4)]
-        want = [w for w in want if w in unit.lits and w >= (fw[pos] if pos < len(fw) else 1 << 32)]
-        return (fill(max(want) + 1) if want else []) + unit.function(f)
-
-    for p in parts:
-        name = next((m.group(1) for l in p for m in [re.match(r"\t\.section\t\.(?:text|gnu\.linkonce\.t)\.([^,]+)", l)] if m), None)
-        if name in funcs:
-            if funcs[name][0] < last:
-                sys.stderr.write("%s: %s is out of order\n" % (unit.name, name))
-            last = funcs[name][0]
-        res = []
-        if name in funcs:
-            while pending and pending[0][0] < funcs[name][0]:
-                res += asm(pending.pop(0))
-        add = {}
-        for i, data in literals_of(p):
-            k = next((k for k in range(pos, len(fw)) if unit.lits[fw[k]] == data[:len(unit.lits[fw[k]])] and data), None)
-            if k is None:
-                sys.stderr.write("%s: %s: literal %r is not next in the executable\n" % (unit.name, name, data[:60]))
-                continue
-            add[i] = fill(fw[k])
-            pos = k + 1
-            covered = fw[k] + len(data)
-            while pos < len(fw) and fw[pos] < covered:
-                pos += 1
-        for i, l in enumerate(p):
-            if add.get(i):
-                res += add[i]
-            res.append(l)
-        out += res
-    while pending:
-        out += asm(pending.pop(0))
-    out += fill(1 << 32)
-    extra = [n for n in have if n not in funcs and n not in unit.at.values()]
-    print("%s: %d of %d functions from source, %d literals from the firmware%s" % (
+                byaddr[a] = m.group(1)
+    text = re.sub(r"\.Lfw([0-9a-f]{8})\b(?!:)", lambda m: byaddr.get(int(m.group(1), 16), m.group(0)), text)
+    print("%s: %d of %d functions from source, %d literals from the firmware%s%s" % (
         unit.name, len(unit.funcs) - len(missing), len(unit.funcs), left,
-        "; asm: " + " ".join(f[2] for f in missing) if missing else ""))
-    return out, extra
+        "; asm: " + " ".join(missing) if missing else "", "; data: " + " ".join(noobj) if noobj else ""))
+    return text.split("\n")
 
 
 def main():
@@ -332,7 +318,7 @@ def main():
     exe = Exe(args.exe)
     unit = Unit(exe, args.units, args.name)
     if args.compiled:
-        out, _ = merge(unit, open(args.compiled).read())
+        out = merge(unit, open(args.compiled).read())
     else:
         out = unit.everything()
         print("%s: 0 of %d functions from source" % (unit.name, len(unit.funcs)))

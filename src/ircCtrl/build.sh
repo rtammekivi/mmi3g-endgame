@@ -9,6 +9,7 @@ sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 gcc344=$GCC_3_4_4/gcc
+gcc344cxx=$GCC_3_4_4_SJLJ/gcc
 gcc33=$GCC_3_3_QNX/gcc
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
@@ -71,13 +72,14 @@ for so in libsocket.so.2 libecpp-ne.so.4 libc.so.2; do
     "$ld" -EL -m shlelf_nto -shared -soname "$so" -o "$so" "$so.o"
 done
 
-flags=(-Os -ffunction-sections -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new
+flags=(-Os -finline-limit=20 -ffunction-sections -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new
        -fno-strict-aliasing -fno-rerun-cse-after-loop)
 unit() {
     local name=$1 base=${1%.cpp} path compiled=()
     path=$(find "$src" -name "$name")
     if [ -n "$path" ]; then
-        "$gcc344/xgcc" -B"$gcc344/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -nostdinc -nostdinc++ -I"$src/include" \
+        "$gcc344cxx/xgcc" -B"$gcc344cxx/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -DHB_SOURCE_FILE="\"$name\"" \
+            -nostdinc -nostdinc++ -I"$src" \
             -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${flags[@]}" -S -o "$base.s" "$path"
         compiled=("$base.s")
     fi

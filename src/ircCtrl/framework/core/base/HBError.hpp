@@ -1,0 +1,18 @@
+#ifndef HBERROR_HPP
+#define HBERROR_HPP
+
+#include "framework/core/base/HBTypes.h"
+
+extern void doAssert(UInt32 lineNr, char const* fileName, char const* pMsg);
+extern void doFatalError(UInt32 lineNr, char const* fileName, char const* pMsg);
+extern void doCheapAssert(UInt32 lineNr, char const* fileName);
+extern void doCheapFatalError(UInt32 lineNr, char const* fileName);
+
+#define HB_CHEAP_ASSERT(condition) \
+    if (!(condition)) \
+    { \
+        doCheapAssert(__LINE__, HB_SOURCE_FILE); \
+    } \
+    else
+
+#endif

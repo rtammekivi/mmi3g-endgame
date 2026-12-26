@@ -138,7 +138,7 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`rese
 ## ircCtrl
 
 The InfotainmentRecorder's command line client (`efs-system/usr/bin/ircCtrl`), HB framework C++ with `.symtab` and
-DWARF, 685 Harman functions in 53 objects. One object per original source file, linked with `--gc-sections`; functions a
+DWARF, 689 Harman functions in 53 objects. One object per original source file, linked with `--gc-sections`; functions a
 source does not have yet are added to its object from the firmware (`tools/symunit.py`). Goes to C++ file by file
 under the original names (`research/ircCtrl.md`).
 

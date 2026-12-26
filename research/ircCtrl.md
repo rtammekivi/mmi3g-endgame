@@ -19,8 +19,16 @@ of `CHBTraceScopeManager.cpp`'s unnamed namespace in `.debug_info` (`_258E388B_F
 - `.rodata` is one section per object, so the literals of functions the link removed are still there.
 - crt objects as HDDSpinDown (QNX 6.3.2), libgcc and `pure.cc` as ndr, slog 1.17.
 - libsocket's link-time copy had no `_DYNAMIC` in its table and does not import `fwrite` or `MsgSendv`.
-- `tools/symunit.py` merges GCC's output for a source with the functions and literals it lacks; its output line says what
-  is still from the firmware. It fails nothing by itself: read its messages (`out of order`, `literal ... is not next`).
+- `tools/symunit.py` merges GCC's output for a source with the functions and literals it lacks, placed by firmware
+  address; its output line says what is still from the firmware. It fails nothing by itself: read its `... is not in the
+  executable` messages.
+- Harman's objects come from the GCC 3.4.4 with the 4-byte `bool` (`$GCC_3_4_4_SJLJ`, `-fno-exceptions`) at `-Os
+  -finline-limit=20`; unit-at-a-time then gives the original function order.
+- `dev-irc.h`'s wire structures are under `#pragma pack(2)`; `pack(push)` is not supported by this compiler.
+- `HB_CHEAP_ASSERT` passes `__LINE__` and the source's file name (`HB_SOURCE_FILE`, also inside headers). Headers whose
+  asserts are used have `#line` so that the numbers in the code are the original ones.
+- `CGIrcCommandGetLogFile::getResponseFileData` is out of line in the original though it is one `add`; it has the
+  `noinline` attribute, no body tried kept it out otherwise.
 
 ## Non-loaded sections
 
