@@ -13080,3 +13080,52 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`const float` parameters set `RTX_UNCHANGING_P` (`/u`) to stop `combine` reuse:** marking a `float` parameter `const float`
   prevents `combine` from reusing its pseudo as the destination of a derived subtraction (`far - distance`), lowering its ref count
   so it does not steal a callee-saved FP register from a shared `0.0f` constant (`CGGlobeRenderer::updateVisibleArea`, `092e3c98`).
+- **Failure block with a fresh constant that is not crossjumped into an equal one, and message structs filled for several
+  ioctls**: every ioctl sits in its own inline helper with its own message local (`vram_alloc`, `vram_free`, `sys_free`), which
+  share one frame slot; a message whose slot lies ahead of theirs is filled in the function itself (`nvma_chan_alloc.cc`).
+- **`(x1 - x0) << 2` against `(x1 - x0) * 4` for an `unsigned short` argument**: only the shift keeps the operands as
+  separate 16-bit registers (`mov.w @r15,r8; exts.w r8,r3`), which changes the spills and every callee-saved register of the
+  function (`nvma_rgb_surf_io.cc`, 56 to 0). `src += a; src += b;` differs from `src += a + b` in the same way.
+- **`-1` stored through two alternating registers, or a zero through a pair, for an `int[4]`**: `memset(k, 0xff, sizeof(k))`
+  expanded inline (`DImode` pieces). **`memcpy` calls of 4 bytes**: assignments of a struct of `short`s, whose alignment of 2
+  keeps them out of line. An array walked through a pointer set up ahead of a loop: the loop is an inline helper taking it
+  (`nvma_surface_blit.cc`).
+- **A scaled index is spilled where the original has it in a callee-saved register (or the other way round)**: `idx * 0x80000`
+  and `idx << 19` give the same instructions but different reference counts, so different allocation. Try both, and both operand
+  orders of the sum it goes into. A 64-bit temporary's frame slot shows its place among the declarations: `fence` of a loop
+  body was declared at the top of the function (`nvma_dev_copy.cc`, 158/174 to 0).
+- **Two registers swapped between a pointer and a value loaded right after it, equal reference counts**: their live lengths
+  decide, so an initialisation placed between the two loads (`int blk = 0;`) or ahead of the first flips them. Members spelled
+  out at each use (`c->s.mbs[n].type`) instead of a named element pointer keep the original's registers through a lookup
+  function (`nv_h264_nbr_ab.cc`, 132/134 to 0). `(x & 4) >> 2` is not shared with an earlier `x >> 2`, `(x >> 2) & 1` is.
+- **Same code, only scratch registers rotated from one point on**: `-frename-registers` hands out the least recently used
+  register, block by block in source order, never the chain's own one. Find the first differing halfword (not the count), look
+  its chain up in `-dn` (`Register rX in insn N, renamed as rY`) and work out which register it had before renaming. A shift
+  there comes from a reload register taken once more or less earlier in the function: `sh.field = 0; skip = 0;` against
+  `skip = 0; sh.field = 0;`, the order of the initialisers after a call, then `void` against `int` callees
+  (`nv_h264p_slice_data.cc`, 111 to 0; ranked by first difference, 117 to 124 halfwords on the way).
+- **Reloads that look like a `-fno-cse-*` flag, and a constant result set ahead of a destructor call in one of several
+  `return`s**: one `if (a || (b && c) || ... )  return 0;` holding all the checks instead of separate `if`s. The false labels
+  inside it have two uses, which stops cse's path, and the shared `return 0` block keeps its own registers
+  (`nv_ts_packet_parse.cc`, 129 to 0 without flags, `goto`s or launders). With `if (len != 0) return 1; return 0;`
+  ahead of the final `return 1;`. Before anything else, try 4 or 5 ways of combining the guards over 4 or 5 return shapes.
+- **A tail shared by several exits is hoisted, or renamed differently after it**: write it out at every exit
+  (`if (Flag() >= 0) return NextFwd(); return NextBack();` in the early `if (!x84)` too). Crossjumping keeps one copy, and
+  which one survives decides its place in the rename order. `x = x >= 3 ? x : 3;` gives `cmp/hs` and one shared store,
+  `if (x < 3) x = 3;` `cmp/hi 2`. A `s < 0` or `s >= 0` that shows as `shld -31` (with a `not`) and a test is an inline
+  `bool` helper (`Failed(s)`, `Succeeded(s)`).
+- **`mov.l @(r0,rN)` with table and index swapped**: regclass makes the operand with a pointer flag the base and sends the
+  other to r0. A table address that went through an `unsigned` has no flag, so the table gets r0 and the index another
+  register (`nv_ats_error.cc`, 118 to 0).
+- A load that must be scheduled ahead of a neighbouring `short` store is not a `short` in the source: a truncated `int` field
+  loads with the same `mov.w` but no longer conflicts with the store (`nv_vp1_dec_p.cc`, `int h`).
+- When the second of two header writers needs a new `r15` base and different spill reloads, let it reuse the first one's
+  pointer variable instead of declaring a second pointer.
+- **`add #68,rN` then `add #64,rN` then `@(16,rN)`** (each nested object's address made separately) is inline member functions
+  on the members (`p->ctx.Top()`), not a `ctx` pointer local per arm. A tail that the original shares and ours keeps
+  twice differs in its reload register, which rotates in source order: try each `if (!a) A else B` as `if (a) B else A`, all
+  arms together (`nv_h264p_luma_nbr.cc`, 92 with an asm to 0 without).
+- A constant table used by several arms as a local (`const int (*T)[4] = tab;`) declared right before its first use:
+  its place shifts live lengths and the reload-register rotation, so sweep the declaration's position.
+- `ga_mb *q = c->mbs; ga_mb *m = (ga_mb *)(i * 112 + (int)q);` gives "base loaded first, product + base" sums;
+  `&q[i]` ties the sum to the base register instead.

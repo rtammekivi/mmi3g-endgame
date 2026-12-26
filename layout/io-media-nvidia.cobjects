@@ -12,6 +12,9 @@
 0804c424 src/io-media-nvidia/mixer_io.cc
 0804d034 src/io-media-nvidia/mixer_graph.cc
 0804dfa0 src/io-media-nvidia/mixer_play.cc
+081d3760 src/io-media-nvidia/nv_h264p_luma_nbr.cc
+081da200 src/io-media-nvidia/nv_h264_cabac_cbf_luma.cc
+08250600 src/io-media-nvidia/nv_vp1_dec_p.cc
 0804e950 src/io-media-nvidia/mixer_update.cc
 0804f240 src/io-media-nvidia/mixer_io_release.cc
 0804f32c src/io-media-nvidia/mixer_static_init.cc
@@ -1258,13 +1261,16 @@
 08149c60 src/io-media-nvidia/nvma_subpic_create.cc
 08149d40 src/io-media-nvidia/nvma_subpic_palette.cc
 0814a200 src/io-media-nvidia/nvma_subpic_destroy.cc
+0814a2e0 src/io-media-nvidia/nvma_surface_blit.cc
 0814a980 src/io-media-nvidia/nvma_surface_clear.cc
+0814aac0 src/io-media-nvidia/nvma_dev_copy.cc
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
 0814b2c0 src/io-media-nvidia/nv_fifo_open.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
 0814c000 src/io-media-nvidia/nvma_rgb_surf_create.cc
 0814c160 src/io-media-nvidia/nvma_rgb_surf_destroy.cc
+0814c280 src/io-media-nvidia/nvma_rgb_surf_io.cc
 0814c720 src/io-media-nvidia/nvma_rgb_surf_map.cc
 0814c900 src/io-media-nvidia/nvma_rgb_surf_info.cc
 0814cbc0 src/io-media-nvidia/nvma_layer_ctl.cc
@@ -1290,6 +1296,7 @@
 0814ef40 src/io-media-nvidia/nvma_heap_alloc.cc
 0814f060 src/io-media-nvidia/nvma_heap_alloc_pitched.cc
 0814f2a0 src/io-media-nvidia/nvma_heap_free.cc
+0814f320 src/io-media-nvidia/nvma_chan_alloc.cc
 0814f5c0 src/io-media-nvidia/nvma_rm_obj_destroy.cc
 0814f680 src/io-media-nvidia/nvma_rm_pool_alloc.cc
 0814f880 src/io-media-nvidia/nvma_rm_ctl.cc
@@ -1649,6 +1656,7 @@
 081a4dc0 src/io-media-nvidia/nv_fsr_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN9CFsReaderD0Ev=FUN_081a4dc0 -lsda=FUN_081a4dc0=d_0837d3e8 -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include
 081a5500 src/io-media-nvidia/nv_fsr_vec.cc
 081a5960 src/io-media-nvidia/nv_fsr_vec_erase.cc
+081a5a80 src/io-media-nvidia/nv_ts_packet_parse.cc .gcc_except_table=0837d45c
 081a5ec0 src/io-media-nvidia/nv_ts_section_filter.cc
 081a6020 src/io-media-nvidia/nv_ts_section_packet.cc .gcc_except_table=0837d462
 081a6300 src/io-media-nvidia/nv_ts_section_append.cc
@@ -1774,6 +1782,7 @@
 081d03c0 src/io-media-nvidia/nv_h264p_reorder.cc
 081d0540 src/io-media-nvidia/nv_h264p_pwt.cc
 081d0800 src/io-media-nvidia/nv_h264p_marking.cc
+081d0980 src/io-media-nvidia/nv_h264p_slice_data.cc
 081d0e40 src/io-media-nvidia/nv_h264p_mb_nbrs.cc
 081d11e0 src/io-media-nvidia/nv_h264p_mbpart.cc
 081d1280 src/io-media-nvidia/nv_h264p_mb_start.cc
@@ -1884,6 +1893,7 @@
 081e3660 src/io-media-nvidia/nv_h264_decode_c_refidx.cc
 081e37c0 src/io-media-nvidia/nv_h264_pred_mv.cc
 081e3aa0 src/io-media-nvidia/nv_h264_mvpred.cc
+081e4540 src/io-media-nvidia/nv_h264_nbr_ab.cc
 081e4f60 src/io-media-nvidia/nv_h264_mv_nbrs.cc
 081e5380 src/io-media-nvidia/nv_h264_mv_nbr.cc
 081e5740 src/io-media-nvidia/nv_h264_mv_field.cc
@@ -2090,6 +2100,7 @@
 08214a80 src/io-media-nvidia/nv_ats_stop.cc
 08214ce0 src/io-media-nvidia/nv_ats_save.cc
 08214ee0 src/io-media-nvidia/nv_ats_resume.cc
+08214f20 src/io-media-nvidia/nv_ats_error.cc
 082152e0 src/io-media-nvidia/nv_ats_events.cc
 08215440 src/io-media-nvidia/nv_ats_select.cc
 08215640 src/io-media-nvidia/nv_ats_track.cc

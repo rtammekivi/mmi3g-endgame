@@ -24,6 +24,10 @@ struct fy_ctx {
         int qp;
         int mb;
     } sh;
+    int Left() { return sub.cur->left; }
+    int Top() { return sub.cur->top; }
+    int Mbaff() { return mbaff; }
+    int CurMb() { return sh.mb; }
 };
 
 struct fy_parser {
@@ -38,6 +42,7 @@ extern int fy_blk_idx[16] __asm__("d_08377a90");
 void fy_aff_nbr(fy_parser *p, int xn, int yn, int maxw, int *mb, int *x, int *y) __asm__("FUN_081d3b40");
 
 void fy_luma_nbr(fy_parser *p, int blk, int *mba, int *blka, int *mbb, int *blkb) __asm__("FUN_081d3760");
+
 void fy_luma_nbr(fy_parser *p, int blk, int *mba, int *blka, int *mbb, int *blkb)
 {
     int x = fy_blk_x[blk];
@@ -45,46 +50,41 @@ void fy_luma_nbr(fy_parser *p, int blk, int *mba, int *blka, int *mbb, int *blkb
     int xn, yn;
 
     if (x != 0 && y != 0) {
-        fy_ctx *ctx = &p->ctx;
         *blka = fy_blk_idx[(y & 12) | ((x - 4) >> 2)];
-        *mba = ctx->sh.mb;
+        *mba = p->ctx.CurMb();
         *blkb = fy_blk_idx[((y - 4) & 12) | (x >> 2)];
-        *mbb = ctx->sh.mb;
+        *mbb = p->ctx.CurMb();
     } else if (x != 0) {
         *blka = fy_blk_idx[(y & 12) | ((x - 4) >> 2)];
-        fy_ctx *ctx = &p->ctx;
-        *mba = ctx->sh.mb;
-        if (!ctx->mbaff) {
-            *blkb = blk + 10;
-            *mbb = ctx->sub.cur->top;
-        } else {
+        *mba = p->ctx.CurMb();
+        if (p->ctx.Mbaff()) {
             fy_aff_nbr(p, fy_blk_x[blk], fy_blk_y[blk] - 1, 16, mbb, &xn, &yn);
             *blkb = fy_blk_idx[(yn & 12) | (xn >> 2)];
+        } else {
+            *mbb = p->ctx.Top();
+            *blkb = blk + 10;
         }
     } else if (y != 0) {
-        fy_ctx *ctx = &p->ctx;
-        if (!(!ctx->mbaff)) {
+        if (p->ctx.Mbaff()) {
             fy_aff_nbr(p, -1, fy_blk_y[blk], 16, mba, &xn, &yn);
             *blka = fy_blk_idx[(yn & 12) | (xn >> 2)];
         } else {
-            *mba = ctx->sub.cur->left;
+            *mba = p->ctx.Left();
             *blka = blk + 5;
         }
         *blkb = fy_blk_idx[((y - 4) & 12) | (x >> 2)];
-        __asm__ volatile ("" : : "r" (blkb));
-        *mbb = ctx->sh.mb;
+        *mbb = p->ctx.CurMb();
     } else {
-        fy_ctx *ctx = &p->ctx;
-        if (!ctx->mbaff) {
-            *mba = ctx->sub.cur->left;
-            *blka = blk + 5;
-            *mbb = ctx->sub.cur->top;
-            *blkb = blk + 10;
-        } else {
+        if (p->ctx.Mbaff()) {
             fy_aff_nbr(p, -1, 0, 16, mba, &xn, &yn);
             *blka = fy_blk_idx[(yn & 12) | (xn >> 2)];
             fy_aff_nbr(p, fy_blk_x[blk], fy_blk_y[blk] - 1, 16, mbb, &xn, &yn);
             *blkb = fy_blk_idx[(yn & 12) | (xn >> 2)];
+        } else {
+            *mba = p->ctx.Left();
+            *blka = blk + 5;
+            *mbb = p->ctx.Top();
+            *blkb = blk + 10;
         }
     }
 }
