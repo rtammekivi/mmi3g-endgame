@@ -833,3 +833,136 @@ void GyroKalman::UpdateBias(short temp)
     __asm__ ("" : "+r" (z));
     mBiasReset = z;
 }
+
+void CWScaleCalib::Init()
+{
+    mQuality = 0;
+    mWScale = 0.0f;
+    mVar = gWheelDist > 0.0f ? 25.0f / gWheelDist * 0.16f * 0.017453292f : 0.0027f;
+    mVar2 = 0.005f;
+    mSigma = fabsf(mVar);
+    mSigma2 = fabsf(mVar2);
+    senTrace(senTracer(), 3, "InitCalib cleared!");
+}
+
+int CWScaleCalib::Set(float wscale, float var, unsigned short quality, float var2)
+{
+    int ok = 1;
+    if (quality < 1 || quality > 10)
+        ok = 0;
+    if (!(var2 > 0.0f))
+        ok = 0;
+    if (ok) {
+        mWScale = wscale;
+        mQuality = quality;
+        mVar = var;
+        mVar2 = var2;
+        mSigma = fabsf(var * 0.1f / quality);
+        mSigma2 = fabsf(mVar2 * 0.1f / mQuality);
+    } else {
+        senTrace(senTracer(), 3, "Clear Initial Kalman Data: quality: %d", quality);
+        Init();
+    }
+    return ok;
+}
+
+int GyroKalman::StillCheck(int moving)
+{
+    if (moving == 0) {
+        if (StillGal() == 0) {
+            if (m36c == 0) {
+                m380++;
+                m384 = 1;
+                senTrace(senTracer(), 6, "Move no GAL (%d/%d)\n", m37c, m380);
+            }
+            m36c = mTick;
+        }
+        unsigned short t = m36c;
+        if (t != 0) {
+            if ((unsigned short)(mTick - t) > 2000) {
+                senTrace(senTracer(), 6, "Move no GAL timeout\n");
+                m36c = 0;
+            }
+            moving = 1;
+        }
+    } else if (m36c != 0) {
+        m36c = 0;
+        senTrace(senTracer(), 6, "Move no GAL off\n");
+    }
+    return moving;
+}
+
+int GyroKalman::Load(CIFFDataBlock *b)
+{
+    float p[6];
+    if ((unsigned short)b->GetId() == 0x3e8) {
+        m39c = b->GetFloat();
+        m3a8 = m39c;
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3e9) {
+        mBias = b->GetFloat();
+        m3ac = mBias;
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3ea) {
+        mWScale = b->GetFloat();
+        m3b0 = mWScale;
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3f2) {
+        if ((unsigned short)b->GetLen() == 24) {
+            memcpy(p, b->GetData(), 24);
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 6; j++)
+                    mP[i][j] = 0.0f;
+                mP[i][i] = p[i];
+            }
+            InitInput(mWCalib.mQuality <= 2);
+            return 1;
+        }
+    } else if ((unsigned short)b->GetId() == 0x3f3) {
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3f4) {
+        m43c = b->GetULong();
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x407) {
+        mLat.Set(b->GetFloat());
+        mLonScale = cosf(mLat.Get());
+        if (mLonScale != 0.0f)
+            mLonScaleInv = 1.0f / mLonScale;
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x408) {
+        mLon.Set(b->GetFloat());
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x406) {
+        mHeading = b->GetFloat();
+        CheckHeading("LoadData");
+        if (mLon.Get() == 0.0f || mLat.Get() == 0.0f)
+            mGpsMode = 1;
+        else
+            mGpsMode = 2;
+        m298 = 1;
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3f5) {
+        short v = b->GetULong();
+        m44c = v != 0;
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3eb) {
+        m3fc = b->GetULong();
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3ec) {
+        m404 = b->GetFloat();
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3ed) {
+        m408 = b->GetFloat();
+        return 1;
+    } else if ((unsigned short)b->GetId() == 0x3ee) {
+        mSigma0 = b->GetFloat();
+        CWScaleCalib *c = &mWCalib;
+        c->Set(m408, m404, m3fc, mSigma0);
+        CheckCalib();
+        InitInput(c->mQuality <= 2);
+        return 1;
+    } else if (mBiasKalman.Load(b)) {
+        return 1;
+    }
+    return 0;
+}

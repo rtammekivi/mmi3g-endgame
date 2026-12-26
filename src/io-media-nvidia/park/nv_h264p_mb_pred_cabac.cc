@@ -83,11 +83,33 @@ int fy_mvd(fy_parser *p, int idx, int sub, int list, int comp) __asm__("FUN_081d
 
 void fy_mb_pred_cabac(fy_parser *p, unsigned int t) __asm__("FUN_081d20a0");
 
+#define c (&p->ctx)
 void fy_mb_pred_cabac(fy_parser *p, unsigned int t)
 {
-    if (t == 0 || fy_part_pred(t, 0) == 5) {
-        fy_ctx *c = &p->ctx;
-        __asm__ ("" : "+r" (c));
+    if (t != 0 && fy_part_pred(t, 0) != 5) {
+        int i = 0;
+        if (fy_part_pred(t, 0) != 6) {
+        for (; i < c->sub.mbs[c->sh.mb].part->n; i++)
+            if ((c->slice->num_ref_l0 > 0 || c->sh.field) && fy_part_pred(t, i) != 1)
+                c->sub.cur_res->ref_l0[i] = fy_ref_idx(p, i, 0);
+        i = 0;
+    t1:
+        if (i < c->sub.mbs[c->sh.mb].part->n) {
+            if ((c->slice->num_ref_l1 > 0 || c->sh.field) && fy_part_pred(t, i) != 0)
+                c->sub.cur_res->ref_l1[i] = fy_ref_idx(p, i, 1);
+            i++;
+            goto t1;
+        }
+        for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
+            if (fy_part_pred(t, i) != 1)
+                for (int k = 0; k < 2; k++)
+                    c->sub.cur_res->mvd_l0[i][0][k] = fy_mvd(p, i, 0, 0, k);
+        for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
+            if (fy_part_pred(t, i) != 0)
+                for (int k = 0; k < 2; k++)
+                    (c->sub.cur_res->mvd_l1[i][0][k]) = fy_mvd(p, i, 0, 1, k);
+    }
+    } else {
         if (fy_part_pred2(t, 0, c->sub.cur_flags->flags & 16) == 3) {
             for (int i = 0; i < 16; i++) {
                 c->sub.cur_res->prev4[i] = fy_pred_flag(p);
@@ -104,22 +126,5 @@ void fy_mb_pred_cabac(fy_parser *p, unsigned int t)
         }
         if (c->sps->chroma)
             c->sub.cur_res->chroma = fy_chroma_pred(p);
-    } else if (fy_part_pred(t, 0) != 6) {
-        fy_ctx *c = &p->ctx;
-        int i;
-        for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
-            if ((c->slice->num_ref_l0 > 0 || c->sh.field) && fy_part_pred(t, i) != 1)
-                c->sub.cur_res->ref_l0[i] = fy_ref_idx(p, i, 0);
-        for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
-            if ((c->slice->num_ref_l1 > 0 || c->sh.field) && fy_part_pred(t, i) != 0)
-                c->sub.cur_res->ref_l1[i] = fy_ref_idx(p, i, 1);
-        for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
-            if (fy_part_pred(t, i) != 1)
-                for (int k = 0; k < 2; k++)
-                    c->sub.cur_res->mvd_l0[i][0][k] = fy_mvd(p, i, 0, 0, k);
-        for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
-            if (fy_part_pred(t, i) != 0)
-                for (int k = 0; k < 2; k++)
-                    { __typeof__(c->sub.cur_res->mvd_l1[i][0][k]) *pbv0_ = &(c->sub.cur_res->mvd_l1[i][0][k]); *pbv0_ = fy_mvd(p, i, 0, 1, k); }
     }
 }
