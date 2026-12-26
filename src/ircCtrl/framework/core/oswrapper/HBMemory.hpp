@@ -5,8 +5,9 @@
 
 namespace HBMemory
 {
-void* alloc(UInt32 size);
-void release(void* p, UInt32 size);
+void* alloc(size_t n);
+void release(void* p);
+void release(void* p, size_t);
 }
 
 #endif

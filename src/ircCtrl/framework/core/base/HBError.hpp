@@ -8,6 +8,12 @@ extern "C" void doFatalError(UInt32 lineNr, char const* fileName, char const* pM
 extern "C" void doCheapAssert(UInt32 lineNr, char const* fileName);
 extern "C" void doCheapFatalError(UInt32 lineNr, char const* fileName);
 
+namespace HBError
+{
+void criticalError(Int32 appID, char const* pFmt, ...) __attribute__((noreturn));
+void fatalError(Int32 appID, char const* pMsg) __attribute__((noreturn));
+}
+
 #define HB_CHEAP_ASSERT(condition) \
     if (!(condition)) \
     { \

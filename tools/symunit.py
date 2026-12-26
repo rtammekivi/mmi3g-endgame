@@ -232,7 +232,7 @@ def items_of(text):
             if l.startswith("\t.size\t"):
                 cur = None
             continue
-        if ".ctors" in sec or ".dtors" in sec:
+        if (".ctors" in sec or ".dtors" in sec) and not re.match(r"\t\.(local|comm)\t", l):
             cur[3].append(l)
             continue
         m = re.match(r"\t\.comm\t([^,]+),(\d+),(\d+)", l)

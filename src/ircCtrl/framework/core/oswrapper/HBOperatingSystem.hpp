@@ -8,7 +8,11 @@
 
 namespace HBOperatingSystem
 {
-Int32 vsnprintf(char* buf, Int32 count, char const* format, va_list args);
+UInt64 getClockValue(Int32 clockId);
+UInt64 getMonotonicTime(UInt64* pResult = 0);
+HBOSTypes::PID getCurrentPID();
+Int32 waitForProcesses(THBVector<Int32>& processes);
+Int32 vsnprintf(char* buf, Int32 count, char const* format, va_list arg);
 }
 
 #endif

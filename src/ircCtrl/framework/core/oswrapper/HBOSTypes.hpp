@@ -23,6 +23,10 @@ typedef Int32 ThreadPriority;
 typedef UInt16 ThreadContextID;
 typedef Int32 ProcessContextID;
 typedef UInt16 ComponentIndex;
+
+ThreadContextID const noThreadContextID = 32767;
+ComponentIndex const noComponentIndex = 32767;
+
 typedef Int32 WaitTimeout;
 
 enum SignalMaskMode
