@@ -390,57 +390,10 @@ they wait for a separate agent with a fresh approach.
   the function top (227-242), `r` taking the `nv_parse_id` result (255), every statement moved to every slot
   (the only gains move `a`/`b = -1` into another arm, which changes the code) and 40 single flags (225 with
   `-fno-rerun-cse-after-loop`) don't get below 225.
-- `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
-  layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
-  and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
-  `m228`, `m238`, `m244`, `m30c` and `char *` for `m21c` (alias sets set their order). Left: the `nv_rect_state`
-  ctor call at +0x394 goes through r5 in the original, r0 in ours, because local-alloc put the following 0x3bc
-  anchor constant in r0 (the original's ends in r0 by renaming, so it started elsewhere). Tried: the ctor as a
-  void/int inline wrapper, with and without `throw()`, types of `m370`..`m380`, the 0x20c members in a sub-struct
-  (wrong base register), `memset` for the 0x3b0 zeros (a library call; seven `long long` stores match), the profiler
-  pair as a struct at 0x3bc or as a sub-object at 0x3ec with an inline ctor, and a 700-step type sweep over all
-  scalar members.
-  Greedy empty asms (one each at six of 72 body slots) reach 1042 halfwords and `int SetCount` 1156; asm uses of
-  `this` stay above 1140. Adding or dropping `throw()` on any one callee (greedy) gives no same-size gain.
-  The callee prototypes agree with their matched definitions (`nv_video_cfg_init` has `Init`'s ABI).
-  By `-dn` the ctor call address is r1 before rename in ours (renamed to r0) and the `0x3bc` constant r0 (to r5),
-  so the swap is local-alloc's, not regrename's; not retried this round beyond that.
-  The pair-move sweep's best moves (`m498`/`m3e8` past the `Init` calls, 980; then `m49c` and the `m3b0` zeros,
-  470 for C2 alone) give a 108-byte frame where the original has 104, so they are not kept.
-  One shared `unsigned i` for any two or all three init loops gives 1164-1194.
-  The first real difference is the `nv_rect_state` ctor call at +0x394: by regrename the original's call address
-  sat in r0 before renaming (a `void` call, so it moved to r5) and the following 0x3bc constant renamed into r0;
-  ours has the two the other way round. Ours also has one more insn (`mov #0,r2`) before the first pool, which
-  shifts every pool reference after it by a halfword.
-  From the ctor call on, ours keeps the call address in r0 unrenamed and the 0x3bc constant in r5, and the
-  following profiler and `m3f4` block is scheduled differently (eight insns there are reordered or missing).
-  The 0x3bc constant is not local-alloc's: `this + 0x3bc` (pseudo for the `m_prof`/`m_id` stores) lives across
-  the throwing `nv_profiler` call, so it is a stack pseudo (slot 56) and the constant sits in a reload register
-  (r0 at reload in ours, renamed to r5 because the rename pass reaches that chain before the call address's).
-  `m_prof`/`m_id` assigned in the body give 1640, `m_id` alone 1174.
-  A Ghidra decompile of C2 shows the draft's flow and store order throughout (the `m3f4[2]` vector-ctor
-  countdown, `m4ec` stored from its final -1, the profiler calls through a spilled `this + 0x3bc`). By `-dg` the
-  first block-level difference after the ctor call is reload's: ours reloads slot 56 (`this + 0x3bc`) once for the
-  `m_prof` and `m_id` stores (inheritance) where the original reloads it twice (r9, r8), and ours then puts the
-  `m3f4` counter's constant 1 in r0 (reload register), so `reload_combine` can't fold the counter store into
-  `mov #64,r0; mov.l rX,@(r0,r15)` as the original does (its one-insn-shorter form is the pool shift).
-  Reload forgets inherited registers only at labels and calls, so the original's second reload needs a label, a
-  call or a clobber of the first reload register between the two stores, or two pseudos for the base. Confirmed by
-  a clobber (diagnosis only): `m_id(({ int d; __asm__ ("" : "=r" (d) : "0" (-1) : "r2"); d; }))` gives the
-  original's two reloads (r9, r8), the `@(r0,r15)` counter store and the original's profiler block except one
-  store pair swapped, but 1244 overall: the prologue pool words are then one halfword short, and the next r0
-  fold (the `m4bc` block's `sp + 68` read, `@(r0,r15)` in the original, `@(4,rX)` off `sp + 64` in ours) differs
-  the same way. The original's profiler-body calls also inherit the `this + 0x3bc` reload (slot 76) where ours
-  reloads it twice and the other way round, so inheritance differs throughout. `m_id`/`m_prof` as wrapper
-  structs with inline ctors (108-byte frame, 1708-1716), a plain `asm volatile` there (1162, scheduling
-  barrier) and branches that might leave a label (`m_id(m_prof ? -1 : -1)`, an `if`/`else` statement
-  expression, a `goto`, `p ? p : 0` on the call) fold before reload (1164).
-  Per-file flags: `-fno-force-mem`, `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
-  `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-rerun-loop-opt` leave it at 1164; `-fno-defer-pop` 1166,
-  `-fno-strict-aliasing` 1230, `-fno-loop-optimize` 1402, `-fno-regmove` 1408, `-fno-rerun-cse-after-loop` 1687,
-  `-O1`/`-Os` 1783+. The first 144 lines match, prologue included, so `-O2` stands. 1-30 dummy locals in the body
-  change nothing, dead-cycle padding in the first init loop only makes it worse (1214-1394). GCSE does not run in
-  this SjLj function (setjmp), so that padding only shifts pseudo numbers and later passes, not a hash table.
+- `nedl_ctor.cc` (`Nedl::Nedl` C2/C1, 0x8096800/0x80970a0): matched with `m498 = 720` before `m49c = 480` (keeps `720`
+  out of `r7`, restoring `order_regs_for_reload` for `0x3bc`), `long long m4fc` (0x4fc..0x504), a shared `unsigned i`
+  across the three init loops, seven individual `long long` fields `m3b0..m3e0`, and a `nedl_ev_thread::StartThread()`
+  helper keeping `Create(0)` virtual.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
