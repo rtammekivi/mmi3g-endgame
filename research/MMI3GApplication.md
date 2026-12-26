@@ -4296,12 +4296,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
-- `0x08ed22d4` (`updateRouteLines`, the lines of the route list): 5 lines, one thing. For `if (s_changes == 0) s_changes = 2;` at the end
-  of the last case the firmware loads the 2 again, ours takes the register of the switch's `> 2` (first cse, along the path of taken
-  jumps). It belongs into `navcore/kdv/rtlSections.cc` between `closeSection` and `takeChanges`: only with `nextFreeSection` defined
-  there is `s_sectionCount++` right. Ruled out: a `short`/`int` local, `|=`, `?:`, inline helpers with one or two returns around the test
-  and the block ahead of it, `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`. A label with two uses between the two would do it.
-  Draft `out/drafts/08ed22d4.cc` is the whole `rtlSections.cc`.
 - `_init` (`08048b50`) and `_start` (`0804d300`) are the C runtime's (`crti`/`crtn`, `crt1`), not functions to convert.
 - `0x0823a090` (match scout links): 7 lines, all one thing. In the branch that starts from the next way, the firmware forms `&wayCount`
   afresh to limit the count for the result, ours reuses the pointer that the reads were given (`r13`). Settled: the reads and the cache go
@@ -5559,10 +5553,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   Draft `out/drafts/09394860.c` (the request is the tree's `SMostTarget` with the mode in `m_guidance.m_serial`, offset 0x4d4). Without sched2 ours has
   memory, constant, trip at both stores, which is the firmware's order at the second; the firmware's first is memory, trip, constant. Ruled out:
   `mostGlobals` read as `const` (the pointer is then kept in a register over the calls), no `-fno-strict-aliasing` (other registers).
-- `09395040` (debug string): 5 lines: the size and target of the `strncpy` of the answer are set up around the load of the
-  order's id. Ruled out: locals, size types, no prototype, an inline copy, swapped statements.
-  Draft `out/drafts/09395040.c`. Without sched2 ours has the id copy, then r4, r6, the callee and r5; the firmware schedules r4, r5, the id load, the
-  callee and r6 last.
 - `09396264` (`mostSearchPosition`): reduced to 142 lines (`out/sp_q1_if_rc.c`, `out/sp7_cnt_a.c` + `out/mmi_most_hdr/mmiMostOrder.h`, where `m_9300[16]` is `STmcPosition m_searchPosition; int m_searchDistance;`): `if (*step == 0) { distance = 0; heading = 0; } else { ... }` with `heading` before `distance` matches `distance` in `r5`, `heading` in `r6`, and the 236-byte frame, and `int count = list->m_amount;` before the `i` loop stops hoisting `15`. Remaining: `r9`/`r13` (`&owner->m_context`/`step` vs `0x6a1bc`), `add #38,r0`, `mov #0,r8` ahead of `initJob`, and `r13`/`r4`/`r8` in the station loop. Also ruled out: `short count`, `limit`, `ctx` local, `job.m_84`/`m_88` swap, `in = &stations`, `-fno-gcse`, `-fno-loop-optimize`.
 - `09397630` (`mostUpdateDestination`): 3 lines: in the name loop `i * 4` and the context pointer swap r8 and r1. Ruled out:
   pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms. Integer sums (`i * 4 + (int)owner->m_context->m_destination.m_56`) put `i * 4` in the address register as the firmware does, then the address and `&chunks` swap r8 and r9 (20 lines). Draft `out/drafts/09397630.c`.

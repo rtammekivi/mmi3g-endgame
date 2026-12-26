@@ -11145,6 +11145,7 @@ split src/MMI3GApplication/nav/CStreamData_sections.cc
 split src/MMI3GApplication/nav/CTaggedBlock.cc
 split src/MMI3GApplication/nav/dataBuffer.c
 split src/MMI3GApplication/nav/mostCriterion.c
+split src/MMI3GApplication/nav/mostDebugText.c
 split src/MMI3GApplication/nav/mostParserCalls.cc
 split src/MMI3GApplication/nav/mostPositionList.cc
 split src/MMI3GApplication/nav/mostScreenLookup.cc

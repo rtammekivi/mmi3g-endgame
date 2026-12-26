@@ -13169,3 +13169,5 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Constants set earlier than in the firmware, across calls:** sched2 moves them up to the last barrier. GCC 3.4 makes one of every loop note, so an
   empty `for (;;) break;` at each statement position in turn shows quickly whether and where the original had a loop there. It also ends cse's
   block, so a value or a stack address shared across that point is computed again.
+  Give the loop its natural form afterwards: `while (s_changes == 0) s_changes = 2;` instead of an `if`, which also makes cse load the 2 again
+  (`updateRouteLines`, `08ed22d4`); the last call in a loop left by `return` (`mostHandleDebugText`, `09395040`).
