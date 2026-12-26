@@ -5071,6 +5071,7 @@ split src/MMI3GApplication/hydra/CGClientResponses.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStream.cc
 split src/MMI3GApplication/hydra/CGLayerInfoStream.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStub.cc
+split src/MMI3GApplication/hydra/CGHydraInterfaceStubConstructor.cc
 split src/MMI3GApplication/hydra/CGHydraMessage.cc
 split src/MMI3GApplication/hydra/CGHydraMessageData.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceProxyConstructor.cc
