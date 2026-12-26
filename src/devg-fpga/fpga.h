@@ -10,6 +10,8 @@ typedef struct disp_adapter {
     fpga_t *fpga;
     fpga_t *hw;
     fpga_t *ext;
+    int reserved0c[2];
+    fpga_t *vcapExt;
 } disp_adapter_t;
 
 typedef struct vcap_props {
@@ -23,30 +25,29 @@ typedef struct vcap_props {
     int y2;
     int width;
     int height;
+    int reserved[10];
 } vcap_props_t;
 
-typedef struct vcap_input {
-    int reserved0;
-    int offsetX;
-    int offsetY;
-    int maxX;
-    int maxY;
-    int reserved5;
-    int startX;
-    int startY;
-    int reserved8;
-    int reserved9;
-} vcap_input_t;
+typedef struct vcap_funcs {
+    int (*init)();
+    void (*fini)();
+    int (*module_info)();
+    int (*set_props)();
+    void *reserved10;
+    int (*bind_layer)();
+    int (*set_enabled)();
+    void (*wait_vsync)();
+} vcap_funcs_t;
 
 struct vcap_regs {
     unsigned control;
     unsigned reserved[3];
     unsigned source;
     unsigned reserved14[3];
-    unsigned window;
-    unsigned scale;
-    unsigned position;
+    unsigned start;
     unsigned size;
+    unsigned end;
+    unsigned max;
 };
 
 struct fpga {
@@ -62,9 +63,14 @@ struct fpga {
     char pad16c[0x80];
     int vcapEnabled;
     vcap_props_t vcapProps;
-    char pad214[0x28];
-    vcap_input_t vcapInput;
-    char pad264[0x10];
+    int vcapOffsetX;
+    int vcapOffsetY;
+    int vcapMaxX;
+    int vcapMaxY;
+    char pad250[0x4];
+    int vcapStartX;
+    int vcapStartY;
+    char pad25c[0x18];
     int queue3d;
 };
 
@@ -72,6 +78,8 @@ struct fpga {
     if (tablesize >= offsetof(functype, member) + sizeof(void *)) \
         (functable)->member = func
 
+int clamp(int value, int min, int max);
+int fpga_module_info(disp_adapter_t *adapter, int unit, char *info);
 void fpga_queue_send_commands(fpga_t *fpga, unsigned *cmds, int count);
 
 #endif

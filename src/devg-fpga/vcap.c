@@ -36,9 +36,9 @@ int fpga_vcap_bind_layer(disp_adapter_t *adapter, int unit, int source, int laye
         return -1;
     if (layer == -1)
         return 0;
-    if (layer == 1)
-        return 0;
-    return -1;
+    if (layer != 1)
+        return -1;
+    return 0;
 }
 
 void fpga_vcap_wait_vsync(void)
@@ -53,12 +53,19 @@ void fpga_vcap_program(fpga_t *fpga)
     int width = 0, height = 0;
     int endX = 0, endY = 0;
     int maxX = 0, maxY = 0;
-    int field = props->field & 3;
-    int srcWidth = props->x2 - props->x1 + 1;
-    int srcHeight = props->y2 - props->y1 + 1;
-    int enabled = fpga->vcapEnabled;
-    int interlaced = 0;
-    int scale = fpga->invertPlanemask;
+    int enabled, interlaced, scale, field;
+    int x, y;
+    int originX, originY;
+    int srcWidth, srcHeight;
+    float scaleX, scaleY;
+    unsigned source, start;
+
+    field = props->field & 3;
+    srcWidth = props->x2 - props->x1 + 1;
+    srcHeight = props->y2 - props->y1 + 1;
+    enabled = fpga->vcapEnabled;
+    interlaced = 0;
+    scale = fpga->invertPlanemask;
 
     if (props->width <= 0 || props->height <= 0)
         scale = 0;
@@ -66,12 +73,12 @@ void fpga_vcap_program(fpga_t *fpga)
         enabled = 0;
         scale = 0;
     } else if (scale) {
-        int originX = fpga->vcapStartX;
-        int originY = fpga->vcapStartY;
-        float scaleX = props->width * (1.0f / srcWidth);
-        float scaleY = props->height * (1.0f / srcHeight);
-        int x = clamp(props->x1 * scaleX, 0, 0xfff);
-        int y = clamp(props->y1 * scaleY, 0, 0xfff);
+        originX = fpga->vcapStartX;
+        originY = fpga->vcapStartY;
+        scaleX = props->width * (1.0f / srcWidth);
+        scaleY = props->height * (1.0f / srcHeight);
+        x = clamp(props->x1 * scaleX, 0, 0xfff);
+        y = clamp(props->y1 * scaleY, 0, 0xfff);
 
         endX = clamp(fpga->vcapOffsetX + originX, 0, 0xfff);
         endY = clamp(fpga->vcapOffsetY + originY, 0, 0xfff);
@@ -90,9 +97,17 @@ void fpga_vcap_program(fpga_t *fpga)
     if (props->srcHeight < VCAP_INTERLACED_LINES)
         interlaced = 1;
 
-    regs->source = PACK12(props->srcWidth, props->srcHeight) | field << 24
-        | (interlaced ? VCAP_INTERLACED : 0) | (enabled ? VCAP_ENABLED : 0);
-    regs->start = PACK12(startX, startY) | (scale ? VCAP_SCALE : 0);
+    source = (props->srcHeight & 0xfff) | (props->srcWidth & 0xfff) << 12 | field << 24;
+    if (interlaced)
+        source |= VCAP_INTERLACED;
+    if (enabled)
+        source |= VCAP_ENABLED;
+    start = PACK12(startX, startY);
+    if (scale)
+        start |= VCAP_SCALE;
+
+    regs->source = source;
+    regs->start = start;
     regs->size = PACK12(width, height);
     regs->end = PACK12(endX, endY);
     regs->max = PACK12(maxX, maxY);
