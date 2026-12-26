@@ -13,7 +13,7 @@ public:
     int empty(int handle) __asm__("FUN_0808732c");
     void deleteReadHandle(unsigned handle) __asm__("FUN_0808734c");
     int size(int handle) __asm__("FUN_08087394");
-    int calcQueueSize() __asm__("FUN_080873bc");
+    int calcQueueSize(int handle) __asm__("FUN_080873bc");
     void lock() __asm__("FUN_08087a2c");
     void unlock() __asm__("FUN_08087a48");
     int createReadHandle() __asm__("FUN_0808742c");

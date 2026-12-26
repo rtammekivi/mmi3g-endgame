@@ -35,7 +35,7 @@ int CValueQueue::size(int handle)
     return r;
 }
 
-int CValueQueue::calcQueueSize()
+int CValueQueue::calcQueueSize(int handle)
 {
     int sum = 0;
     int n = mWrite + 1;
@@ -45,6 +45,31 @@ int CValueQueue::calcQueueSize()
         sum += ((CValue *)mValues.objAt(i))->totalSize();
     debugErr("CValueQueue::calcQueueSize: %ld\n", sum);
     return sum;
+}
+
+int CValueQueue::createReadHandle()
+{
+    int h = -1;
+    for (int i = 0; i < 10; i++) {
+        if (mRead[i] < 0) {
+            h = i;
+            mRead[i] = mWrite;
+            if (mRead[i] != -1) {
+                if (++mRead[i] >= mSize)
+                    mRead[i] = 0;
+            }
+            mHandles++;
+            mPos[i] = 0;
+            if (strnicmp((const char *)name().payload(), "MSQ", 3) == 0) {
+                debugErr("CValueQueue::createReadHandle -> use the whole buffer content and start in large queue mode\n");
+                mRead[i] = 0;
+                mPos[i] = calcQueueSize(i);
+                debugErr("CValueQueue::createReadHandle -> the writeHandle is [%d]\n", mWrite);
+            }
+            break;
+        }
+    }
+    return h;
 }
 
 void CValueQueue::lock()
