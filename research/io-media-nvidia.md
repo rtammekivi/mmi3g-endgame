@@ -688,6 +688,14 @@ they wait for a separate agent with a fresh approach.
   hp12 (ld.py 184/135 to 161/106): three `"+r"` launders of `size` in the `NvAvItem(const NvGuid &, unsigned short)`
   constructor and an expected-true `r < 0`. A sweep that swapped `id` and `size` in `NvAsfPayloadExt` scored 10 lines
   better and is wrong (`nv_asf_ext_stream.cc` fills `guid` first).
+  neon5: stripped all 3 empty asms, gave `NvGuid` `aligned(4)` and `NvAsfPayloadExt` 2-byte alignment (size 28,
+  so `memcpy` stays a call while `size` loads with `mov.w`), used `tmp` + `p = (NvAvItem *)memcpy(...)` +
+  memberwise copy `it.id = tmp.id; it.size = tmp.size;`: 471/816 -> 144/832 (exact size 832, exact frame `0xb40`,
+  first diff at `+0x1dc`, zero asm/volatile). Ruled out: `NvAvItem(const NvAsfPayloadExt &)` (183/832, frame `0xb44`),
+  `MakeExt(o, i)` (173-175/832), `operator=` (173/832), `*(NvGuid1 *)&tmp.id = o->exts[i].id` (174/832), direct
+  `tmp.id = o->exts[i].id` (651/848, byte-copied), `const unsigned char *src` local (179/832), `int`/`unsigned short`
+  loop counter (175/205). Left: `09.cse` keeps `reg(r14+0xa64)` alive across `memcpy` and `12.loop` hoists it,
+  whereas the original remats `r15+0xa64` at `memcpy` and hoists `r15+0xa74` (`&tmp.size`) and `r15+0xa3c` (`&tmp-40`).
   **Hard-parked.** Rounds h2, h4, h13. `FUN_080fddc0` (read: deliver the held video/audio buffers, trick-play seek loops, then `Process`,
   `nv_asf_src_read.cc`): same control flow, locals (`r`, `t`, `more` declared in that order give the original's
   a94/a98/aa0 slots) and calls, 1384 of 1616 halfwords differ from the frame (0xb64 against 0xb6c). The original
