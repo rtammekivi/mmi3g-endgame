@@ -698,9 +698,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
   path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case
   stores tried).
-  `CSenName::Next` (0x8071fe4, the configuration text's key/value reader): 48 of 92, the original branches to
-  the `return 0` block where ours fills each branch's delay slot with its `mov #0,r0` (the same as `UcpCheck`);
-  `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried.
   `CSenName::Put` (0x8072c28, the key/value writer behind `Remove` 0x8072e0c and `Add` 0x8072e28): 103 of 242.
   The original sets `pos = 0`, `add = 1` and `buf[0] = 0` from three separate constant registers ahead of the parser
   `init`, all three spilled; ours shares the zero or stores `add` after the call (all 24 orders of the three stores
@@ -794,11 +791,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CSenProxy::SetDirection`
   (0x8064f88) 25 of 28; the original spills both incoming arguments to their home slots and
   copies them as a block, ours spills only the first (`*(SenPair *)&a`, a local struct, an array and struct
-  parameters tried). `CDrLogCodec`'s constructor, `Begin`
-  and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
-  three registers in the original, `Begin` keeps `&mBits` apart for the first call. `Send`
-  (slot 30, 0x8065a74) 39 of 42: the original dispatches types 1-10 through a jump table, ours compares (empty
-  cases, separate `break`s, a `default` and inline no-op bodies all fold away). `CDrLog::Encode` (0x8065180, the
+  parameters tried). `CDrLogCodec`'s `Begin`
+  and `Finish` (0x8067250, 0x80672cc) are drafted there too: `Begin` keeps `&mBits` apart for the first call. `CDrLog::Encode` (0x8065180, the
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
   (0x8066588, draft `src/ndr/park/CDrAdapter_init.cc`): 22 root values (0x205c6-0x205db, type 6 int or 8 float, with
   defaults) handed to `setParamI`/`setParamF` (0x8071c04/0x8071a0c) as parameters 100-404; 1586 of 1642 with inline
@@ -869,9 +863,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 39 of 56 / 40 of 58 (down from 56 of
   58) as a function-local `static CDrEngine *p = new CDrEngine(new CDrCore);`; original keeps `new CDrCore` result in r9
   initialized to 0 before `tst r0, r0` and reloads `operator new` (`-fcheck-new`, helper inline, base class, flag sweeps
-  tried). `COutDeadReckoning::send`
-  (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
-  registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
+  tried). `CDrFrame::convert`
   (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
   slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944, draft
   `src/ndr/park/COutDeadReckoning_notify.cc`): 404 of 606 (the original is 592). It needs

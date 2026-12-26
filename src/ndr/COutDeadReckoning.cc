@@ -8,6 +8,7 @@
 void *operator new(unsigned n) throw();
 
 struct CDrCmd {
+    CDrCmd(int t, unsigned short i0 = 0) : type(t), id(i0), len(0) {}
     int type;
     unsigned short id;
     unsigned short len;
@@ -214,6 +215,16 @@ void COutDeadReckoning::close()
 unsigned short COutDeadReckoning::now10()
 {
     return (getTimeMs() + 5) / 10;
+}
+
+void COutDeadReckoning::send(const void *data, unsigned short len)
+{
+    if (len == 0)
+        return;
+    CDrCmd c(1, 0);
+    memcpy(c.data, data, len);
+    c.len = len;
+    mAdapter.dispatch(&c);
 }
 
 class CDrFrame {

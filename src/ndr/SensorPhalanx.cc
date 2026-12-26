@@ -117,6 +117,10 @@ class CfgParser {
 public:
     void set(const char *buf, unsigned pos, int x) __asm__("FUN_08080e84");
     void reset() __asm__("FUN_08080f28");
+    int ok()
+    {
+        return m_ok;
+    }
     int atEnd() __asm__("FUN_08080f58");
     void skipDelims() __asm__("FUN_08080f8c");
     char *word(char *dst, int n) __asm__("FUN_080813cc");
@@ -465,6 +469,23 @@ CSenName::CSenName()
 void CSenName::Rewind()
 {
     mParser.set(mText, 0, 0);
+}
+
+int CSenName::Next(char **key, char **val)
+{
+    if (mParser.ok() && !mParser.atEnd()) {
+        mParser.skipDelims();
+        char *k = mParser.word(mKey, 31);
+        char *v = mParser.quoted(mValue, 101);
+        if (((k != 0) & (v != 0)) != 0) {
+            if (strlen(k) != 0) {
+                *key = k;
+                *val = v;
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 int CSenName::Find(const char *key, char **val)
