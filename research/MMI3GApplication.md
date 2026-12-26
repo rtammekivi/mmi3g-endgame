@@ -5697,13 +5697,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   function scope; the zero angle is a `const float` ahead of `glClearColor`. Ruled out: `*const` parameters, helpers for the
   tunnel test and the maneuvers, vertices as struct, flat array or stores after `memset`, `-fno-builtin`, rerun cse.
   Draft: `out/drafts/080bc854_drawTile.cc`.
-- `082b6f94` `handleDbmJobs`: 11 lines, 2 spots, same size but for one nop (draft
-  `out/drafts/082b6f94_handleDbmJobs.cc`). (1) The choice of the forced optimize run sets `r11` to 0 before
-  `isPriorityRaised` and again before `changedCategory`, and stores it into `startChunkMode` at the end; ours loads a
-  fresh 0 there. A flag initialised ahead takes the store but then also clears `isOptimizeForced`, where the original
-  uses the result of `isPriorityRaised`; a flag passed by reference gives both but is no longer jump threaded.
-  (2) `isResetFailed` is cleared with its own 0, ours with the result of `breakDatabaseJob`. The names object is on the
-  stack from the start (`volatile` in the draft), or its slot swaps with `distance`.
 - `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
   channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
   (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
