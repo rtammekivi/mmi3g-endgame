@@ -5649,11 +5649,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   the hoisted `result = 0` of the second `return 0` (which the firmware has). Ruled out: print helpers, `last` pointers,
   other forms of the limit, of the early returns, of the offset and of the last test.
   Draft: `out/drafts/082b0e78_wayPointUpdate.cc`.
-- `08273434` (`xacGetMetaInfo`), same 2004 bytes, 16 lines differ in four spots: the firmware forms `&count` before
-  `&offsets` for the call of `xacGetBlockIndex`; in the reading of the attribute's flags the `add #28` comes before the shift
-  of the index (near half) and the pointer is copied to `r3` and back (far half); in the loop over the links the swapped word is
-  extended in the delay slot's place. Ruled out: a helper with swapped arguments (right registers, swapped stack slots), a
-  struct of both, helpers for the flags pointer, `testBit`. Draft: `out/drafts/08273434_xacMetaInfo.c`.
 - `08240fd4` (`scoutTurnCost`, `_KOSTEN.cpp`), structure complete, about 2900 bytes, 412 lines differ through registers: the
   firmware leaves the parameter `cost` in its frame slot (@52) and gives r8-r12 to both links, the region, the two flags, the
   limit and `&s_rootLabel`; ours gives `cost` r11. Ruled out: a helper for `*cost +=`, `int *const`, variants of the two flags,

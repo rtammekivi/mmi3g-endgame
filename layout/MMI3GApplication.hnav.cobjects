@@ -4271,6 +4271,7 @@ split src/MMI3GApplication/hb/CGHydraServer_destroy.cc
 split src/MMI3GApplication/hb/CHBUTF8Converter.cc
 split src/MMI3GApplication/most/CHBWindowTableProperty.cc
 split src/MMI3GApplication/xaclib/xacAreaInfo.c
+split src/MMI3GApplication/xaclib/xacMetaInfo.c
 split src/MMI3GApplication/xaclib/xacIniReader.c
 split src/MMI3GApplication/xaclib/xacLayers.c
 split src/MMI3GApplication/nav/CGpsRingQueue_nextManeuver.cc
