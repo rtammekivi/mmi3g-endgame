@@ -2096,18 +2096,6 @@ they wait for a separate agent with a fresh approach.
   the `int` loads above the `long` stores. The statement orders inside the field-init blocks came from a
   permutation sweep. `gc_dpb_full`, `picnum` and `sliding` are `throw()` (no call-site store in front). Both LSDAs
   end unaligned (`-nopad`).
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, hp17. `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
-  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order, calls and size match
-  (288 of 464 halfwords; the size came from writing the `field` arm of the fix-up first). The original keeps `c` in
-  r13 and `part` in r14, loads the `part_pred` address at each call and computes `c + 0x23c` twice (r11 hoisted out
-  of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the function address, which leaves
-  `part` spilled. `b` per iteration or outside the loop, `-fno-function-cse`, the `-fno-*` flags and
-  `__builtin_expect` per condition don't change it. h4: `mv` laundered at entry (`__asm__ ("" : "+r" (mv));`)
-  167; the original spills `sub` and `mv` at entry and keeps `c`, ours still spills `c` and keeps the `part_pred`
-  address in r12; a `goto` list loop (no loop.c hoisting) is 210. hp17: the hoisted address is `gm_pred_mv`'s: loop.c moves it
-  (life 5, `savings * lifetime * threshold` over the loop's 127 insns) and leaves both `part_pred` loads; the
-  original also shares one `sub_pred` address register across its two calls, so its loop is larger or the
-  `pred_mv` call's argument setup shorter than ours; without the asm lines and expects it is 267.
 - Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
   the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
