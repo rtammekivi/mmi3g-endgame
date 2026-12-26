@@ -44,6 +44,7 @@ public:
     void setRetryCount(int count) __asm__("FUN_08096a48");
     void setPower(const int &power) __asm__("FUN_08085614");
     CHBMOSTServiceEntry &operator=(const CHBMOSTServiceEntry &other) __asm__("FUN_080968b4");
+    int operator==(const CHBMOSTServiceEntry &other) const __asm__("FUN_080969e4");
     void releaseTimer() const __asm__("FUN_080967ec");
     CHBMOSTServiceEntry &assign(const CHBMOSTServiceAddress &address) __asm__("FUN_08096974");
 
