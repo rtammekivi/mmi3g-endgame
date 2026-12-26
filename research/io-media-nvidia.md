@@ -2096,18 +2096,6 @@ they wait for a separate agent with a fresh approach.
   the `int` loads above the `long` stores. The statement orders inside the field-init blocks came from a
   permutation sweep. `gc_dpb_full`, `picnum` and `sliding` are `throw()` (no call-site store in front). Both LSDAs
   end unaligned (`-nopad`).
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, hp17. `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
-  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order, calls and size match
-  (288 of 464 halfwords; the size came from writing the `field` arm of the fix-up first). The original keeps `c` in
-  r13 and `part` in r14, loads the `part_pred` address at each call and computes `c + 0x23c` twice (r11 hoisted out
-  of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the function address, which leaves
-  `part` spilled. `b` per iteration or outside the loop, `-fno-function-cse`, the `-fno-*` flags and
-  `__builtin_expect` per condition don't change it. h4: `mv` laundered at entry (`__asm__ ("" : "+r" (mv));`)
-  167; the original spills `sub` and `mv` at entry and keeps `c`, ours still spills `c` and keeps the `part_pred`
-  address in r12; a `goto` list loop (no loop.c hoisting) is 210. hp17: the hoisted address is `gm_pred_mv`'s: loop.c moves it
-  (life 5, `savings * lifetime * threshold` over the loop's 127 insns) and leaves both `part_pred` loads; the
-  original also shares one `sub_pred` address register across its two calls, so its loop is larger or the
-  `pred_mv` call's argument setup shorter than ours; without the asm lines and expects it is 267.
 - Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
   the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
@@ -2484,18 +2472,15 @@ they wait for a separate agent with a fresh approach.
 - The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
   used2x2`: regrename's picks follow the store order. `nv_gdc_mem.cc` (`0x8255400`) matches cleanly with zero asms/pins once `he_slot::buf`/`buf2` are `unsigned char *` (matching `out`/`out2` TBAA) while `he_mem_req::buf`/`buf2` stay `void *` (separate alias set so `req.buf = s->buf` schedules right), with `req` stored in `idx, buf, buf2, used2, handle, used, handle2, used2x2` order and `size = 0` before `Free2`. Six
   large decode functions are left in asm.
-- Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords)
-  and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
+- Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
   0x8253c40, first draft, 596 of 704). The clamp needs `int m = 255` inside the inline (the constant is loaded
   before the `>= 0` test), and the i4 add is an inline helper taking `d`, `stride`, `p`, `b` with sixteen explicit
   stores (written in the loop body, `&b[1]` is hoisted into r14). The i4 mode call is
   `(g->*g->ops[16 + mode])(...)`; `pred8` gets `(top == 0) & (y == 0)` and `(left == 0) & (x == 0)`. The
   declaration order of the counters sets the spill slots.
-  Left in i16: the original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three
-  `g->q` copies and `i * 4`, and does not strength-reduce `k * 32`. i8 is the shape only: `k` lands one slot low.
-  Swap and flip sweeps: `nv_gdc_frame_i16.cc` 625 to 613. Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
-  hp12: i16 without the `cbp4` expect and the `x` launder 424 to 374 ld.py lines, i8 without the `y` launder 367 to
-  362.
+  i8 is the shape only: `k` lands one slot low.
+  Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
+  hp12: i8 without the `y` launder 367 to 362.
 - Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
   residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
