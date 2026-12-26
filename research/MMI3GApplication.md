@@ -2780,17 +2780,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
   (`m_services` load and the zero belong to it), so it has no source of its own.
 - `089abde8`: static-initialiser glue of the audio handler source, skipped.
-- **`089a1680`** (`CPhonebookDeviceClient::responseSwitch`): the firmware keeps the address of `CHBTrace::info` in r8
-  across the four `m_storages[i] ==` tests and calls through it again, ours reloads it; `j` is compared and
-  `replaced = 1` is set through r2. Ruled out: `||`, inverted `&&` with swapped blocks, `continue`, a stored flag,
-  split `if`s, both orders of the loop locals, a ternary chain, an `else if` chain, nested `if`s, a `while` loop and
-  a `break` out of the tests. The `||` form matches everything else.
-  Cause, from the dumps: classic gcse makes the simulated-storage trace call use the pseudo of the first trace call's
-  address (`Replacing the source in insn 212 with reg 189`), as in the firmware, but ours also replaces the address of
-  the "replaced" trace inside the `j` loop (insn 288). That stretches the pseudo over the loop (4 refs, 156 insns), it
-  loses its register and reload loads the address at every use. In the firmware the loop's trace loads its own address,
-  so a second computation of that address must reach it, or it is not available on one path into the loop.
-  `-fno-gcse` is not it (33 lines). Draft (16 lines): `out/drafts/retry881ex/CPhonebookDeviceClient_switch.cc`.
 - AM/FM tuner presentation control (`tuner/CAMFMTunerPresCtrl.h`), parked:
   - `087de7f8` (field strength status): register allocation only. The original spills half the station count to
     `@(8,r14)` and keeps the `0x43c` base in `r13`, ours the other way round (all local declaration orders).
