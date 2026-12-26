@@ -707,6 +707,65 @@ double CValue::asDouble()
     return d;
 }
 
+void CValue::update(unsigned n, const void *data)
+{
+    if (data == 0) {
+        mValue = 0;
+        return;
+    }
+    switch (type()) {
+    case 0:
+    case 9:
+    case 10:
+        mValue = 0;
+        break;
+    case 1:
+        if (n >= 1)
+            mValue = *(const signed char *)data;
+        break;
+    case 2:
+        if (n >= 1)
+            mValue = *(const unsigned char *)data;
+        break;
+    case 3:
+        if (n >= 4)
+            memcpy(&mValue, data, 4);
+        break;
+    case 4:
+        if (n >= 2) {
+            short v = 0;
+            memcpy(&v, data, 2);
+            mValue = v;
+        }
+        break;
+    case 5:
+        if (n >= 2) {
+            unsigned short v = 0;
+            memcpy(&v, data, 2);
+            mValue = v;
+        }
+        break;
+    case 6:
+        if (n >= 4)
+            memcpy(&mValue, data, 4);
+        break;
+    case 7:
+        if (n >= 4)
+            memcpy(&mValue, data, 4);
+        break;
+    case 8:
+        if (n >= 4) {
+            float f = 0.0f;
+            memcpy(&f, data, 4);
+            mValue = (unsigned)f;
+        }
+        break;
+    default:
+        mValue = 0;
+        break;
+    }
+}
+
 CValue CValue::member(int key)
 {
     CValue ret(invalidValue);
