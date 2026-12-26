@@ -775,9 +775,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CCommandProcessor` (drafts in `src/ndr/park/CConfig.cc`): `processCreate` (0x8069d00, constructor stubs sized to
   each class): 1117 of 1402 positionally. The compare tree and the case bodies line up,
   but our frame is 16 bytes where the original's is 20: it spills the `CSeAct` pointer next to the `CValue(0)`
-  temporary. The error blocks are also placed differently. `processOperation` (0x8069b80): 67 of 106, one copy in
-  the loop: the original moves the `member` result into r7 and calls `addOperand` through r0, ours passes r0
-  straight on (a local for the operand and `while` forms tried). `postProcess` (0x8069544):
+  temporary. The error blocks are also placed differently. `postProcess` (0x8069544):
   169 of 242, the calls and their order match; the original adds 0xd4 and 0x17c for `&mCmd.mProject` separately
   and regrename picks other registers.
 - The trim helper 0x806d2c4 (`cfgTrim`, C, `src/ndr/park/cfgtoken.c`: strips the delimiter characters from both
@@ -859,8 +857,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `gGyroExternal == 0` arm (144 hw vs 112); `-fno-reorder-blocks` drops to 83 of 110 with `if/else` on `mQ[0]`,
   leaving `&mQ[0..2]` CSE'd into `r6/r7/r3` instead of `@(r0,r4)`. Ruled out: ternary/`if`/`else`, `mQ[4]=mQ[5]=1.0f`,
   `*=`, CSE/web/unswitch/if-conversion/crossjumping flags.
-- `CConfig::convertConfig` (0x806949c), `CCommandProcessor::processOperation`
-  (0x8069b80), `cfgTrim` (0x806d2c4), `CIOSRoot::start` (0x8048b50), `CInLVM::split` (0x8053e8c), `CDrLogCodec::Begin`
+- `CConfig::convertConfig` (0x806949c),
+  `cfgTrim` (0x806d2c4), `CIOSRoot::start` (0x8048b50), `CInLVM::split` (0x8053e8c), `CDrLogCodec::Begin`
   (0x8067250), `CDrFrame::convert` (0x8063f6c),
   `CSensorPhalanx::Mode` (0x8072884), `mcCmdSetLevel` (0x806e22c), `CResMgr::devctl`
   (0x8082d3c), `CValueQueue::write` (0x808782c): flag sweeps (`-fweb`, `-fno-rerun-cse-after-loop`,

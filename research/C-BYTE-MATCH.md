@@ -13436,5 +13436,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Case blocks laid out in an order that no case order gives** (bb-reorder ignores the source order of equally likely cases): the groups placed
   before the `default` block are likelier, because the source wrote the same body once per label. Cross-jumping merges the copies and adds up
   their edge probabilities. Write `case 16: x; break; case 17: x; break;` instead of `case 16: case 17: x; break;` (ndr's `CBinaryParser::next`).
-- **A call address picks another register than the original**: try the callee as `void` as well as `int`; an unused result still counts as a
-  definition of r0 for regrename.
+- **A call address, or the argument moves around a call, pick other registers than the original**: flip the callee's return type between `void`
+  and `int`; an unused result still sets r0 for regrename. It alone matched ndr's `processOperation` (`addOperand` returns `int`), so sweep
+  every callee of a near miss.
