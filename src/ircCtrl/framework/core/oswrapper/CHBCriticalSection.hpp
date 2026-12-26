@@ -2,7 +2,8 @@
 #define CHBCRITICALSECTION_HPP
 
 #include <pthread.h>
-#include "framework/core/oswrapper/HBMutexAccess.hpp"
+#include <sys/neutrino.h>
+#include "framework/core/oswrapper/THBLock.hpp"
 
 class CHBCriticalSection
 {
@@ -23,14 +24,16 @@ private:
     CHBCriticalSection& operator=(CHBCriticalSection const&);
 };
 
+typedef THBLock<CHBCriticalSection> CHBCriticalSectionLock;
+
 inline void CHBCriticalSection::lock()
 {
-    HBMutexAccess::lock(mMutex);
+    _mutex_lock(&mMutex);
 }
 
 inline void CHBCriticalSection::unlock()
 {
-    HBMutexAccess::unlock(mMutex);
+    _mutex_unlock(&mMutex);
 }
 
 #endif

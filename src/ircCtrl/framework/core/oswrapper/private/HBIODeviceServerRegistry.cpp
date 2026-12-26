@@ -5,8 +5,6 @@
 #include "framework/core/oswrapper/private/HBIODeviceServerRegistry.hpp"
 #include "framework/core/tscontainers/CHBString.hpp"
 
-typedef THBLock<CHBCriticalSection> CHBCriticalSectionLock;
-
 static CHBCriticalSection sCriticalSection;
 static THBMap<Int32, THBPair<CHBString, IHBIODeviceServer*> > sRegistry;
 
