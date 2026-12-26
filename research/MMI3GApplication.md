@@ -3718,17 +3718,7 @@ Parked functions, with the best attempt and what was ruled out:
 - `0811a7e4`, `0811a8c4` CGMapCommandQueue run/processEvent, 52 lines: the member pointer test is GCC 3.3's.
 - `081176e4` appendRanges 91 lines, `08117870` appendCards 28, `08117df4` updateRouteZoomability 63, `08118418` requestRouteRange 20
   (`r0` reused for the constant 1). Not: flag position, set order, helpers, named features, references.
-- `0811d850` processTimerEvent 30 lines, `0811ebc4` transformedList 103 (trace pointer in `r10`, `this` in `r12`).
-  `0811d850` is down to one swapped pair. The firmware builds the address of the maneuver three times: one pseudo for the
-  result of `maneuver()`, a second for the argument and the destructor that gets no register (reload copies `r8` for the
-  argument and builds `r14 + 20` again for the destructor). Ours joins all three in cse. A loop note between the address
-  and the second call splits them: `while (0) { }` before the `if` gives 3 lines, but the note makes the `this` argument a
-  scheduling barrier and the call address then loads behind it; in `static inline CGNavPosition *source(CGNavPosition
-  *position) { while (0) { } return position; }` around `m_position` for the `maneuver()` call the second call matches and
-  the member load is left behind `mov r14,r8` (the firmware loads it first; they tie and the earlier insn wins, and the
-  result address is always emitted before the object expression). Not: the note behind the `if`, inside it, behind the
-  call, before the declaration; `do { } while (0)`; `-fno-cse-follow-jumps` and `-fno-cse-skip-blocks`, alone and together;
-  a pointer local for the member (64 lines); an inline function returning the maneuver; a test of the flag before the call.
+- `0811ebc4` transformedList 103 (trace pointer in `r10`, `this` in `r12`).
 - `0811d1c8` handleDCNavEvents, 41 lines, `r9`/`r10` swap in case 4. Not: `operator!=`, inline comparison, `switch`, a shared flag.
 - `08116ac4` handleEventViewInterface, 134 lines, only a `this`/temporary `r9`/`r10` swap. Not: reference or outer flags, char
   count, view local, outer index, `switch`.
