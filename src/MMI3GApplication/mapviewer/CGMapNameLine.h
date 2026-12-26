@@ -117,6 +117,7 @@ struct SGMapNameLetter {
 
 struct SGMapNameLineStyle {
     SGMapNameLineStyle() __asm__("FUN_092946d0");
+    SGMapNameLineStyle(int isForward, int alignment, int first, int last) : m_0(isForward), m_4(alignment), m_8(first), m_12(last) {}
 
     int m_0;
     int m_4;
@@ -206,7 +207,6 @@ public:
     virtual int isSame(const SGMapNameLineSource &source) __asm__("FUN_0929589e");
     virtual int collectHits(const SGMapNamePoint &point, int radius, CGMapObjectSelection *hits) __asm__("FUN_09298b14");
     void updateTextured(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_0929696c");
-    void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
     void updateFaces(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_09295cf0");
     int checkCollisions(CGMapCollision *collision) __asm__("FUN_092953e8");
     void updateBounds() __asm__("FUN_09298860");
@@ -221,7 +221,7 @@ public:
     int placeAlong(CGMapNameContext *view, int pointCount, unsigned shape, unsigned long long tile, SGMapNameLineElement *element, int changes,
                     const SGMapNameLineStyle *places, unsigned char placeCount, CGMapNameLineFilter *filter, int isForced, int mode) __asm__("FUN_09296fd4");
     int areLettersShown(CGMapNameContext *view);
-    void placeElement(CGMapNameContext *view, CGMapNameTileSource *source, int isForced) __asm__("FUN_09297748");
+    void placeElement(CGMapNameContext *view, CGMapNameTileSource *source, CGMapNameLineFilter *filter) __asm__("FUN_09297748");
     void removeCandidates(CGMapNameTileSource *source) __asm__("FUN_09294088");
     int updateElement(CGMapNameContext *view, CGMapNameDrawContext *context, CGMapNameTileSource *tiles, int isMoved, unsigned changes,
                       SGMapNameLineSource *source, int mode) __asm__("FUN_0929806c");

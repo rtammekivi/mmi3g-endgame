@@ -23,7 +23,7 @@ struct CISLitIndexKey;
 
 class CISLitIterator : public CISLitBlockReader {
 public:
-    enum {
+    enum TLitRecordType {
         RecordRange = 5,
         RecordFirstRange = 6,
         RecordLastRange = 7,
@@ -37,6 +37,9 @@ public:
         RecordCrossing = 48,
         RecordNested = 49,
         RecordCrossingEnd = 50,
+        RecordEmpty = 128
+    };
+    enum {
         TextSize = 120,
         NameSize = 200,
         LocationKindRange = 1,
@@ -167,10 +170,11 @@ public:
     CISLitLocation m_groupLocation;
     int m_locationKind;
     int m_locationType;
-    int m_locationFlags;
+    char m_side1;
+    char m_side2;
     CISLitArea m_area;
     CISLitReaderState m_nestedState;
-    short m_nestedIndex;
+    unsigned short m_nestedIndex;
     CISLitLocation m_nestedStart;
     int m_poiKey;
     int m_lowestValue;
@@ -182,8 +186,13 @@ public:
     CISLitLocation m_street;
     CISLitLocation m_crossing;
     short m_nameLength;
-    char m_hasName;
-    short m_nameFlags;
+    union {
+        struct {
+            char m_hasName;
+            short m_nameFlags;
+        };
+        char m_name3[4];
+    };
     char m_separator;
     short m_flagsPoi;
     short m_flagsStreet;

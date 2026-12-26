@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/tmc -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN25CGTmcCentralBuilder4SGTmcnwEj=0x0807e738 _ZN25CGTmcCentralBuilder4SGTmcC1EP21CGTmcShm2SGTmcDevCtrl=0x080debf0 _ZN21CGTmcShm2SGTmcDevCtrlC1EP17CTmcDevCtrlConfig=0x080d58bc _ZN21CGTmcShm2SGTmcDevCtrlD1Ev=0x080d5744 _ZN21CGTmcShm2SGTmcDevCtrlD0Ev=0x080d5544 _ZTV21CGTmcShm2SGTmcDevCtrl=0x093e27ec _ZTV16CTmcDataListener=0x093e2408 _ZdlPv=0x0807e414 _ZN17CSGTmcDevCtrlStubC2Ev=0x0810d814 _ZN17CSGTmcDevCtrlStubD2Ev=0x0810d7c0 _ZN14CGTmcComponentC2Ev=0x08075388 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN23CSGTmcCmdCtrlClientBaseC2EPv=0x080f1750 _ZN23CSGTmcCmdCtrlClientBaseD2Ev=0x080f17bc _ZN16CTmcDataListenerD2Ev=0x080d2f20 _ZN15CGTmcNavDevCtrlC2Ei=0x080f90e4 _ZN15CGTmcNavDevCtrlD2Ev=0x080d4320 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN19CTmcBuilderListenerC2Ev=0x080d4348 _ZN19CTmcBuilderListenerD2Ev=0x080d4360 _ZN21CTmcReferenceProviderC2Ev=0x080f8f2c _ZN16CTmcSourceHandleC1Ev=0x080d4244 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN18CTmcRequestHandlesC1Ev=0x08099b5c _ZN18CTmcRequestHandlesD1Ev=0x080728e0 _ZN13CTmcDirectoryC1Ev=0x080d5024 _ZN13CTmcDirectoryD1Ev=0x080d509c _ZN19CTmcSourceSelectionC1Ev=0x080d4ce8 _ZN20CTmcSourceSelectionsC1Ev=0x080d4dbc _ZN20CTmcSourceSelectionsD1Ev=0x080d50c4 _ZN15CTmcSourceEntryC1Ev=0x080d4d00 _ZN17CTmcSourceEntriesC1Ev=0x080d4d3c _ZN17CTmcSourceEntriesD1Ev=0x080d5120 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN25CGTmcCentralBuilder4SGTmcnwEj=0x0807e738 _ZN25CGTmcCentralBuilder4SGTmcC1EP21CGTmcShm2SGTmcDevCtrl=0x080debf0 _ZN21CGTmcShm2SGTmcDevCtrlC1EP17CTmcDevCtrlConfig=0x080d58bc _ZN21CGTmcShm2SGTmcDevCtrlD1Ev=0x080d5744 _ZN21CGTmcShm2SGTmcDevCtrlD0Ev=0x080d5544 _ZTV21CGTmcShm2SGTmcDevCtrl=0x093e27ec _ZTV16CTmcDataListener=0x093e2408 _ZdlPv=0x0807e414 _ZN17CSGTmcDevCtrlStubC2Ev=0x0810d814 _ZN17CSGTmcDevCtrlStubD2Ev=0x0810d7c0 _ZN14CGTmcComponentC2Ev=0x08075388 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN23CSGTmcCmdCtrlClientBaseC2EPv=0x080f1750 _ZN23CSGTmcCmdCtrlClientBaseD2Ev=0x080f17bc _ZN16CTmcDataListenerD2Ev=0x080d2f20 _ZN15CGTmcNavDevCtrlC2Ei=0x080f90e4 _ZN15CGTmcNavDevCtrlD2Ev=0x080d4320 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN19CTmcBuilderListenerC2Ev=0x080d4348 _ZN19CTmcBuilderListenerD2Ev=0x080d4360 _ZN21CTmcReferenceProviderC2Ev=0x080f8f2c _ZN16CTmcSourceHandleC1Ev=0x080d4244 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN18CTmcRequestHandlesC1Ev=0x08099b5c _ZN18CTmcRequestHandlesD1Ev=0x080728e0 _ZN13CTmcDirectoryC1Ev=0x080d5024 _ZN13CTmcDirectoryD1Ev=0x080d509c _ZN19CTmcSourceSelectionC1Ev=0x080d4ce8 _ZN20CTmcSourceSelectionsC1Ev=0x080d4dbc _ZN20CTmcSourceSelectionsD1Ev=0x080d50c4 _ZN14CTmcStringListC1Ev=0x080642b0 _ZN14CTmcStringListD1Ev=0x0804d4b0 _ZN15CTmcSourceEntryC1Ev=0x080d4d00 _ZN17CTmcSourceEntriesC1Ev=0x080d4d3c _ZN17CTmcSourceEntriesD1Ev=0x080d5120 */
 #include "CGTmcShm2SGTmcDevCtrl.h"
 
 enum { TRACE_LINES = 8, TRACE_DEBUG = 64, ATTRIBUTE_VALID = 2, UPDATE_INTERVAL = 1000, MINIMUM_DISTANCE = 1000 };
@@ -34,6 +34,8 @@ extern const char s_line[] __asm__("s_093e3100");
 extern const char s_tablesUpdate[] __asm__("s_093e3104");
 extern const char s_tableLine[] __asm__("s_093e313c");
 extern const char s_locationTables[] __asm__("s_093e3144");
+extern const char s_responseMessages[] __asm__("s_093e3168");
+extern const char s_messageLine[] __asm__("s_093e3198");
 extern const char s_requestSourceTable[] __asm__("s_093e319c");
 extern const char s_sourceTableSet[] __asm__("s_093e31c0");
 extern const char s_noDirectoryElement[] __asm__("s_093e323c");
@@ -244,6 +246,34 @@ void CGTmcShm2SGTmcDevCtrl::setAvailableLocationTables(const CTmcLocationTables 
         }
     }
     CSGTmcDevCtrlStub::setAvailableLocationTables(tables);
+}
+
+void CGTmcShm2SGTmcDevCtrl::responseGetMessages(const CTmcMessageDataList &messages)
+{
+    CHBTrace trace(&traceStub);
+    if (trace.isEnabled(TRACE_DEBUG))
+        trace.debug(s_responseMessages, messages.count());
+    if (trace.isEnabled(TRACE_LINES)) {
+        for (int i = 0; i < messages.count(); i++) {
+            if (trace.isEnabled(TRACE_LINES)) {
+                int written = 0;
+                CTmcStringList lines;
+                messages[i].dump(lines);
+                for (int line = 0; line < lines.count(); line++) {
+                    trace.info(s_messageLine, lines[line].c_str());
+                    written++;
+                }
+            } else {
+                bool isDone = false;
+                while (!isDone) {
+                    if (trace.isEnabled(TRACE_DEBUG))
+                        trace.debug(s_messageLine, messages[i].toString().c_str());
+                    isDone = true;
+                }
+            }
+        }
+    }
+    CSGTmcDevCtrlStub::responseGetMessages(messages);
 }
 
 CTmcSourceEntries toSourceTable(const CTmcSourceSelections &selections)

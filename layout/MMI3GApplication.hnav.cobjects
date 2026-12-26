@@ -5636,6 +5636,7 @@ split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_ctor.cc
 split src/MMI3GApplication/nav/CGNavDevRGSM_state.cc
 split src/MMI3GApplication/nav/CGNavDevRGSM_requests.cc
 split src/MMI3GApplication/nav/CGNavDevRGSM_commands.cc
+split src/MMI3GApplication/nav/CGNavDevRGSM_messages.cc
 split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_requests.cc
 split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_events.cc
 split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_commands.cc
@@ -5880,6 +5881,7 @@ split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator_addRoutePart.cc
 split src/MMI3GApplication/isdb/CGdbConvRoute.cc
+split src/MMI3GApplication/isdb/CGdbConvRoute_convertVectors.cc
 split src/MMI3GApplication/isdb/CGdbConvRouteRefIterator.cc
 split src/MMI3GApplication/isdb/CGdbRoutePartDescription.cc
 split src/MMI3GApplication/isdb/CHeapObjectPointer.cc
@@ -5909,7 +5911,10 @@ split src/MMI3GApplication/isdb/CLitPoiTileDbTiles.cc
 split src/MMI3GApplication/isdb/CLitPoiTileSubDirectory.cc
 split src/MMI3GApplication/isdb/COrionDatabase.cc
 split src/MMI3GApplication/isdb/CISLitReader.cc
+split src/MMI3GApplication/isdb/CISLitReader_next.cc
 split src/MMI3GApplication/isdb/CISLitIterator.cc
+split src/MMI3GApplication/isdb/CISLitIteratorElement.cc
+split src/MMI3GApplication/isdb/CISLitIteratorRecord.cc
 split src/MMI3GApplication/isdb/CISLitHouseNumber.cc
 split src/MMI3GApplication/isdb/CISLitRangeList.cc
 split src/MMI3GApplication/isdb/CISLitCharacter.cc
@@ -5967,6 +5972,7 @@ split src/MMI3GApplication/nav/cdmPathTypes.cc
 split src/MMI3GApplication/nav/xacTextFormat.cc
 split src/MMI3GApplication/nav/dbmDumpStatus.cc
 split src/MMI3GApplication/nav/dbmCorridorMemory.cc
+split src/MMI3GApplication/nav/dbmCorridor.cc
 split src/MMI3GApplication/nav/dbmCorridorLoading.cc
 split src/MMI3GApplication/nav/dbmJobExecution.cc
 split src/MMI3GApplication/nav/dbmDiscReading.cc
@@ -5981,6 +5987,7 @@ split src/MMI3GApplication/nav/dbmLayers.cc
 split src/MMI3GApplication/nav/dbmCorridorReduction.cc
 split src/MMI3GApplication/nav/CSISAdaptor.cc
 split src/MMI3GApplication/nav/CSISAdaptor_static.cc
+split src/MMI3GApplication/nav/dbmPositionChunks.cc
 split src/MMI3GApplication/nav/dbmStartChunks.cc
 split src/MMI3GApplication/nav/dbmTableLoading.cc
 split src/MMI3GApplication/nav/CDatabaseClient.cc
@@ -9913,6 +9920,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_draw.cc
 split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_addHit.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_collectNames.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_placeCentered.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine_placeElement.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_placeAlong.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_updateElement.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_updateFaces.cc
@@ -9954,6 +9962,7 @@ split src/MMI3GApplication/mapviewer/CGTexturedFace_shadowTexture.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_drawAll.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_passed.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_removeBrunnels.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_addStrip.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_addRoutePart.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_removeSegments.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_addIcons.cc
@@ -10263,8 +10272,6 @@ split src/MMI3GApplication/orion/CBitDecompression_create.cc
 split src/MMI3GApplication/orion/CDecompression_create.cc
 split src/MMI3GApplication/orion/CHuffmanDecompression.cc
 split src/MMI3GApplication/orion/CPlainDecompression_create.cc
-split src/MMI3GApplication/orion/initializeArrayMemberDescription.cc
-split src/MMI3GApplication/orion/initializeMemberDescription.cc
 split src/MMI3GApplication/orion/COrionDatabase_containers.cc
 split src/MMI3GApplication/orion/COrionIndex.cc
 split src/MMI3GApplication/orion/COrionTypeConversion.cc
@@ -10280,6 +10287,8 @@ split src/MMI3GApplication/orion/COrionContainerObject_createTables.cc
 split src/MMI3GApplication/orion/COrionContainerObject_createComposite.cc
 split src/MMI3GApplication/orion/COrionContainerObject_calculateOffsets.cc
 split src/MMI3GApplication/orion/COrionContainerObject_matchDescriptions.cc
+split src/MMI3GApplication/orion/COrionContainerObject_parseDescriptions.cc
+split src/MMI3GApplication/orion/COrionContainerObject_createDescriptions.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc
@@ -10403,6 +10412,7 @@ split src/MMI3GApplication/mapviewer/CGPRFEngine_arrange.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_drawText.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_extent.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_direction.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_path.cc
 split src/MMI3GApplication/mapviewer/CScreenRect_union.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_registry.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
@@ -11424,3 +11434,6 @@ split src/MMI3GApplication/nav/CScoutWayList_readRules.cc
 split src/MMI3GApplication/nav/CRouteSegmentSender_result.cc
 split src/MMI3GApplication/navcore/tmc/tmcLocationNames.c
 split src/MMI3GApplication/nav/announceEarly.cc
+093caae0 $GCC_3_4_4_SRC/gcc/libgcc2.c -libgcc -DL_lshrdi3 -O2 -fno-delayed-branch
+093cab40 $GCC_3_4_4_SRC/gcc/libgcc2.c .rodata=09a29cb0 -libgcc -DL_floatdisf -O2 -fno-delayed-branch
+093cac20 $OPENQNX/trunk/lib/c/1a/popen.c .rodata=09a29cc0 .data=09a6064c .bss=09da9e74 -gcc=2.95 -qnx -O2 -fno-delayed-branch -msmallpools

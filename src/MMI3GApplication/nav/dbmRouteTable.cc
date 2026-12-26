@@ -342,7 +342,7 @@ void closeRouteTable(SRouteTable *table)
     unlockNdl(closeRouteLock, 853);
 }
 
-int getRouteNumber(const SRouteTable *table, int chunk)
+short getRouteNumber(const SRouteTable *table, int chunk)
 {
     if (chunk < 0 || xacHeader->m_chunkCount <= chunk)
         return 0;

@@ -9,7 +9,7 @@
 class CHeapLoadableMemory : public CHeapObject {
 public:
     CHeapLoadableMemory(unsigned char type, CHeapObjectBasePointer *basePointer);
-    virtual void slot11() = 0;
+    virtual UInt32 getSize() const = 0;
     virtual void *getMemory() = 0;
 };
 

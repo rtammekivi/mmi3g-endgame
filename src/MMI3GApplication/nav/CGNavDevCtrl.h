@@ -22,13 +22,16 @@ public:
     CGNavDevManeuverDistance();
     ~CGNavDevManeuverDistance();
 
-private:
-    int m_0[4];
+    int m_isValid;
+    int m_distance;
+    int m_hasBarGraph;
+    int m_barGraph;
 };
 
 class CGNavDevRerouteInformation {
 public:
     CGNavDevRerouteInformation();
+    explicit CGNavDevRerouteInformation(const CHBString &text);
 
 private:
     int m_0[4];
@@ -37,6 +40,8 @@ private:
 class CGNavDevDistanceInformation {
 public:
     CGNavDevDistanceInformation();
+    CGNavDevDistanceInformation(int maneuverTime, int announcementTime, int distance, int unit);
+    CGNavDevDistanceInformation(const CGNavDevDistanceInformation &other);
 
 private:
     int m_0[4];
@@ -207,7 +212,7 @@ public:
     virtual void setRG_TimeToNextDestination(int time) __asm__("FUN_08d7c734");
     virtual void setRG_TimeToNextDestinationEx(int time) __asm__("FUN_08d7c7a8");
     virtual void setRG_DirectionToNextDestination(int direction) __asm__("FUN_08d7c81c");
-    virtual void setRG_BlockActive(const int &isActive) __asm__("FUN_08d7c890");
+    virtual void setRG_BlockActive(int isActive) __asm__("FUN_08d7c890");
     virtual void setRG_UnfulfilledRouteOptions(const CNavRouteOption &options) __asm__("FUN_08d7c904");
     virtual void setRG_LaneRecommendation(const CGNavDevLanes &lanes) __asm__("FUN_08d83068");
     virtual void setRG_ManeuverAnnouncement(const CHBMemoryStream &announcement) __asm__("FUN_08d7c998");

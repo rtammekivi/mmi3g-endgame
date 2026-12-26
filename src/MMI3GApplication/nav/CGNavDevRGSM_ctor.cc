@@ -5,21 +5,21 @@
 extern const char s_cGNavDevRGSM[] __asm__("s_0983ff60");
 
 CGNavDevRGSM::CGNavDevRGSM(const CHBString &name, CGNavDevCtrl *controller)
-    : CGNavDevMachine(name, controller), m_isRouteValid(0), m_routeHandle(0), m_hasStartPosition(0), m_detailGet(this), m_distance(0), m_time(0), m_maneuver(0), m_maneuverState(0), m_isRoadDistanceActive(0), m_isRoadDistanceCancelled(0), m_isRestartedAfterReboot(0), m_isBlocked(0), m_isGuidanceActive(0), m_activeRouteHandle(0), m_188(0), m_isStopPending(0)
+    : CGNavDevMachine(name, controller), m_isRouteValid(0), m_routeHandle(0), m_hasStartPosition(0), m_detailGet(this), m_isBlockActive(0), m_distance(0), m_time(0), m_direction(0), m_isRoadDistanceActive(0), m_isRoadDistanceCancelled(0), m_isRestartedAfterReboot(0), m_isBlocked(0), m_isGuidanceActive(0), m_activeRouteHandle(0), m_changeRequest(0), m_isStopPending(0)
 {
     m_route = CNavRoute();
     m_pendingRoute = CNavRoute();
     setGuidanceState(GUIDANCE_INACTIVE);
-    m_voiceHandle = -1;
-    m_isRestartAllowed = 0;
+    m_destinationId = -1;
+    m_isDestinationReached = 0;
 }
 
 CGNavDevRGSM::CGNavDevRGSM(CGNavDevCtrl *controller)
-    : CGNavDevMachine(s_cGNavDevRGSM, controller), m_isRouteValid(0), m_routeHandle(0), m_hasStartPosition(0), m_detailGet(this), m_distance(0), m_time(0), m_maneuver(0), m_maneuverState(0), m_isRoadDistanceActive(0), m_isRoadDistanceCancelled(0), m_isRestartedAfterReboot(0), m_isBlocked(0), m_isGuidanceActive(0), m_activeRouteHandle(0), m_188(0), m_isStopPending(0)
+    : CGNavDevMachine(s_cGNavDevRGSM, controller), m_isRouteValid(0), m_routeHandle(0), m_hasStartPosition(0), m_detailGet(this), m_isBlockActive(0), m_distance(0), m_time(0), m_direction(0), m_isRoadDistanceActive(0), m_isRoadDistanceCancelled(0), m_isRestartedAfterReboot(0), m_isBlocked(0), m_isGuidanceActive(0), m_activeRouteHandle(0), m_changeRequest(0), m_isStopPending(0)
 {
     m_route = CNavRoute();
     m_pendingRoute = CNavRoute();
     setGuidanceState(GUIDANCE_INACTIVE);
-    m_voiceHandle = -1;
-    m_isRestartAllowed = 0;
+    m_destinationId = -1;
+    m_isDestinationReached = 0;
 }

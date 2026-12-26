@@ -7,6 +7,9 @@
 
 #pragma interface
 
+class CGdbMissingBlocks;
+struct TGdbConversionInfo;
+
 class CGdbConvRoute : public CHeapObject {
 public:
     CGdbConvRoute(int size);
@@ -18,6 +21,9 @@ public:
     void clear() __asm__("FUN_08cc11a0");
     void createIndex() __asm__("FUN_08cc20f0");
     void copyFrom(const CGdbConvRoute &other) __asm__("FUN_08cc12c4");
+
+    int convertVectors(const CGdbRawRoutePointer &rawRoute, int count, TGdbConversionInfo &conversion, int loadAndWait,
+                       CGdb *gdb, CGdbMissingBlocks *missingBlocks) __asm__("FUN_08cc148c");
 
     const CGdbLineRef *getUnsorted(int position) const __asm__("FUN_08cc1474");
     const CGdbLineRef *getSorted(int index) const __asm__("FUN_08cc21fc");

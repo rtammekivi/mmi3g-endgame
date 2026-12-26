@@ -73,7 +73,7 @@ enum ECompression { Compression_Plain = 1, Compression_Bit, Compression_Huffman 
 class CDecompression {
 public:
     virtual void init(void *&memory);
-    virtual void reserved1();
+    virtual void setNext(CDecompression *next);
     virtual void read(void *memory, unsigned iOffset) const = 0;
     virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const = 0;
 
@@ -368,7 +368,7 @@ public:
     static bool create(EType type, COrionBitStream *stream, void *&memory, CDecompression *&decompression,
                        unsigned &size) __asm__("FUN_08cec7b4");
     virtual void init(void *&memory);
-    virtual void reserved1();
+    virtual void setNext(CDecompression *next);
     virtual void read(void *memory, unsigned iOffset) const;
     virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 

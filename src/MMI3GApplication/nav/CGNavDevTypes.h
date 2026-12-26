@@ -285,10 +285,14 @@ class CGNavDevSignpost {
 public:
     CGNavDevSignpost();
     ~CGNavDevSignpost();
+    CGNavDevSignpost &operator=(const CGNavDevSignpost &other) __asm__("FUN_08341458");
     CHBString toString() const __asm__("FUN_083411ac");
 
 private:
-    int m_0[6];
+    int m_0[5];
+
+public:
+    unsigned short m_messageId;
 };
 
 class CGNavDevLocations {
