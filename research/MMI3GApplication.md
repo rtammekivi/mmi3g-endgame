@@ -5038,8 +5038,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   with label accessors (`left()`, `bottom()`), bit-fields for the panel byte and the height flag, and an `int` copy of the
   label count. Left: `100` hoisted out of the layout loop (r12), the order of the outer rectangle's point and size, and the
   reload registers that follow. A named point and size, a rectangle helper and the operand orders of the sums were tried.
-- 09288680 (`CGMapNameManager::isLandmarkAllowed(x, y)`): 16 of 87 lines, register choice only. The range test loads the spacing
-  into r1 and r2 the other way round. Operand orders, a helper with four bounds, points and local orders were tried.
 - `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
   after `update`, the firmware keeps it. Untried beyond a first go: the `isSet(const int &)`
   helper that solved the same thing in `CG3DBrunnel::addRoute`; inside `&&` it leaves the flag materialised. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
