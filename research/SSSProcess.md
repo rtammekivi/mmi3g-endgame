@@ -179,9 +179,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   shares between the two range tests (3 across 140, 0.021), which takes r6; the original allocates `start` first,
   so it has a fourth reference there. cse removes any use written while `p` still equals it: `p = start + 4`,
   `&start[4]`, the size through a local, integer casts).
-- Speech output (`stts/`): `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
-  loop: the first byte's pointer and its zero-extended value are in r4 and the `&c` argument of the inlined reader in
-  r8, ours r2, r2 and r4, although both pseudos lead the allocation order and r2 is free), `STTS_PlayFile` `080e322c`
+- Speech output (`stts/`): `STTS_PlayFile` `080e322c`
   (size right: `stts` r9, the inlined helpers' error code r10, `ret` r11, ours r11, r9, r10. One `else if (...) ret =
   STTS_ERROR;` arm per call gives the second helper its own `mov #0`, as the firmware has; left are the order of
   those three (`stts` 21 references across 750 insns, the error code 7 across 92, `ret` 24 across 800) and the zero of

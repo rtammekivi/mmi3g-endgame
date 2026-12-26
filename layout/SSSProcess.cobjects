@@ -1262,6 +1262,7 @@
 080de6c4 src/SSSProcess/stts/STTS_SetOptions.c
 080deb74 src/SSSProcess/stts/STTS_OpenChannel.c
 080def78 src/SSSProcess/stts/STTS_Abort.c
+080defdc src/SSSProcess/stts/STTS_SynthesizeText.c
 080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
 080df348 src/SSSProcess/stts/STTS_SynthToFile.c
 080df3e8 src/SSSProcess/stts/STTS_SetBuffer.c
