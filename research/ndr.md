@@ -559,11 +559,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   static inline helper for the position update tried. `read` (0x808791c, draft `CValueQueue_read.cc`): 19 of
   134 with the non-`MSQ` return first; the original builds the clamped `n - 8` (branch-free) in n's register r12
   and copies it to r0, ours ands straight into r0; a result variable, `n = ...`, `if` and unsigned forms move n
-  and `buf` to the other register. `advance` (0x8087540, the ring step with per-client data-loss reports in the
-  two 84-byte blocks: last position at +4, loss count at +44; draft `CValueQueue_advance.cc`): 314 of 336; rerun
-  cse merges the loop's `this + 124` with the entry's, as in `COperator::notify` (with
-  `-fno-rerun-cse-after-loop` 90 off, then `this` and `i` swap r10/r11; the rest of the unit matches either way).
-  `continue` and nested forms, `size(i)` and the counter's declaration tried.
+  and `buf` to the other register.
 - `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
   ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
   (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
