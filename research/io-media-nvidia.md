@@ -2484,18 +2484,15 @@ they wait for a separate agent with a fresh approach.
 - The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
   used2x2`: regrename's picks follow the store order. `nv_gdc_mem.cc` (`0x8255400`) matches cleanly with zero asms/pins once `he_slot::buf`/`buf2` are `unsigned char *` (matching `out`/`out2` TBAA) while `he_mem_req::buf`/`buf2` stay `void *` (separate alias set so `req.buf = s->buf` schedules right), with `req` stored in `idx, buf, buf2, used2, handle, used, handle2, used2x2` order and `size = 0` before `Free2`. Six
   large decode functions are left in asm.
-- Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords)
-  and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
+- Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
   0x8253c40, first draft, 596 of 704). The clamp needs `int m = 255` inside the inline (the constant is loaded
   before the `>= 0` test), and the i4 add is an inline helper taking `d`, `stride`, `p`, `b` with sixteen explicit
   stores (written in the loop body, `&b[1]` is hoisted into r14). The i4 mode call is
   `(g->*g->ops[16 + mode])(...)`; `pred8` gets `(top == 0) & (y == 0)` and `(left == 0) & (x == 0)`. The
   declaration order of the counters sets the spill slots.
-  Left in i16: the original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three
-  `g->q` copies and `i * 4`, and does not strength-reduce `k * 32`. i8 is the shape only: `k` lands one slot low.
-  Swap and flip sweeps: `nv_gdc_frame_i16.cc` 625 to 613. Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
-  hp12: i16 without the `cbp4` expect and the `x` launder 424 to 374 ld.py lines, i8 without the `y` launder 367 to
-  362.
+  i8 is the shape only: `k` lands one slot low.
+  Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
+  hp12: i8 without the `y` launder 367 to 362.
 - Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
   residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
