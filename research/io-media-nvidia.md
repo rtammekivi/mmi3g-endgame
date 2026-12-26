@@ -740,6 +740,18 @@ they wait for a separate agent with a fresh approach.
   ours duplicates the epilogue for the first return. One combined `if` for the four checks is no closer. The
   mode struct is zeroed from +12 and then assigned (`= {1, w, h}`), the monitor maps 0-3 to 1, 2, 3, 0.
   hp27: strict aliasing is 588 (from 559); a virtual base on `NvRenderCb` under `-fno-strict-aliasing` is 556, on `CNvmRenderManagerBase` 559.
+  neon4: down to 8/800 (`first at +0x11e`) with default flags (`-O2 -fomit-frame-pointer -frename-registers`, no asm/volatile).
+  Matched 792/800 halfwords (lines 1..144 and 159..800 byte-identical): four separate `if (__builtin_expect(..., 0)) return 0x8000000f;`,
+  plain `if (nv_trace_guard == 0)`, `if / else if` chains for both `c->monitor` blocks, `CNvmRenderManager::SetOutput` with virtual
+  `NvRenderIf::create(..., c->direct ? this : 0, c->direct == 0, rp->size.w, rp->size.h, &info)` (cast after ternary gives the null-safe
+  `tst r14, r14` base adjust; separate `w, h` args match the arg push order), `NvOutInfo info` before `NvRect r`, `NvPoint` (`int`) +
+  `NvSize` (`unsigned long`), distinct enums for `monitor`/`x0`/`x16`/`x24`, `long id`, and `m.x24` before `m.x16`.
+  Remaining 8 halfwords (lines 145, 147, 153-158): `(r11, r13)` vs `(r6, r4)` and `r.size` stores (`@(32,r15)/@(36,r15)`) vs `rect.pos`
+  stores (`@(16,r14)/@(20,r14)`) are swapped because `rp->pos = r.pos` precedes `r.size = w, h` in `24.greg` (putting `449` live across `w, h`
+  so `442` takes `r7` and forces `rp` into `r5`, but making `449` close before `w, h` in `rnreg`). Ruled out: `r.size` before `rp->pos`
+  (drops `rp` back to `r7`, 53/800), temp `NvPoint p = r.pos` between them (CSE forwards past `r.size` even with same alias set because stack
+  offsets are disjoint, 53-61/800), `NvRect` ctors/`operator=` (43-54/800), `int/uint/ulong/uchar` or ternary `windowed` (still folds `movt r7`
+  after `rp` dies, 43/800), `memcpy` (60/800), `NvSize` by value (57-70/800).
 - NvHmsf time (`nv_hmsf_time.cc`, 150 frames/s): `operator+`/`-` inline the default ctor while it is also emitted out
   of line, reproduced with a tag ctor `NvHmsf(Zero) { Set(0,0,0,0); }`; `==`/`!=` share a `bool r = false; if (...)
   r = true;` helper. Files whose functions are all mangled members define the layout names with global `.set`, and are
