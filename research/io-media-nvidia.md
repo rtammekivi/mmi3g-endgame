@@ -2782,12 +2782,7 @@ they wait for a separate agent with a fresh approach.
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
   `return 0` block crossjumps into the pack-failure exit.
-- Parked **Hard-parked.** Rounds h2, h4, h8, hp12, hp18. `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
-  mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
-  32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
-  across the cases into the shared error block, copies each `dev()` result (`mov r0,r7; mov r7,r4`) before the
-  vtable load, and keeps a separate `f380 = 0` block (`clrt; movt`). `-fno-crossjumping` gives 364; inline
-  `dev()`/`dec()` wrappers, the case 4 arm order and the `f380` forms don't move it.
+- `nv_vplay_feed.cc` (`0x08209760`): matched cleanly (zero asms/volatiles/expects, standard `-O2 -fomit-frame-pointer -frename-registers`); fixed `ctl()`/`vp_err(dev()->ctl(), r)`/`vp_ctl_set(dev()->ctl(), it.a, it.f)`, `open(prev.f, prev.g, 0, 0)`, `int reset()`, `long busy`, inline `in_range(st.pos)` (`if (!in_range(st.pos)) f380 = 1; else f380 = 0;`), direct `return vp_err(...)` instead of `goto err`, and natural `case 0..4` / `break` structure.
   hp12 (ld.py 307/122 to 278/101): the generic sweep added `"+r"` launders after `busy = 1` (case 0) and the `seek`
   result, `prev = it` before `busy = 1` and an expected-true range test in case 4. The `clrt; movt` zero for `f380`
   is a T-bit store whose compare cse folds on the in-range path; `f380 = a || b`, `?:`, an `if`/`else` with `= pos >

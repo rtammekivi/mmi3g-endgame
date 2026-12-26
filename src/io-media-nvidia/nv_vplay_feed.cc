@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-crossjumping */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 
 struct vp_item {
     int type;
@@ -41,7 +41,7 @@ struct vp_ctl;
 struct vp_dev {
     virtual void v0(), v1(), v2();
     virtual vp_dec *dec();
-    virtual vp_ctl *ctl(int r);
+    virtual vp_ctl *ctl();
     virtual void v5(), v6(), v7(), v8(), v9();
     virtual vp_regs *regs();
 };
@@ -73,7 +73,7 @@ struct vp_st {
 int vp_get(vp_q *q, vp_item *v, int timeout) __asm__("FUN_0820c040");
 int vp_peek(vp_q *q, vp_item *v, int timeout) __asm__("FUN_0820c460");
 int vp_mode(vp_regs *r) __asm__("FUN_08205e00");
-int vp_err(vp_ctl *c) __asm__("FUN_08211880");
+int vp_err(vp_ctl *c, int r) __asm__("FUN_08211880");
 int vp_ctl_set(vp_ctl *c, int a, int b) __asm__("FUN_08210f60");
 
 struct vp_rx : vp_base0, vp_player {
@@ -88,9 +88,8 @@ struct vp_rx : vp_base0, vp_player {
     vp_q pq;
     char pad300[0x304 - 0x300];
     vp_item it;
-    char pad32c[0x32c - 0x32c];
     vp_item prev;
-    int busy;
+    long busy;
     int f358;
     int f35c;
     int f360;
@@ -102,7 +101,8 @@ struct vp_rx : vp_base0, vp_player {
     int f378;
     int f37c;
     int f380;
-    void reset() __asm__("FUN_0820aca0");
+    int reset() __asm__("FUN_0820aca0");
+    bool in_range(int p) { return p >= 0 && p <= (int)last; }
     int run() __asm__("FUN_08209760");
 };
 
@@ -129,79 +129,83 @@ int vp_rx::run()
             if (flag) {
                 r = dev()->dec()->flush();
                 if (r < 0)
-                    goto err;
+                    return vp_err(dev()->ctl(), r);
             }
             busy = 0;
         }
         switch (it.type) {
-        case 1:
-            if (it.i == f374)
-                goto c1;
         case 0:
-        start:
             busy = 1;
-            __asm__ ("" : "+r" (busy));
             r = dev()->dec()->play(it.a);
             if (r)
-                goto err;
-            continue;
-        c1:
-            if (st.pos < 0 || (unsigned)st.pos > last)
-                goto start;
-            if (!f35c)
-                return 0;
-            if (st.f4) {
-                if (vp_mode(dev()->regs()) == 7) {
-                    st.f4 = 0;
-                    r = dev()->dec()->start(it.e);
-                    if (r)
-                        goto err;
-                    reset();
+                return vp_err(dev()->ctl(), r);
+            break;
+        case 1:
+            if (it.i == f374 && st.pos >= 0 && (unsigned)st.pos <= last) {
+                if (!f35c)
+                    return 0;
+                if (st.f4) {
+                    if (vp_mode(dev()->regs()) == 7) {
+                        st.f4 = 0;
+                        r = dev()->dec()->start(it.e);
+                        if (r)
+                            return vp_err(dev()->ctl(), r);
+                        reset();
+                    }
                 }
+                r = dev()->dec()->seek(it.a, it.b, it.c, it.f, it.g);
+                if (r == (int)0x80000012) {
+                    f35c = 0;
+                    break;
+                }
+                if (r)
+                    return vp_err(dev()->ctl(), r);
+                busy = 1;
+                f36c = r;
+                break;
             }
-            r = dev()->dec()->seek(it.a, it.b, it.c, it.f, it.g);
-            __asm__ ("" : "+r" (r));
-            if (r == (int)0x80000012) {
-                f35c = 0;
-                continue;
-            }
-            if (r)
-                goto err;
             busy = 1;
-            f36c = r;
-            continue;
+            r = dev()->dec()->play(it.a);
+            if (r)
+                return vp_err(dev()->ctl(), r);
+            break;
         case 2:
             if (!f358)
                 return 0;
             r = dev()->dec()->range(it.a, it.b, it.c, it.f, it.g, f37c, f380);
             if (r == (int)0x80000012) {
                 f358 = 0;
-                continue;
+                break;
             }
             if (r)
-                goto err;
+                return vp_err(dev()->ctl(), r);
             f368 = r;
             busy = 1;
             f380 = r;
-            continue;
+            break;
         case 3:
-            if (it.i != f378 || st.pos < 0 || (unsigned)st.pos > last)
-                goto start;
-            if (!f360)
-                return 0;
-            r = dev()->dec()->step(it.a, it.b, it.c, it.f, it.g);
-            if (r == (int)0x80000012) {
-                f360 = 0;
-                continue;
+            if (it.i == f378 && st.pos >= 0 && (unsigned)st.pos <= last) {
+                if (!f360)
+                    return 0;
+                r = dev()->dec()->step(it.a, it.b, it.c, it.f, it.g);
+                if (r == (int)0x80000012) {
+                    f360 = 0;
+                    break;
+                }
+                if (r)
+                    return vp_err(dev()->ctl(), r);
+                busy = 1;
+                f370 = r;
+                break;
             }
-            if (r)
-                goto err;
-            f370 = r;
             busy = 1;
-            continue;
+            r = dev()->dec()->play(it.a);
+            if (r)
+                return vp_err(dev()->ctl(), r);
+            break;
         case 4:
             f37c = it.d;
-            if (__builtin_expect(st.pos < 0 || st.pos > (int)last, 1))
+            if (!in_range(st.pos))
                 f380 = 1;
             else
                 f380 = 0;
@@ -209,37 +213,35 @@ int vp_rx::run()
                 st.f4 = 0;
                 r = dev()->dec()->start(it.e);
                 if (r)
-                    goto err;
-                r = vp_ctl_set(dev()->ctl(it.a), it.f, 0);
+                    return vp_err(dev()->ctl(), r);
+                r = vp_ctl_set(dev()->ctl(), it.a, it.f);
                 if (r)
-                    goto err;
+                    return vp_err(dev()->ctl(), r);
                 busy = 1;
                 r = dev()->dec()->play(it.a);
                 if (r)
-                    goto err;
-                continue;
+                    return vp_err(dev()->ctl(), r);
+                break;
             }
             if (!f364) {
-                prev = it;
                 busy = 1;
-                r = dev()->dec()->open(prev.c, prev.d, 0, f364);
+                prev = it;
+                r = dev()->dec()->open(prev.f, prev.g, 0, 0);
                 if (r)
-                    goto err;
+                    return vp_err(dev()->ctl(), r);
                 f364 = 1;
-                continue;
+                break;
             }
             if (!vp_peek(&pq, &it, 0))
                 return 0;
             busy = 1;
-            continue;
+            break;
         default:
             busy = 1;
             r = dev()->dec()->play(it.a);
             if (r)
-                goto err;
-            continue;
+                return vp_err(dev()->ctl(), r);
+            break;
         }
     }
-err:
-    return vp_err(dev()->ctl(r));
 }
