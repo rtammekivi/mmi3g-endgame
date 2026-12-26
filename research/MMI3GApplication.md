@@ -3752,12 +3752,6 @@ Parked functions, with the best attempt and what was ruled out:
   before `setRIC_Routes`, the index call before the store.
 - `0813dacc` CGNavAppRISM::processNavEvent, 66 lines, the RT2 ways loop. Not: `const &way`, shared index, `while`, pointer or state
   local, call order.
-- `081235c0` setVisibleArea, 3 lines, store order.
-  setVisibleArea: the x of the origin goes to the temporary point first and to the visible area second, ours the other
-  way round. Both stores wait for the same load; sched2 takes the one with more dependents first, and the store through
-  `this + 36` has the y store through the area pointer behind it. Ruled out: `setOrigin(x, y)`, a named point (copy,
-  two-int constructor, field by field), assignment to `m_origin` directly (23 lines), `origin()` accessors, a `const`
-  reference to the temporary, `int` locals, an area reference or pointer.
 - `081110d8` setViewportToPositions, 21 lines, `r0`-`r2` in the `type == 1` arm. Not: a copy, a named value, mode outside.
   The registers are reload's: the call addresses and frame addresses have no hard register of their own, and the first
   difference is the address of the first `readPosition` call (`r1`, ours `r0`), which shifts the turn of every reload up to the
