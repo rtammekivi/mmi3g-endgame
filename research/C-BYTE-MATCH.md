@@ -13155,3 +13155,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`shad` and `extu.w` stay two instructions in the parameter's own register, ours merges them into `shld; shlr16`:** the source writes the shifted
   value back to the parameter (`p = (T *)((int)p - (int)m_items); p = (T *)((int)p >> 4); return (int)p;`). A shift count in a local also stops the
   merge, but takes a new register (`CGraIZPointList::link`, `08f33394`).
+- **A function's address loaded into `r0` at each of two calls, ours keeps one register, or a later spill register is one off in reload's turn:** cse
+  and gcse share an address only between identical symbols. Declare one call's function under a second name, one with an `__asm__` label and one
+  without, both returning a value so that the address ties to `r0` (`CLwtTryBestMatchPlus::resolveHouseNumber`, `08f10e18`). It adds a literal when
+  both calls reach the same constant pool, so then the original did something else. To find the reload that shifts the turn, list `Reloads for insn` in
+  `-dg` and swap one call at a time for an unrelated function.

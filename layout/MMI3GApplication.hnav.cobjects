@@ -6306,6 +6306,7 @@ split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_street.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_createRanking.cc
 split src/MMI3GApplication/lwt/CVidSearch_find.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_describe.cc
+split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_houseNumber.cc
 split src/MMI3GApplication/lwt/CLwtPoiRouteSearcher_search.cc
 split src/MMI3GApplication/lwt/CLwtPoiDatabase_openTile.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller_build.cc

@@ -5045,12 +5045,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   a 64-bit local, inline helpers taking the low word or returning the widened mask, a shift pair for the low word, six associations of the three-way
   `and`.
 - `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
-- `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the `1` of the final `isFound = 1` is reloaded into r1 in the firmware, r2 in ours.
-  Settled: `sprintf` returns `void` for this file, `bool isMissing = true; if (search) { getNextCharacters; if (!characters[0]) isMissing = false; }`
-  ahead of `if (isMissing) { if (isNearest) ... } else best = number;` (an `isExact` that starts at 0 lends its zero to the store into the text),
-  `int first = 0;` ahead of the results array, `while (first < amount)`, `bestDistance` set before `best`. Reload hands out r0 to r3 in turn; only the
-  reloads between `if (best)` and the store matter. Ruled out: other prototypes or helpers for one of the two `sprintf` calls, helpers returning 1,
-  orders and types of the locals (330 pairs), all flag sets.
 - `08f141e8` (`CLwtTBMRankingList::containsLocation`), 118 instructions against 117: the default case of the switch jumps to the test of the result in the firmware, straight to the return in ours. Ruled out: `do`/`while` loops, result in the loop condition, explicit default.
 - `CLwtPoiResultList::add` (08f2bbd0): 38 lines differ, only the last branch: the firmware reads both `m_index` values as `@(r0,r3)` with 524 in r3, ours reuses the entry + 508 base left by the `find` arguments. Local, reference, helper and accessor forms and inverted branches were tried.
 
