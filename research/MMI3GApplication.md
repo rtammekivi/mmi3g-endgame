@@ -4279,7 +4279,6 @@ Parked functions, each complete in logic; the differences are what is left after
   share `r9`. `082a1c28`: 46 lines, the address of the route list getter.
 - `08294454`: temporary copy in the flags constructor. `08295dac`: the parameter's stack
   home. `08295fec`: `xor #1` on a member-pointer test.
-- `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
 - `082bba4c`: `subc; add` against `mov #-1; negc`. `082b5d20`: a mask in place of a
   branch. `082afc48`: the `return 0` block is not merged: the `!news` test jumps over a
   `bra` to the epilogue with `add #12,r14` in its slot, ours shares the label of the other returns. One result variable for the first
