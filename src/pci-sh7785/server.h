@@ -90,9 +90,9 @@ struct pci_devinfo {
     uint32_t r1c;
     struct pci_res res[6];
     struct pci_res rom;
-    struct pci_res io_window;
     struct pci_res mem_window;
     struct pci_res pmem_window;
+    struct pci_res io_window;
     uint32_t r110;
     uint8_t attach;
     uint8_t r115;
@@ -108,6 +108,7 @@ struct pci_devinfo {
 };
 
 extern const char s_failed[] __asm__("s_0804f870");
+extern const char s_header_type[] __asm__("s_0804f940");
 
 struct pci_hw_funcs {
     void *r00;
