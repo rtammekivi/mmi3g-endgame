@@ -1,6 +1,7 @@
 /* asmtree-syms: _ZTV7CSenGps=0x08095744 _ZN7CSenGpsC1Ev=0x0807bae8 _ZN8CNmeaOutC1Ev=0x0807c62c _ZN13GpsNormalizerC1Ev=0x0807d570 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 #include "GpsNormalizer.h"
 #include "WheelSensor.h"
@@ -144,4 +145,28 @@ void CSenGps::Log(const char *fmt, ...)
     va_start(ap, fmt);
     senVLog(senPhalanx, fmt, ap);
     va_end(ap);
+}
+
+void CSenGps::SendSats(GpsData *g)
+{
+    NmeaMsg m;
+    if (g->m_x4 == 4 || g->m_x0 > 9999)
+        return;
+    short f = senPhalanx->mNmeaFilter;
+    if (f <= 0)
+        return;
+    if (f > 2)
+        return;
+    if (g->m_satValid != 0) {
+        char *t = m.text;
+        m.type = 4;
+        m.len = g->m_timeQuality;
+        int n = snprintf(t, 0x104, "$PCN0,%02d", g->m_satCount);
+        for (int i = 0; i < g->m_satCount; i++)
+            n += snprintf(t + n, 0x104 - n, ",%02d,%02d,%.2f", g->m_prn[i], g->m_elevation[i], g->m_snr[i]);
+        unsigned char cs = mNorm.checksum(t);
+        n += snprintf(t + n, 0x104 - n, "*%02X", cs);
+        memmove(t, t + 1, n--);
+        Nmea(&m, n + 6);
+    }
 }

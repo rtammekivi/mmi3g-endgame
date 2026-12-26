@@ -1,14 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
-void CSenProxy::SetDirection(int a, int b)
-{
-    SenCmd c;
-    c.type = 4;
-    c.pair = *(SenPair *)&a;
-    Send(&c);
-}
-
 void CSenProxy::SetVec(float x, float y, float z)
 {
     SenCmd c;

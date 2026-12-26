@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb */
 /* asmtree-syms: _ZTV9CTransTel=0x08090ee0 _ZN9CTransTelC1Eiii=0x08064754 _ZN9CTransTelC1EiPKc=0x08064a00 _ZN9CTransTelD1Ev=0x08064a24 _ZN9CTransTelD0Ev=0x08064a60 _ZN9CTransTelaSERKS_=0x08064d10 _ZN9CTransTelC1EiiiR6CValue=0x080647e0 */
 #include <stdlib.h>
 #include <string.h>
@@ -208,6 +209,39 @@ int CTransTel::len()
     int v = 0;
     memcpy(&v, mData + 20, 4);
     return v;
+}
+
+void CTransTel::setHeader(int id, int size, int a, int b, int c, int d)
+{
+    if (mData == 0)
+        return;
+    int *p = (int *)mData;
+    memcpy(p++, &id, 4);
+    memcpy(p++, &size, 4);
+    memcpy(p++, &a, 4);
+    memcpy(p++, &b, 4);
+    memcpy(p++, &c, 4);
+    memcpy(p, &d, 4);
+}
+
+int CTransTel::append(int len, const char *p)
+{
+    if (p == 0)
+        return -1;
+    if (mData == 0)
+        return -1;
+    int old = mSize;
+    int sz = old + len;
+    char *q = (char *)realloc(mData, sz);
+    if (q == 0) {
+        debugErr("CTransTel:append could not allocate enough memory (%d)\n", sz);
+        return -1;
+    }
+    mSize = sz;
+    mData = q;
+    memcpy(mData + 4, &mSize, 4);
+    memcpy(mData + old, p, len);
+    return 0;
 }
 
 CTransTel &CTransTel::operator=(const CTransTel &o)

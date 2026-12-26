@@ -60,27 +60,3 @@ int CDiagState::check(const CValue &cv)
         return 1;
     return value(-1).type() == 0;
 }
-
-void COperator::notify(CIOSObject *src, int arg)
-{
-    mStack.clear();
-    {
-        CValue one(1L);
-        update(one, -1);
-    }
-    for (int i = 0; i < mArgs.count(); i++) {
-        CIOSObject *o = mArgs.objAt(i);
-        if (o == this) {
-            int op = mArgs.keyAt(i);
-            int m = mode();
-            if (m == 1)
-                update(evaluate(op, &mStack), -1);
-            else if (m == 2)
-                update2(evaluate(op, &mStack), -1);
-            mStack.clear();
-        } else {
-            mStack.add(o->id(), o);
-        }
-    }
-    notifyListeners();
-}

@@ -13,6 +13,51 @@ unsigned mcNow(void) __asm__("FUN_0806f120");
 const char *mcRoot(void) __asm__("FUN_0806d77c");
 unsigned mcRootLen(void) __asm__("FUN_0806d794");
 const char *mcName(void) __asm__("FUN_0806d858");
+const char *aclineExec(const char *line, char key) __asm__("FUN_0806d5bc");
+void multicoreLog(int module, int kind, const char *fmt, ...) __asm__("FUN_0806ee38");
+
+const char *aclineCommand(char *cmd) __asm__("FUN_080898c8");
+const char *aclineCommand(char *cmd)
+{
+    int line = 1;
+    const char acline[] = "acline";
+    const char ackey[] = "ackey";
+    if (cmd == 0)
+        return "No command specified";
+    while (*cmd == ' ')
+        cmd++;
+    if (*cmd == 'x') {
+        char *p = cmd + 1;
+        while (*p == ' ')
+            p++;
+        if (strnicmp(p, acline, 6) == 0)
+            cmd = p + 6;
+        else if (strnicmp(p, ackey, 5) == 0) {
+            cmd = p + 5;
+            line = 0;
+        }
+    } else {
+        if (strnicmp(cmd, acline, 6) == 0)
+            cmd += 6;
+        else if (strnicmp(cmd, ackey, 5) == 0) {
+            cmd += 5;
+            line = 0;
+        }
+    }
+    while (*cmd == ' ')
+        cmd++;
+    {
+        const char *r;
+        if (line) {
+            r = aclineExec(cmd, 0);
+            multicoreLog(48, 2, "~BSS: acline '%s' -> '%s'\n", cmd, r ? r : "");
+        } else {
+            r = aclineExec(0, *cmd);
+            multicoreLog(48, 2, "~BSS: ackey '%c' -> '%s'\n", *cmd, r ? r : "");
+        }
+        return r;
+    }
+}
 
 int openConsole(unsigned until) __asm__("FUN_08089a24");
 int openConsole(unsigned until)
