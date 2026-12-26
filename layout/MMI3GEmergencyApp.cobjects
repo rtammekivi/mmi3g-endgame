@@ -244,7 +244,6 @@ split src/dev-irc/staticInitObjects.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
 split src/MMI3GApplication/hb/CDmsStatement.cc
-split src/MMI3GApplication/hb/CHBCpuLoadReport.cc
 split src/MMI3GApplication/hb/CHBString.cc
 split src/MMI3GApplication/hb/CHBStringListMembers.cc
 split src/MMI3GApplication/hb/CHBStubBase.cc
@@ -261,7 +260,6 @@ split src/MMI3GApplication/hb/hbListCopyInst.cc
 split src/MMI3GApplication/hb/hbListCopyInst2.cc
 split src/MMI3GApplication/hb/hbListCopyPlain.cc
 split src/MMI3GApplication/hb/hbListInsertInst2.cc
-split src/MMI3GApplication/hb/hbListReserveInst.cc
 split src/MMI3GApplication/hb/hbTwinsNosib.cc
 split src/MMI3GApplication/hb/retCtorAV9.cc
 split src/MMI3GApplication/hb/smallAV10b.cc
@@ -273,8 +271,6 @@ split src/MMI3GApplication/hb/tmpCallAll.cc
 split src/MMI3GApplication/swdl/CASWDLFSFileAccess.cc
 split src/MMI3GApplication/swdl/CASWDLImageManager.cc
 split src/MMI3GApplication/swdl/CASWDLProgressComponentEvent.cc
-split src/MMI3GApplication/swdl/CASWDLScriptManager.cc
-split src/MMI3GApplication/swdl/CASWDLScriptManager_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLScriptManager_startNext.cc
 split src/MMI3GApplication/swdl/CGProgressCtrl_processPercent.cc
 split src/MMI3GApplication/swdl/CGSwdlFlashBase_erase.cc
@@ -326,6 +322,8 @@ split src/MMI3GEmergencyApp/framework/core/containers/private/vectorInstances.cp
 split src/MMI3GEmergencyApp/onoff/CEmergencyOnOffDevCtrl.cpp
 split src/MMI3GEmergencyApp/onoff/CGraphicsInterface.cpp
 split src/MMI3GEmergencyApp/onoff/COnOffIPC.cpp
+split src/MMI3GEmergencyApp/swdl/CASWDLFpgaPersistenceInfo.cpp
+split src/MMI3GEmergencyApp/swdl/CASWDLScriptManager.cpp
 split src/MMI3GEmergencyApp/swdl/CEmergencySwdlDevCtrl.cpp
 split src/MMI3GEmergencyApp/swdl/CSwdlString.cpp
 split src/MMI3GEmergencyApp/systemconfig/HBEmergencySystemConfig.cpp

@@ -471,9 +471,6 @@ names src/srv_drivehandler
 080443c0 08044d84
 080445c8 08044f7c
 08044640 08044ff4
-080447c8 08045160
-080448d0 08045244
-080448ec 08045260
 08044908 0804527c
 08044924 08045298
 08044970 080452e4
@@ -1266,9 +1263,6 @@ names src/srv_drivehandler
 0805739c 08054734
 080573fc 08054794
 08057418 080547b0
-0805746c 080631d4
-080574d0 08063238
-080574ec 08063254
 08057508 080548a0
 0805755c 080548f4
 080575bc 08054954
@@ -1772,9 +1766,6 @@ names src/srv_drivehandler
 08064e8c 0807fedc
 08064ef0 0807ff40
 08064f0c 0807ff5c
-08064f48 08063668
-08064fac 080637bc
-08064fc8 080637d8
 08064fe4 08074384
 08064ff4 0807d328
 08065058 0807d38c
@@ -2369,7 +2360,6 @@ names src/srv_drivehandler
 08077614 08091478
 08077638 0809149c
 08077650 080914b4
-08077698 080939ec
 080776d4 08091538
 080776e8 0809154c
 0807770c 08091570
@@ -2683,7 +2673,6 @@ names src/srv_drivehandler
 0808068c 080a0f54
 080806a8 080b1458
 080806ac 080a0f70
-080806c4 080a106c
 080806d0 080a0e6c
 080806d8 080a0e74
 080806e4 080a0e80
@@ -2813,9 +2802,6 @@ names src/dev-mv2trace
 08043e80 0807d26c
 08043e90 0807d27c
 08043ea0 08081654
-0804417c 0806b104
-080441d8 0806b1e4
-080441f4 0806b200
 080442d4 0807e710
 080442f4 0807e738
 0804435c 0807e7a0
@@ -2841,9 +2827,6 @@ names src/dev-mv2trace
 08045790 080525d0
 08045874 080528cc
 080458b0 08052908
-080458e8 0806d5b0
-08045968 0806d614
-08045984 0806d630
 08045f5c 0806b990
 08045ff8 08094d60
 0804611c 0805f720
@@ -2968,8 +2951,6 @@ names src/dev-irc
 08067d9c 0805e2cc
 08067e04 08078590
 08067e7c 0805c8ce
-08068848 0805a038
-080688e4 0805a0d4
 08068914 08064ba4
 080697f4 08063adc
 08069802 08063aea
@@ -2979,7 +2960,6 @@ names src/dev-irc
 0806a3c8 0805f6e8
 0806a470 080801e4
 0806a484 080818e0
-0806acdc 0806d5b0
 0806ae44 08097f70
 0806b060 0805f720
 0806b098 0805f708
@@ -2998,10 +2978,8 @@ names src/dev-irc
 08071aa4 08097e28
 08071dbc 0809832c
 08072668 08092424
-08072fc4 080950f0
 08073314 08093cc4
 08074e50 08094d84
-080762ac 080a10f4
 080762b8 080b1360
 _ZN15CHBFormatStringD2Ev 0805c8dc
 _ZN9S0806b99cD1Ev 08066800
@@ -3055,7 +3033,6 @@ names src/MMI3GApplication
 080615b8 08082df0
 0806162c 08082e64
 080631e0 08067544
-0806332c 0806a024
 08063748 08074b6c
 08063a9c 0805f6e8
 08063ade 0805f708
@@ -3068,7 +3045,6 @@ names src/MMI3GApplication
 0806a134 080460a0
 0806a164 080460d0
 0806a180 080460ec
-0806a920 0806d85c
 0806b194 08047144
 0806b8b0 08047a28
 0806b908 08047a80
@@ -3115,9 +3091,6 @@ names src/MMI3GApplication
 080820cc 0806178c
 08084168 08070650
 08084198 0805f708
-080842e4 0806d64c
-08084370 080689ec
-080843ec 080715fc
 080844bc 080716cc
 0808453c 0807174c
 080847d8 080893d0
@@ -3128,7 +3101,6 @@ names src/MMI3GApplication
 08084e20 0805a038
 08084e30 0805a0d4
 0808503c 0807f22c
-0808581c 08061388
 0808688c 0806a0f4
 0808690c 0806a174
 0808f520 0806aca4
@@ -3136,7 +3108,6 @@ names src/MMI3GApplication
 0809253c 0807db10
 0809313c 080873b8
 08093fbc 080881b8
-08094308 08063668
 08094414 08051170
 080945d8 08051334
 08094698 080513f4
@@ -3155,8 +3126,6 @@ names src/MMI3GApplication
 080a15cc 0806b884
 080bbb08 0807d878
 080d5120 08066e34
-080d784c 080764e0
-080d79bc 0807661c
 080d8cc4 0808ef88
 080e180c 08076774
 080e1978 080768b0
@@ -3218,16 +3187,9 @@ names src/MMI3GApplication
 0860f394 08066d6c
 0860fb94 08067778
 08616010 08068e54
-08638da0 0806bf20
-08638e2c 0806bfac
 086393d0 0806c578
-0863985c 0806ca3c
 086398e0 0806cc60
 08639918 0806cc98
-08639a08 0806cd88
-08639ac8 0806ce48
-08639f40 0806d2a0
-0863a1b0 0806d51c
 08651420 08079f2c
 086562f0 08074374
 08682738 0808091c
@@ -3399,9 +3361,6 @@ names src/MMI3GApplication
 086ecd08 0807efc4
 086ece34 0807f0f0
 086eceac 0807f168
-086ed008 0807f2c4
-086ed11a 0807f3d6
-086ed146 0807f402
 086ed220 0807f4b8
 086ed264 0807f4fc
 086edaa4 0807fd3c
@@ -3468,8 +3427,6 @@ names src/MMI3GApplication
 093d6220 0809337c
 093d6240 080933bc
 093d753c 08093cf0
-093d79c8 08093b08
-093d7a08 08093b30
 093d7b1c 08090e1c
 093d8430 080966e4
 093d8470 08096720
@@ -3503,12 +3460,6 @@ names src/MMI3GApplication
 0958b79c 0809d888
 0958b7bc 0809d8a8
 095a59a4 08093cf0
-095aef18 08094d98
-095af15c 08094fe0
-095af18c 08095040
-095af1a0 08095054
-095af230 080950e0
-095af238 080950e8
 095c278c 08095e9c
 095c27b0 08095ec0
 095c27c8 08095ee0
@@ -3734,15 +3685,12 @@ names src/MMI3GApplication
 09a6af14 080a1240
 09a6af20 080a124c
 09a6af2c 080a1258
-09a6b0bc 080a1100
 09a6b1c8 080b1500
 09a6b1d8 080a0c98
 09a6b378 080b136c
 09a6b584 080a100c
 09a6b590 080a1018
 09a6b5ee 080b13d0
-09a6b874 080a107c
-09a6b880 080a1088
 09a6b89c 080a0e24
 09a6b930 080a1264
 09a6b93c 080a1270
@@ -3769,7 +3717,6 @@ names src/MMI3GApplication
 09ce0130 080a0fd0
 09ce1780 080b171c
 09ce3120 080a1094
-09ce34f8 080a10f4
 09ce4c78 080a11d4
 09ce4c84 080a11e0
 09ce4c90 080a11ec
@@ -3831,6 +3778,7 @@ _ZN17CSwdlTimerProcessD1Ev 0807d7fc
 names src/MMI3GEmergencyApp
 doCheapAssert 08049dd8
 gsProxyTable 0809ede8
+gsServices 080a0948
 gsStubTable 0809edc0
 gsTraceServerScopeDef_application_systemconfig_CPWatchdogConfig_alert 080a0fc4
 gsTraceServerScopeDef_application_systemconfig_CPWatchdogConfig_triggerWDMaster 080a0fb8
@@ -3840,16 +3788,27 @@ gsTraceServerScopeDef_project_devctrl_onoff_COnOffDevCtrl_processEvent 080a100c
 gsTraceServerScopeDef_project_devctrl_onoff_COnOffDevCtrl_timerExpired 080a1018
 gsTraceServerScopeDef_project_devctrl_onoff_COnOffIPC__tor 080a1088
 gsTraceServerScopeDef_project_devctrl_onoff_COnOffIPC_execute 080a107c
+gsTraceServerScopeDef_project_devctrl_swdl_CASWDLScriptManager_trace 080a10f4
 gsTraceServerScopeDef_project_devctrl_swdl_CGraphicsInterface_info 080a106c
-_GLOBAL__D__ZN18CGraphicsInterfaceC2Ev 08077354
+sInfo 080a1100
+_GLOBAL__D__Z15getServiceCountv 08045260
+_GLOBAL__D__ZN18CGraphicsInterfaceC2Ev 08063254
+_GLOBAL__D__ZN19CASWDLScriptManager10isFinishedEv 0806d630
+_GLOBAL__D__ZN21CEmergencySwdlDevCtrl14sMetaInfoMutexE 0806b200
 _GLOBAL__D__ZN22CEmergencyOnOffDevCtrl10checkFpgasEv 08073f64
-_GLOBAL__D__ZN9COnOffIPCC2Ev 08077884
+_GLOBAL__D__ZN9COnOffIPCC2Ev 080637d8
 _GLOBAL__D__ZNK16CPWatchdogConfig11getIntervalEv 0808f09c
-_GLOBAL__I__Z15getServiceCountv 08072ed4
-_GLOBAL__I__ZN18CGraphicsInterfaceC2Ev 08077338
+_GLOBAL__I__Z15getServiceCountv 08045244
+_GLOBAL__I__ZN18CGraphicsInterfaceC2Ev 08063238
+_GLOBAL__I__ZN19CASWDLScriptManager10isFinishedEv 0806d614
+_GLOBAL__I__ZN21CEmergencySwdlDevCtrl14sMetaInfoMutexE 0806b1e4
 _GLOBAL__I__ZN22CEmergencyOnOffDevCtrl10checkFpgasEv 08073f48
-_GLOBAL__I__ZN9COnOffIPCC2Ev 08077868
+_GLOBAL__I__ZN25CASWDLFpgaPersistenceInfoC2Ev 0806d85c
+_GLOBAL__I__ZN9COnOffIPCC2Ev 080637bc
 _GLOBAL__I__ZNK16CPWatchdogConfig11getIntervalEv 0808f080
+_Z10retryChmodPKcj 0807c788
+_Z10retryClosei 0807c164
+_Z10runCommandPKc 0808edcc
 _Z11runOnOffIpcPvP9CHBThread 08061754
 _Z12getStubTableRi 08044220
 _Z13getProxyTableRi 08044250
@@ -3862,9 +3821,10 @@ _Z17createSwdlDevCtrlv 080442bc
 _Z18createComponentMapv 08044dc0
 _Z18createOnOffDevCtrlv 08044268
 _Z19startOnOffIpcThreadPKc 08061468
-_Z41__static_initialization_and_destruction_0ii 0806b104
+_Z41__static_initialization_and_destruction_0ii 08045160
 _Z7sleepMsi 080544a4
 _Z9getUInt32RK11CSwdlBufferj 0807404c
+_Z9retryOpenPKcij 0807bf1c
 _Z9runScriptPKc 080661e0
 _ZGVZ14getThreadParamPKcE6params 080a0934
 _ZN10CIpcDevice4openEPKci 08057c8c
@@ -3933,6 +3893,7 @@ _ZN12CSwdlFileOut4openERK11CSwdlStringb 080792e0
 _ZN12CSwdlFileOut5closeEv 08079818
 _ZN12CSwdlFileOut5writeEPKvj 0807880c
 _ZN12CSwdlFileOut6createERK11CSwdlString 08078364
+_ZN12CSwdlFileOut6removeERK11CSwdlString 0807892c
 _ZN12CSwdlFileOut9writeLongEi 08078678
 _ZN12CSwdlFileOut9writeTextERK11CSwdlString 0807831c
 _ZN12CSwdlFileOutC1Ev 080785c0
@@ -3961,6 +3922,7 @@ _ZN14CHBThreadParamC1Etiiitt 0804411c
 _ZN14COnOffIPCEvent6createERK15SOnOffIpcStatus 08063504
 _ZN14HBSystemConfig18getDefaultPriorityEv 0805f300
 _ZN14HBSystemConfig19getDefaultStackSizeEv 0805f2ec
+_ZN14SHBServiceInfoC1EPKcRK20HBComponentReferenceiiitt 0804414c
 _ZN14SMetaInfoImageC1Ev 08070650
 _ZN14SMetaInfoImageD1Ev 0805f708
 _ZN14SMetaInfoImageaSERKS_ 080689bc
@@ -3979,6 +3941,8 @@ _ZN16CHBComponentInfo13allowRegistryEj 0804cd74
 _ZN16CHBComponentInfo19setThreadParamIndexEjPKc 0804d324
 _ZN16CHBComponentInfo19setWorkerThreadNameEPKcS1_ 0804d628
 _ZN16CHBComponentInfoC1EPKc 0804cd04
+_ZN16CHBTraceScopeDefC1EPKc 0805a038
+_ZN16CHBTraceScopeDefD1Ev 0805a0d4
 _ZN16CPWatchdogConfig7onErrorERK9THBVectorItE 0805f3b8
 _ZN16CPWatchdogConfig7triggerEv 0805efd0
 _ZN16CPWatchdogConfig9onWarningERK9THBVectorItE 0805f454
@@ -4024,14 +3988,26 @@ _ZN18ISwdlMountListenerD2Ev 0807d3dc
 _ZN18SFileAccessRequestC1Ev 0807e760
 _ZN18SFileAccessRequestD1Ev 0807e738
 _ZN18SFileAccessRequestaSERKS_ 0807ecd4
+_ZN19CASWDLScriptManager10isFinishedEv 0806bf20
+_ZN19CASWDLScriptManager10readScriptER7SScriptbRK9CHBString 0806c1f4
+_ZN19CASWDLScriptManager11removeFilesEv 0806c014
+_ZN19CASWDLScriptManager12queueScriptsEiRK9THBVectorI9CHBStringERKS1_RS0_I7SScriptEb 0806d2a0
+_ZN19CASWDLScriptManager16isBoloModeNeededERK9CHBStringRK9THBVectorIS0_E 0806cac0
 _ZN19CASWDLScriptManager3runEb 0806cd08
 _ZN19CASWDLScriptManager5queueEiRK9THBVectorI9CHBStringE 0806d51c
+_ZN19CASWDLScriptManager5startERK7SScript 0806c578
+_ZN19CASWDLScriptManager7onTimerEj 0806ce48
+_ZN19CASWDLScriptManager8checkCrcEjPKhj 0806c09c
 _ZN19CASWDLScriptManager9isRunningEv 0806cd88
+_ZN19CASWDLScriptManager9startNextEv 0806cc98
 _ZN19CASWDLScriptManagerC1Ev 0806ca3c
+_ZN19CASWDLScriptManagerD0Ev 0806c98c
+_ZN19CASWDLScriptManagerD1Ev 0806c9e8
 _ZN19CHBServiceReference4nullE 080a0cc8
 _ZN20CIniSectionReferenceC1Ei 08076330
 _ZN20CIniSectionReferenceD1Ev 080743bc
 _ZN20CIniSectionReferenceaSERKS_ 08076354
+_ZN20HBComponentReferenceC1Eti 0804c750
 _ZN21CASWDLEmergencySource13setFileAccessEP16CASWDLFileAccess 0806d8c0
 _ZN21CASWDLEmergencySource13setUseSubDirsEb 0806dff0
 _ZN21CASWDLEmergencySource5mountERK11ESwdlMedium 0806fb64
@@ -4297,9 +4273,14 @@ _ZN9THBVectorI18SFileAccessRequestE6insertEiiPKS0_ 0807ed80
 _ZN9THBVectorI20CIniSectionReferenceE3getEi 080749f8
 _ZN9THBVectorI20CIniSectionReferenceE6insertEiiPKS0_ 080764e0
 _ZN9THBVectorI20CIniSectionReferenceEC1Ei 080763a0
+_ZN9THBVectorI7SScriptE3getEi 0806cc60
+_ZN9THBVectorI7SScriptE5clearEv 0806d100
 _ZN9THBVectorI7SScriptE6insertEiiPKS0_ 0806d13c
 _ZN9THBVectorI7SScriptE6resizeEiRKS0_ 0806d07c
 _ZN9THBVectorI7SScriptE7reserveEi 0806cfb0
+_ZN9THBVectorI7SScriptE9push_backERKS0_ 0806d284
+_ZN9THBVectorI7SScriptEC1Ev 0806bfac
+_ZN9THBVectorI7SScriptED1Ev 0806c934
 _ZN9THBVectorI7THBPairIPKcS2_EE3getEi 0804c998
 _ZN9THBVectorI7THBPairIPKcS2_EE6insertEiiPKS3_ 0804d430
 _ZN9THBVectorI7THBPairIPKcjEE3getEi 0804ca1c
@@ -4327,6 +4308,8 @@ _ZN9THBVectorIPvE6insertEiiPKS0_ 0804b720
 _ZN9THBVectorIhE6insertEiiPKh 08080940
 _ZN9THBVectorIhE6resizeEiRKh 080808b4
 _ZN9THBVectorIhE7reserveEi 08080844
+_ZN9THBVectorIjE6insertEiiPKj 080764e0
+_ZN9THBVectorIjE9push_backERKj 0807661c
 _ZN9THBVectorIjEC1Ev 0804c8b0
 _ZN9THBVectorIjED1Ev 080445a8
 _ZN9THBVectorItE3getEi 08047684
@@ -4359,9 +4342,11 @@ _ZNK11CSwdlVectorI11ESwdlMediumE7getSizeEv 0806696c
 _ZNK11CSwdlVectorI14SMetaInfoImageE7getSizeEv 08066cec
 _ZNK11CSwdlVectorI14SMetaInfoImageEixEi 080683a4
 _ZNK13CHBByteStream9getBufferEv 08089990
+_ZNK13CHBTraceScope14isTraceFlagSetEh 0805a124
 _ZNK13CHBTraceScope18sendFormattedErrorEPKcz 0805a324
 _ZNK13CHBTraceScope20sendFormattedMessageEPKcz 0805a4ac
 _ZNK13CHBTraceScope20sendFormattedWarningEPKcz 0805a3e8
+_ZNK13CHBTraceScope26sendMessageUnconditionallyEPKcz 0805a26c
 _ZNK13CHBVectorBase10checkEraseEiij 0804f0e8
 _ZNK13CHBVectorBase11checkInsertEiPKvj 0804f07c
 _ZNK13CHBVectorBase11checkResizeEij 0804f168
@@ -4384,7 +4369,11 @@ _ZNK25CASWDLFpgaPersistenceInfo17calculateChecksumEv 0806d7c0
 _ZNK25CASWDLFpgaPersistenceInfo7isValidEv 0806d80c
 _ZNK6THBMapIjPK16CHBComponentInfo9THBBeforeIjEE3getEi 08081930
 _ZNK9CHBString4findERKS_ 080460a0
+_ZNK9CHBString6getEndEv 080460d0
+_ZNK9CHBString7getLeftERKNS_14const_iteratorE 0805ecc0
+_ZNK9CHBString8getRightEj 0805ec10
 _ZNK9CHBString8getStartEv 0805e0da
+_ZNK9CHBStringeqERKS_ 08049f24
 _ZNK9CHBStringixEj 0805e2cc
 _ZNK9CHBStringplERKS_ 080460ec
 _ZNK9THBVectorI11STimerEntryE3getEi 08050a04
@@ -4399,10 +4388,13 @@ _ZNK9THBVectorI17CIniLineReferenceE3getEi 080746cc
 _ZNK9THBVectorI7THBPairIiS0_I9CHBStringP17IHBIODeviceServerEEE3getEi 080589fc
 _ZNK9THBVectorI7THBPairIjPK16CHBComponentInfoEE3getEi 08086170
 _ZNK9THBVectorI7THBPairIjjEE3getEi 0804c9d0
+_ZNK9THBVectorI9CHBStringE3getEi 080487e4
+_ZNK9THBVectorI9CHBStringE4findERKS0_ 0806bfcc
 _ZNK9THBVectorIP11CHBProxyMuxE3getEi 0804b44c
 _ZNK9THBVectorIhE3getEi 08078430
 _ZNK9THBVectorItE3getEi 0805f384
 _ZTV18CGraphicsInterface 080936e0
+_ZTV19CASWDLScriptManager 08094d98
 _ZTV21CEmergencySwdlDevCtrl 08093b94
 _ZTV22CEmergencyOnOffDevCtrl 08092604
 _ZTV9COnOffIPC 08093a2c
@@ -4938,8 +4930,7 @@ defines 0806ee20 0806ebec
 source src/srv_drivehandler/hb/factoryInst2.cc
 defines 08071358 0806942c
 source src/srv_drivehandler/hb/globalInitCalls.cc
-defines 080448d0 080448ec 08046798 080467b4 08068304 08050734 08050750 080523f4 08052410 08064ef0 08064f0c 0804ad74
-defines 0804ad90
+defines 08046798 080467b4 08068304 08050734 08050750 080523f4 08052410 08064ef0 08064f0c 0804ad74 0804ad90
 source src/srv_drivehandler/hb/hbAlloc.cc
 defines 08054de0 08054e10
 source src/srv_drivehandler/hb/hbAllocMonitor.cc
@@ -4999,8 +4990,8 @@ defines 0806981c 08069838 080731ec 080732a8 080732c4
 08080750 080a0df8
 source src/srv_drivehandler/hb/staticInitTraceAll.cc
 defines 08046b10 08046b74 08046b90 0804995c 080499c0 080499dc 0804c264 0804c2c8 0804c2e4 0804c89c 0804c900 0804c91c
-defines 08064dd0 0804eec8 0804ef2c 0804ef48 08064ccc 08064d30 08064d4c 0805746c 080574d0 080574ec 08065210 08065274
-defines 08065290 08064fac 08064fc8 0805f730 0805f74c 08064ff4 08065058 08065074 0805b270 0805b2d4 0805b2f0
+defines 08064dd0 0804eec8 0804ef2c 0804ef48 08064ccc 08064d30 08064d4c 08065210 08065274 08065290 0805f730 0805f74c
+defines 08064ff4 08065058 08065074 0805b270 0805b2d4 0805b2f0
 source src/srv_drivehandler/hb/stubRequestInst.cc
 defines 0806e738
 source src/srv_drivehandler/hb/tmpCallAll.cc
@@ -5130,7 +5121,7 @@ defines 08043d00 08043d0e 08043dbc
 source src/dev-mv2trace/fieldAccessors.cc
 defines 08043e60 08043e80 08043e90 08046e4e 08043ea0
 source src/dev-mv2trace/forwarders.cc
-defines 08044594 080441d8 080441f4 080453d4 080453f0 08045f5c 080461e4 08045968 08045984 080465b8
+defines 08044594 080453d4 080453f0 08045f5c 080461e4 080465b8
 0804455c 08049f24
 source src/dev-mv2trace/hb/CHBList.cc
 defines 080454ca
@@ -5177,15 +5168,13 @@ source src/dev-irc/smallFunctions.cc
 defines 080697f4 08069802 080670c8 08068914 0806b99c _ZN9S0806b99cD1Ev 080698e0 08061d5c 0806d37c 08052d68 08062044
 defines 080619c8 080619e0 08061b44
 source src/dev-irc/staticInitObjects.cc
-defines 0806acdc 08045b80 08044cb8 08044cd4 08045eb0 08045ecc 0806b0a8 0806b10c 0806b128
+defines 08045b80 08044cb8 08044cd4 08045eb0 08045ecc 0806b0a8 0806b10c 0806b128
 source src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 defines 09083404 090831b4 090831c8 090831dc 09083420
 source src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
 defines 09086af0 09086b0c
 source src/MMI3GApplication/hb/CDmsStatement.cc
 defines 083079ac 0830a7b4 0830a830
-source src/MMI3GApplication/hb/CHBCpuLoadReport.cc
-defines 0806a920
 source src/MMI3GApplication/hb/CHBString.cc
 defines 0806d7a4 0807923c
 source src/MMI3GApplication/hb/CHBStringListMembers.cc
@@ -5218,9 +5207,7 @@ defines 08063748 0844c120
 source src/MMI3GApplication/hb/hbListCopyPlain.cc
 defines 08065a68
 source src/MMI3GApplication/hb/hbListInsertInst2.cc
-defines 080d79bc 080e1978 080e3368
-source src/MMI3GApplication/hb/hbListReserveInst.cc
-defines 0806332c 080843ec
+defines 080e1978 080e3368
 source src/MMI3GApplication/hb/hbTwinsNosib.cc
 defines 0933335c
 source src/MMI3GApplication/hb/retCtorAV9.cc
@@ -5232,7 +5219,7 @@ defines 0808503c
 source src/MMI3GApplication/hb/staticInitEventAll.cc
 defines 08072568
 source src/MMI3GApplication/hb/staticInitHelpers.cc
-defines 08556a50 080820cc 08094308 080a15cc 08060144 0809a7a0 086d1850 08162660 080d8cc4
+defines 08556a50 080820cc 080a15cc 08060144 0809a7a0 086d1850 08162660 080d8cc4
 08609ae0 0805e158
 08609af8 0805e55c
 source src/MMI3GApplication/hb/switchNameAll.cc
@@ -5247,10 +5234,6 @@ source src/MMI3GApplication/swdl/CASWDLProgressComponentEvent.cc
 defines 0804d4b0
 0804d4b0 080744fc
 08077774 080744c8
-source src/MMI3GApplication/swdl/CASWDLScriptManager.cc
-defines 08639a08 08639ac8 0863a1b0
-source src/MMI3GApplication/swdl/CASWDLScriptManager_ctor.cc
-defines 0863985c
 source src/MMI3GApplication/swdl/CASWDLScriptManager_startNext.cc
 defines 08639918
 source src/MMI3GApplication/swdl/CGProgressCtrl_processPercent.cc
@@ -5345,10 +5328,9 @@ source src/MMI3GApplication/swdl/swdlVersions.cc
 defines 086de010 086dec8c 086df120 086e149c 086e1760 086e34c8 086e353c 086e7952 086ec2c8 086ec338 086ec3ac
 source src/MMI3GEmergencyApp/MMI3GEmergencyAppMain.cpp
 defines _Z15getServiceCountv _Z12getStubTableRi _Z13getProxyTableRi _Z18createOnOffDevCtrlv _Z17createSwdlDevCtrlv
-defines _Z14getThreadParamPKc _Z18createComponentMapv _GLOBAL__I__Z15getServiceCountv
-defines _ZN7THBPairIjPK16CHBComponentInfoED1Ev _ZN9THBMapCmpIjPK16CHBComponentInfo9THBBeforeIjEEC1Ev
-defines _ZNK6THBMapIjPK16CHBComponentInfo9THBBeforeIjEE3getEi
-_Z41__static_initialization_and_destruction_0ii 08072e48
+defines _Z14getThreadParamPKc _Z18createComponentMapv _Z41__static_initialization_and_destruction_0ii
+defines _GLOBAL__I__Z15getServiceCountv _GLOBAL__D__Z15getServiceCountv _ZN7THBPairIjPK16CHBComponentInfoED1Ev
+defines _ZN9THBMapCmpIjPK16CHBComponentInfo9THBBeforeIjEEC1Ev _ZNK6THBMapIjPK16CHBComponentInfo9THBBeforeIjEE3getEi
 _ZN7THBPairIjPK16CHBComponentInfoED1Ev 08079f2c
 source src/MMI3GEmergencyApp/framework/core/containers/private/vectorInstances.cpp
 defines _ZN9THBVectorI7THBPairIjPK16CHBComponentInfoEE6insertEiiPKS4_ _ZN9THBVectorI12SThreadUsageE3getEi
@@ -5372,9 +5354,10 @@ defines _ZN9THBVectorI13SMetaInfoTextEC1Ei _ZN9THBVectorI14SMetaInfoImageEC1Ei
 defines _ZN9THBVectorIP13SMetaInfoFileE6resizeEiRKS1_ _ZN9THBVectorI13SMetaInfoTextE3getEi
 defines _ZN9THBVectorI14SMetaInfoImageE3getEi _ZNK9THBVectorI14SMetaInfoImageE3getEi
 defines _ZN9THBVectorIP12CASWDLSourceE3getEi _ZN9THBVectorI13SMetaInfoTextE6insertEiiPKS0_
-defines _ZN9THBVectorI13SMetaInfoTextE6resizeEiRKS0_ _ZN9THBVectorIP16CASWDLUpdateStepE6insertEiiPKS1_
-defines _ZN9THBVectorI7SScriptE6resizeEiRKS0_ _ZN9THBVectorI7SScriptE6insertEiiPKS0_
-defines _ZNK9THBVectorI13SMetaInfoTextE3getEi _ZN9THBVectorI14SMetaInfoImageE6resizeEiRKS0_
+defines _ZN9THBVectorI13SMetaInfoTextE7reserveEi _ZN9THBVectorI13SMetaInfoTextE6resizeEiRKS0_
+defines _ZN9THBVectorIP16CASWDLUpdateStepE6insertEiiPKS1_ _ZN9THBVectorI7SScriptE6resizeEiRKS0_
+defines _ZN9THBVectorI7SScriptE6insertEiiPKS0_ _ZNK9THBVectorI13SMetaInfoTextE3getEi
+defines _ZN9THBVectorI14SMetaInfoImageE7reserveEi _ZN9THBVectorI14SMetaInfoImageE6resizeEiRKS0_
 defines _ZN9THBVectorI14SMetaInfoImageE6insertEiiPKS0_ _ZN9THBVectorI17CIniLineReferenceEC1Ei
 defines _ZNK9THBVectorI17CIniLineReferenceE3getEi _ZN9THBVectorI17CIniLineReferenceE3getEi
 defines _ZN9THBVectorI20CIniSectionReferenceE3getEi _ZN9THBVectorI17CIniLineReferenceE7reserveEi
@@ -5443,13 +5426,28 @@ defines _ZN18CGraphicsInterface8setImageEPKc _ZN18CGraphicsInterface8setPhaseEPK
 defines _ZN18CGraphicsInterface10setMessageEPKc _ZN18CGraphicsInterface11setHeadlineEPKc _ZN18CGraphicsInterfaceC1Ev
 defines _ZN18CGraphicsInterface12chooseFormatEP9_gf_layer _ZN18CGraphicsInterface8loadFontEP11_gf_contextPKc
 defines _ZN18CGraphicsInterface4initEv _ZN18CGraphicsInterface8drawTextEiiihhhPKc _ZN18CGraphicsInterface6redrawEv
-defines _ZN18CGraphicsInterface11drawPictureEPKc _GLOBAL__I__ZN18CGraphicsInterfaceC2Ev
-defines _GLOBAL__D__ZN18CGraphicsInterfaceC2Ev
-_Z41__static_initialization_and_destruction_0ii 080772e4
+defines _ZN18CGraphicsInterface11drawPictureEPKc _Z41__static_initialization_and_destruction_0ii
+defines _GLOBAL__I__ZN18CGraphicsInterfaceC2Ev _GLOBAL__D__ZN18CGraphicsInterfaceC2Ev
+_Z41__static_initialization_and_destruction_0ii 080631d4
 source src/MMI3GEmergencyApp/onoff/COnOffIPC.cpp
-defines _ZN9COnOffIPCC1Ev _ZN9COnOffIPCD1Ev _ZN9COnOffIPCD0Ev _ZN9COnOffIPC7executeEv _GLOBAL__I__ZN9COnOffIPCC2Ev
-defines _GLOBAL__D__ZN9COnOffIPCC2Ev
-_Z41__static_initialization_and_destruction_0ii 080777c8
+defines _ZN9COnOffIPCC1Ev _ZN9COnOffIPCD1Ev _ZN9COnOffIPCD0Ev _ZN9COnOffIPC7executeEv
+defines _Z41__static_initialization_and_destruction_0ii _GLOBAL__I__ZN9COnOffIPCC2Ev _GLOBAL__D__ZN9COnOffIPCC2Ev
+_Z41__static_initialization_and_destruction_0ii 08063668
+source src/MMI3GEmergencyApp/swdl/CASWDLFpgaPersistenceInfo.cpp
+defines _ZN25CASWDLFpgaPersistenceInfoC1Ev _ZN25CASWDLFpgaPersistenceInfo6searchEjRS_
+defines _ZNK25CASWDLFpgaPersistenceInfo17calculateChecksumEv _ZNK25CASWDLFpgaPersistenceInfo7isValidEv
+defines _GLOBAL__I__ZN25CASWDLFpgaPersistenceInfoC2Ev
+source src/MMI3GEmergencyApp/swdl/CASWDLScriptManager.cpp
+defines _ZN7SScriptC1Ev _ZN19CASWDLScriptManager10isFinishedEv _ZN7SScriptD1Ev _ZNK9THBVectorI9CHBStringE4findERKS0_
+defines _ZN19CASWDLScriptManager11removeFilesEv _ZN19CASWDLScriptManager8checkCrcEjPKhj
+defines _ZN19CASWDLScriptManager10readScriptER7SScriptbRK9CHBString _ZN19CASWDLScriptManager5startERK7SScript
+defines _ZN19CASWDLScriptManagerD0Ev _ZN19CASWDLScriptManagerD1Ev _ZN19CASWDLScriptManagerC1Ev
+defines _ZN19CASWDLScriptManager16isBoloModeNeededERK9CHBStringRK9THBVectorIS0_E _ZN19CASWDLScriptManager3runEb
+defines _ZN19CASWDLScriptManager9isRunningEv _ZN19CASWDLScriptManager7onTimerEj _ZN7SScriptaSERKS_
+defines _ZN19CASWDLScriptManager12queueScriptsEiRK9THBVectorI9CHBStringERKS1_RS0_I7SScriptEb
+defines _ZN19CASWDLScriptManager5queueEiRK9THBVectorI9CHBStringE _Z41__static_initialization_and_destruction_0ii
+defines _GLOBAL__I__ZN19CASWDLScriptManager10isFinishedEv _GLOBAL__D__ZN19CASWDLScriptManager10isFinishedEv
+_Z41__static_initialization_and_destruction_0ii 0806d5b0
 source src/MMI3GEmergencyApp/swdl/CEmergencySwdlDevCtrl.cpp
 defines _ZN21CEmergencySwdlDevCtrl16isFpgaInitNeededEv _ZN21CEmergencySwdlDevCtrl9writeFpgaEjj
 defines _ZThn284_N21CEmergencySwdlDevCtrl12processEventERK15CSwdlMountEvent
@@ -5475,16 +5473,16 @@ defines _ZN21CEmergencySwdlDevCtrl13getUpdateTypeERK11CSwdlString
 defines _ZN21CEmergencySwdlDevCtrl11getFileNameERK11CSwdlString _ZN21CEmergencySwdlDevCtrl12hasFpgaImageEv
 defines _ZN21CEmergencySwdlDevCtrl13getSourcePathEv _ZN21CEmergencySwdlDevCtrl8saveFileERK11CSwdlStringj
 defines _ZN21CEmergencySwdlDevCtrl13saveDirectoryERK11CSwdlStringj
-defines _ZN21CEmergencySwdlDevCtrl9saveFilesERK11CSwdlStringj _ZN21CEmergencySwdlDevCtrl8initFpgaEv
+defines _ZN21CEmergencySwdlDevCtrl9saveFilesERK11CSwdlStringj _ZN21CEmergencySwdlDevCtrl8initFpgaEv _Z9runScriptPKc
 defines _ZN21CEmergencySwdlDevCtrl16restartEfsDriverEb _ZN21CEmergencySwdlDevCtrl14copyUpdateFileEv
-defines _ZN21CEmergencySwdlDevCtrl10updateFpgaEv _ZN21CEmergencySwdlDevCtrl12programFlashEv
-defines _ZN21CEmergencySwdlDevCtrl9eraseFpgaEv _ZThn300_N21CEmergencySwdlDevCtrlD0Ev
-defines _ZThn284_N21CEmergencySwdlDevCtrlD0Ev _ZThn252_N21CEmergencySwdlDevCtrlD0Ev
-defines _ZThn244_N21CEmergencySwdlDevCtrlD0Ev _ZThn240_N21CEmergencySwdlDevCtrlD0Ev
-defines _ZThn20_N21CEmergencySwdlDevCtrlD0Ev _ZN21CEmergencySwdlDevCtrlD0Ev _ZThn300_N21CEmergencySwdlDevCtrlD1Ev
-defines _ZThn284_N21CEmergencySwdlDevCtrlD1Ev _ZThn252_N21CEmergencySwdlDevCtrlD1Ev
-defines _ZThn244_N21CEmergencySwdlDevCtrlD1Ev _ZThn240_N21CEmergencySwdlDevCtrlD1Ev
-defines _ZThn20_N21CEmergencySwdlDevCtrlD1Ev _ZN21CEmergencySwdlDevCtrlD1Ev
+defines _ZN21CEmergencySwdlDevCtrl10remountEfsEv _ZN21CEmergencySwdlDevCtrl10updateFpgaEv
+defines _ZN21CEmergencySwdlDevCtrl12programFlashEv _ZN21CEmergencySwdlDevCtrl9eraseFpgaEv
+defines _ZThn300_N21CEmergencySwdlDevCtrlD0Ev _ZThn284_N21CEmergencySwdlDevCtrlD0Ev
+defines _ZThn252_N21CEmergencySwdlDevCtrlD0Ev _ZThn244_N21CEmergencySwdlDevCtrlD0Ev
+defines _ZThn240_N21CEmergencySwdlDevCtrlD0Ev _ZThn20_N21CEmergencySwdlDevCtrlD0Ev _ZN21CEmergencySwdlDevCtrlD0Ev
+defines _ZThn300_N21CEmergencySwdlDevCtrlD1Ev _ZThn284_N21CEmergencySwdlDevCtrlD1Ev
+defines _ZThn252_N21CEmergencySwdlDevCtrlD1Ev _ZThn244_N21CEmergencySwdlDevCtrlD1Ev
+defines _ZThn240_N21CEmergencySwdlDevCtrlD1Ev _ZThn20_N21CEmergencySwdlDevCtrlD1Ev _ZN21CEmergencySwdlDevCtrlD1Ev
 defines _ZN21CEmergencySwdlDevCtrl21checkMetaInfoChecksumEv _ZN21CEmergencySwdlDevCtrl15saveUpdateLinesEv
 defines _ZN21CEmergencySwdlDevCtrl22confirmEmergencyImagesEv _ZN21CEmergencySwdlDevCtrl15saveUpdateStateEv
 defines _ZN21CEmergencySwdlDevCtrl13finishScriptsEv _ZThn300_N21CEmergencySwdlDevCtrl7onTimerEj
@@ -5505,6 +5503,9 @@ defines _ZN21CEmergencySwdlDevCtrl5startEv _ZN21CEmergencySwdlDevCtrl13startFpga
 defines _ZThn252_N21CEmergencySwdlDevCtrl10onFinishedEv _ZN21CEmergencySwdlDevCtrl10onFinishedEv
 defines _ZThn20_N21CEmergencySwdlDevCtrl11startUpdateERKhS1_ _ZN21CEmergencySwdlDevCtrl11startUpdateERKhS1_
 defines _ZN21CEmergencySwdlDevCtrlC1Ev _Z41__static_initialization_and_destruction_0ii
+defines _GLOBAL__I__ZN21CEmergencySwdlDevCtrl14sMetaInfoMutexE _GLOBAL__D__ZN21CEmergencySwdlDevCtrl14sMetaInfoMutexE
+defines _ZN9THBVectorIjE9push_backERKj
+_Z41__static_initialization_and_destruction_0ii 0806b104
 source src/MMI3GEmergencyApp/swdl/CSwdlString.cpp
 defines _ZN11CSwdlStringC1Ev _ZN11CSwdlStringC1EPKc _ZN11CSwdlStringC1ERK9CHBString _ZNK11CSwdlString9getBufferEv
 defines _ZN11CSwdlStringlsERKS_

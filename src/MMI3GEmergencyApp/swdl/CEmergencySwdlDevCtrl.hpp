@@ -89,6 +89,7 @@ public:
     virtual void onRead(Int32 requestID, UInt32 count);
     virtual void onFileError(Int32 error, Int32 code, CSwdlString const& fileName);
     static CASWDLMetaInfo* getMetaInfo();
+    static CSwdlString getSourcePath();
     static CSwdlString getDeviceName();
     static UInt8 getHwIndex();
     static CSwdlString getUpdateType(CSwdlString const& image);
@@ -123,7 +124,6 @@ private:
     bool isVariantIgnored();
     CSwdlString getFileName(CSwdlString const& image);
     bool hasFpgaImage();
-    CSwdlString getSourcePath();
     Int32 saveFile(CSwdlString const& path, UInt32 address);
     Int32 saveDirectory(CSwdlString const& path, UInt32 address);
     Int32 saveFiles(CSwdlString const& path, UInt32 address);

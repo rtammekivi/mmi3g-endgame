@@ -5,11 +5,10 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "framework/core/base/HBError.hpp"
+#include "swdl/SwdlAssert.hpp"
+#include "swdl/SwdlRetry.hpp"
 #include "swdl/CEmergencySwdlDevCtrl.hpp"
 #include "swdl/CSwdlFile.hpp"
-
-#define HB_CHEAP_VERIFY(condition) ((condition) ? true : (doCheapAssert(__LINE__, HB_SOURCE_FILE), false))
 
 CHBMutex CEmergencySwdlDevCtrl::sMetaInfoMutex(true, false);
 CHBString CEmergencySwdlDevCtrl::sFlashThreadName("SwdlDevCtrlFlashWorkerThread");
@@ -845,7 +844,7 @@ void CEmergencySwdlDevCtrl::initFpga()
 
 void runScript(char const* pName)
 {
-    Int32 result = system(pName);
+    Int32 result = runCommand(pName);
     if (result == -1)
     {
 #line 2071
@@ -940,17 +939,17 @@ void CEmergencySwdlDevCtrl::remountEfs()
     CSwdlString path("/HBpersistence/SWDL/checkEfs.txt");
     out.remove(path);
     out.create(path);
-    int file = open(path.getBuffer(), 0x302, 0x1b6);
+    int file = retryOpen(path.getBuffer(), 0x302, 0x1b6);
     if (file == -1)
     {
         printf("Opening %s failed (%d %d). We assume production mode and remount the flash\n", path.getBuffer(), file,
             errno);
-        system("mount_efs_rw.sh");
+        runCommand("mount_efs_rw.sh");
     }
     else
     {
         printf("We assume production mode is not active\n");
-        close(file);
+        retryClose(file);
         out.remove(path);
     }
 }
