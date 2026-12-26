@@ -760,10 +760,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `?:`, `else if` chains, nested `if`s, `bool` `expect` and the cse flags tried.
 - `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
   `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
-  `CTransTel::setHeader` (0x80646cc): 50 of 65, the original keeps the header pointer in r10 and builds `+4`,
-  `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
-  `append` (0x8064c80) 58 of 72: the result
-  variable and argument registers are allocated differently (early-return and `int r` forms tried).
 - `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CDrLogCodec`'s `Begin`
   and `Finish` (0x8067250, 0x80672cc) are drafted there too: `Begin` keeps `&mBits` apart for the first call. `CDrLog::Encode` (0x8065180, the
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
