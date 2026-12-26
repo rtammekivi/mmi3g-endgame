@@ -11145,6 +11145,7 @@ split src/MMI3GApplication/nav/CMostHistory.cc
 split src/MMI3GApplication/nav/CMostScreens.cc
 0938d6f0 src/MMI3GApplication/nav/CMostScreens_handle.cc .rodata=09a1e77c
 split src/MMI3GApplication/nav/CMostScreens_init.cc
+split src/MMI3GApplication/nav/CMostScreens_showPage.cc
 split src/MMI3GApplication/nav/CMostScreens_timer.cc
 split src/MMI3GApplication/nav/CNavTelegramWriter.cc
 split src/MMI3GApplication/nav/CStreamData_sections.cc
