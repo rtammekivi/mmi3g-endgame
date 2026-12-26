@@ -53,9 +53,9 @@ its `main.c` skeleton (`research/SSSProcess.md`).
 
 ## libhybrid
 
-Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the
-array/string callbacks after them, the a2dg/hwg engine (`0xc070`-`0x46bbc`) and the non-PIC object at the end.
-GCC 3.4.4 `-O -fno-delayed-branch -fPIC` (`research/libhybrid.md`).
+Hybrid Graphics' JNI library (`lsd/libhybrid.so`), 1214 functions on the High and 1369 on the Basic. Left are
+`vgDrawPath`, `vgiRadialSpan` and `vgiRasterCoverage` on both, `hgBitmapScan` on the Basic, and the engine's constant
+tables. GCC 3.3.5 `-O -fno-delayed-branch -fPIC` (`research/libhybrid.md`).
 
 ## libsse
 
@@ -176,8 +176,8 @@ functions go to C one file each (`research/videotest.md`).
 verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `research/<name>.md` for its notes.
 
-- The Basic's own builds of binaries the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
-  100 KB) and `libhybrid.so` (`efs-system/lsd`).
+- The Basic's own build of a binary the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
+  100 KB).
 - Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
 - `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 

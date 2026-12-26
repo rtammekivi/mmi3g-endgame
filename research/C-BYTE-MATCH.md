@@ -13398,3 +13398,10 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   blocks and set with `flag = 0; if (a && b) flag = 1;`. `flag = a && b` leaves the flag in a separate temporary per block (`0823dba4`).
 - **A counting loop entered with `bra` to its test although the counter starts at a constant**: the condition contains a call, e.g. an inline
   `checkCount(i)` that calls `longjmp` past the limit, so the test is not copied to the loop entry (`0823dba4`).
+- **Calls to trivial accessors sit ahead of a loop although the source calls them inside**: GCC marks a `static` function that only reads
+  memory as pure once it has compiled it and hoists its calls. Keep the accessors `static` in the caller's file, defined before it; in
+  another file or global under `-fPIC` the calls stay in the loop (libhybrid's `bitmapfont.c`).
+- **Zero stores between a compare and its branch** (`tst r8,r8; mov #0,r0; mov.l r0,...; bt`): if-conversion moved the short block after the
+  test up. Write `if (c) return f(); w = 0; h = 0;`, not the assignments first (libhybrid's `hgBitmapFontRender`).
+- **Two scratch registers swapped around a call's result**: try the callee's narrower return type (`unsigned short` for `unsigned`), which
+  changes the pseudos around the call (libhybrid's `hgBitmapFindGlyph`).

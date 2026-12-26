@@ -1,8 +1,9 @@
 # libhybrid
 
 Hybrid Graphics' Java binding library (`lsd/libhybrid.so`): the `fi.hybrid.a2dg` and `fi.hybrid.hwg` natives and
-the 2D/OpenGL ES engine behind them. `make libhybrid hnav` is byte identical; the JNI wrappers are C, the rest is asm
-generated from the firmware file.
+the 2D/OpenGL ES engine behind them. `make libhybrid hnav` and `make libhybrid bnav` are byte
+identical. Everything is C except `vgDrawPath`, `vgiRadialSpan` and `vgiRasterCoverage` on both, `hgBitmapScan` on the
+Basic, and the engine's constant tables, which come as asm from the firmware file.
 
 ## The Basic's build
 
@@ -16,11 +17,31 @@ same sources with another graphics backend. Files both compile are in `src/libhy
 | only on the Basic | 175 | 34344 |
 | only on the High | 20 | 0 (6112 on the High) |
 
-- The Basic has 1369 functions, the High 1214. It links no `libGLES_CM.so.1` and `libEGL.so.6`: the renderer
-  (`0x7934`-`0xf360`) draws through `libgf.so.1` (`gf_draw_rect`, `gf_draw_blit2`), without the High's OpenGL ES one.
-- About 26 KB of the Basic-only code is zlib 1.2.2, linked statically and not PIC: `0x43d14`-`0x467e0` and
-  `0x4a2d8`-`0x4dcc8`.
+- The Basic has 1369 functions (1365 in C), the High 1214 (1211). 7 of the 51 changed functions differ only in `.bss`
+  offsets and share their source.
+- `name <symbol> <address>` lines in a link description give the addresses of symbols still in asm, so a shared source
+  needs no `__asm__("FUN_...")` label with one firmware's address. A name also exported by a linked library must not be
+  reused: the engine's own EGL is `hgEgl*`, or the imports of `libEGL.so.6` disappear.
+- It links no `libGLES_CM.so.1` and `libEGL.so.6`. `bnav/renderer.c` (`0xe170`-`0xeb60`) fills the same 23-entry
+  `hglFunctions` table as the High's with `libgf.so.1` calls: a mesh is a quad list drawn with `gf_draw_blit2`, or
+  `gf_draw_rect` through an alpha map for 8-bit textures; the stencil and pixel read entries do nothing.
+  The `gf` backend (`gftarget.c`, `gfgetgl.c`, `gfdisplay.c`, `gfswap.c`) is the High's without the EGL half and with
+  an extra `outOfMemory` argument from the target functions up.
+- `HWGFont` calls its face through an `HWGFontFunctions` table: `bnav/fontfunctions.c` holds the T2K one,
+  `bnav/bitmapfont.c` (`0x7958`-`0x93e0`) the one for `.font.gz` bitmap fonts. Those files are gzip streams of tagged
+  chunks (`FONT`, `PARA`, `METR`, `GLYP`, `RWFM`, `RWDT`, `RWD4`, `KERN`, `KERH`) with 4 bits per pixel; glyph edges are
+  found from marker rows in the pixel data. `bitmapfont.c` has to stay one file: its `static` accessors are pure to GCC
+  only there, which hoists their calls out of loops.
+- zlib 1.2.2 (`gzio`, `inflate`, `inftrees`, `zutil` at `0x43d14`-`0x467e0`; `crc32`, `deflate`, `inffast`, `trees`,
+  `compress`, `adler32` at `0x4a2d8`-`0x4dcc8`) is the unchanged upstream source, `$GCC_3_3_QNX` `-Os
+  -fno-delayed-branch` without `-fPIC` and `-ffunction-sections`, fetched into `.cache` by the build.
 - `.comment` opens with a `GCC: (GNU) 3.3.5 (qnx-nto)` entry ahead of the three 3.4.4 ones.
+
+Parked: `hgBitmapScan` (`0x819c`, 616 bytes) is spliced into `bitmapfont.c`'s object from the firmware file (the `park`
+line of the link description); its C is there and has the right length. Only `tag[4] = 0;` differs: the original has the
+zero in `r2` and the address in `r1`, ours the other way round. Ruled out: declaration order, a struct or a longer buffer
+for the tag, other `char` types, a zero from a variable, a pointer to the tag, inline read helpers, `while`, `goto` and
+`else` loop shapes, `return` for `break`, and the functions compiled before it.
 
 ## The High's build
 
@@ -50,15 +71,15 @@ same sources with another graphics backend. Files both compile are in `src/libhy
   natives that take the context as an argument copy it into their own `ctx` local. Flag accessors are
   `static __inline__` helpers in `hgj.h` (the setter's invalidate is an inlined parameter copy, `mov r8,r6`).
   `HGJArray.type` selects the Release function (byte, short, int, float), `write` its mode (`0` or `JNI_ABORT`).
-- `platform.c` (`0xc31c`-`0xe688`, `.rodata` `0x4797c`-`0x47bf8`) is the OpenGL ES renderer (`hgl.h`): extension
+- `hnav/renderer.c` and the shared `imageload.c` (`0xc31c`-`0xe688`, `.rodata` `0x4797c`-`0x47bf8`) are the OpenGL ES renderer (`hnav/hgl.h`): extension
   checks, the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport, textures
   and meshes, then the libimg image loader.
   Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`. Its `.data` is the
   two function tables the core reaches through `hglGetFunctions` and `hgiGetFunctions` (`0x4b948`-`0x4b9bc`).
   Its `.rodata` is in the order GCC emits it: a file-scope `static const` (`hgiEndian`) where it is defined, a
   literal with its function.
-- `gf.c` (`0xe688`-`0xf318`, `.rodata` `0x47bf8`-`0x47c64`, `.data` from `0x4b9bc`) is the gf/EGL display
-  backend and the directory listing. `"error with clock"` has no user left and is a top-level `.string`.
+- The `gf*.c` files (`gf.h`, `hnav/egl.h`; `0xe688`-`0xf038`, `.data` from `0x4b9bc`) are the gf/EGL display
+  backend, `dirlist.c` (to `0xf318`) the directory listing. `"error with clock"` has no user left and is a top-level `.string`.
 - `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
   console and slog output and `malloc`.
 - The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:
@@ -95,7 +116,7 @@ same sources with another graphics backend. Files both compile are in `src/libhy
   `!= 0` (`negc`), a null test `!(p == 0)` an inline `hwgIsNull`. A parameter copied into a local after the first
   field load (`int id = rid;`) moves its register copy behind that load.
 - `context.c` (`0x15b28`-`0x16620`, `.rodata` `0x48270`-`0x48398`, `.data` `0x4ba30`-`0x4ba34`) is `HWGContextImpl`
-  (`hwg.h`: the renderer function table is `platform.c`'s `hglFunctions`, the display behind `context->display`).
+  (`hwg.h`: the renderer function table is `renderer.c`'s `hglFunctions`, the display behind `context->display`).
   A product used twice is a local; a struct filled for a call reads its fields into locals first.
 - `drawable.c` (`0x16620`-`0x185e4`, `.rodata` `0x48398`-`0x48478`) is the `HWGDrawable` base (full layout in
   `hgj.h`). Its `.rodata` ends with two function-scope `float[18]` 3x3 offset tables (`1.5`, `2.25`) of the shadow
@@ -118,7 +139,7 @@ same sources with another graphics backend. Files both compile are in `src/libhy
   `switch` with `case 0: return 0;`. `loadqueue.c` (`0x19c34`-`0x1a184`, `.rodata` `0x485bc`-`0x485d8`) is the
   loader thread and its two batch lists, ending with its own context getter. A loop test reached from the bottom
   that jumps back to a test at the top of the body is a `for` with `if (...) break;` first.
-- `hwgplatform.c` (`0x1a184`-`0x1ab54`, `.rodata` `0x485d8`-`0x487bc`) is `HWGPlatform` (version check, font
+- The `hwgplatform*.c` files, `hwgpathlist.c`, `hwgversion.c` and `hwgdisplay.c` (`0x1a184`-`0x1ab54`, `.rodata` `0x485d8`-`0x487bc`) are `HWGPlatform` (version check, font
   path list, displays, current context and surface, image backend, load queue) and `HWGDisplay`; `surface.c`
   (`0x1ab54`-`0x1ace4`, `.rodata` `0x487bc`-`0x487dc`) is `HWGPlatformSurfaceImpl`. `HWGDisplay_create` frees
   and clears the platform instead of the display on failure, as in the original.
