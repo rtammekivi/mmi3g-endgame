@@ -838,11 +838,9 @@ they wait for a separate agent with a fresh approach.
   Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
   `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
   **Hard-parked.** Rounds h2, h4, h8, hp12. `FUN_081212c0` (probe: open, per-track type/scale/duration/fps, `NvEsInfo` fill, SPS flags,
-  `park/nv_es_probe.cc`): block layout and the case order match, 394 of 880 halfwords from register allocation (437 before
-  `-fno-strict-aliasing`).
+  `park/nv_es_probe.cc`): block layout and the case order match, 350 of 880 halfwords (no asm, default flags; `d->ntracks = 0` before `trk = 0`; entire second half from SPS scan/video/audio/epilogue is byte-identical).
   The original keeps `&dts` in r8 across `__udivdi3_i4` and the second sample count and spills `&rate[slot]`
-  (frame 124); ours leaves the `&dts` pseudo (3 refs) unallocated and gives r8 to `&rate[slot]` (4 refs), frame
-  120, and every spill slot from `&rate` on is 4 lower. No `__asm__ volatile ("")` position changes the frame; a
+  (frame 124); ours leaves `&dts` (pseudo 605: 3 refs, `floor_log2(3)=1`, length 92) unallocated and gives r8 to `&rate[slot]` (pseudo 365: 4 refs, `floor_log2(4)=2`, length 92), frame 120. Ruled out: `(dts+dur)` order, `s64 dts`, `uchar n`, `uint i`, `for (int i)`, `NvEsDmx::probe()`, `const d`, `if/else` instead of `switch`, `u64` casts, `expect` on loop `r`, `float *rp = &d->rate[slot]` before `nsamp` (gives frame 124 & 339/880 but spills `rp` before `mp4_media_sample_count` instead of after). No `__asm__ volatile ("")` position changes the frame; a
   `u64[1]`/`u64[2]` for the timestamps, a `float *` for the rate slot and a temp for the sum don't help. Also
   open: the fail path's `bt` to the `r ? 0x8000000a : 0` test where ours has `bf` to the return (every `if`/`goto`
   form and `__builtin_expect` tried). Typed `Mp4Track *`/`Mp4Media *` locals let the `d->file` load schedule above
