@@ -22,6 +22,7 @@ int statisticsInit(unsigned startTime) __asm__("FUN_0804b720");
 void statisticsTrace(void) __asm__("FUN_0804bb80");
 void ipcExit(int status) __asm__("FUN_08047080");
 void ipcSignal(int id) __asm__("FUN_08047680");
+int main(int argc, char **argv) __asm__("FUN_080471a0");
 
 void ipcExit(int status)
 {

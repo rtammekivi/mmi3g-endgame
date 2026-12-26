@@ -59,6 +59,11 @@ CIOSObject *CDebug::cast(const CClassInfo *info)
     return CContainer::cast(info);
 }
 
+int CDebug::threadInit()
+{
+    return mThread.start((IRunnable *)(CThreadOwner *)this);
+}
+
 int CDebug::threadRun()
 {
     if (multicoreReady == 0) {
