@@ -3341,11 +3341,6 @@ Parked:
 ## MOST properties and connectivity (0x8500000-0x852ffff, `most/`)
 
 - Parked:
-  - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
-    with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
-    Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
-    Retry: the operation types last (after `m_1ac`) gives the firmware's tail but moves the 0x1a8 load ahead of the
-    `m_14` store (12 lines); 38 flags and 30 branch weights change neither form.
   - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
     `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
     and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
@@ -3949,9 +3944,6 @@ Parked functions, with the best attempt and what was ruled out:
   With the text pointer set behind the clamp (after `last`, or in the `for` init) the order is right and two lines are
   left: ours keeps the header in `r6` and adds 17 in place, the original holds it in `r0` and copies. Ruled out there: a
   second load of the header for the pointer (with and without the header variable), `&m_16 + 1`, a cast plus 17.
-- `081b914c` (`CTMCServiceListProperty` ctor, 13 lines, schedule only): the sibling `081b9034` matches from the same source; here
-  rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
-  Also ruled out: chained assignment of the two sizes, a pointer to the sizes, a named size (int, char, const), a loop.
 
 
 ## Hydra server (0x80b)
