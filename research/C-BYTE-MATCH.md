@@ -13129,3 +13129,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   its place shifts live lengths and the reload-register rotation, so sweep the declaration's position.
 - `ga_mb *q = c->mbs; ga_mb *m = (ga_mb *)(i * 112 + (int)q);` gives "base loaded first, product + base" sums;
   `&q[i]` ties the sum to the base register instead.
+- **A copy `mov r3,r11` where cse would use one register for both**: the second variable is a redundant expression of the first
+  (`b % 2`, `b != 0` of an `idx & 1`), which only combine folds to a copy, after cse.
+- Two registers swapped by a close global-allocation priority: put the block's condition in an inline predicate
+  (`gt_is_field(s)`, `gt_is_frame(s)`) or the statement in an inline helper taking a pointer (`gt_adjust(&mvc, mode)`); both
+  change block frequencies and reference counts, not the code (`nv_h264_direct_temporal.cc`, 87 to 0).

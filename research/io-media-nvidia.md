@@ -2254,13 +2254,6 @@ they wait for a separate agent with a fresh approach.
   hp30: without its five asm lines the draft is the same 132. greg ranks `ref` (r10, ~1052: 5 refs over 57 insns)
   above `cur` (r12, ~339) where the original has `cur` r10 and `ref` r12; asm uses and launders of `cur`, `ref`, `s`,
   `cpar`, `p0`, `p1` at every statement (greedy, three rounds) reach 127 without flipping them.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_direct_temporal.cc` (`FUN_081e3320`, temporal direct, the sibling of the implicit weights):
-  105 of 416 halfwords, frame, flow, block layout and the global allocation match. The current POC and the parity
-  sit in r10/r11 because the POC results reuse their variables (`cpar = FieldPoc(cur, cpar != 0); cur =
-  FieldPoc(r1...)`), and the long path stores `mv[3] = 0` crossjumped into the scaled path's last store. `&mvc`
-  only beats `r` for r13 with an `__asm__` use in the field arm; the rest is regrename: the field arm's Poc call
-  takes r10 for the function address where the original takes r11, and the arm keeps `idx & 1` in r3 with a copy
-  into r11. Arm order, the parity `if` forms, `*const` parameters and the single `-fno-*` flags don't move it.
 - `nv_h264_pred_mv.cc` (motion-vector prediction with the 16x8/8x16 rules): separate neighbour locals (a `{n, x,
   y, mv, ref}` struct per neighbour lets cse address `C.ref` and `C.mv` from `&B.ref`), element-wise `out` copies,
   and the `w == h` call first as its own then-arm, the four rules and the shared call in the `else`.
