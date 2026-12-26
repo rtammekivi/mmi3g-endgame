@@ -189,6 +189,7 @@
 08057708 src/SSSProcess/prompter/prompterDisplayText.c
 08057904 src/SSSProcess/prompter/prompterLoadOTD.c
 08057d80 src/SSSProcess/prompter/prompterReceiveCtrlMsg.c
+080584cc src/SSSProcess/prompter/prompterInitConceptPrompting.c
 080587d8 src/SSSProcess/prompter/prompterSetPromptInstancesInComp.c
 0805b004 src/SSSProcess/prompter/prompterSetErrorAndSendResp.c
 0805b098 src/SSSProcess/prompterSendPlayTTSWaitDomainResp.c
