@@ -943,6 +943,7 @@
 081109c0 src/io-media-nvidia/nv_ipc_capture_init.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
 08110ce0 src/io-media-nvidia/nv_ipc_capture_acquire.cc .gcc_except_table=0837c310
+08110fe0 src/io-media-nvidia/nv_ipc_layer_acquire.cc
 08111640 src/io-media-nvidia/nv_ipc_capture_ops.cc
 081121c0 src/io-media-nvidia/nv_ipc_zoom.cc
 08112300 src/io-media-nvidia/nv_ipc_capture_cb.cc
@@ -1061,6 +1062,7 @@
 08128720 src/io-media-nvidia/nv_ps_stream_pack.cc
 08128c40 src/io-media-nvidia/nv_ps_stream_sys_header.cc
 08128ce0 src/io-media-nvidia/nv_ps_stream_seq_header.cc
+08129120 src/io-media-nvidia/nv_ps_stream_pes.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
 08129900 src/io-media-nvidia/nv_ps_stream_mpeg1_header.cc
 08129bc0 src/io-media-nvidia/nv_ps_stream_mpeg2_header.cc

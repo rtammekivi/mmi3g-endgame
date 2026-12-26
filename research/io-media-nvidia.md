@@ -740,6 +740,18 @@ they wait for a separate agent with a fresh approach.
   ours duplicates the epilogue for the first return. One combined `if` for the four checks is no closer. The
   mode struct is zeroed from +12 and then assigned (`= {1, w, h}`), the monitor maps 0-3 to 1, 2, 3, 0.
   hp27: strict aliasing is 588 (from 559); a virtual base on `NvRenderCb` under `-fno-strict-aliasing` is 556, on `CNvmRenderManagerBase` 559.
+  neon4: down to 8/800 (`first at +0x11e`) with default flags (`-O2 -fomit-frame-pointer -frename-registers`, no asm/volatile).
+  Matched 792/800 halfwords (lines 1..144 and 159..800 byte-identical): four separate `if (__builtin_expect(..., 0)) return 0x8000000f;`,
+  plain `if (nv_trace_guard == 0)`, `if / else if` chains for both `c->monitor` blocks, `CNvmRenderManager::SetOutput` with virtual
+  `NvRenderIf::create(..., c->direct ? this : 0, c->direct == 0, rp->size.w, rp->size.h, &info)` (cast after ternary gives the null-safe
+  `tst r14, r14` base adjust; separate `w, h` args match the arg push order), `NvOutInfo info` before `NvRect r`, `NvPoint` (`int`) +
+  `NvSize` (`unsigned long`), distinct enums for `monitor`/`x0`/`x16`/`x24`, `long id`, and `m.x24` before `m.x16`.
+  Remaining 8 halfwords (lines 145, 147, 153-158): `(r11, r13)` vs `(r6, r4)` and `r.size` stores (`@(32,r15)/@(36,r15)`) vs `rect.pos`
+  stores (`@(16,r14)/@(20,r14)`) are swapped because `rp->pos = r.pos` precedes `r.size = w, h` in `24.greg` (putting `449` live across `w, h`
+  so `442` takes `r7` and forces `rp` into `r5`, but making `449` close before `w, h` in `rnreg`). Ruled out: `r.size` before `rp->pos`
+  (drops `rp` back to `r7`, 53/800), temp `NvPoint p = r.pos` between them (CSE forwards past `r.size` even with same alias set because stack
+  offsets are disjoint, 53-61/800), `NvRect` ctors/`operator=` (43-54/800), `int/uint/ulong/uchar` or ternary `windowed` (still folds `movt r7`
+  after `rp` dies, 43/800), `memcpy` (60/800), `NvSize` by value (57-70/800).
 - NvHmsf time (`nv_hmsf_time.cc`, 150 frames/s): `operator+`/`-` inline the default ctor while it is also emitted out
   of line, reproduced with a tag ctor `NvHmsf(Zero) { Set(0,0,0,0); }`; `==`/`!=` share a `bool r = false; if (...)
   r = true;` helper. Files whose functions are all mangled members define the layout names with global `.set`, and are
@@ -761,14 +773,11 @@ they wait for a separate agent with a fresh approach.
   0x1fc ones) and zero the IPC messages with `__builtin_memset` after `int h = 0`, the message's last word `long`.
   AcquireCaptureUnit (`nv_ipc_capture_acquire.cc`) writes `has_a` through `((NvIpcBlk *)((char *)this + 124))`, which
   reloads `this` from its slot as the original does, where a `blk` pointer local is spilled and reloaded.
-  Parked in `src/io-media-nvidia/park/`: **Hard-parked.** Rounds h2, h4, h8, hp12. `FUN_08110fe0`
-  (LayerAcquire, `park/nv_ipc_layer_acquire.cc`, 378 normalized lines of 816): `st.h1`/`h2`/`ps.id` from the
-  request, a `{-1, -1, -1, 0}` surface config passed by value to display slot 2, `shm_attach`, the per-buffer
-  layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
-  `blk`/`st`/`ps` pointer locals) give the original's `this` r9, request r10; left: the original keeps the
-  `nv_trace_print` address in r13 from the first print into both early error prints (one shared tail) and its
-  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code.
-  hp12: `ps.id = req->id` one statement later, 326 to 323 ld.py lines.
+  LayerAcquire (`nv_ipc_layer_acquire.cc`, `FUN_08110fe0`): matched with nested `if (!*res) { ... } else { ... }`
+  and `break` (instead of `goto out`, keeping `nv_trace_print` in r13 for the shared early error tail and
+  `&ps.handle[j]` in r13 in the second loop, 28-byte frame), `st.h1`/`h2` as `int` assigned before `ps.id`, and
+  `c.x = 1` assigned last.
+  Parked in `src/io-media-nvidia/park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store. Clean `virtual` `NvDev::set`, `NvRect` sub-structs with inline
   `Set()`, `long busy`, `c.x0`/`c.x16`/`c.x24` in `if/else`, and `c.x20 = st.busy` drop it to 20 of 336 (saved in
@@ -865,14 +874,10 @@ they wait for a separate agent with a fresh approach.
   ReadPts (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
   `nv_ps_stream_mpeg1_header.cc` (MPEG-1 header, 0x8129900): the stuffing loop is a rotated `while
   (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15)` and `hdrlen` is set in an `if`/`else` (the
-  `?:` form reloads `r` and drops the `shld` test). Parked:
-  **Hard-parked.** Rounds h2, h4, h8, hp12, hp18. `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
-  the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
-  and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
-  failed-header return, `x15c ? x15c / 27 : 0` (its join makes the `x17c` reload), `x184 < p`. Left: the
-  `0x8000000a` default return is speculated before the `x148 == 2` branch by ce2 (`find_if_case_2`; the original
-  keeps it out of line), and the `t >= x174 ? t : 0` select of `x160` (a `v = 0; if (...) v = t` form gives the
-  original's zero-then-copy but shortens the code elsewhere).
+  `?:` form reloads `r` and drops the `shld` test).
+  `nv_ps_stream_pes.cc` (PES header, `FUN_08129120`): matched under default flags (no `-fno-if-conversion`)
+  with `switch (__builtin_expect(x148, 2))`, `ToTime(t)` (`if (t < x174) return 0; return x17c + (t - x174);`)
+  and `Time(s, d)` (matching `nv_ps_stream_pack.cc`), and direct `fileoff` without a local `p`. Parked:
   hp12 (ld.py 358/130 to 234/113): the clearing stores in the order `x128, x134, x12c, x138` (the original stores
   `x138` first after scheduling; a permutation of the run found it, adjacent swaps did not) and three
   `__builtin_expect`s (`x174 == 0` true, `v` false, `Time()` true). The default-return speculation stays with a
