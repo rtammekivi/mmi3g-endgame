@@ -1,6 +1,8 @@
 #ifndef HGL_H
 #define HGL_H
 
+#include "hglquad.h"
+
 typedef unsigned int GLenum;
 typedef unsigned char GLboolean;
 typedef unsigned int GLbitfield;
@@ -169,13 +171,13 @@ typedef struct HGLBuffer {
     unsigned int type;
 } HGLBuffer;
 
-typedef struct HGLTexture {
+struct HGLTexture {
     int id;
     GLuint name;
     int format;
     int width;
     int height;
-} HGLTexture;
+};
 
 typedef struct HGLMeshPart {
     HGLBuffer indices;
@@ -189,17 +191,5 @@ typedef struct HGLMesh {
     HGLBuffer *colors;
     int nparts;
 } HGLMesh;
-
-typedef struct HGLQuad {
-    HGLTexture *texture;
-    int sx;
-    int sy;
-    int sw;
-    int sh;
-    float x;
-    float y;
-    float w;
-    float h;
-} HGLQuad;
 
 #endif

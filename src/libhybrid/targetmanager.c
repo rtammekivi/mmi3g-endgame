@@ -81,9 +81,9 @@ static EGLConfig hgTargetManagerBetterConfig(EGLConfig a, EGLConfig b, EGLDispla
     int sizeA;
     int sizeB;
 
-    if (!eglGetConfigAttrib(dpy, b, EGL_COLOR_BUFFER_TYPE, &typeB))
+    if (!hgEglGetConfigAttrib(dpy, b, EGL_COLOR_BUFFER_TYPE, &typeB))
         return a;
-    if (!eglGetConfigAttrib(dpy, a, EGL_COLOR_BUFFER_TYPE, &typeA))
+    if (!hgEglGetConfigAttrib(dpy, a, EGL_COLOR_BUFFER_TYPE, &typeA))
         return b;
     if (typeA == EGL_RGB_BUFFER && typeB != typeA)
         return a;
@@ -92,36 +92,36 @@ static EGLConfig hgTargetManagerBetterConfig(EGLConfig a, EGLConfig b, EGLDispla
     sizeA = 0;
     sizeB = 0;
     v = 0;
-    if (!eglGetConfigAttrib(dpy, b, EGL_RED_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, b, EGL_RED_SIZE, &v))
         return a;
     sizeB += v;
-    if (!eglGetConfigAttrib(dpy, b, EGL_GREEN_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, b, EGL_GREEN_SIZE, &v))
         return a;
     sizeB += v;
-    if (!eglGetConfigAttrib(dpy, b, EGL_BLUE_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, b, EGL_BLUE_SIZE, &v))
         return a;
     sizeB += v;
-    if (!eglGetConfigAttrib(dpy, b, EGL_LUMINANCE_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, b, EGL_LUMINANCE_SIZE, &v))
         return a;
     sizeB += v;
     colorB = sizeB;
-    if (!eglGetConfigAttrib(dpy, b, EGL_ALPHA_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, b, EGL_ALPHA_SIZE, &v))
         return a;
     sizeB += v;
-    if (!eglGetConfigAttrib(dpy, a, EGL_RED_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, a, EGL_RED_SIZE, &v))
         return b;
     sizeA += v;
-    if (!eglGetConfigAttrib(dpy, a, EGL_GREEN_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, a, EGL_GREEN_SIZE, &v))
         return b;
     sizeA += v;
-    if (!eglGetConfigAttrib(dpy, a, EGL_BLUE_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, a, EGL_BLUE_SIZE, &v))
         return b;
     sizeA += v;
-    if (!eglGetConfigAttrib(dpy, a, EGL_LUMINANCE_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, a, EGL_LUMINANCE_SIZE, &v))
         return b;
     sizeA += v;
     colorA = sizeA;
-    if (!eglGetConfigAttrib(dpy, a, EGL_ALPHA_SIZE, &v))
+    if (!hgEglGetConfigAttrib(dpy, a, EGL_ALPHA_SIZE, &v))
         return b;
     sizeA += v;
     if (sizeA > sizeB || colorA > colorB)
@@ -137,13 +137,13 @@ static int hgTargetManagerChooseConfig(const int *attribs, EGLConfig *out, EGLDi
 
     if (attribs == 0 || out == 0)
         return 0;
-    eglGetConfigs(dpy, 0, 0, &n);
-    if (eglGetError() != EGL_SUCCESS || n <= 0)
+    hgEglGetConfigs(dpy, 0, 0, &n);
+    if (hgEglGetError() != EGL_SUCCESS || n <= 0)
         return 0;
     configs = __builtin_alloca(n * sizeof(EGLConfig));
     i = *(volatile int *)&n;
-    eglChooseConfig(dpy, attribs, configs, i, &n);
-    if (eglGetError() != EGL_SUCCESS || n <= 0)
+    hgEglChooseConfig(dpy, attribs, configs, i, &n);
+    if (hgEglGetError() != EGL_SUCCESS || n <= 0)
         return 0;
     *out = configs[0];
     for (i = 1; i < n; i++)
@@ -170,10 +170,10 @@ HGTargetManager *hgTargetManagerCreate(void *ctx)
         }
     }
     if (tm != 0 && ok) {
-        tm->display = eglGetDisplay(0);
-        eglInitialize(tm->display, &major, &minor);
-        eglBindAPI(EGL_OPENVG_API);
-        if (eglGetError() != EGL_SUCCESS)
+        tm->display = hgEglGetDisplay(0);
+        hgEglInitialize(tm->display, &major, &minor);
+        hgEglBindAPI(EGL_OPENVG_API);
+        if (hgEglGetError() != EGL_SUCCESS)
             ok = 0;
         else {
             tm->pbuffer = hgTargetManagerCreatePbuffer(tm);
@@ -207,13 +207,13 @@ void hgTargetManagerDestroy(HGTargetManager *tm)
 
     if (tm->pbuffer != 0)
         hgTargetManagerMakeCurrent(tm, tm->pbuffer);
-    eglMakeCurrent(tm->display, 0, 0, 0);
-    eglDestroyContext(tm->display, tm->context);
-    eglTerminate(tm->display);
+    hgEglMakeCurrent(tm->display, 0, 0, 0);
+    hgEglDestroyContext(tm->display, tm->context);
+    hgEglTerminate(tm->display);
     for (i = 0; i < 10; i++)
         hgTargetManagerDestroySurface(tm, tm->surfaces[i]);
     hgTargetManagerDestroySurface(tm, tm->pbuffer);
-    eglReleaseThread();
+    hgEglReleaseThread();
     if (tm->state != 0) {
         if (tm->state->dashPattern != 0)
             hgFree(ctx, tm->state->dashPattern);
@@ -225,7 +225,7 @@ void hgTargetManagerDestroy(HGTargetManager *tm)
 static void hgTargetManagerDestroySurface(HGTargetManager *tm, HGSurface *s)
 {
     if (s != 0) {
-        eglDestroySurface(tm->display, s->surface);
+        hgEglDestroySurface(tm->display, s->surface);
         hgFree(tm->ctx, s);
     }
 }
@@ -256,7 +256,7 @@ static HGSurface *hgTargetManagerCreatePbuffer(HGTargetManager *tm)
         hgFree(tm->ctx, s);
         return 0;
     }
-    s->surface = eglCreatePbufferSurface(tm->display, s->config, pbufferAttribs);
+    s->surface = hgEglCreatePbufferSurface(tm->display, s->config, pbufferAttribs);
     if (s->surface == 0) {
         hgFree(tm->ctx, s);
         return 0;
@@ -376,7 +376,7 @@ static HGSurface *hgTargetManagerCreateSurface(HGTargetManager *tm, HGTarget *t)
         *p++ = 0;
     }
     *p = EGL_NONE;
-    s->surface = eglCreateImageSurfaceHG(tm->display, t->buffer, s->config, attribs);
+    s->surface = hgEglCreateImageSurfaceHG(tm->display, t->buffer, s->config, attribs);
     if (s->surface == 0) {
         hgFree(tm->ctx, s);
         return 0;
@@ -456,29 +456,29 @@ static int hgTargetManagerMakeCurrent(HGTargetManager *tm, HGSurface *s)
 
     if (s == 0)
         return -2;
-    eglWaitNative(EGL_CORE_NATIVE_ENGINE);
+    hgEglWaitNative(EGL_CORE_NATIVE_ENGINE);
     if (s != tm->current) {
         restore = 0;
         if (tm->current == 0) {
-            tm->context = eglCreateContext(tm->display, s->config, 0, 0);
-            e = eglGetError();
+            tm->context = hgEglCreateContext(tm->display, s->config, 0, 0);
+            e = hgEglGetError();
             if (e != EGL_SUCCESS)
                 return e == EGL_BAD_ALLOC ? -3 : -4;
         } else if (tm->current->config != s->config) {
             old = tm->context;
             hgTargetManagerSaveState(tm->state);
             restore = 1;
-            tm->context = eglCreateContext(tm->display, s->config, old, 0);
-            e = eglGetError();
+            tm->context = hgEglCreateContext(tm->display, s->config, old, 0);
+            e = hgEglGetError();
             if (e != EGL_SUCCESS) {
                 tm->context = old;
                 return e == EGL_BAD_ALLOC ? -3 : -4;
             }
-            eglMakeCurrent(tm->display, 0, 0, 0);
-            eglDestroyContext(tm->display, old);
+            hgEglMakeCurrent(tm->display, 0, 0, 0);
+            hgEglDestroyContext(tm->display, old);
         }
-        eglMakeCurrent(tm->display, s->surface, s->surface, tm->context);
-        e = eglGetError();
+        hgEglMakeCurrent(tm->display, s->surface, s->surface, tm->context);
+        e = hgEglGetError();
         if (e != EGL_SUCCESS)
             return e == EGL_BAD_ALLOC ? -3 : -4;
         tm->current = s;
@@ -494,7 +494,7 @@ int hgTargetManagerRelease(HGTargetManager *tm)
 
     if (!(tm->flags & 1))
         return 0;
-    eglSwapBuffers(tm->display, tm->current->surface);
+    hgEglSwapBuffers(tm->display, tm->current->surface);
     tm->flags &= ~1;
     t = tm->current->target;
     {

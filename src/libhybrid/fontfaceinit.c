@@ -57,8 +57,8 @@ extern int hgFontNameContains(const unsigned short *word, const unsigned short *
 extern int hgFontStreamRead(void *f, void *buf, int off, int len) __attribute__((visibility("hidden")));
 extern const char hgFontReadError[] __attribute__((visibility("hidden")));
 extern const char hgFontReadMode[] __attribute__((visibility("hidden")));
-extern const unsigned short hgFontItalic[] __asm__("d_00047948") __attribute__((visibility("hidden")));
-extern const unsigned short hgFontBold[] __asm__("d_00047956") __attribute__((visibility("hidden")));
+extern const unsigned short hgFontItalic[] __attribute__((visibility("hidden")));
+extern const unsigned short hgFontBold[] __attribute__((visibility("hidden")));
 
 extern void *tsi_NewMemhandler(int *err);
 extern void *New_NonRamInputStream(void *mem, void *id, void *read, int size, int *err);

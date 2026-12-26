@@ -81,7 +81,7 @@ typedef struct VGIStroker {
 } VGIStroker;
 
 extern int hgFloatSqrt(int x);
-extern int hgAcos(int x) __asm__("FUN_00042bbc");
+extern int hgAcos(int x);
 extern int vgiFtoi(int x);
 extern int hgBitsToFixed(int x, int shift) __attribute__((const));
 extern int vgiFloatToFixed(float v, int frac);

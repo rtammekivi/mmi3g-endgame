@@ -1,5 +1,5 @@
-extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
-extern const char vgiTable[] __asm__("d_0004a7c4") __attribute__((visibility("hidden")));
+extern void *vgiAllocTagged(unsigned tag, int size);
+extern const char vgiTable[] __attribute__((visibility("hidden")));
 extern void vgiFreeObj(void *p) __attribute__((visibility("hidden")));
 extern void vgiRowCopy(void) __attribute__((visibility("hidden")));
 extern void vgiTexelSpan(void) __attribute__((visibility("hidden")));

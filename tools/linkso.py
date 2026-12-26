@@ -107,7 +107,7 @@ class Dyn:
 
 
 def load_config(path):
-    secs, objects, exports, gotnames, provided, options = [], [], {}, {}, set(), set()
+    secs, objects, exports, gotnames, provided, options, names = [], [], {}, {}, set(), set(), {}
     for line in open(path):
         p = line.split("#", 1)[0].split()
         if not p:
@@ -122,6 +122,8 @@ def load_config(path):
             gotnames[int(p[1], 16)] = p[2]
         elif p[0] == "provide":
             provided.update(p[1:])
+        elif p[0] == "name":
+            names[p[1]] = int(p[2], 16)
         elif p[0] == "gotwalk":
             options.add("gotwalk-" + p[1])
         elif p[0] == "textalign":
@@ -132,7 +134,7 @@ def load_config(path):
             options.add(("datakeep", int(p[1], 16), int(p[2], 16)))
         elif p[0] == "strafter":
             options.add(("strafter", p[1], p[2]))
-    return secs, objects, exports, gotnames, provided, options
+    return secs, objects, exports, gotnames, provided, options, names
 
 
 def read_object(path, spans):
@@ -293,7 +295,7 @@ def main():
 
     img = Image(args.binary)
     dyn = Dyn(img.d)
-    secs, objects, exports, gotnames, provided, options = load_config(args.config)
+    secs, objects, exports, gotnames, provided, options, named = load_config(args.config)
 
     nunits = len(objects) + 1
     gaps = {i: {} for i in range(nunits)}
@@ -347,14 +349,15 @@ def main():
                 or name == "_GLOBAL_OFFSET_TABLE_"):
             continue
         m = re.fullmatch(r"(FUN|d|s)_([0-9a-f]{8})", name)
-        if m:
-            s = int(m.group(2), 16)
+        if m or name in named:
+            s = int(m.group(2), 16) if m else named[name]
             if unit_of(s) is None:
                 sys.exit("%s is not in a unit" % name)
             resolved[name] = s
             continue
         if not args.from_image:
-            sys.exit("%s: a name of its own for code still in asm; declare it __asm__(\"FUN_<address>\")" % name)
+            sys.exit("%s: a name of its own for code still in asm; declare it __asm__(\"FUN_<address>\") "
+                     "or give it a 'name' line" % name)
         w = img.word(p)
         if kind in (2, 161):
             s = w + p - addend
