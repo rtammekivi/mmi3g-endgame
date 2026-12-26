@@ -2,6 +2,7 @@
 #define CONOFFIPC_HPP
 
 #include "framework/core/base/HBTypes.h"
+#include "framework/core/oswrapper/CHBThread.hpp"
 #include "framework/core/oswrapper/HBOSTypes.hpp"
 
 class SOnOffIpcStatus
@@ -87,14 +88,6 @@ public:
     virtual void stop();
     virtual Int32 wakeUp();
     virtual Int32 execute() = 0;
-};
-
-class CHBThread
-{
-public:
-    static HBOSTypes::ThreadContextID start(void (*pFunction)(void* pArgument, CHBThread* pThread), void* pArgument, char const* pName);
-    static Int32 join(HBOSTypes::ThreadContextID thread);
-    void run(CHBWorkerThread& worker);
 };
 
 class COnOffIPC : public CHBWorkerThread
