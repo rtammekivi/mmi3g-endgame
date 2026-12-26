@@ -358,6 +358,7 @@ they wait for a separate agent with a fresh approach.
   or `int`/`void` on any one callee gives 219 at best (`void nv_sem_unget`).
   Reload picks spill registers round-robin (`allocate_reload_reg` starts after `last_spill_reg`), so the r13 base
   depends on every earlier reload in insn order; the arms flipped to `if (ok) { ... } else { ... }` give 407.
+  neon5: ruled out stripping `nv_zq` / `nv_lock2` / trace-arm `throw()`, and moving `ok`/`r`/`m` declarations (176/784).
   `self` as a copy of a `self0` parameter after the locals (with `s` set after it or not) gives 542.
   Unget per arm with direct returns (608), reference locals for the three `sched` notify blocks and for `sent`
   (192-193) and the flipped `nv_sem_get` test (614) do not help. `nv_sem_unget` written into both arms of the
@@ -656,7 +657,10 @@ they wait for a separate agent with a fresh approach.
   `MakeExt(o, i)` (173-175/832), `operator=` (173/832), `*(NvGuid1 *)&tmp.id = o->exts[i].id` (174/832), direct
   `tmp.id = o->exts[i].id` (651/848, byte-copied), `const unsigned char *src` local (179/832), `int`/`unsigned short`
   loop counter (175/205). Left: `09.cse` keeps `reg(r14+0xa64)` alive across `memcpy` and `12.loop` hoists it,
-  whereas the original remats `r15+0xa64` at `memcpy` and hoists `r15+0xa74` (`&tmp.size`) and `r15+0xa3c` (`&tmp-40`).
+  whereas the original remats `r15+0xa64` at `memcpy` and hoists `r15+0xa74` (`&tmp.size`) and `r15+0xa3c` (`&tmp-40`,
+  `sh.c:legitimize_address` splitting `MEM(fp-24)` into `(fp-64)+40`). Also ruled out: plain `memcpy` without `p =`
+  (`it` first or `tmp` first, 174-175/832), `make_item` returning by value (181-183/832), 4-`unsigned` `NvGuid`
+  (478/816, frame `0xb3c`), `it` outside loop (174/832), unaligned `NvGuid` (173/832).
   **Hard-parked.** Rounds h2, h4, h13. `FUN_080fddc0` (read: deliver the held video/audio buffers, trick-play seek loops, then `Process`,
   `nv_asf_src_read.cc`): same control flow, locals (`r`, `t`, `more` declared in that order give the original's
   a94/a98/aa0 slots) and calls, 1384 of 1616 halfwords differ from the frame (0xb64 against 0xb6c). The original
@@ -728,6 +732,8 @@ they wait for a separate agent with a fresh approach.
   (drops `rp` back to `r7`, 53/800), temp `NvPoint p = r.pos` between them (CSE forwards past `r.size` even with same alias set because stack
   offsets are disjoint, 53-61/800), `NvRect` ctors/`operator=` (43-54/800), `int/uint/ulong/uchar` or ternary `windowed` (still folds `movt r7`
   after `rp` dies, 43/800), `memcpy` (60/800), `NvSize` by value (57-70/800).
+  neon5: confirmed 8/800 is purely `(r11,r13)` vs `(r6,r4)` and `r.size`/`rect.pos` store swap; ruled out helper
+  methods, `NvRect` field types/ordering, and local `w`/`h` temporaries (all >= 43/800).
 - NvHmsf time (`nv_hmsf_time.cc`, 150 frames/s): `operator+`/`-` inline the default ctor while it is also emitted out
   of line, reproduced with a tag ctor `NvHmsf(Zero) { Set(0,0,0,0); }`; `==`/`!=` share a `bool r = false; if (...)
   r = true;` helper. Files whose functions are all mangled members define the layout names with global `.set`, and are
@@ -909,6 +915,8 @@ they wait for a separate agent with a fresh approach.
   owner vtable methods, enum/long field types, single `-fno-*` flags, `unsigned long long x0`. Left: regrename
   visits `x0 += cur - start` + `if (mode && !x0e8)` at the end of the switch instead of right after `case 0x1ba`,
   shifting the callee-saved rename ticks (`r12`/`r13`/`r14`/`r8`) in `case 0x1bb`, `case 0x1bd` and `case 0x1b3`.
+  neon5: ruled out `if`/`else` dispatch instead of switch, inline helpers for pack/sys/audio/video, and moving
+  `x0 += cur - start` into each case (all > 153/592).
   Swap and flip sweeps: `nv_ps_stream_pes.cc` 480 to 417.
   Swap and flip sweeps: `nv_ps_stream_parse_buffered.cc` 515 to 513.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
@@ -1945,6 +1953,8 @@ they wait for a separate agent with a fresh approach.
   yet still spills both `zeros` and `i*4` and assigns `t1s=r12, i=r13, p=r14` (ours gives `p=r12, t1s=r13, i=r14` or
   `i=r12, p=r13, t1s=r14`). Ruled out: `bs`/`c` locals, `fr_parser` member fn, `zeros -= run[i]` inside `if (zeros > 0)`,
   single `__builtin_expect`s, 2D arrays, inline `fr_peek`, `while (!fr_u1)` prefix loop, signed peek, `zeros` in `else`.
+  neon5: ruled out `zeros > 6 ? 6 : zeros - 1` (drops spill of `zeros`, worse), separate `run_left`/`i4` locals,
+  and member-function `fr_parser::residual_block` (all > 185/528).
 - `nv_h264_cabac_cbf_cac.cc` (0x81da840, chroma AC coded_block_flag): the A neighbour is
   `(ga_mb *)(A * 112 + (int)m0)` with `m0 = c->nb.mbs` read first, the B one `&c->nb.mbs[B]`; `A` and `ia` get
   their greg priority from three `"+r" (A), "+r" (ia)` and three `"+r" (ia)` asms, few enough that the first
@@ -1962,7 +1972,9 @@ they wait for a separate agent with a fresh approach.
   removes the extra `mov r0,r13` at 0x81d2320 (105/496, all remaining diffs are regrename ticks because inter comes before intra);
   keeping intra first gives 116/496 (first diff +0x58, exact intra/inter rename order) except gcse+cse keeps `mov r0,r13` at 0x81d2320.
   Ruled out: member functions, local `fy_ctx *c` (either spills `c` or hoists `c+64`), `while` for `ref_l1` (hoists `0x7cfc`),
-  own counters for mvd loops, `unsigned char n`, `int t`, `__builtin_expect`, early returns, single `-fno-*` flags. Large context derivations,
+  own counters for mvd loops, `unsigned char n`, `int t`, `__builtin_expect`, early returns, single `-fno-*` flags.
+  neon5: ruled out splitting `if (t != 0 && part_pred != 5)` with nested `if`s, `switch` on `part_pred`, and
+  `for`/`do-while` loop restructurings (all >= 105/496). Large context derivations,
   the slice header `FUN_081cfbe0` are left in asm. The CAVLC macroblock_layer `nv_h264p_mb_cavlc.cc` stores
   `cbp % 16` before `cbp / 16`, its CABAC twin the other way round. **Hard-parked.** Rounds h2, h4, h12, hp12. `nv_h264p_residual.cc` (`FUN_081d2b00`,
   CAVLC residual; the draft uses getters for every nested member, hw 362, norm 126): the 4x4/8x8 arms, `cdc` ternary and OR loop are laid out like the original, but the
@@ -2051,6 +2063,8 @@ they wait for a separate agent with a fresh approach.
   size match but the r12 save is missing (223 halfwords, all shifted); `cur` locals per block and the `-f` sweep
   don't make the base),
   hp12: without the field-path `__builtin_expect`, 262 to 246 ld.py lines.
+  neon5: draft at 177/384; ruled out local `cur` pointer, member `d->cur` sub-struct at `+0x15fc`, and moving
+  `d->cur` loads around the full/bump loop (all >= 177/384).
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m12. `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail; so did its luma twin
   0x81e1620 (`nv_h264_ctx_nbr_tr.cc`, with the `blk <= 4` sibcall expected true). Seven untried functions are left in asm.
@@ -2144,6 +2158,8 @@ they wait for a separate agent with a fresh approach.
   In mbpos3 (227) the original lays the `!mbaff` path out first with both MBAFF paths jumping into its tail; a plain
   `if` gets that order but is 16 halfwords longer (235-237). There the original keeps `mb` in r8 and `field` in r6
   across both `__sdivsi3_i4` calls (ours: `mb` in r3, `field` copied to r10); the `-f` sweep doesn't move it.
+  neon5: `mbpos` at 135/208; ruled out inline `gp_div` variants, member function, `const` params, and `mbaff` branch
+  flips (still fails to keep `mb` in r8 and `@(r0,rN)` loads).
 - Parked: `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights), clean C++ in the shapes of the
   matched `nv_h264_direct_temporal.cc`: hw 107, norm 5, flow and size equal. Only a register rotation is left: the original has
   `cur` r10, `par` r11, `ref` r12; ours allocates `ref` first (priority 60000/58 against 122304/128 and 120108/143). A
@@ -2505,6 +2521,7 @@ they wait for a separate agent with a fresh approach.
   row with `o++` in the `j` loop's step (gives the `dt` loops). Left: 84-byte frame against 104 (the original keeps
   the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
+  neon5: draft at 824/912; ruled out separate coeff arrays, unrolled `i << 3`, and `unsigned char *` row pointers.
 - `nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0) also runs its gradient loop on `x`.
 - `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; `nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
   `NvHmsf::Set`) keeps `v` live past the frame-rate shift with an asm use, so the shift result gets its own
