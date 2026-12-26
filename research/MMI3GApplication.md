@@ -5477,6 +5477,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   missing, probably one each for left and right: `return -1` in the two last `else` arms adds exactly those and leaves 12 lines (ce hoists the -1 over the
   branch); `m_leftLast` through a pointer for one of the varint steps leaves 6, the store and load it adds. Ruled out for the two insns: 250 spellings of the
   single statements, types of all locals, inline readers for the numbers, `return` against `goto` at every exit, range tests, loop notes.
+  Also ruled out: 463 combinations of pointer locals for the four copied fields, at the top and in the later pair (each adds an insn, all with visible code).
 - `092931b4` (`CGMapNameStreetSign::refreshFaces`, flags of `CGMapNameStreetSign_refresh.cc`): about 300 lines left with register numbers ignored, 850 insns against
   856. The frame is 24 bytes short: the original gives the locals of the second arm (size at 32, rect at 40, limits at 56) slots of their own, ours reuse those of
   the first arm (limits at 4, size at 24), and most other lines are offsets that follow from it. The top also sets `r12` to 0 before the branch, which the
@@ -5539,6 +5540,8 @@ Differences are the number of instructions of the best draft that differ. The fl
   Draft `out/drafts/09394860.c` (the request is the tree's `SMostTarget` with the mode in `m_guidance.m_serial`, offset 0x4d4). Without sched2 ours has
   memory, constant, trip at both stores, which is the firmware's order at the second; the firmware's first is memory, trip, constant. Ruled out:
   `mostGlobals` read as `const` (the pointer is then kept in a register over the calls), no `-fno-strict-aliasing` (other registers).
+  Down to 2 lines with `for (;;) { return 0; }` at the end (draft `neon-nav2/09394860.c`): memory and trip load swapped at the first store. About 180 forms
+  ruled out there: loop notes, reference locals, `while` for `if`.
 - `09396264` (`mostSearchPosition`): reduced to 142 lines (`out/sp_q1_if_rc.c`, `out/sp7_cnt_a.c` + `out/mmi_most_hdr/mmiMostOrder.h`, where `m_9300[16]` is `STmcPosition m_searchPosition; int m_searchDistance;`): `if (*step == 0) { distance = 0; heading = 0; } else { ... }` with `heading` before `distance` matches `distance` in `r5`, `heading` in `r6`, and the 236-byte frame, and `int count = list->m_amount;` before the `i` loop stops hoisting `15`. Remaining: `r9`/`r13` (`&owner->m_context`/`step` vs `0x6a1bc`), `add #38,r0`, `mov #0,r8` ahead of `initJob`, and `r13`/`r4`/`r8` in the station loop. Also ruled out: `short count`, `limit`, `ctx` local, `job.m_84`/`m_88` swap, `in = &stations`, `-fno-gcse`, `-fno-loop-optimize`.
 - `09397630` (`mostUpdateDestination`): 3 lines: in the name loop `i * 4` and the context pointer swap r8 and r1. Ruled out:
   pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms. Integer sums (`i * 4 + (int)owner->m_context->m_destination.m_56`) put `i * 4` in the address register as the firmware does, then the address and `&chunks` swap r8 and r9 (20 lines). Draft `out/drafts/09397630.c`.
@@ -5589,6 +5592,8 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3 A `break` and one `return screen` behind the loop tests r3 itself (4 lines, 359 instructions): only the jump from the loop end to the error is missing. Ruled out: the end test inside a `for (;;)`, a `found` local tested ahead of the assignment. Draft `out/drafts/0938d27c.cc`.
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc` One `__asm__ volatile ("");` ahead of the too-long warning gives r10/r11 (tag 1600 against 1666 for the address); 4 lines are left, the order of the r6 and r7 moves. Ruled out: `int` return of `warnStream`, a local for the available size. Draft `out/drafts/0938e690.cc`.
+  Matches in full with the empty asm ahead of the warning and a loop note behind it (draft `neon-nav2/0938e690.cc`); not in the tree because of the asm.
+  Over 150 forms without it ruled out, best `while (size)` with 2 lines left.
 - `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
   ours. The body: `INT_MAX` for different keys, the difference of the offsets, else the difference of the squared
   distances to `m_route->point(first.m_key, first.m_offset)` in integers. Ruled out: `operator==` and `!=` with either
