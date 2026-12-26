@@ -204,6 +204,7 @@ export _QNX_info_devg_fpga 000165ec object 256
 export __clz_tab 00016b2c object 256
 export _slogfd 00017d68 object 4
 object render .text 00004320 00004f00
+object state .text 00004f00 00005ae0 .rodata 000162ec 0001634c .data 00017d28 00017d2c
 object render_surface .text 00005ae0 00005ca0
 object blitter .text 00005ca0 00005f40
 object vcap .text 00005f40 00006540

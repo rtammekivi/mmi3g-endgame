@@ -288,7 +288,7 @@ void fpga_3d_prim_begin(rend_ctx_t *rend, int prim, int count, unsigned flags)
         rend->flat = 0;
     if (prim == PRIM_POINTS)
         fpga_3d_span_prepare(rend);
-    else if (prim == PRIM_LINES && (!draw->lineSmooth || !draw->blend))
+    else if (prim == PRIM_LINES && (!draw->blend || !draw->lineSmooth))
         fpga_3d_span_prepare(rend);
 }
 
@@ -305,8 +305,8 @@ void fpga_3d_draw_line(rend_ctx_t *rend, vertex_t *a, vertex_t *b)
     int x, y, endY, nextX, width;
     int swapped;
 
-    if (draw->lineSmooth == 1 && draw->blend == 1) {
-        if (draw->ops.colorSize == 4)
+    if (draw->blend == 1 && draw->lineSmooth == 1) {
+        if (draw->ops.lineMode == 4)
             fpga_3d_draw_aa_line_preclipped(rend, a, b);
         else
             fpga_3d_draw_aa_line(rend, a, b);
