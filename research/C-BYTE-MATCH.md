@@ -13372,3 +13372,15 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   references also raise the variable's allocation priority, `floor_log2(refs) * freq / live_length`.
 - **Hundreds of registers change after a small edit, with equal dumps up to combine**: the set of spill registers
   changed. Compare which registers the `Reloads for insn #` lines of the `.greg` dump use with those the firmware uses.
+- **A constant loaded again although a register still holds it, behind an `if` that tests one value**: the test has a
+  second condition the compiler folds away (`a == 0 && !b` with `b` just cleared). The extra branch gives the label two
+  uses, so cse starts anew there. The same makes `strlen` or `write` addresses reload in one block (ircCtrl
+  `loadBinaryPersistence`, `doBacktrace`).
+- **Stack holes, or a buffer below a slot that looks free**: an `if` on an inlined constant argument was expanded and then
+  deleted, and its block's buffers still took a slot. Write the dead arm (ircCtrl `doBacktrace`).
+- **`n >> 16` stored, then the same register shifted by 8 more**: the last byte is `(n >> 16) >> 8`, not `n >> 24`.
+- **A caller that keeps nothing in callee-saved registers across an error call, with the block moved to the end**: the
+  error function is declared `noreturn`.
+- **A weak vtable next to a global destructor**: the destructor is pure virtual with a body, so the class has no key
+  function; its vtable slots are `__cxa_pure_virtual`.
+- **`for (i = c ? a : 1; --i >= 0;)`** and `(c ? a : 1) - 1` with `i >= 0; --i` differ in the registers of the `?:`.

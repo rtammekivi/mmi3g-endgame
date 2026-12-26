@@ -28,10 +28,33 @@ of `CHBTraceScopeManager.cpp`'s unnamed namespace in `.debug_info` (`_258E388B_F
 - `dev-irc.h`'s wire structures are under `#pragma pack(2)`; `pack(push)` is not supported by this compiler.
 - `HB_CHEAP_ASSERT` passes `__LINE__` and the source's file name (`HB_SOURCE_FILE`, also inside headers). Headers whose
   asserts are used have `#line` so that the numbers in the code are the original ones.
-- `CGIrcCommandGetLogFile::getResponseFileData` is out of line in the original though it is one `add`; it has the
-  `noinline` attribute, no body tried kept it out otherwise.
+- Small functions the original has out of line though this compiler would inline them carry the `noinline` attribute; no
+  body tried kept them out otherwise: `CGIrcCommandGetLogFile::getResponseFileData`, `CHBThreadSafeRefCounter::addReference`
+  and `getRefCount`, both `CHBHashArrayItem` constructors, `CHBThreadParam`'s constructor,
+  `CHBTraceHelper::sendTraceMessage` and the stream operators for `UInt8` (`HBStreamable.hpp`).
+- `CHBThreadSafeRefCounter`'s destructor is pure virtual with a body: its vtable is weak, sits in the first object that
+  uses it (`CHBByteStream.cpp`) and has `__cxa_pure_virtual` in the destructor slots.
+- `_bt_doStackBacktrace` (inlined in `HBBacktrace::doBacktrace`) is the C function `backtrace_fd` of `thogs` and `motif`
+  with other parameters.
+
+## Not in the original code
+
+The original link removed functions that the object files still need for their layout or their names. The debug info has
+names, parameters and sizes of these, no code. Written by guess:
+
+- `GIrc::Triggers`' initializer, `setKernelTimer`, `isBreakEnabled`, `getIODevice`, `HBIODeviceServerRegistry::onGetLastError`,
+  `CHBTraceCommand::readData` and `writeData`, `HBBacktrace::setInfos`, class `IHBIODeviceServer`.
+- `IHBTraceChannel::mIsConnected` and the constants `noThreadContextID` and `noComponentIndex` (names).
+- `CHBTraceScopeManager::loadBinaryPersistence` tests `data.size() == 0` together with a second condition that is always
+  true there; `!mSettingsArePersistent` is one of several that give the same code.
+
+57 literals of other removed functions (in 12 objects) are not in the sources; `tools/symunit.py` takes them from the
+firmware file.
 
 ## Non-loaded sections
 
 `.comment`, `.debug_*`, `.ident`, `.symtab`, `.strtab`, `QNX_usage` and `.shstrtab` are copied from the firmware file behind the
 linked part (`tools/elftail.py`), which also zeroes the physical address of the headers that are not `PT_LOAD`.
+
+The debug sections are not regenerated: they describe the removed functions and 13 whole objects without any code, so
+every one of those would have to be written with its original lines and types, and `.debug_info` has the random hash above.
