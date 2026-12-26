@@ -13152,3 +13152,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Two `&local` out arguments of an inlined helper get each other's register, and passing them in the other order swaps their stack slots:** the two
   locals are one struct, handed to a small inline that calls the helper with `&index->m_offsets, &index->m_count`. A struct whose members are passed
   directly at the call is not enough (`xacGetLaneRecord`, `08f490b4`; `xacGetLaneLinks`, `08f49458`).
+- **`shad` and `extu.w` stay two instructions in the parameter's own register, ours merges them into `shld; shlr16`:** the source writes the shifted
+  value back to the parameter (`p = (T *)((int)p - (int)m_items); p = (T *)((int)p >> 4); return (int)p;`). A shift count in a local also stops the
+  merge, but takes a new register (`CGraIZPointList::link`, `08f33394`).

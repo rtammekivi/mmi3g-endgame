@@ -4905,7 +4905,7 @@ CSISAdaptor (`08ea1f38`-`08ea2ac8`) is untried but read: `d_09a5bd8c` isCreated,
 
 Where only the count of differing lines is given, the function has the right structure and length unless stated.
 
-- `CGraIZPointList::link` (08f33394), 15 lines (draft `out/drafts/08f33394.cc`): the firmware returns the index as `shad` by -4 and `extu.w` in the point's register, ours combines both into `shld`/`shlr16` in r0 (one instruction more), and the three loads ahead of `hash` come in another order. Ruled out: `short`, `unsigned short` and no local for the index, the index read back from `m_next`. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
+- `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
   (08f31868), 43, and `contains` (08f319a8), 30: one draft each.
 - `CGraIZRouteExpander::expand` (08f32b34), 47 lines, one draft.
 - `CGraIZCollector::insertVector` (08f30c8c), 50 of about 970: whole structure and registers right. The first `find` result is in r2, ours r12; a

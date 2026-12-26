@@ -38,6 +38,21 @@ CGraIZPoint *CGraIZPointList::allocate(unsigned int count)
     return point;
 }
 
+unsigned short CGraIZPointList::link(CGraIZPoint *point)
+{
+    unsigned int bucket = hash(point->m_x, point->m_y, point->m_layer);
+    point->m_next = m_table[bucket] ? m_table[bucket] - m_items : -1;
+    m_table[bucket] = point;
+    m_count++;
+    if (point->m_count != 1) {
+        m_linkCount += point->m_count;
+        m_linksFree -= point->m_count;
+    }
+    point = (CGraIZPoint *)((int)point - (int)m_items);
+    point = (CGraIZPoint *)((int)point >> 4);
+    return (int)point;
+}
+
 CGraIZPoint *CGraIZPointList::find(const SGraIZPointKey *key, unsigned int vector) const
 {
     CGraIZPoint *found = m_table[hash(key->m_x, key->m_y, key->m_layer)];
