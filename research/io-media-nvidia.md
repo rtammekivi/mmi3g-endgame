@@ -1985,6 +1985,16 @@ they wait for a separate agent with a fresh approach.
   hp12 (ld.py 282/162 to 251/117 by three `__builtin_expect`s): a walking `int *lp = level` for the trailing ones
   (stepped in the `for` header or at the end of the body) gives the same object; loop.c folds it into the `level[i]`
   giv. `15 > prefix ?` for the clamp is the same code.
+  neon4 (378/512 -> 185/528, zero `__builtin_expect`s, exact 164B frame and all 9 stack slots `@0x80..@0xa0`):
+  inline `fr_min(prefix, 15)` matches the entire `level` loop body instruction-for-instruction (100+ halfwords),
+  `if (a > (3 << (sl - 1))) { if (sl < 6) sl++; }` matches the branch + if-converted increment, natural `if ((code & 1) == 0)`
+  and `if (v->len == 0)` replace all `__builtin_expect`s, `fr_c(p)` (`(char *)p + 68`) + 1D `tz`/`tzc`/`run` arrays with
+  local `bits = fr_peek3/9(fr_bs(p))` match `+68`/`+0xdc`/`+108` and hoist `&p->ctx` + `i*4` into `@0x98`/`@0x9c`, and
+  `fr_min(zeros, 7) - 1` + separate counter `j` for the coef zero loop spills `zeros` to `@0x8c` and hits 185/528 (203/528
+  with shared `i`). Remaining gap: original uses `cmp/gt #6, zeros` (`zeros > 6 ? 6 : zeros - 1`) without CSE'ing `#7`,
+  yet still spills both `zeros` and `i*4` and assigns `t1s=r12, i=r13, p=r14` (ours gives `p=r12, t1s=r13, i=r14` or
+  `i=r12, p=r13, t1s=r14`). Ruled out: `bs`/`c` locals, `fr_parser` member fn, `zeros -= run[i]` inside `if (zeros > 0)`,
+  single `__builtin_expect`s, 2D arrays, inline `fr_peek`, `while (!fr_u1)` prefix loop, signed peek, `zeros` in `else`.
 - `nv_h264_cabac_cbf_cac.cc` (0x81da840, chroma AC coded_block_flag): the A neighbour is
   `(ga_mb *)(A * 112 + (int)m0)` with `m0 = c->nb.mbs` read first, the B one `&c->nb.mbs[B]`; `A` and `ia` get
   their greg priority from three `"+r" (A), "+r" (ia)` and three `"+r" (ia)` asms, few enough that the first
