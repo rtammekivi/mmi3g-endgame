@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+[ "${2:?usage: build.sh <outdir> <firmware>}" != bnav ] || exec "$root/src/srv-hddmgr/bnav/build.sh" "$@"
 . "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/usr/bin/srv-hddmgr
 ifs=$root/firmware/${FW_TREE}ifs-root_41

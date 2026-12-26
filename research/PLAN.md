@@ -85,6 +85,8 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
+- `devg-fpga.so`: the `park` lines in `layout/devg-fpga.link`, notes in `research/devg-fpga.md`.
+- `srv-hddmgr` (Basic): `hddMgrAttach`, notes in `research/srv-hddmgr.md`.
 
 ## vdev-flexgps
 
@@ -169,16 +171,6 @@ code. The configuration line parser and the open functions in `research/dev-sysr
 
 Harman's dev-videoctrl test tool against libgf.so.1, GCC 3.4.4 C, 15 functions behind the asm-first link;
 functions go to C one file each (`research/videotest.md`).
-
-## Harman binaries still copied from stock
-
-`make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
-verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
-to C unit by unit, with a `research/<name>.md` for its notes.
-
-- The Basic's own build of a binary the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
-  100 KB).
-- Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
 
 ## Out of scope
 

@@ -21,38 +21,7 @@
 #include "fsm.h"
 #include "dcmd.h"
 
-int hddMgrConfigure(int argc, char *argv[]) __asm__("FUN_08050444");
-int hddMgrAttach(void) __asm__("FUN_080438a8");
-int hddMgrRun(void *signals) __asm__("FUN_080448a4");
-
-int hddMgrDaemon = 1;
-int hddMgrEnable = 11;
-int hddMgrTraceLevel = 0;
-unsigned char hddMgrVerbosity = 5;
-static int hddMgrSignals[] = { SIGTERM, SIGINT, SIGQUIT, SIGABRT, SIGSEGV, SIGALRM, SIGCHLD, 0 };
-int hddMgrOpenCount = 0;
-
-int main(int argc, char *argv[])
-{
-    int ret = 1;
-    const char *how;
-
-    hddMgrLogWarning(0, "Starting srv-hddmgr [ver. %u.%u.%u]. pid: %u", 1, 0, 24, getpid());
-    loadTimestamp();
-    if (hddMgrInit() == 0 && hddMgrConfigure(argc, argv) == 0 && hddMgrAttach() == 0 &&
-        (ret = hddMgrRun(hddMgrSignals)) != 1)
-        how = "normally";
-    else
-        how = "ABNORMALLY";
-    hddMgrLogError(0, "srv-hddmgr terminated %s , pid: %u.", how, getpid());
-    return ret;
-}
-
-void hddMgrEndProcess(int status)
-{
-    slogf(HB_SLOG_CODE(2), _SLOG_INFO, "process terminated PID=%x", getpid());
-    exit(status);
-}
+#include "main.c"
 
 static const char *const noName = "\0";
 
@@ -2225,59 +2194,7 @@ int hddMgrXtypeSize(unsigned xtype)
     return ret;
 }
 
-int hddMgrOpen(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
-{
-    if (ctp == NULL || msg == NULL || handle == NULL)
-        return ENOSYS;
-    return iofunc_open_default(ctp, msg, &((hddmgr_t *)handle)->attr, extra);
-}
-
-int hddMgrRead(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
-{
-    int nonblock;
-    int status;
-    int ret;
-
-    if (ctp == NULL || msg == NULL || ocb == NULL) {
-        ret = ENOSYS;
-    } else {
-        status = iofunc_read_verify(ctp, msg, ocb, &nonblock);
-        if (status != EOK) {
-            ret = status;
-        } else {
-            _IO_SET_READ_NBYTES(ctp, 0);
-            ret = _RESMGR_NPARTS(0);
-        }
-    }
-    return ret;
-}
-
-int hddMgrWrite(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
-{
-    return ENOSYS;
-}
-
-int hddMgrCloseOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
-{
-    if (ctp == NULL || ocb == NULL)
-        return ENOSYS;
-    iofunc_notify_remove(ctp, ((hddmgr_t *)ocb->hdr.attr->attr.mount)->notify);
-    return iofunc_close_ocb_default(ctp, reserved, ocb);
-}
-
-int hddMgrNotify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb)
-{
-    if (ctp == NULL || msg == NULL || ocb == NULL)
-        return ENOSYS;
-    return iofunc_notify(ctp, msg, ((hddmgr_t *)ocb->hdr.attr->attr.mount)->notify, _NOTIFY_COND_OUTPUT | _NOTIFY_COND_INPUT, NULL, NULL);
-}
-
-int hddMgrStat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *ocb)
-{
-    if (ctp == NULL || msg == NULL || ocb == NULL)
-        return ENOSYS;
-    return iofunc_stat_default(ctp, msg, ocb);
-}
+#include "io_default.c"
 
 int hddMgrUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb)
 {
