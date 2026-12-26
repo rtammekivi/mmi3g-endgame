@@ -619,6 +619,14 @@ they wait for a separate agent with a fresh approach.
   after the register call and builds both `io` and `ev` from it, and hoists `nv_ev_seek`'s address into r8 ahead of
   the register call; ours reloads `s` and is 2 bytes longer there. A local `ev`, a `d = io->data` copy, `bool`
   `nv_mpa_hdr_same` and dropping the virtual base change nothing or are worse; no twin (masked twins.py under 0.45).
+  neon5 (422/624 to 327/608, exact size 608, zero asm/throw()): stripped the `"+r"` asm, dropped `throw()` on
+  `nv_mpa_vbri`, accessed `s->io.data`/`s->io.start` directly without `NvMpaIo *io`, and used the ternary
+  `s->has_xing = s->has_vbri ? 0 : nv_mpa_xing(...)` (single store at 0x80f07c8). Remaining diff: `operator new[]`
+  in original omits `call_site = -1` (adding `throw()` shrinks to 592, or 608 at 378 with `-fno-strict-aliasing`),
+  `nv_mpa_xing` in original emits `call_site = 1` (ours omits it since `sjlj_mark_call_sites` sees fallthrough from
+  `nv_mpa_vbri`), and original hoists `nv_ev_seek` into `r8` before `_Unwind_SjLj_Register` (ours hoists `0xa8`).
+  Ruled out: member functions on `NvMpaSrc`/`NvEv`/`NvVbri`/`NvXing` (401), `&&` (438), `bool` fields (414/592),
+  `if`/`else` into a local (408/592), `if`/`else` direct store (446/624), `-fno-strict-aliasing` (378-417).
   Matched `FUN_080f1040` (`nv_mpa_hdr_parse.cc`, LSDA `0837bd30`): inline `h->version == 3 ? 0 : 1` in each table
   lookup (no `int lsf` local), store order `layer_n`, `channels`, `samplerate`, `bps`, `samples`, `size`, `side`,
   and `const unsigned long nv_mpa_srate[4][3]` (distinct alias set from `int channels`).
