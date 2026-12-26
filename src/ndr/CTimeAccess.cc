@@ -62,6 +62,7 @@ extern CClassInfo iosObjectClass __asm__("d_0809abf8");
 extern CIOSErrorObject errorObject __asm__("d_0809ac10");
 extern int invalidTimer __asm__("d_080994ac");
 extern CTimerList timerList __asm__("d_0809abb0");
+extern int nextTimerId __asm__("d_0809aba8");
 unsigned getTime(unsigned div) __asm__("FUN_0804370c");
 void sleepMs(unsigned ms) __asm__("FUN_080822f8");
 
@@ -157,6 +158,28 @@ void CTimerList::insertAt(int i, int ms, int *handle, CIOSObject *owner)
     memcpy(&mData[i], &e, sizeof(CTimerEntry));
     if (i + 1 < mCount)
         mData[i + 1].delta -= mData[i].delta;
+}
+
+int CTimerList::add(int *handle, int ms, CIOSObject *owner)
+{
+    mMutex.lock(mTimeout);
+    int left = ms;
+    int id = nextTimerId;
+    nextTimerId = id + 1;
+    *handle = id;
+    mCount++;
+    if (mCount > mCapacity)
+        grow(mGrowBy);
+    int i;
+    for (i = 0; i < mCount; i++) {
+        if (mData[i].delta >= left || *mData[i].handle == -1) {
+            insertAt(i, left, handle, owner);
+            break;
+        }
+        left -= mData[i].delta;
+    }
+    mMutex.unlock();
+    return *mData[i].handle;
 }
 
 int CTimeAccess::start(int *handle, int ms, CIOSObject *owner)
