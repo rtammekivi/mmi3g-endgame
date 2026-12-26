@@ -139,7 +139,7 @@ struct CNvTransportParser {
     char padc4[0xdc - 0xc4];
     unsigned m_hasVideo;
     unsigned m_program;
-    unsigned m_h264;
+    enum { NV_VIDEO_MPEG, NV_VIDEO_H264 } m_videoType;
     unsigned m_pcrSet;
     unsigned m_xec;
 };
@@ -158,7 +158,7 @@ __asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
         ".global FUN_081acd60\n"
         ".set FUN_081acd60, _ZN18CNvTransportParser12OnPMTSectionEP25CNvTransportSectionFilter");
 
-static inline void ReadDescs(CNvBitReader &br, const unsigned char *p, unsigned len, DescList &v)
+static inline void ReadDescs(DescList &v, const unsigned char *p, unsigned len)
 {
     for (unsigned j = 0; j < len;) {
         CNvDescriptor d;
@@ -167,19 +167,17 @@ static inline void ReadDescs(CNvBitReader &br, const unsigned char *p, unsigned 
         j += dl + 2;
         v.push_back(d);
     }
-    br.Skip(len << 3);
 }
 
 int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
 {
-    unsigned i;
-    i = 0;
+    unsigned i = 0;
     unsigned len = f->length;
 
     if (!f->current)
-        { return 0; }
-    m_pmtVersion = f->version;
+        return 0;
     int found = 0;
+    m_pmtVersion = f->version;
     CNvBitReader br(f->buf, f->fill);
     br.Skip(24);
     unsigned number = br.Read(16);
@@ -189,14 +187,15 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
     unsigned pil = br.Read(12);
     m_pmt.descs.clear();
     if (pil != 0) {
-        ReadDescs(br, f->buf + 12, pil, m_pmt.descs);
+        ReadDescs(m_pmt.descs, f->buf + 12, pil);
+        br.Skip(pil << 3);
     }
     if (m_program == 0xffffffff || m_program == number)
-        { found = 1; }
-    unsigned pos = pil + 12;
+        found = 1;
     m_pmt.number = number;
+    unsigned pos = pil + 12;
     for (unsigned k = 0; k < m_pmt.es.size(); k++)
-        { m_pmt.es[k].descs.clear(); }
+        m_pmt.es[k].descs.clear();
     m_pmt.es.clear();
     while (pos < len - 1) {
         NvDescIaEs es;
@@ -206,13 +205,13 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         br.Skip(4);
         unsigned eil = br.Read(12);
         if (eil != 0) {
-            ReadDescs(br, f->buf + pos + 5, eil, es.descs);
+            ReadDescs(es.descs, &f->buf[pos + i + 5], eil);
+            br.Skip(eil << 3);
         }
         pos += eil + 5;
         m_pmt.es.push_back(es);
     }
     int flag = 0;
-    __asm__ ("" : "+m" (flag));
     for (i = 0; i < m_pmt.es.size(); i++) {
         if (m_pmt.es[i].a == 1 || m_pmt.es[i].a == 2 || m_pmt.es[i].a == 16 || m_pmt.es[i].a == 27) {
             flag = 1;
@@ -222,26 +221,26 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
     if (flag) {
         for (unsigned n = 0; n < m_progs.size(); n++)
             if (m_progs[n].pid == f->pid)
-                { m_progs[n].x8 = 1; }
+                m_progs[n].x8 = 1;
     }
     if (m_listener)
         if (flag)
-            { m_listener->OnPMT(&m_pmt); }
+            m_listener->OnPMT(&m_pmt);
+    i = 0;
     int audio = 0;
-    __asm__ ("" : "+r" (audio));
     int video = 0;
     if (m_hasVideo == 0)
     if (found)
     if (flag) {
         for (i = 0; i < m_pmt.es.size(); i++) {
-            if (__builtin_expect(m_pmt.es[i].a == 1 || m_pmt.es[i].a == 2, 1)) {
+            if (m_pmt.es[i].a == 1 || m_pmt.es[i].a == 2) {
                 m_videoPid = m_pmt.es[i].b;
                 nv_trace_nop(nv_trace_get2(), 3, s_pmt_video, m_videoPid);
                 video = 1;
             } else if (m_pmt.es[i].a == 16 || m_pmt.es[i].a == 27) {
-                video = 1;
-                *(volatile __typeof__(m_h264) *)&m_h264 = 1;
                 m_videoPid = m_pmt.es[i].b;
+                video = 1;
+                m_videoType = NV_VIDEO_H264;
             } else if (m_pmt.es[i].a == 3 || m_pmt.es[i].a == 4) {
                 if (!audio) {
                     m_audioPid = m_pmt.es[i].b;
@@ -261,17 +260,17 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         m_hasVideo = video;
         if (video) {
             m_program = number;
-            m_pcrSet = 1;
             m_pcrPid = pcr;
+            m_pcrSet = 1;
             nv_trace_nop(nv_trace_get2(), 3, s_pmt_pcr, m_pcrPid);
         }
     }
     if (m_pcrSet == 0) {
         m_pcrSet = 1;
-        m_xec = 1;
         m_pcrPid = pcr;
+        m_xec = 1;
     }
     if (m_hasVideo == 0)
-        { nv_trace_nop(nv_trace_get2(), 3, s_pmt_novideo); }
+        nv_trace_nop(nv_trace_get2(), 3, s_pmt_novideo);
     return 0;
 }

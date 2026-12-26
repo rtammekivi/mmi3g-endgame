@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cprop-registers -fno-loop-optimize */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 _ZnajRKSt9nothrow_t=0x08045e1c _ZSt7nothrow=0x083806d0 _ZdaPv=0x08045984 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 namespace std {
 struct nothrow_t {
@@ -22,7 +22,7 @@ template <class T> struct NvPtr {
     T *m_pT;
     void operator=(T *p)
     {
-        if (m_pT != p) {
+        if (p != m_pT) {
             delete m_pT;
             m_pT = p;
         }
@@ -43,6 +43,7 @@ template <class T> struct NvPtr {
 struct NvByteArray {
     unsigned char *p;
     NvByteArray(unsigned char *x) : p(x) {}
+    operator unsigned char *() { return p; }
     ~NvByteArray()
     {
         if (p)
@@ -74,14 +75,14 @@ struct NvVqDecInfo {
     int f28;
     int f32;
     char level;
-    float aspect;
+    union { float aspect; int aspect_bits; };
     float rate;
 };
 
 struct INvH264dec {
     virtual int Init(void *cb) = 0;
     virtual int Stop() = 0;
-    virtual int Start(int x) = 0;
+    virtual int Start(int x, int mode) = 0;
     virtual int f3() = 0;
     virtual int f4() = 0;
     virtual int f5() = 0;
@@ -90,7 +91,7 @@ struct INvH264dec {
     virtual int f8() = 0;
     virtual int Parse(unsigned n, unsigned char *buf) = 0;
     virtual int f10() = 0;
-    virtual int Flush() = 0;
+    virtual int Flush(int x) = 0;
     virtual int f12() = 0;
     virtual int f13() = 0;
     virtual ~INvH264dec() {}
@@ -158,8 +159,18 @@ struct NvVq {
     NvVqState st;
 };
 
-int nv_vq_probe(NvVq *q, const char *name, int type) __asm__("FUN_080e70a0");
-int nv_vq_probe(NvVq *q, const char *name, int type)
+static inline bool nv_wait_ok(int r)
+{
+    return r == 1;
+}
+static inline int nv_vq_res(int ok)
+{
+    if (ok)
+        return 0;
+    return 0x8000000f;
+}
+int nv_vq_probe(NvVq *const q, const char *name, int type) __asm__("FUN_080e70a0");
+int nv_vq_probe(NvVq *const q, const char *name, int type)
 {
     switch (__builtin_expect(type, 38)) {
     case 12: {
@@ -173,7 +184,8 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         r = nv_ev_read(&ev, 0x800, buf, &got);
         if (NV_FAILED(r))
             return r;
-        if (got <= 11)
+        unsigned long long left = got;
+        if (left <= 11)
             return 0x8000000a;
         if (buf[0] != 0 || buf[1] != 0 || buf[2] != 1 || buf[3] != 0xb3)
             return 0x8000000a;
@@ -215,34 +227,32 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         }
         unsigned bitrate = (unsigned)(buf[8] << 16 | buf[9] << 8 | buf[10]) >> 6;
         unsigned char *p = buf + 11;
-        unsigned long long left = got - 11;
+        left -= 11;
         bool found = false;
         while (!found && left > 3) {
-            if (p[0] == 0 && p[1] == 0 && p[2] == 1)
-                found = true;
+            found = p[0] == 0 && p[1] == 0 && p[2] == 1;
             p++;
             left--;
         }
         int ext = 0;
         if (found && left > 6 && p[2] == 0xb5)
             ext = (p[5] & 31) << 7 | (p[6] & 0xfe) >> 1;
-        q->st.clock = (ext << 18 | bitrate) * 400;
+        bitrate |= ext << 18;
+        q->st.clock = bitrate * 400;
         return 0;
     }
-    default:
-        return 0x8000000f;
     case 38: {
         int r;
         NvByteArray buf(new (std::nothrow) unsigned char[0x40000]);
-        if (__builtin_expect(!buf.p, 0))
-            goto nomem;
+        if (!buf.p)
+            return 0x80000010;
         FqEv ev;
         nv_ev_init(&ev, 0);
         r = nv_ev_start(&ev, name, 0, 0);
         if (NV_FAILED(r))
             return r;
         unsigned long long got;
-        r = nv_ev_read(&ev, 0x40000, buf.p, &got);
+        r = nv_ev_read(&ev, 0x40000, buf, &got);
         if (NV_FAILED(r))
             return r;
         q->st.started = 0;
@@ -250,21 +260,24 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         q->st.dec = nv_h264dec_new();
         if (!q->st.dec)
             return 0x80000010;
-        if (NV_FAILED(q->st.dec->Init(&q->host.cb))) {
+        r = q->st.dec->Init(&q->host.cb);
+        if (NV_FAILED(r)) {
             q->st.dec.Reset();
             return 0x8000000a;
         }
-        if (NV_FAILED(q->st.dec->Start(0))) {
+        r = q->st.dec->Start(0, 2);
+        if (NV_FAILED(r)) {
             q->st.dec.Reset();
             return 0x8000000a;
         }
-        if (NV_FAILED(q->st.dec->Parse(got, buf.p))) {
+        r = q->st.dec->Parse(got, buf);
+        if (NV_FAILED(r)) {
             q->st.dec.Reset();
             return 0x8000000a;
         }
-        if (nv_sync_wait(&q->st.ev, 1500) != 1 || !q->st.started) {
+        if (!nv_wait_ok(nv_sync_wait(&q->st.ev, 1500)) || !q->st.started) {
             NvVqDecInfo info;
-            if (NV_SUCCEEDED(q->st.dec->Flush()) && NV_SUCCEEDED(q->st.dec->GetInfo(0, &info))) {
+            if (NV_SUCCEEDED(q->st.dec->Flush(2)) && NV_SUCCEEDED(q->st.dec->GetInfo(0, &info))) {
                 q->st.started = 1;
                 q->st.profile = info.profile;
                 q->st.f8 = info.f20;
@@ -280,9 +293,8 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         }
         q->st.dec->Stop();
         q->st.dec.Reset();
-        return q->st.started ? 0 : 0x8000000f;
+        return nv_vq_res(q->st.started);
     }
     }
-nomem:
-    return 0x80000010;
+    return 0x8000000f;
 }

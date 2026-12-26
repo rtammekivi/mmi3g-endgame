@@ -289,7 +289,7 @@ public:
     virtual ~COperator();
     virtual int reconstruct(const CValue &v) __asm__("FUN_080883e8");
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08088afc");
-    virtual void addOperand(CIOSObject *o) __asm__("FUN_08088c38");
+    virtual int addOperand(CIOSObject *o) __asm__("FUN_08088c38");
     virtual void addOperator(int op) __asm__("FUN_08088c20");
     virtual CValue &evaluate(int op, CArgList *args) __asm__("FUN_080883f8");
     virtual CValue &vAnd(CArgList *args);
@@ -317,10 +317,10 @@ int COperator::reconstruct(const CValue &v)
     return 1;
 }
 
-void COperator::addOperand(CIOSObject *o)
+int COperator::addOperand(CIOSObject *o)
 {
     o->addListener(this, -1);
-    mArgs.add(o->id(), o);
+    return mArgs.add(o->id(), o);
 }
 
 void COperator::addOperator(int op)

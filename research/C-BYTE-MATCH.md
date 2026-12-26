@@ -13443,3 +13443,81 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   `cmp/hi` and `cmp/hs`.
 - While block order is still off, score a variant by the `diff` line count of the disassembly without addresses, literal offsets and padding;
   a halfword count at fixed offsets misleads.
+- **A parked draft a sweep has been over**: strip its empty `__asm__` lines, `volatile`s, extra `-f` flags and `(unsigned)r >> 31`
+  macros first, put back the matched siblings' `bool NV_FAILED(int r) { return r < 0; }`, then compare with an alignment-robust diff
+  that marks "other instruction" and "other register only" apart. io-media-nvidia's PS parser `Process` and `SeekTime`
+  (1127 and 1529 halfwords, hard-parked) fell to under 300 with that and a few wrong operands put right.
+- **`shld #-31` sign tests in some places and `cmp/pz` in others**: every test uses the same inline; the constant is shared from an
+  earlier test in the same cse path (`if (NV_FAILED(x194)) return x194;`), so a plain `x < 0` there changes a later one.
+- **Registers differ from some point on with the same instructions**: `-frename-registers` hands them out in source block
+  order. The first wrong pick can sit in a block that is laid out far below, so look for the first differing block in the
+  source, not in the listing. Swapping two stores there (`start = ..; end = sz;`) took `SeekTime` from 225 to 0.
+- **`bt near; bra epilogue` on an error return** where ours has the whole epilogue inline is a conditional jump to a far
+  epilogue: the test's branch is predicted not taken. `__builtin_expect(test, 0)` on the last operand of the `&&` only (on
+  the whole condition it is folded into one value).
+- **64-bit `addc` operand order** follows the source (`n + pos > size`, `b * (t - time)`), and picks the registers of the block.
+- **A second copy of a pointer or of the SjLj context, used in one failure path only**: cse was cut by a label between the null
+  test and the body. The label comes from the smart pointer's asserting `operator->` (`(m_pT) || (fprintf(..) && ..)`), folded away
+  later; plain `get()->x` loses it. That one accessor took io-media-nvidia's ASF `Read` from 1384 to 1170 halfwords.
+- **A product computed in both arms of a sign test** is `x * (long long)(s >= 0 ? s : -s)` written out: fold distributes the
+  product over the `?:`, an inline `abs()` keeps one product. The arm order picks which one is out of line.
+- **An unexpected variable added to a pointer** (`pos + i + 5` with `i` still 0) is real source; read each slot's writes before
+  treating the add as a register accident.
+- **Only the order of address loads ahead of a loop differs**: look for a repeated `i = 0;` before the loop.
+- **A `switch` whose `default` only returns** can sit anywhere in the layout; its place in the source shifts reload's and
+  `-frename-registers`' rotation for every later case, and equal reload registers crossjump its tail with another return's.
+  Try `default` last before anything else. That and `operator T *()` on the buffer holder took `nv_vq_probe` from 1156 to 299.
+- **A load of the first argument is one slot too early in the schedule**: a `const` pointer (`this`, `T *const q`) has no
+  anti-dependences on later stores, which breaks a priority tie. Read `-dw -fsched-verbose=5` for the dependent counts.
+- **A float load that waits for an `int` store** needs the two to alias: the field is a member of a `union`.
+- **Compare the instructions of each block as a set, registers and order ignored,** once size and flow are close. It shows the few real
+  differences behind hundreds of rename and schedule lines (`nv_h264_decode_c_mb.cc`: 225 structural lines, seven blocks).
+- **A spilled variable is reloaded where the original reuses the register, or the reverse**: reload walks its spill registers in
+  turn, so the order of earlier stores through copied addresses (`blk->x`, `blk->y`, ...) decides it. Permute those.
+- **A constant's register differs in one arm of an `if`**: replay `-dn` (`.rnreg`) with the last use of every register. The oldest
+  free one wins, so the arms' source order shows in which arm got which register, wherever the blocks end up.
+- **A member pointer (`s = &d->sub`) reloaded from one slot in a loop where the original recomputes it, or loads hoisted by PRE**: an
+  inline accessor (`sub(d)->x`) gives every access its own pseudo; a user variable is one pseudo with one slot.
+- **`mov #16,rN; add r15,rN` inside a loop** is a pointer variable to a stack array that got no register and is rematerialised;
+  `mov r15,rN; add #16,rN` is one that did.
+- **Stack slots in the wrong order**: `if/else` and `x << 1` write the variable itself, `?:` and `x * 2` go through a temporary that is
+  propagated away, which moves the variable's slot.
+- **A pointer stepped by a loop has two registers instead of one**: declare it ahead of the `if` in the loop body, not inside it.
+- **`mov.b @p+` where the original computes `p + 1` first** in `a[0] | a[1] | ..`: assign the OR to an `unsigned char`.
+- **Two variables swap registers across the function**: read global allocation's real priorities from the unmodified `cc1plus` in gdb
+  (`allocno[]` after the sort); `continue` against `if/else` in a loop changes block frequencies and with them the order.
+- **Two similar `switch` cases are cross-jumped far more in ours than in the original**: the cases differ in something real. Compare
+  the original's two tails side by side (`nv_gdc_frame_d.cc`: the second list predicts into its own buffers).
+- **Which counter a loop's stepped pointers belong to** shows in the order of the increments at the loop's end: loop.c puts all of
+  a counter's pointers at its increment, in one run. Pointers stepped before `d += stride` with `r++` last mean their own counter
+  (`n += 8;` first in the body), not `s[r * 8]`; one stepped last has another (`o += 16`).
+- **A reload base (`mov.w #K,rX; add r15,rX`) shared by two slots** means the insn that set it up comes first in the insn stream,
+  whatever sched2 shows. A value inherited by one arm only means that arm follows the test in the source (`if (dc) .. else ..`).
+- **A row pointer's copy taken inside the row** (`mov r4,r3` after element 0): element 0 is `p[o]`, then `t = p + o` serves 1..7.
+- **Order of a member's load and an index's shift** in `g->slc->dc[c]`: a local for `g->slc` puts the load first.
+- **Registers differ in a loop's setup and its last block only**: permute the declarations just ahead of the loop (counters, row
+  pointer, `stride`, destination).
+- **Grep a parked draft for `volatile` casts and `asm` left by an earlier sweep** before judging its allocation: one
+  `*(volatile T *)&x = ..` anywhere keeps `x` in memory for the whole function.
+- **Only the registers differ in a big `switch`** (`-frename-registers`): regrename takes the least recently used register over the blocks
+  in source order, while bb-reorder lays the cases out by the jump table. The case order in the source is therefore free of the layout and
+  shows in the rotation. Move one case, then two at a time, and keep the best score (ndr's `sensorMsgSwap`, 400 of 682 to 0).
+- **A loop counter in different registers per loop**: declare it in each `for`, one function-level `i` ties the loops together.
+- **A call out of line behind `if (n == 0)`**: the other arm holds a dead store (`if (n != 0) s = 0; else { n = f(); if (!n) return; }`), which
+  also keeps the epilogue copies apart (ndr's `CSenLog::Send`).
+- **`&local` rematerialised from the frame pointer where the original keeps it in a register**: pass it through an inline helper taking
+  `T *const &`, so the pointer is set more than once and loses its equivalence.
+- **A member compared in the wrong operand order**: read it into a local first (`int now = m; if (old != now)`).
+- **A regular `switch` whose cases differ only in registers**: list each case's registers in the original. A call address that only ever sits
+  in r0 or callee-saved registers belongs to a call that returns a value (`int setBytes`, `#define CVALUE_IMPL` in ndr), even when the result
+  is unused. Then build the case order front to back: a case's registers depend only on the cases before it, so at each step keep the case that
+  compares equal (ndr's `CProcessGPS_hfs::value`, 26 cases, 345 compiles).
+- **A failure exit after a null test laid out inline, with the success path behind it**: `if (p != 0) goto ok; fail...; return -1; ok: ...`.
+  The null test of a pointer is predicted false either way, but regrename sees the blocks in source order, so the failure block takes its
+  registers before the success path (ndr's `CBinaryParser::init`, `CTextParser::init`). Swap the arms of the later `if`/`else` too.
+- **Case blocks laid out in an order that no case order gives** (bb-reorder ignores the source order of equally likely cases): the groups placed
+  before the `default` block are likelier, because the source wrote the same body once per label. Cross-jumping merges the copies and adds up
+  their edge probabilities. Write `case 16: x; break; case 17: x; break;` instead of `case 16: case 17: x; break;` (ndr's `CBinaryParser::next`).
+- **A call address, or the argument moves around a call, pick other registers than the original**: flip the callee's return type between `void`
+  and `int`; an unused result still sets r0 for regrename. It alone matched ndr's `processOperation` (`addOperand` returns `int`), so sweep
+  every callee of a near miss.

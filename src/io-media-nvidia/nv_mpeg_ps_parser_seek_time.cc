@@ -1,10 +1,10 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: __divdi3_i4=0x08045630 */
 static const long long NV_TIME_INVALID = (long long)0x8000000000000000ULL;
+static const long long NV_TIME_MAX = 0x7fffffffffffffffLL;
 
-#define NV_FAILED(r) ((unsigned)(r) >> 31)
-#define NV_SUCCEEDED(r) (~(unsigned)(r) >> 31)
-
-__asm__(".set __divdi3, FUN_08045630");
+static inline bool NV_FAILED(int r) { return r < 0; }
+static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
 struct NvPsSink;
 struct NvPsSinkVt {
@@ -76,30 +76,26 @@ struct CNvMpegPsParser {
 
 static inline long long rate_of(long long p, long long sz, long long ls)
 {
-    return p > 0x10c6f7a0b5dLL ? sz / (ls / 8000000) : sz * 8000000 / ls;
+    if (p < NV_TIME_MAX / 8000000)
+        return sz * 8000000 / ls;
+    return sz / (ls / 8000000);
 }
 
 int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
 {
     int r;
 
-    if (__builtin_expect(!xa0c, 0))
-        { return 0x8000000c; }
-    if (__builtin_expect(state != 5 && state != 7 && state != 7, 0))
-        { return 0x8000001a; }
-    long long tm = time;
-    long long sz = size;
+    if (!xa0c)
+        return 0x8000000c;
+    if (state != 5 && state != 7 && __builtin_expect(state != 7, 0))
+        return 0x8000001a;
     long long ls = last;
+    long long sz = size;
     long long rt = rate;
-    __asm__ ("" : "+r" (rt));
-    if (tm > 5000000) {
-        long long p = pos;
-        __asm__ ("" : "+r" (p));
-        if (p > rt * 5 / 8 && t < (tm + ls) / 2) {
-            ls = tm;
-            sz = p;
-            rt = rate_of(sz, sz, ls);
-        }
+    if (time > 5000000 && pos > rt * 5 / 8 && t < (time + ls) / 2) {
+        ls = time;
+        sz = pos;
+        rt = rate_of(sz, sz, ls);
     }
     if (t < ls / 2) {
         rt = rate_of(pos, sz, ls);
@@ -110,18 +106,18 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
     long long q = (t - ls) * b / 1000000;
     if (xa18) {
         start = q + sz;
-        end = q + sz;
-        if (q + sz > size) {
+        end = start;
+        if (start > size) {
             start = size - b;
-            end = size - b;
+            end = start;
             t = last - 1000000;
         }
-        if (NV_FAILED(sink->vt->seek(sink, a, start)))
-            { return 0x8000000a; }
+        if (__builtin_expect(NV_FAILED(sink->vt->seek(sink, a, start)), 0))
+            return 0x8000000a;
         Restart();
         *out = pos / rt;
-        time = NV_TIME_INVALID;
         pos = start;
+        time = NV_TIME_INVALID;
         *out = t;
         return 0;
     }
@@ -131,17 +127,17 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
         start = sz;
         end = sz + b * 5;
     } else if (ls > t && end > sz) {
-        end = sz;
         start = sz - b * 5;
+        end = sz;
     }
     if (end > size - b)
-        { end = size; }
+        end = size;
     if (start > size - b * 5)
-        { start = size - b * 5; }
+        start = size - b * 5;
     if (start < b)
-        { start = 0; }
-    if (NV_FAILED(sink->vt->seek(sink, a, start)))
-        { return 0x8000000a; }
+        start = 0;
+    if (__builtin_expect(NV_FAILED(sink->vt->seek(sink, a, start)), 0))
+        return 0x8000000a;
     if (t <= p0 || end <= p0) {
         Restart();
         pos = 0;
@@ -154,34 +150,34 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
     time = NV_TIME_INVALID;
     Restart();
     state = 7;
-    xa10 = 0;
-    do
+    do {
+        xa10 = 0;
         r = Process(a);
-    while ((NV_SUCCEEDED(r) || r == (int)0x80000013) && !xa10 && time < 0 && pos < end);
-    if (time >= 0 && (xa18 || t + 5000000 < time || time + 5000000 < t)) {
+    } while ((NV_SUCCEEDED(r) || r == (int)0x80000013) && !xa10 && time < 0 && pos < end);
+    if (time >= 0 && (xa14 || t + 5000000 < time || time + 5000000 < t)) {
         while (time > t && start != 0) {
             end = pos;
-            start -= ((time - t - 1) / 1000000 + 5) * b;
+            start -= b * ((time - t - 1) / 1000000 + 5);
             if (start <= 0)
-                { start = 0; }
-            if (NV_FAILED(sink->vt->seek(sink, a, start)))
-                { return 0x8000000a; }
+                start = 0;
+            if (__builtin_expect(NV_FAILED(sink->vt->seek(sink, a, start)), 0))
+                return 0x8000000a;
             Restart();
-            time = NV_TIME_INVALID;
             pos = start;
+            time = NV_TIME_INVALID;
             do
                 r = Process(a);
             while ((NV_SUCCEEDED(r) || r == (int)0x80000013) && time < 0 && pos < end);
         }
-        while (time > 0 && t > time + 1000000 && size > end - b) {
-            start = pos + (t - time) * b / 1000000 * 3 / 4;
+        while (time > 0 && t > time + 1000000 && end < size - b) {
+            start = pos + b * (t - time) / 1000000 * 3 / 4;
             end = start + b * 5;
-            if (size < end - b) {
+            if (end > size - b) {
                 start = size - b * 5;
                 end = size;
             }
-            if (NV_FAILED(sink->vt->seek(sink, a, start)))
-                { return 0x8000000a; }
+            if (__builtin_expect(NV_FAILED(sink->vt->seek(sink, a, start)), 0))
+                return 0x8000000a;
             Restart();
             pos = start;
             time = NV_TIME_INVALID;
@@ -189,12 +185,12 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
                 r = Process(a);
             while ((NV_SUCCEEDED(r) || r == (int)0x80000013) && time < 0 && pos < end);
         }
-        if (xa18) {
+        if (xa14) {
+            state = 8;
             x9dc = t;
             end = pos + b * 5;
-            state = 8;
             if (end > size)
-                { end = size; }
+                end = size;
             do
                 r = Process(a);
             while ((NV_SUCCEEDED(r) || r == (int)0x80000013) && time < t && pos < end);
@@ -203,8 +199,8 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
     state = 5;
     flags.Set(0, 1);
     flags.Set(1, 1);
-    if (time < 0 || (r < 0 && r != (int)0x80000013))
-        { return 0x8000000a; }
+    if (time < 0 || (NV_FAILED(r) && r != (int)0x80000013))
+        return 0x8000000a;
     *out = time;
     return 0;
 }

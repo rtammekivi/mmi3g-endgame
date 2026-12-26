@@ -1,5 +1,5 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fpcc-struct-return -linkonce=_ZN9CDemuxAsf4ReadILi0EEEbv=FUN_080fddc0 -lsda=FUN_080fddc0=d_0837c05b -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __fpscr_values=0x0837a6b4 __fixsfdi=0x08045804 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 _ZdaPv=0x08045984 __movstr_i4_even=0x0804506c __gxx_personality_sj0=0x08045c24 __udivsi3_i4=0x0804548c __divdi3_i4=0x08045630 __fixsfdi=0x08045804 __fpscr_values=0x0837a6b4 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN9CDemuxAsf4ReadILi0EEEbv=FUN_080fddc0 -lsda=FUN_080fddc0=d_0837c05b -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
+/* asmtree-syms: fprintf=0x0804557c __fpscr_values=0x0837a6b4 __fixsfdi=0x08045804 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 _ZdaPv=0x08045984 __movstr_i4_even=0x0804506c __gxx_personality_sj0=0x08045c24 __udivsi3_i4=0x0804548c __divdi3_i4=0x08045630 __fixsfdi=0x08045804 __fpscr_values=0x0837a6b4 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 #include <map>
 #include <list>
 
@@ -71,9 +71,18 @@ struct NvBuf {
     long long t0;
 };
 
+extern "C" int fprintf(void *f, const char *fmt, ...);
+extern const char s_assert[] __asm__("s_082b0534");
+extern const char s_m_pt[] __asm__("s_082b0578");
+extern const char s_nvptr_h[] __asm__("s_082b0580");
 template <class T> struct NvPtr {
     T *m_pT;
     T *get() { return m_pT; }
+    T *operator->()
+    {
+        (m_pT) || (fprintf((void *)0x08380678, s_assert, s_nvptr_h, 0x85, s_m_pt) && --*(volatile int *)0);
+        return m_pT;
+    }
     void release()
     {
         T *p = m_pT;
@@ -135,7 +144,7 @@ struct CDemuxAsf : virtual INvVBase {
     virtual void v12();
     virtual int Seek(long long from, long long to, long long *pos);
     char pad4[0x44];
-    volatile float m_speed;
+    float m_speed;
     char pad4c[0x8c - 0x4c];
     NvAsfCtl *m_ctl;
     CNvAsfParser m_parser;
@@ -163,7 +172,7 @@ template <int N> bool CDemuxAsf::Read()
     long long t = nv_time_invalid;
     bool more = false;
     if (m_vb.get()) {
-        t = m_vb.get()->t0;
+        t = m_vb->t0;
         r = m_ctl->vt->deliver(m_ctl, m_vb.get());
         if (r == (int)0x80000012)
             return false;
@@ -178,15 +187,15 @@ template <int N> bool CDemuxAsf::Read()
             more = true;
     }
     if (m_ab.get()) {
-        t = m_ab.get()->t0;
+        t = m_ab->t0;
         if (m_trick.mode)
-            m_trick.step = (long long)(m_ab.get()->len * 90 / (m_map[m_audio].audio.bitrate / 8000)) * (long long)nv_abs(m_speed);
+            m_trick.step = (long long)(m_ab->len * 90 / (m_map[m_audio].audio.bitrate / 8000)) * (long long)(!(m_speed < 0.0) ? m_speed : -m_speed);
         if (!m_trick.mode && m_speed > 1.0) {
             if (--m_trick.skip) {
                 m_ab.release();
                 return true;
             }
-            m_trick.skip = (unsigned)(nv_abs(m_speed) + 0.99);
+            m_trick.skip = (unsigned)(nv_abs(*(volatile float *)&m_speed) + 0.99);
         }
         r = m_ctl->vt->deliver_audio(m_ctl, m_ab.get());
         if (r == (int)0x80000012)
@@ -253,6 +262,7 @@ template <int N> bool CDemuxAsf::Read()
     if (NV_FAILED(r)) {
         m_ctl->vt->fail(m_ctl, r);
         nv_src_notify(this, 0);
+        return true;
     }
     return true;
 }

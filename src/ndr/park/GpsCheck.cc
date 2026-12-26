@@ -5,71 +5,39 @@
 #include "../GpsCheck.h"
 #include "../SenTrace.h"
 
-struct CGpsHolder {
-    char pad[0x204];
-    long m204;
-    long m208;
-    long m20c;
-    long m210;
-    long m214;
-    long m218;
-    long m21c;
-    long m220;
-    long m224;
-    long m228;
+struct GpsResetSub {
+    unsigned short x2c;
+    unsigned short x2e;
+    long x30;
+    long x34;
+    long x38;
+    long x3c;
+    long x40;
 };
-
-void CGpsCheck::Init()
-{
-    memset(m204, 0, sizeof(m204));
-    ((CGpsHolder *)this)->m228 = -1;
-    memset(&mGps, 0, sizeof(mGps));
-    m1c4 = 0;
-    m1cc = 0;
-    mHeightCount = 0;
-    mJumpTime = 0;
-    mGps.m_x0 = -1;
-    mValid = 0;
-    mCount = 0;
-    mUsed = 0;
-    mNew = 0;
-    mJumpEndTime = 0;
-    mLastHeight = -250000;
-    mJumps = 0;
-    mJumpHeight = 0;
-    mJumpEnd = 0;
-    m1f4 = 0;
-    m1f8 = 0;
-    m1fc = 0;
-    m200 = 0;
-    m23c = 0;
-    m240 = 0;
-    m244 = 0;
-    m248 = 0;
-    m24c = 0;
-}
-
 
 void CGpsCheck::Reset()
 {
     if (mGps.m_x8 > 1)
         mGps.m_x8 = 1;
-    register int zero __asm__ ("r6") = 0;
+    int zero = 0;
+    GpsResetSub *s = (GpsResetSub *)&mGps.m_x2c;
+
     mGps.m_x48 = zero;
     mGps.m_x50 = 99;
     mGps.m_x4c = 99;
     mGps.m_x4e = 99;
-    mGps.m_x2e = zero;
+    s->x2e = zero;
     mGps.m_gstValid = zero;
     mGps.m_x2a = zero;
+    s->x40 = zero;
     mGps.m_resValid = zero;
-    mGps.m_x40 = zero;
-    mGps.m_x34 = zero;
-    mGps.m_x30 = zero;
-    mGps.m_x38 = zero;
-    mGps.m_x3c = zero;
-    mGps.m_x2c = zero;
+    s->x34 = zero;
+    s->x30 = zero;
+    s->x38 = zero;
+    s->x3c = zero;
+    s->x2c = zero;
     mGps.m_satValid = zero;
+
     senPhalanx->SetGps(&mGps);
 }
 

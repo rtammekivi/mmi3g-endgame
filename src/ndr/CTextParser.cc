@@ -230,3 +230,34 @@ int CTextParser::insertIncludedConfig(int len, const char *text)
     mCur = mBuf;
     return 0;
 }
+
+int CTextParser::init()
+{
+    int n;
+    unsigned start;
+    int r = -1;
+    mBuf = (char *)malloc(mSize + 1);
+    mCur = mBuf;
+    if (mBuf != 0)
+        goto allocated;
+    debugErr("CTextParser::init: required memory(%ld bytes) not available\n", mSize);
+    close(mFd);
+    return r;
+
+allocated:
+    start = getTimeMs();
+    n = read(mFd, mBuf, mSize);
+    close(mFd);
+    if (mSize != n) {
+        debugErr("CTextParser::init: could not read the required amount of bytes\n");
+    } else {
+        mBuf[mSize] = 0;
+        r = mPre.process(mBuf, mBuf);
+        mEnd = mBuf + r;
+        unsigned t = getTimeMs() - start;
+        debugErr("CConfig::read and preprocess ConfigFile: required time %ld ms.\n", t);
+        CTrace::instance()->point(0x578, 14);
+        CTrace::log(5, "CTextParser::init: required time %ld ms\n", t);
+    }
+    return r;
+}
