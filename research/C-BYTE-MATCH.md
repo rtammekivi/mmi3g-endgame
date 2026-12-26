@@ -13224,3 +13224,16 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   bound just before its use, adds insns that the allocator counts and that leave no code (`const CGMapRestrictionInfo &entry = infos[i]; info = entry;` in
   `updatePersonalDestList`, `0811987c`; `short *const pitch = &calibration.m_pitch;` in `mostHandleLine`, `09395338`). Try every operand of the function in
   turn, also those far from the swapped registers.
+- **A copy `mov r3,r11` where cse would use one register for both**: the second variable is a redundant expression of the first
+  (`b % 2`, `b != 0` of an `idx & 1`), which only combine folds to a copy, after cse.
+- Two registers swapped by a close global-allocation priority: put the block's condition in an inline predicate
+  (`gt_is_field(s)`, `gt_is_frame(s)`) or the statement in an inline helper taking a pointer (`gt_adjust(&mvc, mode)`); both
+  change block frequencies and reference counts, not the code (`nv_h264_direct_temporal.cc`, 87 to 0).
+- **All reload registers of a function shifted**: reload rotates through the registers spilled anywhere in it, so one extra
+  spill register in a late block changes the first one. Count `Using reg N` in the `.greg` dump of a good and a bad draft.
+- `ld`-style normalized compares hide operand roles: `mov #1,rX; and a,rX` against `mov #1,rX; and rX,a` is a different source
+  (`h = (a & 8) ? 1 : 0;` against `(a >> 3) & 1`, `nv_ts_parser_input.cc`, 189 to 0).
+- **A 64-bit variable in `r5:r6` where the original has `r8:r9`, with 64-bit loads split differently**: a constant
+  multiplication written in place (`s->ms * 10000 + t`) keeps the loaded pair as one block-local pseudo in `r7:r8`;
+  the same product through an inline helper (`ms_to_100ns(s->ms) + t`) frees `r8:r9` for the variable
+  (`nv_src_g_seek.cc`, 232 to 107).

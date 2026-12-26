@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-rerun-cse-after-loop */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct gw_ref {
     int pic;
     int par;
@@ -64,57 +64,65 @@ static inline int gw_clip(int lo, int hi, int x)
     return x < lo ? lo : x > hi ? hi : x;
 }
 
-static inline void gw_set(int *logwd, int *w, int *off, int w0, int w1)
+static inline int gw_abs(int x)
 {
-    *logwd = 5;
-    w[0] = w0;
-    w[1] = w1;
-    off[0] = 0;
-    off[1] = 0;
+    return x < 0 ? -x : x;
+}
+
+static inline bool gw_is_field(gw_slice *s)
+{
+    return s->mbaff_off == 0 && s->sub.cur->field;
+}
+
+static inline bool gw_is_frame(gw_slice *s)
+{
+    return s->mbaff_off == 0 && !s->sub.cur->field;
 }
 
 void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off) __asm__("FUN_081e5800");
-
 void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off)
 {
-    int cur, cpar;
+    int cur, par;
     gw_ref r0, r1;
-    if (s->mbaff_off == 0 && s->sub.cur->field) {
+    if (gw_is_field(s)) {
         cur = s->dec->Poc();
-        cpar = s->sub.idx & 1;
+        int bottom = s->sub.idx & 1;
+        par = bottom % 2;
         r0.pic = s->ref[0][ref[0] / 2].pic;
-        r0.par = ref[0] & 1 ? (s->sub.idx ^ 1) & 1 : cpar;
+        if ((ref[0] & 1) == 0)
+            r0.par = bottom;
+        else
+            r0.par = (s->sub.idx ^ 1) & 1;
         r1.pic = s->ref[1][ref[1] / 2].pic;
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
-        r1.par = (ref[1] & 1 ? s->sub.idx ^ 1 : s->sub.idx) & 1;
+        if ((ref[1] & 1) == 0)
+            r1.par = s->sub.idx & 1;
+        else
+            r1.par = (s->sub.idx ^ 1) & 1;
     } else {
         cur = s->dec->Poc();
-        __asm__ volatile ("" : : "r" (cur));
+        par = s->bottom;
         r0 = s->ref[0][ref[0]];
-        cpar = s->bottom;
-        __asm__ volatile ("" : : "r" (s));
         r1 = s->ref[1][ref[1]];
     }
-    int p0, p1;
-    if (s->mbaff_off == 0 && !s->sub.cur->field) {
-        cur = s->dec->FramePoc(cur);
-        p0 = s->dec->FramePoc(r0.pic);
-        p1 = s->dec->FramePoc(r1.pic);
+    int pc;
+    if (gw_is_frame(s)) {
+        pc = s->dec->FramePoc(cur);
+        par = s->dec->FramePoc(r0.pic);
+        cur = s->dec->FramePoc(r1.pic);
     } else {
-        cur = s->dec->FieldPoc(cur, cpar != 0);
-        p0 = s->dec->FieldPoc(r0.pic, r0.par != 0);
-        p1 = s->dec->FieldPoc(r1.pic, r1.par != 0);
+        pc = s->dec->FieldPoc(cur, par != 0);
+        par = s->dec->FieldPoc(r0.pic, r0.par != 0);
+        cur = s->dec->FieldPoc(r1.pic, r1.par != 0);
     }
+    int p0 = par;
+    int p1 = cur;
     int w0, w1;
     if (p1 != p0 && !s->dec->IsLong(r0.pic, r0.par != 0) && !s->dec->IsLong(r1.pic, r1.par != 0)) {
         int td = gw_clip(-128, 127, p1 - p0);
-        int tb = gw_clip(-128, 127, cur - p0);
-        int h = td / 2;
-        int tx = (16384 + (h < 0 ? -h : h)) / td;
+        int tb = gw_clip(-128, 127, pc - p0);
+        int tx = (16384 + gw_abs(td / 2)) / td;
         int dsf = gw_clip(-1024, 1023, (tb * tx + 32) >> 6);
-        __asm__ volatile ("" : : "r" (tb));
         int x = dsf >> 2;
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         if (x >= -64 && x <= 128) {
             w0 = 64 - x;
             w1 = x;
