@@ -536,8 +536,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   exit with `break` was what took it from 88. `release` (0x8043d30): 1 of 31 (down from 25 of 31, `out/test_rel.cc`),
   only `mov #0, r2` vs `mov r0, r2` for the loop counter start (`int`/`bool` flags, `-(a != b)`, a guard, `do`/`while`
   and flag sweeps tried).
-- `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
-  `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
+- `CMutex::timedLock` (0x80820b4): 88 of 104; loop hoists `200000000ULL` into callee-saved regs where original
+  reloads it per call and keeps `&pthread_mutex_lock` in r13 (frame 8 bytes). The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
 - `CSemaphore::wait` (0x8081c94, `sem_trywait` with an errno `switch`, then a 5 s `TimerTimeout` and `sem_wait`
   loop): 247 of 266; the original frame is 12 bytes (ours 20) and the `trywait` success test branches to the

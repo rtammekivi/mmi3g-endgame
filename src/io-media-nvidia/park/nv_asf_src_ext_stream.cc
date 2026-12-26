@@ -29,25 +29,19 @@ struct NvByteArray {
 
 struct NvGuid {
     unsigned char b[16];
+} __attribute__((aligned(4)));
+
+struct NvAsfPayloadExt {
+    unsigned char id[16];
+    unsigned short size;
+    unsigned short pad;
+    unsigned short info_len[2];
+    unsigned short info[2];
 };
 
 struct NvAvItem {
     NvGuid id;
     unsigned short size;
-    NvAvItem() {}
-    NvAvItem(const NvGuid &g, unsigned short s)
-    {
-        memcpy(id.b, g.b, 16);
-        size = s;
-        __asm__ ("" : "+r" (size));
-        __asm__ ("" : "+r" (size));
-        __asm__ ("" : "+r" (size));
-    }
-    NvAvItem(const unsigned char *g, unsigned short s)
-    {
-        memcpy(id.b, g, 16);
-        size = s;
-    }
 };
 
 struct NvAvConf {
@@ -78,14 +72,6 @@ __asm__(".set _ZN8NvAvConfC1Ev, FUN_08101b20\n"
 extern template void std::_List_base<NvAvItem, std::allocator<NvAvItem> >::__clear();
 extern template std::list<NvAvItem>::iterator std::list<NvAvItem>::insert(std::list<NvAvItem>::iterator, const NvAvItem &);
 extern template NvAvTree::iterator NvAvTree::insert_unique(NvAvTree::iterator, const NvAvMap::value_type &);
-
-
-struct NvAsfPayloadExt {
-    NvGuid id;
-    unsigned short size;
-    unsigned info_len;
-    unsigned char *info;
-};
 
 struct NvAsfStreamProps {
     char pad0[4];
@@ -141,29 +127,17 @@ struct CDemuxAsf : virtual INvVBase {
 
 template NvAvTree::iterator NvAvTree::lower_bound(const unsigned &);
 
-static inline NvAvItem MakeItem(const NvAsfPayloadExt &e)
-{
-    NvAvItem it;
-    memcpy(it.id.b, e.id.b, 16);
-    it.size = e.size;
-    return it;
-}
-
-static inline NvAvItem MakeItem2(const NvAsfPayloadExt *e)
-{
-    NvAvItem it;
-    memcpy(it.id.b, e->id.b, 16);
-    it.size = e->size;
-    return it;
-}
-
 template <int N> int CDemuxAsf::OnExtStream(NvAsfExtStream *o)
 {
     NvAvConf &c = m_map[o->stream];
     c.list.clear();
     for (unsigned i = 0; i < o->ext_count; i++) {
         NvAvItem it;
-        it = NvAvItem(o->exts[i].id, o->exts[i].size);
+        NvAvItem tmp;
+        NvAvItem *p = (NvAvItem *)memcpy(tmp.id.b, o->exts[i].id, 16);
+        p->size = o->exts[i].size;
+        it.id = tmp.id;
+        it.size = tmp.size;
         c.list.push_back(it);
     }
     if (o->has_props) {

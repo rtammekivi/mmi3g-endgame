@@ -33,6 +33,35 @@ int CSemaphore::post()
     return r;
 }
 
+void CMutex::lock(int id)
+{
+    int r = pthread_mutex_trylock((pthread_mutex_t *)mMutex);
+    switch (r) {
+    case 0:
+        mOwner = pthread_self();
+        break;
+    case EBUSY:
+        if (mOwner == pthread_self()) {
+            debugCrit("CMutex::lock(), %s error: id=0x%08x tries to relock a mutex from thread=%ld\n",
+                      mName, id, mOwner);
+            break;
+        }
+    case EAGAIN: {
+        int self = pthread_self();
+        if (timedLock(mMutex, id, self) == 0)
+            mOwner = self;
+        else
+            debugErr("CMutex::pthread_mutex_lock(), %s error=%s for id=0x%08x in thread=%ld locked by %ld\n",
+                     strerror(r), mName, id, self, mOwner);
+        break;
+    }
+    default:
+        debugCrit("CMutex::trylock(), %s error: result=%ld for id=0x%08x by thread=%ld\n",
+                  mName, r, id, mOwner);
+        break;
+    }
+}
+
 CMutex::CMutex(const char *name)
     : mName(name)
 {

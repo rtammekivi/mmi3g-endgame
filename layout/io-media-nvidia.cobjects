@@ -322,6 +322,7 @@
 08096380 src/io-media-nvidia/buf_desc_table.c
 08096720 src/io-media-nvidia/nv_iface_cast.cc
 080967a0 src/io-media-nvidia/nv_iface_instance.c
+08096800 src/io-media-nvidia/nedl_ctor.cc .gcc_except_table=0837a8ac
 08097940 src/io-media-nvidia/nedl_dtor.cc
 080983e0 src/io-media-nvidia/nedl_thread.cc
 080984c0 src/io-media-nvidia/nedl_post.c
@@ -939,6 +940,7 @@
 0810efa0 src/io-media-nvidia/nv_video_ipc_create.cc .gcc_except_table=0837c2b0
 0810f140 src/io-media-nvidia/nv_render_mgr_ipc.cc
 0810f300 src/io-media-nvidia/nv_render_mgr_zoom.cc
+0810f420 src/io-media-nvidia/nv_video_ipc_thread_ctor.cc
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
 081109c0 src/io-media-nvidia/nv_ipc_capture_init.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
@@ -1056,6 +1058,7 @@
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
 08127440 src/io-media-nvidia/nv_ps_stream_ac3.cc .gcc_except_table=0837c35e
 08127760 src/io-media-nvidia/nv_ps_stream_dts.cc .gcc_except_table=0837c364
+08127a40 src/io-media-nvidia/nv_ps_stream_private.cc
 08128140 src/io-media-nvidia/nv_ps_stream_video.cc
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
 08128560 src/io-media-nvidia/nv_ps_stream_find.cc
@@ -1776,6 +1779,7 @@
 081cd160 src/io-media-nvidia/nv_dvec_alloc_copy_desc.cc .gcc_except_table=0837dd6c
 081cd2a0 src/io-media-nvidia/nv_dvec_alloc_copy.cc
 081cd3c0 src/io-media-nvidia/nv_h264dec_create.cc .gcc_except_table=0837dd7c
+081cd4a0 src/io-media-nvidia/nv_ps_demux_ctor.cc .gcc_except_table=0837dd82
 081cdce0 src/io-media-nvidia/nv_ps_demux_dtor.cc .gcc_except_table=0837ddaa
 081ce820 src/io-media-nvidia/nv_ps_demux_open.cc .gcc_except_table=0837ddec
 081cea20 src/io-media-nvidia/nv_ps_demux_close.cc
@@ -2258,6 +2262,7 @@
 082318a0 src/io-media-nvidia/nv_bbits_get.cc
 08231960 src/io-media-nvidia/nv_bytestream.cc
 08231e80 src/io-media-nvidia/nv_netdir_ctor.cc .gcc_except_table=0837e88c
+082323c0 src/io-media-nvidia/nv_netdir_dtor.cc .gcc_except_table=0837e8a4
 082329e0 src/io-media-nvidia/nv_conn_link.cc
 08232be0 src/io-media-nvidia/nv_conn_close.cc
 08232c20 src/io-media-nvidia/nv_conn_link_call.cc

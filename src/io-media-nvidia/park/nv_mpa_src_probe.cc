@@ -65,28 +65,25 @@ int nv_ev_seek(void *e, unsigned long long pos) __asm__("FUN_0819bca0");
 int nv_ev_tell(void *e, unsigned long long *pos) __asm__("FUN_0819be40");
 int nv_mpa_sync(NvMpaSrc *s, int n, NvMpaHdr *h) __asm__("FUN_080f0d40");
 int nv_mpa_hdr_same(NvMpaHdr *a, NvMpaHdr *b) __asm__("FUN_080f1560");
-int nv_mpa_vbri(void *v, NvMpaHdr *h, unsigned char *buf)  throw() __asm__("FUN_080f15e0");
+int nv_mpa_vbri(void *v, NvMpaHdr *h, unsigned char *buf) __asm__("FUN_080f15e0");
 int nv_mpa_xing(void *x, NvMpaHdr *h, unsigned char *buf) __asm__("FUN_080f1bc0");
 
 int nv_mpa_src_probe(NvMpaSrc *s) __asm__("FUN_080f0460");
 int nv_mpa_src_probe(NvMpaSrc *s)
 {
     int r;
-    NvMpaIo *io;
     unsigned long long pos;
     unsigned long long len;
     unsigned long long end;
     NvMpaHdr h;
-    io = &s->io;
-    r = nv_ev_seek(s->ev, io->data);
+    r = nv_ev_seek(s->ev, s->io.data);
     if (NV_FAILED(r))
         return r;
-    pos = io->data;
+    pos = s->io.data;
     len = 0x8000;
-    end = io->data + len;
+    end = s->io.data + len;
     while (pos < end) {
         r = nv_mpa_sync(s, end - pos, &s->hdr);
-        __asm__ ("" : "+r" (r));
         if (NV_FAILED(r))
             return r;
         r = nv_ev_tell(s->ev, &pos);
@@ -99,7 +96,7 @@ int nv_mpa_src_probe(NvMpaSrc *s)
         if (r != (int)0x80000018 && nv_mpa_hdr_same(&h, &s->hdr)) {
             if (NV_FAILED(r))
                 return r;
-            io->start = pos - 4;
+            s->io.start = pos - 4;
             break;
         }
         r = nv_ev_seek(s->ev, pos);
@@ -112,13 +109,10 @@ int nv_mpa_src_probe(NvMpaSrc *s)
     if (!buf.p)
         return 0x80000010;
     unsigned long long got;
-    r = nv_ev_read_at(s->ev, io->start, buf.p, s->hdr.f.len, &got);
+    r = nv_ev_read_at(s->ev, s->io.start, buf.p, s->hdr.f.len, &got);
     if (NV_FAILED(r))
         return r;
     s->has_vbri = nv_mpa_vbri(s->vbri, &s->hdr, buf.p);
-    if (__builtin_expect(s->has_vbri, 0))
-        s->has_xing = 0;
-    else
-        s->has_xing = nv_mpa_xing(s->xing, &s->hdr, buf.p);
+    s->has_xing = s->has_vbri ? 0 : nv_mpa_xing(s->xing, &s->hdr, buf.p);
     return 0;
 }

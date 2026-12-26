@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -lsda=_ZN17CNvVideoIpcThreadC2ERK13NvVideoIpcCfg=d_0837c2b6,_ZN17CNvVideoIpcThreadC1ERK13NvVideoIpcCfg=d_0837c2c8 */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 memcpy=0x0804524c _Znaj=0x08044fdc _ZdaPv=0x08045984 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 extern const char ptr_expr[] __asm__("s_082b1634");
 extern const char ptr_fmt[] __asm__("s_082b163c");
@@ -47,6 +47,7 @@ struct NvVideoIpcPacket;
 template <class T, int N> struct CNvWorkerThread : CNvThread {
     CNvWorkerThread(const char *name, int prio) : CNvThread(name, prio, 1), queue(N) {}
     CNvQueue<T> queue;
+    void StartThread() { Start(0); }
 };
 
 struct CNvMutex {
@@ -86,7 +87,6 @@ template <class T> struct NvRefPtr {
 
 struct NvBuf {
     char *p;
-    NvBuf() : p(0) {}
     ~NvBuf()
     {
         delete[] p;
@@ -112,13 +112,25 @@ struct NvVideoIpcCfg {
     int size;
     NvBuf buf;
     int g;
-    NvVideoIpcCfg(const NvVideoIpcCfg &o)
-        : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), f(o.f), size(o.size), g(o.g)
+    void Copy(const NvVideoIpcCfg &o)
     {
-        if (o.size) {
-            buf.set(new char[o.size]);
+        a = o.a;
+        b = o.b;
+        c = o.c;
+        d = o.d;
+        e = o.e;
+        f = o.f;
+        size = o.size;
+        g = o.g;
+        buf.p = 0;
+        if (size) {
+            buf.set(new char[size]);
             memcpy(buf.p, o.buf.p, size);
         }
+    }
+    NvVideoIpcCfg(const NvVideoIpcCfg &o)
+    {
+        Copy(o);
     }
 };
 
@@ -147,24 +159,6 @@ struct NvTraceCfg {
     NvTracer *tracer;
     int ctx;
     NvTraceCfg() : tracer(nv_profiler()), ctx(-1) {}
-    void Init()
-    {
-        if (tracer && NV_SUCCEEDED(tracer->Create(s_prof_name, &ctx))) {
-            tracer->SetCount(ctx, 11);
-            tracer->SetName(ctx, 0, s_wait);
-            tracer->SetName(ctx, 1, s_created);
-            tracer->SetName(ctx, 2, s_destroyed);
-            tracer->SetName(ctx, 3, s_cap_acquire);
-            tracer->SetName(ctx, 4, s_cap_release);
-            tracer->SetName(ctx, 5, s_video_enable);
-            tracer->SetName(ctx, 6, s_video_disable);
-            tracer->SetName(ctx, 7, s_video_select);
-            tracer->SetName(ctx, 8, s_video_select);
-            tracer->SetName(ctx, 9, s_layer_acquire);
-            tracer->SetName(ctx, 10, s_layer_release);
-            tracer->Enable(ctx, 1);
-        }
-    }
 };
 
 struct NvIf1;
@@ -211,10 +205,9 @@ struct CNvVideoIpcThread : NvVideoIpcBase, private CNvWorkerThread<NvVideoIpcPac
     int m_108[4];
     int m_118;
     int m_11c;
-    long long m_120;
-    long long m_128;
+    struct NvRect { int x, y, w, h; } m_rect;
     int m_130;
-    long long m_134;
+    struct NvPoint { int x, y; } m_pos;
     char m_13c[0x80];
     NvTraceCfg m_trace;
     char m_1e4[0x48];
@@ -240,15 +233,27 @@ CNvVideoIpcThread::CNvVideoIpcThread(const NvVideoIpcCfg &cfg)
       m_a4(0), m_a8(0), m_e0(1), m_e4(0), m_e8(0), m_ec(0), m_f0(0), m_f4(0),
       m_f8(0), m_fc(0), m_104(4), m_118(0), m_11c(1), m_130(1)
 {
-    m_120 = 0;
-    m_128 = 0;
-    m_trace.Init();
-    m_134 = 0;
+    __builtin_memset(&m_rect, 0, sizeof(m_rect));
+    __builtin_memset(&m_pos, 0, sizeof(m_pos));
+    if (m_trace.tracer && NV_SUCCEEDED(m_trace.tracer->Create(s_prof_name, &m_trace.ctx))) {
+        m_trace.tracer->SetCount(m_trace.ctx, 11);
+        m_trace.tracer->SetName(m_trace.ctx, 0, s_wait);
+        m_trace.tracer->SetName(m_trace.ctx, 1, s_created);
+        m_trace.tracer->SetName(m_trace.ctx, 2, s_destroyed);
+        m_trace.tracer->SetName(m_trace.ctx, 3, s_cap_acquire);
+        m_trace.tracer->SetName(m_trace.ctx, 4, s_cap_release);
+        m_trace.tracer->SetName(m_trace.ctx, 5, s_video_enable);
+        m_trace.tracer->SetName(m_trace.ctx, 6, s_video_disable);
+        m_trace.tracer->SetName(m_trace.ctx, 7, s_video_select);
+        m_trace.tracer->SetName(m_trace.ctx, 8, s_video_select);
+        m_trace.tracer->SetName(m_trace.ctx, 9, s_layer_acquire);
+        m_trace.tracer->SetName(m_trace.ctx, 10, s_layer_release);
+        m_trace.tracer->Enable(m_trace.ctx, 1);
+    }
     m_if1 = nv_iface_get1();
     m_if3 = nv_iface_get3();
     m_if2 = nv_iface_get2();
-    __asm__ ("" : "+r" (m_if2));
     m_if2->Attach(m_cfg.g);
     nv_obj_b_create(&m_sink, 0);
-    Start(0);
+    StartThread();
 }

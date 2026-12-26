@@ -62,7 +62,7 @@ struct psdc_obj {
     virtual void v0();
     virtual void v1();
     virtual void v2();
-    virtual int Init(void *p);
+    virtual void Init(void *p);
     virtual void v4();
     virtual void Release();
 };
@@ -124,15 +124,12 @@ psdc_demux::psdc_demux() : CNvThread(psdc_name, 0, 0)
 {
     int i;
 
-    for (i = 0; i < 32; i++) {
-        cur = 0;
-        __asm__ ("" : "+r" (cur));
+    cur = 0;
+    for (i = 0; i < 32; i++)
         bufs[i] = 0;
-    }
     for (i = 0; i < 256; i++)
         ents[i] = 0;
     b7da0 = 0;
-    __asm__ ("" : "+r" (b7da0));
     started = 0;
     b4f3c = 0;
     f4ed8[0] = 0;
@@ -143,12 +140,7 @@ psdc_demux::psdc_demux() : CNvThread(psdc_name, 0, 0)
     f4ed8[5] = 0;
     x44 = 0;
     x4c = 0;
-    t[0] = 0;
-    t[1] = 0;
-    t[2] = 0;
-    t[3] = 0;
-    t[4] = 0;
-    t[5] = 0;
+    __builtin_memset(t, 0, sizeof(t));
     ref.obj = psdc_new_obj();
     ref.obj->Init(&arg);
     Create(0);

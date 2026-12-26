@@ -52,6 +52,11 @@ struct nd_conn {
     virtual void Close();
 };
 
+struct nd_cache {
+    virtual void v0();
+    virtual int v1(void *dev);
+};
+
 struct INvSerializer {
     virtual void s0() = 0;
     virtual ~INvSerializer() {}
@@ -95,14 +100,12 @@ struct CNvNetDirectory : virtual INvDirectory, INvRefCountImpl {
     int d18();
     int d19();
     int d20();
-    struct {
-        nd_conn *conn;
-        int shared;
-    } d;
+    nd_conn *conn;
+    void *m_dev;
     nd_ser ser;
     nd_str_ptr str;
     int x18[4];
-    INvRefCount *owner;
+    nd_cache *m_cache;
 };
 
 __asm__(".set _ZTV11INvRefCount, 0x082a6894");
@@ -115,8 +118,8 @@ __asm__(".global FUN_082327c0\n.set FUN_082327c0, _ZN15CNvNetDirectoryD0Ev");
 
 CNvNetDirectory::~CNvNetDirectory()
 {
-    if (d.shared)
-        owner->Release();
-    if (d.conn)
-        d.conn->Close();
+    if (m_dev)
+        m_cache->v1(m_dev);
+    if (conn)
+        conn->Close();
 }

@@ -109,7 +109,7 @@ struct NvMpegPsStreamParser {
     unsigned cnt;
     int x0e8;
     int x0ec;
-    int x0f0[3];
+    long x0f0[3];
     int x0fc[3];
     int en[3];
     unsigned misses;
@@ -157,6 +157,7 @@ struct NvMpegPsStreamParser {
     }
     int SetPosition(long long t) __asm__("FUN_08125480");
     int Payload(unsigned char id, char *p, unsigned n, unsigned a, unsigned b) __asm__("FUN_08125d00");
+    int PayloadPkt(unsigned char id, unsigned a, unsigned b) { return Payload(id, pkt, len, a, b); }
     int Skip() __asm__("FUN_081260a0");
     int LpcmInfo(NvAudioInfo *o) __asm__("FUN_08127360");
     int Ac3Info(NvAudioInfo *o) __asm__("FUN_08127440");
@@ -178,7 +179,6 @@ int NvMpegPsStreamParser:: Private()
     int kind;
     const char *name;
     short w;
-    int slot = 1;
     int rc;
     int r = Pes(0);
     if (NV_FAILED(r)) { rc = r; goto out; }
@@ -205,25 +205,28 @@ int NvMpegPsStreamParser:: Private()
                 { rc = 0x8000000a; goto out; }
             { rc = 3; goto out; }
         }
-        r = Payload(2, pkt, len, hdrlen, 0);
+        r = PayloadPkt(2, hdrlen, 0);
         if (r != 0 && r != (int)0x80000013) { rc = r; goto out; }
         { rc = 3; goto out; }
     }
+    name = 0;
     if (x0f0[1])
         __builtin_memset(&info, 0, sizeof info);
-    hsz = 4;
     switch (sub & 0xf8) {
     case 0x80:
         name = s_ac3;
         kind = 0;
+        hsz = 4;
         break;
     case 0x88:
         name = s_dts;
         kind = 3;
+        hsz = 4;
         break;
     case 0x90:
         name = s_sdds;
         kind = 4;
+        hsz = 4;
         break;
     case 0xa0:
         kind = 1;
@@ -250,22 +253,22 @@ int NvMpegPsStreamParser:: Private()
         id2[1] = sub;
         x16 = kind;
     } else if ((id1[1] == 0xff || id2[1] == 0xff) && id0[1] == (sub & 7)) {
+        int &fmt = x16;
         id1[1] = code;
         id2[1] = sub;
-        x16 = kind;
+        fmt = kind;
     }
-    if (!en[slot] || sub != id2[1])
+    if (!en[1] || id2[1] != sub)
         goto skip;
-    if (Peek16(hdrlen + 2, &w) < 0)
+    r = Peek16(hdrlen + 2, &w);
+    if (r < 0)
         { rc = 0x8000000a; goto out; }
-    if (__builtin_expect(x128 || !x0fc[1], 1)) {
-        x0fc[1] = 0;
-        if (x128 && (!en[0] || x0fc[0] == 1)) {
-            r = SetPosition(Time());
-            if (r) { rc = r; goto out; }
-        }
-    } else
-        goto skip;
+    if (!x128 && x0fc[1]) { rc = Skip(); goto out; }
+    x0fc[1] = 0;
+    if (x128 && (!en[0] || x0fc[0] == 1)) {
+        r = SetPosition(Time());
+        if (__builtin_expect(r != 0, 1)) { rc = r; goto out; }
+    }
     if (x0f0[1]) {
         x0f0[1] = 0;
         info.bitrate = limit;
@@ -279,9 +282,9 @@ int NvMpegPsStreamParser:: Private()
     } else {
         nv_trace_nop(nv_trace_get(), 4, s_private, name, x140, x52, len - hdrlen - hsz, x56,
                      x128 ? (int)(Time() / 1000) : 0);
-        r = Payload(1, pkt, len, hdrlen + hsz, 0);
+        r = PayloadPkt(1, hdrlen + hsz, 0);
     }
-    if (r == 0 || r == (int)0x80000013)
+    if (__builtin_expect(r == 0 || r == (int)0x80000013, 0))
         rc = 3;
     else
         rc = r;
