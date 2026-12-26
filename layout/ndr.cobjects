@@ -3,6 +3,7 @@
 08043568 src/ndr/CIOSObject_inline.cc
 0804379c src/ndr/time.cc .rodata=0808af4c
 split src/ndr/navutil.cc
+split src/ndr/navutil_stricmp.c -O2 -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -fweb
 split src/ndr/UbxMessage.cc
 split src/ndr/navsensors.c -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb
 split src/ndr/navsensors_ubx.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb

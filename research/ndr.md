@@ -744,8 +744,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `mPos` at the top of the quote scan where ours keeps it in a register. `for`/`do` loops, a static delimiter helper and the vdev-flexgps
   shape tried.
 
-- NavLibs Util (`navutil.cc` neighbours): `stricmp` (0x80807a4) 7 of 37 (down from 22 of 37), `strnicmp`
-  (0x80807ee) 7 of 44 (down from 37 of 44), `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127
+- NavLibs Util (`navutil.cc` neighbours): `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127
   with the vdev-flexgps drafts.
   `rleEncode` (0x8080c4c, draft `src/ndr/park/navutil_rleEncode.cc`): 132 of 134, 124 with `-fno-loop-optimize`;
   the original neither hoists the constants nor strength-reduces `s + o` in the run loop and keeps a second copy of
