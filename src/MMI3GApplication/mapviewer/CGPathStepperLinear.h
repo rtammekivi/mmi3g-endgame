@@ -62,6 +62,8 @@ struct CGPathPoint {
         return *this;
     }
 
+    int x() const { return m_x; }
+    int y() const { return m_y; }
     int operator!=(const CGPathPoint &other) const { return m_x != other.m_x || m_y != other.m_y; }
 
     int m_x;
@@ -89,6 +91,7 @@ public:
         *this = *this + other;
         return *this;
     }
+    int raw() const { return m_value; }
     int operator>(const CGFixedValue &other) const { return m_value > other.m_value; }
     int operator>=(const CGFixedValue &other) const { return m_value >= other.m_value; }
     int operator<(const CGFixedValue &other) const { return m_value < other.m_value; }
@@ -144,6 +147,16 @@ struct CGPathPosition {
     int m_isFirst;
 };
 
+struct CGPathBox {
+    int m_0[7];
+    short m_width;
+    short m_height;
+    int m_32[3];
+    int m_angle;
+    int m_48[2];
+    int m_isRotated;
+};
+
 struct SGPathSection;
 
 class CGPathStepperBase {
@@ -152,9 +165,9 @@ public:
     virtual ~CGPathStepperBase();
     virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward) = 0;
-    virtual CGFloatValue step(const CGFloatValue &length) = 0;
-    virtual void moveSideways(int distance, int *result) = 0;
-    virtual int move(int *result) = 0;
+    virtual int moveLabel(const CGPathBox &label, int distance, CGPathPoint *point, unsigned short *angle, unsigned char flags) = 0;
+    virtual void moveSideways(int distance, int isAngleKept) = 0;
+    virtual int move(int isAngleKept) = 0;
     virtual unsigned short angle() const = 0;
     virtual int pixelX() const = 0;
     virtual int pixelY() const = 0;
@@ -169,6 +182,7 @@ public:
     int pointCount() const { return m_pointCount; }
     int isForward() const { return m_isForward; }
     void setSmoothing(int smoothing) { m_smoothing = smoothing; }
+    void setMinimumTurn(int minimumTurn) { m_minimumTurn = minimumTurn; }
 
 protected:
     int setPath(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
@@ -192,25 +206,15 @@ protected:
 
 int angleDifference(int from, int to, int *difference);
 
-struct CGPathBox {
-    int m_0[7];
-    short m_width;
-    short m_height;
-    int m_32[3];
-    int m_angle;
-    int m_48[2];
-    int m_isRotated;
-};
-
 class CGPathStepperLinear : public CGPathStepperBase {
 public:
     CGPathStepperLinear();
     virtual ~CGPathStepperLinear() {}
     virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward);
-    virtual CGFloatValue step(const CGFloatValue &length);
-    virtual void moveSideways(int distance, int *result);
-    virtual int move(int *result);
+    virtual int moveLabel(const CGPathBox &label, int distance, CGPathPoint *point, unsigned short *angle, unsigned char flags) __asm__("FUN_08d02028");
+    virtual void moveSideways(int distance, int isAngleKept);
+    virtual int move(int isAngleKept);
     virtual unsigned short angle() const;
     virtual int pixelX() const;
     virtual int pixelY() const;
@@ -219,15 +223,15 @@ public:
     virtual void save();
     virtual void restore();
     virtual int length() const;
-    int moveLabel(const CGPathBox &label, int distance, CGPathPoint *point, unsigned short *const angle, unsigned char flags) __asm__("FUN_08d02028");
 
 private:
+    CGFloatValue step(const CGFloatValue &length);
     void setDirection(int deltaX, int deltaY);
     int next();
     int previous();
     void turnTo(unsigned short *angle, int isSmoothed);
     int turn(unsigned flags, int reference, unsigned short angle, unsigned short *result, int isMirrored);
-    void moveBy(const CGFloatValue &deltaX, const CGFloatValue &deltaY, int *result) __asm__("FUN_08d02f3c");
+    void moveBy(const CGFloatValue &deltaX, const CGFloatValue &deltaY, int isAngleKept) __asm__("FUN_08d02f3c");
     int sectionLength(int index) const;
 
     CGPathPosition m_position;

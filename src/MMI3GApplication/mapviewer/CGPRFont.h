@@ -34,6 +34,18 @@ struct CGPRFGlyph {
     ~CGPRFGlyph() {}
     short width() const { return m_quadrant & 1 ? m_height : m_width; }
     short height() const { return m_quadrant & 1 ? m_width : m_height; }
+    int left() const { return m_position.m_x; }
+    int top() const { return m_position.m_y; }
+    int right() const
+    {
+        int x = m_position.m_x;
+        return x + width();
+    }
+    int bottom() const
+    {
+        int y = m_position.m_y;
+        return y + height();
+    }
     void getExtent(int &left, int &top, int &right, int &bottom) const __asm__("FUN_08cfeed4");
 
     CScreenPoint m_position;

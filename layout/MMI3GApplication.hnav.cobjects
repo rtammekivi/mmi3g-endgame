@@ -10407,6 +10407,7 @@ split src/MMI3GApplication/mapviewer/CGPRFEngine_arrange.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_drawText.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_extent.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_direction.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_path.cc
 split src/MMI3GApplication/mapviewer/CScreenRect_union.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngine_registry.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
