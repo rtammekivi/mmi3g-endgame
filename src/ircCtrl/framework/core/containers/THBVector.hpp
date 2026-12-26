@@ -220,7 +220,7 @@ void THBVector<T>::erase(int first, int last)
         {
             mpContent[dest] = mpContent[source];
         }
-        setSize(getSize() - (last - first) - 1);
+        setSize(getSize() + (first - last) - 1);
     }
 }
 

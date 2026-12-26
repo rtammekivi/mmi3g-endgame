@@ -220,9 +220,12 @@ def items_of(text):
             pending = [p for p in pending if re.match(r"\t\.(global|weak)\b", p)]
             cur = None
             if re.match(r"\t\.section\t\.[cd]tors", l):
-                owner = next(i for i in reversed(out) if i[0] == "func")
-                owner[3].append(l)
-                cur = owner
+                cur = next((i for i in reversed(out) if i[0] == "func"), None)
+                if cur is None:
+                    cur = ["set", "", l, [], b""]
+                    out.append(cur)
+                else:
+                    cur[3].append(l)
             continue
         if cur is not None and cur[0] == "func" and cur[2] == sec:
             cur[3].append(l)
@@ -270,7 +273,7 @@ def merge(unit, text):
     for i in items:
         if i[0] in ("func", "obj"):
             here.setdefault(i[1], i)
-    place = [(0, [i[2]]) for i in items if i[0] == "set"]
+    place = [(0, [i[2]] + i[3]) for i in items if i[0] == "set"]
     for f in unit.funcs:
         i = here.get(f[2])
         place.append((f[0], [i[2]] + i[3] if i else unit.function(f)))

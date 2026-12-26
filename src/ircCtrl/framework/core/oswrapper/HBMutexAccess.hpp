@@ -8,7 +8,7 @@ namespace HBMutexAccess
 {
 typedef pthread_mutex_t MTXHANDLE;
 
-bool create(MTXHANDLE& mtxHandle, bool recursive, bool initiallyOwned);
+void create(MTXHANDLE& mtxHandle, bool isAvailable, bool isProcessShareable);
 void destroy(MTXHANDLE& mtxHandle);
 
 inline void unlock(MTXHANDLE& mtxHandle)

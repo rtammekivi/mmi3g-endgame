@@ -54,6 +54,11 @@ private:
     void addRef();
 };
 
+inline bool CHBRCMemoryBuffer::isShared() const
+{
+    return mpRCBuffer->refCnt > 1;
+}
+
 inline UInt32 CHBRCMemoryBuffer::getSize() const
 {
     return mpRCBuffer->size;

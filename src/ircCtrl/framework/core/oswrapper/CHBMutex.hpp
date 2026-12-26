@@ -12,7 +12,7 @@ public:
 private:
     MTXHANDLE mMtxHandle;
 public:
-    CHBMutex(bool, bool);
+    CHBMutex(bool isAvailable, bool isProcessShareable);
     ~CHBMutex();
     void lock();
     bool lock(bool);
