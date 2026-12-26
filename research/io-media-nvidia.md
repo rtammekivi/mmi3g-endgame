@@ -2064,12 +2064,12 @@ they wait for a separate agent with a fresh approach.
 - `nv_h264_slice_mbinit.cc` (0x81d7780): the `mov r3,r7` before the mbaff test is a `dm = &x->dim` local
   assigned after the flag load and used only by the MBAFF loop, with `-fno-gcse` (cprop would merge the copy).
 - Parked in `park/`: **Hard-parked.** Rounds b8, m3, m5, m6, m8, m9. `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
-  **Hard-parked.** Rounds h2, h4, h12. `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
+  **Hard-parked.** Rounds h2, h4, h12. `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 253 of 480 with `-fno-gcse -fno-function-cse` and shared `b8`, without `-fno-strict-aliasing`; prologue
   and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
   instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
   call address; `n = b8 * 4` in that path makes the outer loop reduce `n`). 0x81d7a00 is left in asm.
-  h12: `cbp & (1 << b8)` without `m`, a `k = b8 * 4 .. b8 * 4 + 4` loop, an `i = b8 * 4 + k` local and one
-  16-step loop for the 16x16 path are 268-321 (the draft is 268).
+  h12/neon5: `cbp & (1 << b8)` without `m`, a `k = b8 * 4 .. b8 * 4 + 4` loop, an `i = b8 * 4 + k` local, one
+  16-step loop for the 16x16 path, 1D/3D `blk`, unsigned counters, inline `cbf |=` without `r`, and chroma 2-step loop ruled out (254-317; draft is 253).
 - `nv_h264_cabac_resid8.cc` (0x81d6dc0, 8x8 residual): the zero-level arm first with a plain test, `lev = 0` before
   the `eq1` update, `eq1 = 0` before the `gt1` update, an asm use of `k` after the unary loop, and a plain `int s =
   -fz_sign(this); c[i] = (lev ^ s) + s + 1;` (a `"+m"`-laundered or hard-register `s` puts the sum in a new
@@ -2749,11 +2749,10 @@ they wait for a separate agent with a fresh approach.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_netdir_dtor.cc` (`CNvNetDirectory : virtual INvDirectory, INvRefCountImpl` D2/D1/D0 0x82323c0..0x82329e0,
-  size and flow match: the function-context literals load in another order and every rename is one register off;
-  `int` callee returns, member structs, base order and an empty virtual base don't fix it; nor does a code-free
-  occupy block of any of r1-r14 at the top or end of the body). `nd_conn::Close` returns `void` (the original calls
-  it through r5; `int` forces a call-saved register), though the count rises to 246. The one-off shift starts at
+  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_netdir_dtor.cc` (`CNvNetDirectory : INvRefCountImpl, virtual INvDirectory` D2/D1/D0 0x82323c0..0x82329e0,
+  226 of 784 with plain `conn`/`shared`, `int Close()`, and `INvRefCountImpl, virtual INvDirectory` — fixes D1/D0 vptr store order `@(44,r0)` before `@r0` and drops D2/D1/D0 to 67/78/81, though swaps D2 vbase offsets -28/-24 and `int Close()` uses r8 instead of r5; size and flow match: the function-context literals load in another order and every rename is one register off;
+  intermediate bases, `INvDirectory : virtual INvRefCount`, virtual dtors on bases, `shared` types/expects, one file with `nv_netdir_ctor.cc`, `-fno-*`, member structs, and an empty virtual base don't fix it; nor does a code-free
+  occupy block of any of r1-r14 at the top or end of the body). The one-off shift starts at
   the `shared` test: replaying block 0 (`tools/rnreplay.py ... last:0:72`) with that load-and-test chain renamed
   after the others reproduces every other pick of the block and the next one, and the original gives the test r5,
   so its chain was renamed later or with r2-r4 busy; the dtor body spellings (expect, locals, `goto`) don't move
