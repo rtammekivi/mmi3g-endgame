@@ -13,10 +13,16 @@ public:
     virtual ~CHBThreadSafeRefCounter();
     CHBThreadSafeRefCounter(CHBThreadSafeRefCounter const& other);
     CHBThreadSafeRefCounter& operator=(CHBThreadSafeRefCounter const& other);
-    void addReference();
+    __attribute__((noinline)) void addReference()
+    {
+        HBAtomic::increment(mRefCount);
+    }
     virtual void lastReferenceRemoved() = 0;
     void removeReference();
-    UInt32 getRefCount();
+    __attribute__((noinline)) UInt32 getRefCount()
+    {
+        return mRefCount;
+    }
 };
 
 inline CHBThreadSafeRefCounter::CHBThreadSafeRefCounter()
@@ -34,22 +40,12 @@ inline CHBThreadSafeRefCounter& CHBThreadSafeRefCounter::operator=(CHBThreadSafe
     return *this;
 }
 
-inline void CHBThreadSafeRefCounter::addReference()
-{
-    HBAtomic::increment(mRefCount);
-}
-
 inline void CHBThreadSafeRefCounter::removeReference()
 {
     if (!HBAtomic::testDecrement(mRefCount))
     {
         lastReferenceRemoved();
     }
-}
-
-inline UInt32 CHBThreadSafeRefCounter::getRefCount()
-{
-    return mRefCount;
 }
 
 #endif

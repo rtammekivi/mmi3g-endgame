@@ -33,4 +33,49 @@ private:
     CHBTraceScopeDef& operator=(CHBTraceScopeDef const&);
 };
 
+inline bool const CHBTraceScopeDef::isEnabled(UInt8 filter) const
+{
+    return (mFilter & filter) != 0;
+}
+
+inline char const* const CHBTraceScopeDef::getNamePtr() const
+{
+    return mpName;
+}
+
+inline UInt8 const CHBTraceScopeDef::getFilter() const
+{
+    return mFilter;
+}
+
+inline void CHBTraceScopeDef::setFilter(UInt8 filter)
+{
+    mFilter = filter;
+}
+
+inline UInt8 const CHBTraceScopeDef::getMedia() const
+{
+    return mMedia;
+}
+
+inline void CHBTraceScopeDef::setMedia(UInt8 media)
+{
+    mMedia = media;
+}
+
+inline void CHBTraceScopeDef::setEventCode(UInt8 eventCode)
+{
+    mEventCode = eventCode;
+}
+
+inline UInt8 CHBTraceScopeDef::getEventCode() const
+{
+    return mEventCode;
+}
+
+inline UInt16 const CHBTraceScopeDef::getID() const
+{
+    return mID;
+}
+
 #endif
