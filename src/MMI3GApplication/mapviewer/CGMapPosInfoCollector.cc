@@ -13,7 +13,13 @@ extern const char s_empty[] __asm__("s_093eb890");
 extern const char s_mMapPositionInfoListIs[] __asm__("s_093eb894");
 extern const char s_object[] __asm__("s_093eb8b0");
 extern const CHBTraceInfo traceCGMapPosInfoCollectorInfo __asm__("d_09a6cd98");
+extern const CHBTraceInfo traceCGMapPosInfoCollectorTransformed __asm__("d_09a6cda4");
 extern const CHBTraceInfo traceCGMapPosInfoCollectorStart __asm__("d_09a6cdb0");
+extern const char s_transformedListCount[] __asm__("s_093eb7b8");
+extern const char s_transformedListItem[] __asm__("s_093eb7f0");
+extern const char s_transformedListLocation[] __asm__("s_093eb808");
+extern const char s_transformedListDetails[] __asm__("s_093eb81c");
+extern const char s_transformedListId[] __asm__("s_093eb830");
 
 void CGMapPosInfoCollector::showLocation(const CNavLocation &location, const char *title)
 {
@@ -437,4 +443,21 @@ void CGMapPosInfoCollector::collect(const CGMapObjectSelection &selected, const 
         for (int i = 0; i < m_selection.m_objects.count(); i++)
             trace.info(s_object, i, m_selection.m_objects[i].toString().c_str());
     }
+}
+
+CHBList<CGMapTransformedObject> &CGMapPosInfoCollector::transformedList()
+{
+    CHBTrace trace(&traceCGMapPosInfoCollectorTransformed);
+    if (trace.isEnabled(8)) {
+        CGMapTransformedObject object;
+        trace.info(s_transformedListCount, m_objects.count());
+        for (int i = 0; i < m_objects.count(); i++) {
+            object = m_objects[i];
+            trace.info(s_transformedListItem, i, object.m_type);
+            trace.info(s_transformedListLocation, object.m_details.location().toString().c_str());
+            trace.info(s_transformedListDetails, object.m_details.details().toString().c_str());
+            trace.info(s_transformedListId, (unsigned)(object.id() >> 32), (unsigned)object.id());
+        }
+    }
+    return m_objects;
 }

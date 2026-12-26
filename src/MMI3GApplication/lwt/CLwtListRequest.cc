@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fcheck-new -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c __ashldi3=0x08048cec memcpy=0x08049910 sprintf=0x0804bf58 */
+/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c __ashldi3=0x08048cec memcpy=0x08049910 sprintf=0x0804bf58 sscanf=0x0804b4d8 */
 #pragma interface
 
 #include "CLwtListReply.h"
@@ -11,12 +11,14 @@
 
 extern "C" {
 int sprintf(char *text, const char *format, ...);
+int sscanf(const char *text, const char *format, ...);
 }
 
 struct SLwtSearchResult : public CISLitSearchResult {
     SLwtSearchResult();
 };
 
+extern const char numberFormat[] __asm__("s_099215f4");
 extern const char categoryFormat[] __asm__("s_099215f8");
 extern const char indexFormat[] __asm__("s_09921600");
 
@@ -95,6 +97,36 @@ int CLwtListRequest::prepare(const CISLitColumns *columns)
         }
     }
     return result;
+}
+
+int CLwtListRequest::select(const CISLitColumns *columns, const CISLitSearchResult *results, unsigned amount, int isReset, int isBackward)
+{
+    if (isReset || !columns->m_columns[columns->m_type].m_text[0]) {
+        m_first = 0;
+        short end = -1;
+        m_amount = isBackward ? end : (short)amount;
+        if (isBackward)
+            m_hasPrevious = amount > 1;
+    } else {
+        int number;
+        if (sscanf(columns->m_columns[columns->m_type].m_text, numberFormat, &number) == 1) {
+            for (m_first = amount - 1; m_first >= 0; m_first--) {
+                if (results[m_first].m_number == number) {
+                    if (isBackward) {
+                        m_hasPrevious = m_first != (int)amount - 1;
+                        m_amount = -1;
+                    } else {
+                        m_hasNext = m_first != 0;
+                        m_amount = amount;
+                    }
+                    break;
+                }
+            }
+        } else {
+            m_first = -1;
+        }
+    }
+    return m_first >= 0;
 }
 
 void CLwtListRequest::readItems(const CISLitSearchResult *results, unsigned amount, short country)

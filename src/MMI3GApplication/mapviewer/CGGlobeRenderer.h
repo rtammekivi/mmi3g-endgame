@@ -1059,6 +1059,13 @@ struct SGGlobeRectState {
     CGGlobeBufferedRect m_rect;
 };
 
+struct SGGlobeHeightKey {
+    float m_scale;
+    short m_tileIndex;
+    signed char m_tileState;
+    signed char m_level;
+};
+
 class CGGlobeRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
     CGGlobeRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
@@ -1075,6 +1082,7 @@ public:
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
     int heightAt(float &height, SGGlobeVector position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, SGGlobeVector position) const __asm__("FUN_092e1894");
+    int updateHeight(const SGGlobeVector &position, float &height, SGGlobeHeightKey &key) const __asm__("FUN_092e1944");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
     float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
     void updateTextureLevels(const CGGlobeCamera &camera, double scale) __asm__("FUN_092e0fa0");

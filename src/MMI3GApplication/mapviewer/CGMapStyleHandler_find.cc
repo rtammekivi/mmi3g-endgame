@@ -12,6 +12,7 @@ extern const char s_099fb3cc[] __asm__("s_099fb3cc");
 
 extern const CHBTraceInfo traceCarsorCount __asm__("d_09d854ac");
 extern const CHBTraceInfo traceCarsorIcon __asm__("d_09d85530");
+extern const CHBTraceInfo traceRouteTraces __asm__("d_09d85524");
 extern const CHBTraceInfo traceVcardTarget __asm__("d_09d85518");
 extern const CHBTraceInfo traceAlertPoint __asm__("d_09d8550c");
 extern const CHBTraceInfo traceCity __asm__("d_09d85500");
@@ -43,6 +44,30 @@ CGMapNameIcon *CGMapStyleHandler::carsorIcon(unsigned index, SGMapStylePosition 
         result = m_images->m_cache.find(m_carsors[index].m_icon, m_device, &m_images->m_loader);
     }
     return result;
+}
+
+CGMapStyle *CGMapStyleHandler::routeTraces(const SGMapStyleElement *const street)
+{
+    CHBTrace trace(&traceRouteTraces);
+    if (street->m_level != 2)
+        hbAssertFailed(1922, s_CGMapStyleHandler_cpp);
+    if (!m_routeTracesCount)
+        hbAssertFailed(1923, s_CGMapStyleHandler_cpp);
+    unsigned cls;
+    if (street->m_type == 2 && m_ruleTraces && (cls = street->m_class) < m_routeTracesCount) {
+        CGMapStyle *style = m_rules.find((const SGMapStreet *)street, 1);
+        if (style)
+            return style;
+    }
+    if ((street->m_type == 8 || street->m_type == 2) + 0) {
+        if (m_routeTraces) {
+            cls = street->m_class;
+            if (cls >= m_routeTracesCount)
+                cls = 0;
+            return &m_routeTraces[cls];
+        }
+    }
+    return &m_defaultTraces;
 }
 
 CGMapStyleTopTarget *CGMapStyleHandler::vcardTarget(unsigned type)
