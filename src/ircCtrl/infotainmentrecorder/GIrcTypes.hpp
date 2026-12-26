@@ -61,6 +61,11 @@ struct CGIrcIStream
     Int32 read(UInt64&);
 };
 
+inline Int32 CGIrcIStream::read(UInt16& value)
+{
+    return readBuffer(reinterpret_cast<UInt8*>(&value), sizeof(value));
+}
+
 class CGIrcBufferOStream : public CGIrcOStream
 {
 protected:

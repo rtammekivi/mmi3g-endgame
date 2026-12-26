@@ -3,6 +3,7 @@
 
 #include <pthread.h>
 #include "framework/core/base/HBTypes.h"
+#include "framework/core/oswrapper/HBMutexAccess.hpp"
 
 class CHBMutex
 {
@@ -20,5 +21,15 @@ private:
     CHBMutex(CHBMutex const&);
     CHBMutex& operator=(CHBMutex const&);
 };
+
+inline void CHBMutex::lock()
+{
+    HBMutexAccess::lock(mMtxHandle);
+}
+
+inline void CHBMutex::unlock()
+{
+    HBMutexAccess::unlock(mMtxHandle);
+}
 
 #endif

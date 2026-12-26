@@ -86,7 +86,7 @@ Int32 THBVector<T>::find(T const& element) const
     if (getSize() > 0)
     {
         result = getSize();
-        while (--result != -1 && !(mpContent[result] == element))
+        while (--result != -1 && !(element == mpContent[result]))
         {
         }
     }
@@ -178,7 +178,7 @@ void THBVector<T>::insert(int position, int number, T const* pElements)
     {
         int newSize = getSize() + number;
         T* pOldContent = 0;
-        if (newSize > getCapacity())
+        if (getCapacity() < newSize)
         {
             pOldContent = mpContent;
             int newCapacity = calcNewCapacity(newSize);
@@ -186,14 +186,14 @@ void THBVector<T>::insert(int position, int number, T const* pElements)
             if (getSize() > 0)
             {
                 HB::copy(pNewContent, mpContent, position);
-                HB::copy(&pNewContent[position + number], &mpContent[position], getSize() - position);
+                HB::copy(pNewContent + position + number, mpContent + position, getSize() - position);
             }
             mpContent = pNewContent;
             setCapacity(newCapacity);
         }
         else
         {
-            for (int i = getSize() - 1; i >= position; --i)
+            for (Int32 i = getSize(); i-- > position;)
             {
                 mpContent[i + number] = mpContent[i];
             }
