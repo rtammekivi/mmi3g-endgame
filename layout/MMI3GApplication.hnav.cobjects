@@ -5880,6 +5880,7 @@ split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator_addRoutePart.cc
 split src/MMI3GApplication/isdb/CGdbConvRoute.cc
+split src/MMI3GApplication/isdb/CGdbConvRoute_convertVectors.cc
 split src/MMI3GApplication/isdb/CGdbConvRouteRefIterator.cc
 split src/MMI3GApplication/isdb/CGdbRoutePartDescription.cc
 split src/MMI3GApplication/isdb/CHeapObjectPointer.cc
