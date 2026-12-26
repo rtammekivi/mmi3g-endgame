@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __udivdi3_i4=0x08045bac __floatdisf=0x08295080 */
 typedef unsigned int u32;
 typedef int s32;
@@ -129,9 +129,8 @@ int nv_es_probe(NvEsDmx *d)
     d->need_hdr = 1;
     d->need_audio = 0;
     nv_es_reset(d);
-    trk = 0;
-    __asm__ ("" : "+r" (trk));
     d->ntracks = 0;
+    trk = 0;
     media = 0;
     h = 0;
     if (d->file) {
@@ -174,7 +173,6 @@ int nv_es_probe(NvEsDmx *d)
         case 0x73323633:
             d->type[0] = 1;
             slot = 0;
-            __asm__ ("" : "+r" (slot));
             break;
         case 0x6d703461:
             d->type[1] = 4;

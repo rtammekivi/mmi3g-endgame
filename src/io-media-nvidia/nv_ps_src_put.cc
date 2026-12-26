@@ -1,10 +1,9 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion -fno-strict-aliasing */
-/* asmtree-syms: fprintf=0x0804557c __divdi3=0x08045630 __divdi3_i4=0x08045630 */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: fprintf=0x0804557c __divdi3_i4=0x08045630 */
 extern "C" {
 int fprintf(void *f, const char *fmt, ...);
 }
 extern const char s_assert[] __asm__("s_082aeb24");
-extern const char s_not_m_pt[] __asm__("s_082aeb68");
 extern const char s_nvptr_h[] __asm__("s_082aeb70");
 extern const char s_m_pt[] __asm__("s_082aeb88");
 #define NV_STDERR ((void *)0x08380678)
@@ -74,7 +73,7 @@ struct NvPsPkt {
 struct NvPs {
     void *vt;
     char pad4[0x44];
-    float speed;
+    float __attribute__((may_alias)) speed;
     char pad4c[0x30];
     NvPsOwner o;
     char demux[0xc04];
@@ -82,10 +81,10 @@ struct NvPs {
     char queue[0x68];
     NvPtr<NvBuf> ptr;
     char pad18[0xd68 - 0xd18];
-    int tracking;
+    int __attribute__((may_alias)) tracking;
     int pad6c[2];
     long long off;
-    long long last;
+    long long __attribute__((may_alias)) last;
     int pic;
     int skip;
     int gop;
@@ -97,7 +96,6 @@ struct NvPs {
 int nv_ps_src_put(NvPs *s, NvPsPkt *p) __asm__("FUN_080ec280");
 int nv_ps_src_put(NvPs *s, NvPsPkt *p)
 {
-    __asm__ ("" : "+r" (p));
     if (!p->valid) {
         s->ptr.release();
         return 0;
@@ -115,35 +113,39 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
     } else
         s->tracking = 1;
     if (p->pts != (long long)0x8000000000000000ULL)
-        s->ptr->pts = p->pts * 9 / 100 + s->off;
+        s->ptr->pts = s->off + p->pts * 9 / 100;
     if (s->speed > 4.0 || s->speed < 0.0) {
         if (p->kind == 0 && s->skip) {
-            int key;
+            int len = p->len;
             unsigned char *d = p->data;
+            int key;
             if (s->gop && s->state == 2)
-                goto drop;
-            key = s->pic;
-            if (p->pts != (long long)0x8000000000000000ULL)
-                s->gop_pts = p->pts;
-            for (int i = 0; i < p->len - 6; i++, d++) {
-                if (d[0] == 0 && d[1] == 0 && d[2] == 1) {
-                    if (d[3] == 0xb3) {
-                        s->pic = 1;
-                        key = 1;
-                    } else if (d[3] == 0) {
-                        int t = (d[5] >> 3) & 7;
-                        s->pic = t;
-                        if (t == 1) {
+                key = 0;
+            else {
+                key = s->pic;
+                if (p->pts != (long long)0x8000000000000000ULL)
+                    s->gop_pts = p->pts;
+                for (int i = 0; i < len - 6; i++) {
+                    if (d[i] == 0 && d[i+1] == 0 && d[i+2] == 1) {
+                        if (d[i+3] == 0xb3) {
+                            s->pic = 1;
                             key = 1;
-                            if (s->state == 0)
-                                s->state = 1;
-                        } else if (s->state == 1)
-                            s->state = 2;
+                        } else if (d[i+3] == 0) {
+                            if (((d[i+5] >> 3) & 7) == 1) {
+                                s->pic = 1;
+                                key = 1;
+                                if (s->state == 0)
+                                    s->state = 1;
+                            } else {
+                                s->pic = 0;
+                                if (s->state == 1)
+                                    s->state = 2;
+                            }
+                        }
                     }
                 }
             }
             if (!key) {
-            drop:
                 s->skip = 1;
                 s->ptr.release();
                 return 0;
@@ -151,7 +153,6 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
         }
     }
     int r = 0;
-    __asm__ ("" : "+m" (r));
     if (p->kind == 0) {
         r = s->o.ctl->vt->video(s->o.ctl, s->ptr.m_pT);
         s->skip = r != (int)0x80000012;
