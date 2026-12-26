@@ -1,0 +1,141 @@
+#include "fpga.h"
+
+#define ONE 0x10000
+#define DEPTH(z) ((z) >> 15)
+#define MUL(a, b) ((int)((long long)(b) * (a) >> 16))
+#define PACK(r, g, b) \
+    (((b) > 0xffff ? 0xff : ((b) & 0xff00) >> 8) | ((g) > 0xffff ? 0xff00 : (g) & 0xff00) | \
+     ((r) > 0xffff ? 0xffff0000 : ((r) & 0xff00) << 8 | 0xff000000))
+#define EXPAND(value) ((value) * 0x102 & ~0xff)
+#define RED(pixel) EXPAND((pixel) >> 16 & 0xff)
+#define GREEN(pixel) EXPAND(((pixel) & 0xff00) >> 8)
+#define BLUE(pixel) EXPAND((pixel) & 0xff)
+
+void fpga_3d_span_flat_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span)
+{
+    unsigned *dst = (unsigned *)(y * rend->surface->stride + x * 4 + (int)rend->surface->vidptr);
+    unsigned pixel = PACK(span->red, span->green, span->blue);
+
+    while (width--)
+        *dst++ = pixel;
+}
+
+void fpga_3d_span_basic_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span)
+{
+    disp_surface_t *surface = rend->surface;
+    unsigned *dst = (unsigned *)(y * surface->stride + x * 4 + (int)surface->vidptr);
+    unsigned short *depth;
+    int z, zStep;
+
+    if (rend->smooth) {
+        int red = span->red;
+        int redStep = span->redStep;
+        int green = span->green;
+        int greenStep = span->greenStep;
+        int blue = span->blue;
+        int blueStep = span->blueStep;
+
+        if (rend->depthTest) {
+            z = span->z;
+            zStep = span->zStep;
+            depth = &rend->target->depth[y * surface->width + x];
+            while (width--) {
+                if ((unsigned)DEPTH(z) < *depth) {
+                    *depth = DEPTH(z);
+                    *dst = PACK(red, green, blue);
+                }
+                dst++;
+                depth++;
+                z += zStep;
+                red += redStep;
+                green += greenStep;
+                blue += blueStep;
+            }
+        } else {
+            while (width--) {
+                *dst = PACK(red, green, blue);
+                dst++;
+                red += redStep;
+                green += greenStep;
+                blue += blueStep;
+            }
+        }
+    } else {
+        unsigned pixel = PACK(span->red, span->green, span->blue);
+
+        if (rend->depthTest) {
+            z = span->z;
+            zStep = span->zStep;
+            depth = &rend->target->depth[y * surface->width + x];
+            while (width--) {
+                if ((unsigned)DEPTH(z) < *depth) {
+                    *depth = DEPTH(z);
+                    *dst = pixel;
+                }
+                dst++;
+                depth++;
+                z += zStep;
+            }
+        } else {
+            while (width--)
+                *dst++ = pixel;
+        }
+    }
+}
+
+void fpga_3d_span_aa_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span)
+{
+    disp_surface_t *surface = rend->surface;
+    int z = span->z;
+    int zStep = span->zStep;
+    int red = span->red;
+    int green = span->green;
+    int blue = span->blue;
+    int alpha = span->alpha;
+    int r, g, b;
+    int dstRed, dstGreen, dstBlue;
+    const int *coverage = (const int *)span->coverage;
+    int cover;
+    int depthTest;
+    unsigned short *depth;
+    unsigned *dst;
+
+    depthTest = rend->depthTest;
+    dst = (unsigned *)(y * surface->stride + x * 4 + (int)surface->vidptr);
+    cover = coverage ? *coverage++ : ONE;
+    if (depthTest)
+        depth = &rend->target->depth[y * surface->width + x];
+    while (width--) {
+        if (depthTest) {
+            if ((unsigned)DEPTH(z) >= *depth)
+                goto next;
+            *depth = DEPTH(z);
+        }
+        {
+            unsigned pixel = *dst;
+            int factor, inverse;
+
+            dstRed = RED(pixel);
+            dstGreen = GREEN(pixel);
+            dstBlue = BLUE(pixel);
+            factor = MUL(alpha, cover);
+            inverse = ONE - factor;
+            r = MUL(red, factor) + MUL(dstRed, inverse);
+            if (r > ONE)
+                r = ONE;
+            g = MUL(green, factor) + MUL(dstGreen, inverse);
+            if (g > ONE)
+                g = ONE;
+            b = MUL(blue, factor) + MUL(dstBlue, inverse);
+            if (b > ONE)
+                b = ONE;
+            *dst = PACK(r, g, b);
+        }
+    next:
+        dst++;
+        depth++;
+        z += zStep;
+        if (coverage)
+            cover = *coverage++;
+    }
+}

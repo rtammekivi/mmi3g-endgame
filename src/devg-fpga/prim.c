@@ -318,7 +318,7 @@ void fpga_3d_draw_line(rend_ctx_t *rend, vertex_t *a, vertex_t *b)
     ay = FIXED(a->y);
     bx = FIXED(b->x);
     by = FIXED(b->y);
-    span.mask = 0;
+    span.coverage = 0;
     swapped = 0;
     if (b->y < a->y) {
         vertex_t *vertex;
@@ -363,7 +363,7 @@ void fpga_3d_draw_line(rend_ctx_t *rend, vertex_t *a, vertex_t *b)
     span.green = FIXED(draw->color[1]);
     span.blue = FIXED(draw->color[2]);
     span.alpha = FIXED(draw->color[3]);
-    span.coverage = 0;
+    span.reserved34 = 0;
     if (absY >> 16 == 0) {
         endY = y + 1;
         step = ((bx >> 16) - x) << 16;
@@ -417,7 +417,7 @@ void fpga_3d_draw_points(rend_ctx_t *rend, vertex_t *vertex, int count)
     span.green = FIXED(draw->color[1]);
     span.blue = FIXED(draw->color[2]);
     span.alpha = FIXED(draw->color[3]);
-    span.coverage = 0;
+    span.reserved34 = 0;
     for (; count--; vertex++) {
         int x = vertex->x;
         int y = vertex->y;

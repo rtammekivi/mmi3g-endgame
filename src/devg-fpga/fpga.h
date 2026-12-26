@@ -285,15 +285,19 @@ typedef struct vertex {
 typedef struct span {
     int reserved0;
     int red;
-    int reserved8;
+    int redStep;
     int green;
-    int reserved10;
+    int greenStep;
     int blue;
-    int reserved18;
+    int blueStep;
     int alpha;
-    int reserved20[5];
+    int alphaStep;
+    int fog;
+    int fogStep;
+    int z;
+    int zStep;
+    int reserved34;
     int coverage;
-    int mask;
     int reserved3c[7];
 } span_t;
 
@@ -362,7 +366,10 @@ struct rend_ctx {
     struct draw3d_ctx *draw;
     struct target *target;
     disp_surface_t *surface;
-    char pad014[0x7c];
+    int smooth;
+    char pad018[0x10];
+    int depthTest;
+    char pad02c[0x64];
     float matrix[16];
     int affine;
     vertex_queue_t *queue;
