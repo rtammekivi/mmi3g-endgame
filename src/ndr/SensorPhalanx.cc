@@ -268,6 +268,7 @@ public:
     virtual void Start() __asm__("FUN_08072aac");
 
     int UseGpsOnly() __asm__("FUN_08071248");
+    int UcpCheck() __asm__("FUN_0807125c");
     void Data(const void *p, int n) __asm__("FUN_08072698");
     void Gyro(const GyroIn *g) __asm__("FUN_08070cd4");
     void Tick(int x) __asm__("FUN_08072358");
@@ -511,6 +512,37 @@ void CSenName::Set(const char *s)
 int CSensorPhalanx::UseGpsOnly()
 {
     return mGpsOnly;
+}
+
+int CSensorPhalanx::UcpCheck()
+{
+    if (mUcpMode == 1 || mUcpMode == 2) {
+        if (mTicks > mUcpNext) {
+            if (mUcpMode == 2) {
+                CGpsCheck *g = &mGpsCheck;
+                if (g->mGps.m_x8 == 3) {
+                    int ok = 0;
+                    if (!mKalman.UseGps()) {
+                        ok = 1;
+                    } else if (mUcpDist != 0) {
+                        float y, x;
+                        mKalman.ToLocal(g->mGps.m_x34 / 10, g->mGps.m_x30 / 10, &x, &y);
+                        float m2 = (x * x + y * y) * 0.25f;
+                        if (m2 > 900.0f) {
+                            Trace(2, "UCP use gps, meter2=%f", m2);
+                            ok = 1;
+                        }
+                    }
+                    if (ok) {
+                        mUcpNext = mTicks + 30000;
+                        return 0;
+                    }
+                }
+            }
+            return 1;
+        }
+    }
+    return 0;
 }
 
 void CSenName::Remove(const char *key)

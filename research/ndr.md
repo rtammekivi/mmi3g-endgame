@@ -693,8 +693,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   two `__fpscr_values` loads are scheduled ahead of the `mRecPos` stores (all 120 orders of the five stores and
   heading forms tried). `Step` (0x8070ad0) 40 of 152: the original keeps the 0x5a4 offset in r9 across the two
   update calls where ours keeps 0xd0c; `k` placements, `+=` forms and the trace through `senPhalanx` tried.
-  `UcpCheck` (0x807125c) is 0.91 alike: the original's shared `return 1` tail sets r0 after `add #8,r14`, ours fills
-  the branch delay slots with it; `goto` and result-variable forms change the block layout. `v2` (0x80713b8, the
+  `v2` (0x80713b8, the
   per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
   path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case
   stores tried).
