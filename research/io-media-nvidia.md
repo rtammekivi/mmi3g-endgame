@@ -18,10 +18,9 @@ that drops one added asm line or adds/drops one `__builtin_expect` (both alterna
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
 `nv_dir_next_entry.cc` 422, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 572,
-`nv_mpeg_ps_parser_process.cc` 1127, `nv_ts_parser_pmt.cc` 1482, `nv_mpeg_ps_parser_seek_time.cc` 1529,
+`nv_ts_parser_pmt.cc` 1482, `nv_mpeg_ps_parser_seek_time.cc` 1529,
 `nv_h264_dblk_bs.cc` 1682, `nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-10 fewer in
-nineteen others; a swap sweep in between (no call statement moved) took `nv_mpeg_ps_parser_process.cc` from 1148 and
-`nv_gdc_frame_i16.cc` from 586. A
+nineteen others; a swap sweep in between (no call statement moved) took `nv_gdc_frame_i16.cc` from 586. A
 `"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
 has 4 (`n` spilled, `e` in a register; with only `n` laundered it is 122). The store-across-call audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
 layout, not stores on the other side of a call.
@@ -830,9 +829,6 @@ they wait for a separate agent with a fresh approach.
   hp12: `"+r"` launders of `trk` and `slot`, 276 to 257 ld.py lines.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked:
-  **Hard-parked.** Rounds h2, h4, h8. `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
-  `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized (1358 with `rate > start`); frame 52 against 60, and the first seek's
-  failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
   **Hard-parked.** Rounds h2, h4, h8, hp27. `FUN_081235e0` (time seek: rate estimate, coarse sink seek, then Process loops stepping back and forward until
   the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): ~58% normalized (1559 after `end` operand flips). The original spills `this`, `a` and `t` to
   @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14

@@ -2,11 +2,15 @@
 static const long long NV_TIME_INVALID = (long long)0x8000000000000000ULL;
 static const long long NV_TIME_MAX = 0x7fffffffffffffffLL;
 
-#define NV_FAILED(r) ((unsigned)(r) >> 31)
-#define NV_SUCCEEDED(r) (~(unsigned)(r) >> 31)
-#define NV_SUCCEEDED_E(r) __builtin_expect(~(unsigned)(r) >> 31, 1)
+static inline bool NV_FAILED(int r) { return r < 0; }
+static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
-__asm__(".set __divdi3, FUN_08045630");
+__asm__(".set __divdi3_i4, FUN_08045630");
+
+static inline long long NvDivUp(long long a, long long b)
+{
+    return (a - 1) / b + 1;
+}
 
 struct NvPsSink;
 struct NvPsSinkVt {
@@ -75,9 +79,9 @@ struct CNvMpegPsParser {
     void Restart()
     {
         flags.Reset();
-        x194 = 0;
         xa10 = 0;
         time = NV_TIME_INVALID;
+        x194 = 0;
         Reset();
         UseInbuf();
     }
@@ -85,33 +89,30 @@ struct CNvMpegPsParser {
 
 int CNvMpegPsParser:: Process(void *a)
 {
-    __asm__ ("" : "+r" (a));
     unsigned n = 0;
-    __asm__ ("" : "+m" (n));
-    __asm__ ("" : "+r" (n));
-    int r = 0;
     unsigned used = 0;
+    int r = 0;
 
     if (!sink)
-        { return 0x8000000a; }
-    if (x194 < 0)
-        { return x194; }
+        return 0x8000000a;
+    if (NV_FAILED(x194))
+        return x194;
     if (pos < cur_off)
-        { pos = cur_off; }
+        pos = cur_off;
     if (pos == 0 || xa0c)
         if (NV_FAILED(sink->vt->seek(sink, a, pos)))
-            { xa0c = 0; }
-    if (state == 1 && pos == 0 && GetSize(a) < 0)
-        { xa0c = 0; }
+            xa0c = 0;
+    if (state == 1 && pos == 0 && NV_FAILED(GetSize(a)))
+        xa0c = 0;
     while (!xa10) {
         if (!cur || !cur_data || cur_data >= cur_end)
-            { UseInbuf(); }
+            UseInbuf();
         switch (state) {
         case 2:
-            if (xa0c && GetSize(a) >= 0) {
+            if (xa0c && !NV_FAILED(GetSize(a))) {
                 if (!xa18 && pos < size && !(rate > 1 && pos > rate / 2))
-                    { break; }
-                if (!xa18 && NV_SUCCEEDED_E(sink->vt->seek(sink, a, 0))) {
+                    break;
+                if (!xa18 && NV_SUCCEEDED(sink->vt->seek(sink, a, 0))) {
                     Restart();
                     pos = 0;
                     flags.Set(0, 1);
@@ -123,14 +124,14 @@ int CNvMpegPsParser:: Process(void *a)
                 t0 = 0;
                 p0 = 0;
                 if (rate == 0) {
-                    xa0c = 0;
                     last = NV_TIME_MAX;
+                    xa0c = 0;
                 } else if (size == 0)
-                    { last = size; }
-                else if (size > 0x10c6f7a0b5dLL)
-                    { last = size / rate * 8000000; }
+                    last = size;
+                else if (size < NV_TIME_MAX / 8000000)
+                    last = NvDivUp(size * 8000000, rate);
                 else
-                    { last = (size * 8000000 - 1) / rate + 1; }
+                    last = size / rate * 8000000;
             }
             state = 5;
             r = sink->vt->start(sink);
@@ -143,97 +144,96 @@ int CNvMpegPsParser:: Process(void *a)
             }
             start = size - rate / 16;
             if (start > size - 2048)
-                { start = size - 2048; }
+                start = size - 2048;
             if (start < x9b4)
-                { start = 0; }
+                start = 0;
             if (NV_SUCCEEDED(sink->vt->seek(sink, a, start))) {
                 Restart();
-                pos = start;
                 end = size;
+                pos = start;
                 flags.Set(0, 0);
                 flags.Set(1, 0);
                 state = 4;
             } else
-                { state = 5; }
+                state = 5;
             break;
         case 4:
             if (cur_off)
-                { break; }
+                break;
             if (pos < end)
-                { break; }
+                break;
             if (last < 0) {
-                if (rate > start / 80 + x9b4) {
-                    last = start * 1000000 / (rate / 8);
+                if (start < rate / 80 + x9b4) {
                     end = start;
+                    last = start * 1000000 / (rate / 8);
                 }
             }
-            if (last < 0 && xa0c) {
+            if (last >= 0 || !xa0c) {
+                state = 5;
+                r = sink->vt->seek(sink, a, 0);
+                if (NV_FAILED(r))
+                    return r;
+                Restart();
+                pos = 0;
+                size = end;
+                flags.Set(0, 1);
+                flags.Set(1, 1);
+                r = sink->vt->start(sink);
+            } else {
                 long long q = (rate * 5 - 1) / 16 + 1;
                 if (start > size - q)
-                    { end = size; }
+                    end = size;
                 else
-                    { end = (end + start) / 2; }
+                    end = (end + start) / 2;
                 start = end - q;
                 if (start < rate / 8 + x9b4) {
                     start = 0;
                     if (q > size)
-                        { end = size; }
+                        end = size;
                     else
-                        { end = q; }
+                        end = q;
                 }
-                if (!NV_SUCCEEDED_E(sink->vt->seek(sink, a, start)))
-                    { return 0x8000000a; }
+                if (!NV_SUCCEEDED(sink->vt->seek(sink, a, start)))
+                    return 0x8000000a;
                 Restart();
                 end = size;
                 pos = start;
-                break;
             }
-            state = 5;
-            r = sink->vt->seek(sink, a, 0);
-            if (NV_FAILED(r))
-                { return r; }
-            Restart();
-            size = end;
-            pos = 0;
-            flags.Set(0, 1);
-            flags.Set(1, 1);
-            r = sink->vt->start(sink);
             break;
         case 7:
             if (time > 0)
-                { return 3; }
+                return 3;
             if (!cur_off && pos >= end)
-                { return 1; }
+                return 1;
             break;
         case 8:
             if (time >= x9dc)
-                { return 3; }
+                return 3;
             if (!cur_off && pos >= end)
-                { return 1; }
+                return 1;
             break;
         }
         if (r)
-            { return r; }
-        if (x194 < 0)
-            { return x194; }
+            return r;
+        if (NV_FAILED(x194))
+            return x194;
         r = flags.GetNeed(&n);
         if (NV_SUCCEEDED(r) && n) {
             unsigned avail = cur_end - (cur_data + cur_off);
-            __asm__ ("" : "+m" (avail));
             if (n > avail || (state != 5 && state != 1))
-                { n = avail; }
-                __asm__ ("" : "+r" (n));
+                n = avail;
             if (n) {
                 r = sink->vt->at_end(sink, a);
                 if (r) {
-                    if (pos + n > size) {
+                    if (n + pos > size) {
                         if (state == 5 || state == 1) {
                             xa10 = 1;
                             return sink->vt->eos(sink);
                         }
                         if (state == 6) {
                             state = 3;
-                            return 3;
+                            r = 3;
+                            break;
                         }
                         pos = size;
                         r = 0;
@@ -255,21 +255,21 @@ int CNvMpegPsParser:: Process(void *a)
             used = 0;
             r = flags.Feed(d, cur_off, &used, pos - cur_off, cur, seq);
             if (!cur || !cur_data || cur_data + used >= cur_end)
-                { UseInbuf(); }
+                UseInbuf();
             else if (cur_data == d && cur_off) {
-                if (cur_off > used) {
+                if (cur_off <= used) {
+                    cur_off = 0;
+                    cur = inbuf;
+                    cur_data = inbuf;
+                    cur_end = inbuf + sizeof(inbuf);
+                } else {
                     cur_data += used;
                     cur_off -= used;
-                } else {
-                    cur_off = 0;
-                    cur_data = inbuf;
-                    cur = inbuf;
-                    cur_end = inbuf + sizeof(inbuf);
                 }
             }
         }
         if (r)
-            { return r; }
+            break;
     }
     return r;
 }
