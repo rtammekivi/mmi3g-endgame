@@ -14,6 +14,7 @@ class CISLitArea {
 public:
     CISLitArea();
     void reset() __asm__("FUN_08301d58");
+    int hasPosition() const __asm__("FUN_08cc7354");
     int isSet() const __asm__("FUN_08ccb49c");
     int isRectangle() const __asm__("FUN_08cc7368");
     int contains(int x, int y) const __asm__("FUN_08cd1464");
@@ -74,6 +75,7 @@ enum TLitAttribute {
     LitAttributeText = 59,
     LitAttributeTarget = 60,
     LitAttributeIndex = 73,
+    LitAttributeRecord = 82,
     LitAttributeRawText = 103,
     LitAttributeTextIndex = 529,
     LitAttributeTextTarget = 530
@@ -98,6 +100,7 @@ public:
     const char *getString() const { return (const char *)m_parentType; }
     int isRelative() const { return (unsigned short)m_flags >> 12 & 1; }
     static int isText(int result) { return result == 5 || result == 6; }
+    static int isData(int result) { return result == 7 || result == 5 || result == 6; }
 
     const char *m_text;
     const CISLitBlockHeader *m_header;

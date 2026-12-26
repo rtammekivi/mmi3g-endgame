@@ -5914,6 +5914,7 @@ split src/MMI3GApplication/isdb/CISLitReader.cc
 split src/MMI3GApplication/isdb/CISLitReader_next.cc
 split src/MMI3GApplication/isdb/CISLitIterator.cc
 split src/MMI3GApplication/isdb/CISLitIteratorElement.cc
+split src/MMI3GApplication/isdb/CISLitIteratorRecord.cc
 split src/MMI3GApplication/isdb/CISLitHouseNumber.cc
 split src/MMI3GApplication/isdb/CISLitRangeList.cc
 split src/MMI3GApplication/isdb/CISLitCharacter.cc

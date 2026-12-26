@@ -23,7 +23,7 @@ struct CISLitIndexKey;
 
 class CISLitIterator : public CISLitBlockReader {
 public:
-    enum {
+    enum TLitRecordType {
         RecordRange = 5,
         RecordFirstRange = 6,
         RecordLastRange = 7,
@@ -37,6 +37,9 @@ public:
         RecordCrossing = 48,
         RecordNested = 49,
         RecordCrossingEnd = 50,
+        RecordEmpty = 128
+    };
+    enum {
         TextSize = 120,
         NameSize = 200,
         LocationKindRange = 1,
