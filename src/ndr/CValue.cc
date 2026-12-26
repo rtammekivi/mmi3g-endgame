@@ -707,6 +707,36 @@ double CValue::asDouble()
     return d;
 }
 
+CValue CValue::member(int key)
+{
+    CValue ret(invalidValue);
+    if (type() == 11) {
+        char *p = (char *)payload();
+        if (p != 0) {
+            char *end = p + size();
+            int id = 0;
+            short t = 0;
+            unsigned short sub = 0;
+            unsigned sz = 0;
+            do {
+                memcpy(&id, p, 4);
+                p += 4;
+                memcpy(&t, p, 2);
+                p += 2;
+                memcpy(&sub, p, 2);
+                p += 2;
+                memcpy(&sz, p, 4);
+                p += 4;
+                if (id != key && t != 11)
+                    p += sz;
+            } while (p != end && id != key);
+            if (id == key)
+                ret = CValue(t, sub, sz, p);
+        }
+    }
+    return ret;
+}
+
 void CValue::resize(unsigned n)
 {
     unsigned need = n + 8;
