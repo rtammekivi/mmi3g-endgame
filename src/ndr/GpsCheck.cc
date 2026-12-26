@@ -251,3 +251,33 @@ void CGpsCheck::Set1(GpsData *g)
         Reset();
     senPhalanx->SetGps(&mGps);
 }
+
+void CGpsCheck::Init()
+{
+    memset(m204, 0, sizeof(m204));
+    m204[9] = -1;
+    memset(&mGps, 0, sizeof(mGps));
+    mGps.m_x0 = -1;
+    mValid = 0;
+    m1c4 = 0;
+    mCount = 0;
+    mUsed = 0;
+    mNew = 0;
+    m1cc = 0;
+    mHeightCount = 0;
+    mJumpTime = 0;
+    mLastHeight = -250000;
+    mJumpEndTime = 0;
+    mJumps = 0;
+    mJumpHeight = 0;
+    mJumpEnd = 0;
+    m1f4 = 0;
+    m1f8 = 0;
+    m1fc = 0;
+    m200 = 0;
+    m23c = 0;
+    m240 = 0;
+    m244 = 0;
+    m248 = 0;
+    m24c = 0;
+}

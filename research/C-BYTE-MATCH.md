@@ -13499,3 +13499,25 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   pointer, `stride`, destination).
 - **Grep a parked draft for `volatile` casts and `asm` left by an earlier sweep** before judging its allocation: one
   `*(volatile T *)&x = ..` anywhere keeps `x` in memory for the whole function.
+- **Only the registers differ in a big `switch`** (`-frename-registers`): regrename takes the least recently used register over the blocks
+  in source order, while bb-reorder lays the cases out by the jump table. The case order in the source is therefore free of the layout and
+  shows in the rotation. Move one case, then two at a time, and keep the best score (ndr's `sensorMsgSwap`, 400 of 682 to 0).
+- **A loop counter in different registers per loop**: declare it in each `for`, one function-level `i` ties the loops together.
+- **A call out of line behind `if (n == 0)`**: the other arm holds a dead store (`if (n != 0) s = 0; else { n = f(); if (!n) return; }`), which
+  also keeps the epilogue copies apart (ndr's `CSenLog::Send`).
+- **`&local` rematerialised from the frame pointer where the original keeps it in a register**: pass it through an inline helper taking
+  `T *const &`, so the pointer is set more than once and loses its equivalence.
+- **A member compared in the wrong operand order**: read it into a local first (`int now = m; if (old != now)`).
+- **A regular `switch` whose cases differ only in registers**: list each case's registers in the original. A call address that only ever sits
+  in r0 or callee-saved registers belongs to a call that returns a value (`int setBytes`, `#define CVALUE_IMPL` in ndr), even when the result
+  is unused. Then build the case order front to back: a case's registers depend only on the cases before it, so at each step keep the case that
+  compares equal (ndr's `CProcessGPS_hfs::value`, 26 cases, 345 compiles).
+- **A failure exit after a null test laid out inline, with the success path behind it**: `if (p != 0) goto ok; fail...; return -1; ok: ...`.
+  The null test of a pointer is predicted false either way, but regrename sees the blocks in source order, so the failure block takes its
+  registers before the success path (ndr's `CBinaryParser::init`, `CTextParser::init`). Swap the arms of the later `if`/`else` too.
+- **Case blocks laid out in an order that no case order gives** (bb-reorder ignores the source order of equally likely cases): the groups placed
+  before the `default` block are likelier, because the source wrote the same body once per label. Cross-jumping merges the copies and adds up
+  their edge probabilities. Write `case 16: x; break; case 17: x; break;` instead of `case 16: case 17: x; break;` (ndr's `CBinaryParser::next`).
+- **A call address, or the argument moves around a call, pick other registers than the original**: flip the callee's return type between `void`
+  and `int`; an unused result still sets r0 for regrename. It alone matched ndr's `processOperation` (`addOperand` returns `int`), so sweep
+  every callee of a near miss.

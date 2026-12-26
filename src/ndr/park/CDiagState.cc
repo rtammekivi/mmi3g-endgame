@@ -29,11 +29,13 @@ int CDiagState::check(const CValue &cv)
             break;
         case 3:
             if (mDelay > 0) {
-                if (old != 0)
+                if (old != 0) {
                     mNext = v.equals(mFail);
-                else
+                    enable(mNext);
+                } else {
                     mNext = v.equals(mOk);
-                enable(mNext);
+                    enable(mNext);
+                }
             } else if (old != 0) {
                 mState = v.equals(mFail);
             } else {
@@ -41,22 +43,15 @@ int CDiagState::check(const CValue &cv)
             }
             break;
         case 4:
-            if (mDelay > 0) {
-                if (mFail.greater(v) && v.greater(mOk))
-                    mNext = 1;
-                else
-                    mNext = 0;
-                enable(mNext);
+            if (mDelay <= 0) {
+                mState = mFail.greater(v) && v.greater(mOk);
             } else {
-                if (mFail.greater(v) && v.greater(mOk))
-                    mState = 1;
-                else
-                    mState = 0;
+                mNext = mFail.greater(v) && v.greater(mOk);
+                enable(mNext);
             }
             break;
         }
     }
-    if (old != mState)
-        return 1;
-    return value(-1).type() == 0;
+    int now = mState;
+    return old != now || value(-1).type() == 0;
 }
