@@ -1387,6 +1387,7 @@
 080c4da4 src/PSSBSSProcess/smlc_Suspend.c
 080c4e1c src/PSSBSSProcess/smlc_ReleaseMsg.c
 080c4eb8 src/PSSBSSProcess/smlc_SyncTargets.c
+080c5048 src/PSSBSSProcess/smlc_OnItem.c
 080c5720 src/PSSBSSProcess/smlc_BuildHdr.c
 080c5870 src/PSSBSSProcess/smlc_BuildAlert.c
 080c5a44 src/PSSBSSProcess/smlc_BuildStatus.c
@@ -2963,8 +2964,8 @@
 0816dccc src/PSSBSSProcess/AC75_UrcSpic.c
 0816dd64 src/PSSBSSProcess/AC75_UrcSrsa.c
 0816ded4 src/PSSBSSProcess/AC75_UrcSsimReady.c
-0816e034 src/PSSBSSProcess/AC75_HandleLine.c
 0816df08 src/PSSBSSProcess/AC75_UrcSrtc.c
+0816e034 src/PSSBSSProcess/AC75_HandleLine.c
 0816e364 src/PSSBSSProcess/AC75_Create.c
 0816e8ec src/PSSBSSProcess/AC75_Destroy.c
 0816ec04 src/PSSBSSProcess/AC75_Process.c
