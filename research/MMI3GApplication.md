@@ -3862,9 +3862,6 @@ Parked functions, with the best attempt and what was ruled out:
   the stack from the caller's address), the first third matches. After that the firmware keeps the return address and
   the stack end in stack slots and reloads the callee addresses; ours keeps them in registers. `volatile` on either local
   and `asm` copies ruled out.
-- `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
-  (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
-  p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
 
 ## HB framework 08080000..080affff
 
