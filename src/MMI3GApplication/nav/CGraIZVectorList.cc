@@ -66,3 +66,33 @@ CGraIZVector *CGraIZVectorList::findNext(const CGraIZVector *vector) const
     }
     return next;
 }
+
+extern bool sendAllVectors __asm__("d_0987496f");
+
+static inline unsigned short sentEntry(unsigned int index, int isWhole)
+{
+    return isWhole ? index : index | 0x8000;
+}
+
+int CGraIZVectorList::add(const CGraIZVector *vector)
+{
+    unsigned int bucket = hash(vector->m_id);
+    CGraIZVector *last = m_table[bucket];
+    if (m_count >= m_capacity)
+        return -1;
+    if (flagsOf(vector->m_way, 0x8000000) || (sendAllVectors && !flagsOf(vector->m_way, 0x1c00))) {
+        m_sent[m_sentCount++] = sentEntry(m_count, flagsOf(vector->m_way, 0x8000000));
+    }
+    memcpy(&m_items[m_count], vector, sizeof(*vector));
+    m_items[m_count].m_next = CGraIZVector::None;
+    if (last) {
+        while (last->m_next != CGraIZVector::None)
+            last = m_items + last->m_next;
+        last->m_next = m_count;
+    } else {
+        m_table[bucket] = &m_items[m_count];
+    }
+    int index = m_count;
+    m_count = index + 1;
+    return index;
+}

@@ -13129,3 +13129,75 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   its place shifts live lengths and the reload-register rotation, so sweep the declaration's position.
 - `ga_mb *q = c->mbs; ga_mb *m = (ga_mb *)(i * 112 + (int)q);` gives "base loaded first, product + base" sums;
   `&q[i]` ties the sum to the base register instead.
+- **A constant loaded inside a loop that ours hoists (and another one that then changes register):** compare the `-dL` insn count of each pass with
+  the threshold (about 62 for a loop without calls). If `-fno-rerun-loop-opt` gives the match, the original loop has a few insns more
+  before cse: write a comparison as nested inline operators (`operator>` of the key calling `operator>` of its member) instead of one flat
+  condition, and keep the standard flags (`hbListLowerBound`, `093682bc`).
+- **A width added to an edge is loaded before the arguments pushed ahead of it:** bind it to a reference (`const int &width = size.m_x;`); an `int`
+  local or an accessor keeps the argument order (`CG3DRectangleSet::splitColumns`, `08d0bbd8`).
+- Before writing a parked loop by hand, try an instantiation of the project's own template on it (`hbListLowerBound` matched `092747ac` at once).
+- **`flag ? n : n | 0x8000` stored to a `short`, kept in a third register with a `mov.w` constant:** an inline helper `unsigned short f(unsigned n, int
+  flag)`; the narrow return type cuts the constant to `HImode`, the wide parameter saves the `extu.w` (`CGraIZVectorList::add`, `08f327cc`).
+- **`cmp/eq #1; bf; ..; cmp/eq #2` on a bit field read once, the second compare not threaded:** pass the field as an `int` argument to the predicate
+  (`isRestricted(street.m_restriction, street, node)`) and compare it in a further inline function (`isDirection(restriction, 1)`); a local in the
+  predicate gives the same compares but other address registers (`CGManeuverTile::restrictionAmount`, `08d5870c`).
+- `extu.w` of a returned value that the firmware lacks: the parameter it came from is `unsigned short` too (`CGManeuverTile::restrictedStreet`, `08d58624`).
+- Two early `return 0` that must share one exit block: one `if (!a || (b && c)) return 0;` instead of two `if`s (`CCurNode::isFree`, `08e71080`).
+- **4 unused bytes in the frame below the first object:** an empty class with a constructor and destructor (`CGHydraScope scope;`), as in the
+  siblings of the class; with it `clrt; movt` for a member's 0 is a second test of the same limit (`if (isFull()) return 0;` then the plain
+  compare) (`CAtlasSurfaceModule::createSurfaceLevels`, `08ca6e50`).
+- An element address computed ahead of a constructor call, while the count is read directly: read the count through an accessor of the owner
+  (`m_table.items().count()`) and the elements through the member (`CPatType::rebuild`, `08e691a8`).
+- **`list[i]` in a loop kept as `mov i,r1; shll2 r1; mov.l @(r0,r1)` with `list` in memory, while ours makes an auto-increment pointer of it:**
+  set a pointer and step it in a second statement, `const int *index = list; index += i;`; `list + i`, `&list[i]` and helpers all give the
+  auto-increment (`CtemicBthsApi::respSmsRead`, `08fc2a24`).
+- **An unreferenced string in `.rodata` ahead of each function's constants** (`Class::method` with nothing pointing at it): `static const char name[] = "...";`
+  in the function; GCC 3.4 writes it although nothing uses it. With it several functions, their thunks and 64-bit constants fit one object with one
+  `.rodata` address (`CGAtlasGetContainersInAreaTask::execute`, `08c8fbe0`).
+- `mov r15,r1; add #4,r1` between two signed divisions by a power of two of neighbouring fields: divide in an inline helper with a `const int &` parameter.
+- `shar` of `level + 1` but `shlr` of `level` (masked to 6 bits): `/ 2`, not `>> 1`, on a signed `level` (`08c8fdfc`).
+- **Zero stores to neighbouring words, the first of them ahead of the `mov`s that copy its base register, ours three slots later:** the words are an array
+  member (`unsigned m_words[4]`, `m_words[0] = 0; ...`), not separate fields. Separate fields are known not to overlap; array elements keep an output
+  dependence in `sched2`, which raises the priority of the first store (`SGRouteKey` in `CGHydraMessageData`, `08c8a6c8`).
+- **A zero loaded just for one compare** (`mov #0,r1; cmp/hs r10,r1` at a loop's entry where the index already holds zero): a second
+  variable that is zero over the same stretch, such as `short status = 0; ... return status;` in the inlined function. It gets no register, and reload
+  loads its constant at the use.
+- **An address reused inside a loop but not hoisted in ours** (`&info` of a trace macro): a local pointer (`const CGTraceInfo *info = &completeInfo;`)
+  used in the loop, with the first use before it still naming the object.
+- **An 8-byte constant {function, 0} loaded early and stored late, its two words apart**: a pointer to member function, not a struct of two ints.
+- **The first test of a skip loop uses a value that is already loaded, the loop itself loads again** (`while (*text && *text != separator) text++;` with the
+  first character at hand): `if (c) { if (c != separator) { do { text++; } while (*text && *text != separator); } }`. Nested `if`s keep the two tests apart;
+  `c && c != separator` in one condition is merged into one branch-free test (`CLwtCountryDetails::splitFields`, `08f1519c`).
+- **A flag set to 0, conditionally to 1 and then tested, where the firmware keeps the test on every path and ours jumps past it:** gcse's jump bypassing needs
+  the compare alone in its block. Test the flag through `static inline bool isSet(const int &flag) { return flag != 0; }`: the reference leaves a copy
+  ahead of the compare until combine (`CG3DBrunnel::addRoute`, `092dcba8`).
+- **An element size loaded once ahead of the branches that multiply by it** (`mov #12,r11`, then `mul.l r11,...` in each arm; ours loads 12 per arm): an unused
+  reference to another element at that place, `SGGRLinePoint &old = points[m_position];`. The multiplication dies, its constant stays and cse gives it to
+  the later ones (`CGGRTemporaryLine::setPosition`, `092f1f18`).
+- **`level = (int)whole; if (rest < 0) level--;` takes its register too early:** the count of references decides (`-dg`, `-dl`). `int part = (int)whole;
+  level = part; if (rest < 0) level = part - 1;` gives the same code with one reference less on the variable, and a copy set after the last call
+  (`resetTiles(); level = otherLevel;`) lands in that call's delay slot (`CG3DRenderer::levelFor`, `092f8e5c`).
+- A function that ends in `bf.s end; mov #1,r0; mov #0,r0` after a call and leaves a failed check with `bt over; bra end; mov #0,r0` has one
+  shared `return 0` at its end that several arms fall into: write the check as `if (ok) { ...; return 1; }` inside an `else if` chain. An early
+  `return 0` gives `negc`/`subc` for the last test and lets the failed check reuse the `bra` of an earlier arm (`CGyroKalman::load`,
+  `CSensorTelegramSource::next`).
+- **The address of a member object is computed once per arm in the firmware, ours computes it in the sub-branches or ahead of both arms:** gcse hoists it
+  only where every path uses it. A path that reads a field through an inline accessor (`m_reader.getData()`, not `m_reader.m_data`) counts as a use
+  (`CGdbTmcRangeReader::next`, `09252490`).
+- **An extra `extu.w` on a call result that is already short, and the next statement's constant in the delay slot:** the callee is declared with an `int`
+  or `unsigned int` result, not `unsigned short` (`CLwtPoiSearch::run`, `08f2ce78`).
+- **The stack is made ready for an outer call ahead of a nested call among its arguments, the firmware does it after:** the nested call sits in an inline
+  accessor (`tileAt(cell)` for `m_tiles[tileIndex(cell)]`); a local for its result moves the copies of the other arguments too. An accessor for a `long long`
+  that returns `const long long &` keeps the load behind the other arguments' constants (`CG3DRenderer::heightAt`, `092fa2e4`).
+- **First loop's exit lands on the second loop's `bt`**: two countdowns over one bound (`cmp/eq #-1,r0; bt.s` to the second
+  loop's own `bt` rather than behind that loop) are two `for (int i = last; i != -1; i--)`. When the second loop counts `last`
+  itself, jump threading sends the exit behind both. Only the branch displacement differs, so compare bytes, not a listing
+  with masked branch targets.
+- **`fneg` ahead of the `fdiv` of a spilled variable, and the quotient alone goes to the stack:** `float divisor = cells; step = -extent / divisor;`.
+  With the integer divided directly regmove puts the negated value into the spilled variable itself, `-(extent / cells)` negates after the
+  division (`CGGlobeRenderer::triangulate`, `092e2b1c`).
+- **A spill or stack argument load a few slots late in a function with many stack parameters:** make several of them `*const` together, single ones
+  can leave a rest (`CG25DRenderer`'s constructor, `093124fc`, needs four).
+- **Two `&local` out arguments of an inlined helper get each other's register, and passing them in the other order swaps their stack slots:** the two
+  locals are one struct, handed to a small inline that calls the helper with `&index->m_offsets, &index->m_count`. A struct whose members are passed
+  directly at the call is not enough (`xacGetLaneRecord`, `08f490b4`; `xacGetLaneLinks`, `08f49458`).

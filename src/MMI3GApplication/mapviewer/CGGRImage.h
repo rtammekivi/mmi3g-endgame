@@ -59,6 +59,7 @@ public:
                         const CScreenPoint &centre, const CGSurfaceColor &color, int isBlended, float rotation) = 0;
     int width() const __asm__("FUN_08d0f238");
     int height() const __asm__("FUN_08d0f248");
+    int id() const { return m_id; }
     CGImage *shadow() const __asm__("FUN_08d0f2ae");
     void setShadow(CGImage *shadow) __asm__("FUN_08d0f29e");
     void data(unsigned char *&pixels, unsigned char *&alpha, int type, int &isOwned) const;

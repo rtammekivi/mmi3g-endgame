@@ -23,10 +23,10 @@ void CGGdbMostRouteProvider::requestVectors(const SGRouteKey &key, unsigned inde
     CMostArrayPosition position;
     CMostColumnList columns(16);
     unsigned object[4];
-    object[0] = key.m_0;
-    object[1] = key.m_4;
-    object[2] = key.m_8;
-    object[3] = key.m_c;
+    object[0] = key.m_words[0];
+    object[1] = key.m_words[1];
+    object[2] = key.m_words[2];
+    object[3] = key.m_words[3];
     position.setObject(object[0], object[1], object[2], object[3]);
     {
         char text[48];
@@ -55,10 +55,10 @@ void CGGdbMostRouteProvider::requestWays(const SGRouteKey &key, unsigned index)
     CMostArrayPosition position;
     CMostColumnList columns(8);
     unsigned object[4];
-    object[0] = key.m_0;
-    object[1] = key.m_4;
-    object[2] = key.m_8;
-    object[3] = key.m_c;
+    object[0] = key.m_words[0];
+    object[1] = key.m_words[1];
+    object[2] = key.m_words[2];
+    object[3] = key.m_words[3];
     position.setObject(object[0], object[1], object[2], object[3]);
     {
         char text[48];
@@ -85,10 +85,10 @@ void CGGdbMostRouteProvider::requestWay(const SGRouteKey &key)
     CMostArrayPosition position;
     CMostColumnList columns(8);
     unsigned object[4];
-    object[0] = key.m_0;
-    object[1] = key.m_4;
-    object[2] = key.m_8;
-    object[3] = key.m_c;
+    object[0] = key.m_words[0];
+    object[1] = key.m_words[1];
+    object[2] = key.m_words[2];
+    object[3] = key.m_words[3];
     position.setObject(object[0], object[1], object[2], object[3]);
     {
         char text[48];
@@ -130,10 +130,10 @@ void CGGdbMostRouteProvider::requestTrip(const SGRouteKey &key)
     CMostArrayPosition position;
     CMostColumnList columns(8);
     unsigned object[4];
-    object[0] = key.m_0;
-    object[1] = key.m_4;
-    object[2] = key.m_8;
-    object[3] = key.m_c;
+    object[0] = key.m_words[0];
+    object[1] = key.m_words[1];
+    object[2] = key.m_words[2];
+    object[3] = key.m_words[3];
     position.setObject(object[0], object[1], object[2], object[3]);
     {
         char text[48];

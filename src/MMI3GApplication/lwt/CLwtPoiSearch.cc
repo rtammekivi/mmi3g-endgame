@@ -160,3 +160,30 @@ int CLwtPoiSearch::addEntry(const CLwtPoiResultEntry &entry)
     return 1;
 }
 
+int CLwtPoiSearch::run(CLwtPoiSearcherBase *searcher, int isNew, int isNotifying)
+{
+    int result;
+    m_searcher = searcher;
+    m_isStopped = 0;
+    m_isSorted = searcher->isSorted();
+    m_hasNewFilter = 0;
+    m_distance = 0;
+    m_filters.attach(m_iterator);
+    if (isNew)
+        m_list->clear();
+    m_pending.clear();
+    if (m_searcher->search(this) && !m_isStopped) {
+        if (m_mode == ModePending || m_mode == ModeCollecting)
+            loadPending();
+        m_list->load(m_isSorted);
+        getLwtPoiResultHandlers()->notify(CLwtPoiResultHandle(m_list, CLwtPoiResultHandle::StateFinished, m_searcher->getDistance(), m_list->getAmount()));
+        result = 0;
+    } else {
+        if (isNotifying || m_isStopped)
+            getLwtPoiResultHandlers()->notify(CLwtPoiResultHandle(m_isStopped ? CLwtPoiResultHandle::StateCancelled : CLwtPoiResultHandle::StateFailed));
+        result = m_isStopped ? Finished : Failed;
+    }
+    setLitAttributes(m_iterator, 0, 0);
+    m_searcher = 0;
+    return result;
+}

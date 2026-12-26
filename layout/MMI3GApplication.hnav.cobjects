@@ -4464,6 +4464,7 @@ split src/MMI3GApplication/nav/SotAcdCDConfig.cc
 split src/MMI3GApplication/nav/SotAcdCDFile.cc
 split src/MMI3GApplication/nav/SotAcdListEntry.cc
 split src/MMI3GApplication/nav/SotAcdList_trace.cc
+split src/MMI3GApplication/nav/SotAcdList_insert.cc
 split src/MMI3GApplication/nav/SotAcdList_sort.cc
 split src/MMI3GApplication/nav/SotAcdList.cc
 split src/MMI3GApplication/nav/hasTmcRoute.cc
@@ -4848,6 +4849,8 @@ split src/MMI3GApplication/nav/scoutErrorText.cc
 split src/MMI3GApplication/nav/scoutWaySearch.cc
 split src/MMI3GApplication/nav/findOnlyLink.cc
 split src/MMI3GApplication/xaclib/xacNoTurns.c
+split src/MMI3GApplication/xaclib/xacLaneRecord.c
+split src/MMI3GApplication/xaclib/xacLaneLinks.c
 split src/MMI3GApplication/xaclib/xacCacheVector.cc
 split src/MMI3GApplication/navcore/scout/scoutOpenLabel.cc
 split src/MMI3GApplication/nav/sendRouteAdvice.cc
@@ -5062,6 +5065,8 @@ split src/MMI3GApplication/hydra/CGHydraInterfaceStream.cc
 split src/MMI3GApplication/hydra/CGLayerInfoStream.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStub.cc
 split src/MMI3GApplication/hydra/CGHydraMessage.cc
+split src/MMI3GApplication/hydra/CGHydraMessageData.cc
+split src/MMI3GApplication/hydra/CGHydraInterfaceProxyConstructor.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceProxy.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceProxySettings.cc
 split src/MMI3GApplication/hydra/CGHydraRequestData.cc
@@ -5105,6 +5110,7 @@ split src/MMI3GApplication/hydra/CGGdbRouteContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGGdbRouteContainersInAreaExecute.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProvider.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderLists.cc
+split src/MMI3GApplication/hydra/SGMrdState.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderRequests.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderSegments.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderEvents.cc
@@ -5167,6 +5173,7 @@ split src/MMI3GApplication/hydra/CGAtlasGetSurfaceContainersInAreaTask.cc
 08c8eefc src/MMI3GApplication/hydra/CGAtlasSurfaceContainerId.cc .rodata=0980c320
 08c8efdc src/MMI3GApplication/hydra/CGAtlasSurfaceContainerPosition.cc .rodata=0980c3e0
 split src/MMI3GApplication/hydra/CGAtlasGetContainersInAreaTask.cc
+08c8fbe0 src/MMI3GApplication/hydra/CGAtlasGetContainersInAreaExecute.cc .rodata=0980c9b8
 split src/MMI3GApplication/hydra/CAtlasBaseContainer.cc
 split src/MMI3GApplication/hydra/CAtlasSurfaceContainer.cc
 split src/MMI3GApplication/hydra/CGHydraServerCreate.cc
@@ -9734,6 +9741,7 @@ split src/MMI3GApplication/navcore/dbm/dbmBlockIterator.cc
 split src/MMI3GApplication/navcore/dbm/dbmCollection.cc
 split src/MMI3GApplication/navcore/dbm/dbmLoadFe.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocatedChain.cc
+split src/MMI3GApplication/navcore/dbm/dbmRelocatedData.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocatedCrc.cc
 split src/MMI3GApplication/navcore/dbm/dbmBlockRelease.cc
 split src/MMI3GApplication/navcore/dbm/dbmFeDistance.cc
@@ -10715,6 +10723,7 @@ split src/MMI3GApplication/mapviewer/CGMapStyleCity_labels.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleCity_addText.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_step.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_destruct.cc
+split src/MMI3GApplication/mapviewer/CGMapNameCollection_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_cities.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_locate.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_streets.cc
@@ -11278,6 +11287,8 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGlobeGeometry_plane.cc
 split src/MMI3GApplication/mapviewer/CGGlobeFrustum_setView.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_loadScale.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_levelFor.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRendererBase_draw3DCarsor.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle_setStyles.cc
 split src/MMI3GApplication/mapviewer/CGGRTileRenderer_setScale.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_buildTiles.cc
@@ -11310,6 +11321,7 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_textureLevels.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_finishRender.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_renderTiles.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_triangulate.cc
 split src/MMI3GApplication/mapviewer/CGPrimitiveLineRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_findSigns.cc
 split src/MMI3GApplication/nav/announceNavCd.cc
@@ -11329,12 +11341,14 @@ split src/MMI3GApplication/mapviewer/CG2DRenderer_renderTiles.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_addSegment.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_addStrips.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnel_addRoute.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_highlight.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_finishRender.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_renderBuffered.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_doNaming.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_finishRender.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CGTexRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CGLineIterator.cc
 split src/MMI3GApplication/mapviewer/CGVBOManager.cc

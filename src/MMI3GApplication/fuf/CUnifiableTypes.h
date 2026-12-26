@@ -235,6 +235,7 @@ public:
     ~CPatternTable();
     void append(const CPatternItemRef &item) __asm__("FUN_08e77f5c");
     void append(const CPatternItemRef &item, int isRepeated) __asm__("FUN_08e77f1c");
+    CPatternItemList &items() { return m_items; }
 
     int m_0[3];
     CPatternItemList m_items;

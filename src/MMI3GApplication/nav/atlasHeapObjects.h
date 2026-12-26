@@ -127,6 +127,7 @@ public:
     CGHeapReference container() const { return m_source; }
     int limit() const { return m_limit; }
     int owner() const { return m_owner; }
+    int isFull() const { return m_capacity >= SLOTS; }
 
 private:
     enum { SLOTS = 32 };
