@@ -13437,3 +13437,9 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **A load of the first argument is one slot too early in the schedule**: a `const` pointer (`this`, `T *const q`) has no
   anti-dependences on later stores, which breaks a priority tie. Read `-dw -fsched-verbose=5` for the dependent counts.
 - **A float load that waits for an `int` store** needs the two to alias: the field is a member of a `union`.
+- **Compare the instructions of each block as a set, registers and order ignored,** once size and flow are close. It shows the few real
+  differences behind hundreds of rename and schedule lines (`nv_h264_decode_c_mb.cc`: 225 structural lines, seven blocks).
+- **A spilled variable is reloaded where the original reuses the register, or the reverse**: reload walks its spill registers in
+  turn, so the order of earlier stores through copied addresses (`blk->x`, `blk->y`, ...) decides it. Permute those.
+- **A constant's register differs in one arm of an `if`**: replay `-dn` (`.rnreg`) with the last use of every register. The oldest
+  free one wins, so the arms' source order shows in which arm got which register, wherever the blocks end up.

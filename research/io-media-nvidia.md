@@ -2054,13 +2054,15 @@ they wait for a separate agent with a fresh approach.
   (ours swaps them) and shares one `list << 2` register between both `ref` arms and the `poc0` store base, its
   field arm reading `list` from r6; cond/store order variants, an inline `ref` helper and the flags don't help;
   per-arm `mb->ref[list]` 70, a ternary 69, `gr_ctx *const d` 77). The 21 large decode functions are left in asm.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
-  QP and chroma QP, scaling lists, plane pointers, intra modes, motion per partition into 104-byte blocks at
-  +0x5c0, then the reference plane pointers per list): a structural draft, 1407 of 1744 halfwords; size, flow and
-  block layout match, the rest is allocation and scheduling. What placed it: a store per class arm (the original
-  crossjumps the `ecc` stores; one variable is if-converted, a `switch` is a table), and `pc->x54` loaded before
-  the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
-  gets it r11 and is worse (682 vs 606 structural lines). Swap and flip sweeps: `nv_h264_decode_c_mb.cc` 1383 to 1382.
+- Parked: `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`): every block has the
+  original's instructions (1472 of 1472) and the first 211 are exact; left are 113 structural and 437 register lines from the rename
+  order and the schedule it causes. The first one is the intra 8x8 arm: the original loads 3192 (`rem8`) into r4, ours into r10.
+  With that arm last, `-frename-registers` hands r5, r11, r8 to the two 4x4 arms as in the original and wants r4 (tick 50) one
+  step before r10 (tick 49). Storing `cqp.cb` ahead of `l4`/`l8` gives r4 and the original's size (3488), but moves the
+  store block (24 lines): there the address of `cqp` gets r6, which the original gives to the `d` reload of `scl`. Ruled out: `goto`
+  placement of the arm, `switch`, inline helpers with returns, locals for each argument, 600 spellings of the store block, 540
+  combinations of loop variable scopes and `blk` store orders. `px = ...; blk->x = px;` in the last loop and `h` before `y` in the
+  direct 8x8 arm only move reload's register rotation and may stand for something else.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `park/nv_h264_decode_c_start.cc` (`FUN_081e6360`, picture start: PPS copy with the slice-group ids,
   slice header copy, field geometry, the free-picture wait, plane pointers and structure): 45 of 416 halfwords,
   size, flow and pool match. What placed it: `b0` read back from the info struct (`info.c`, the original reloads it
