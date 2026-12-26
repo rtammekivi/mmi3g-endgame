@@ -13284,3 +13284,10 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   HImode and SImode stores without needing `register __asm__` (`CGpsCheck::Reset`, 45 to 9).
 - **Reordering an inline helper's parameters**: changes argument evaluation order and keeps an address local in a register
   without reloading `r14 + K` (`ubxFrameOk` in `navsensors_ubx.cc`).
+- **Loop bound loaded twice and two walking pointers with equal values** (`mov.l @(12,r4),r1; cmp/pl r1; ...; mov.l
+  @(12,r4),r6` and `mov r0,r3; mov r0,r2`), or a counter and bound with swapped registers: the unit was built with
+  `-fno-rerun-cse-after-loop`. A function of the same unit that then stops matching usually builds a local struct
+  member by member: give the struct a constructor (ndr `TList<T>`).
+- **Two copies of a loop behind one test of a parameter**, with the loop's entry test and induction values computed
+  once ahead of it: `-funswitch-loops` on an `if (arg != -1) ... else ...` inside a single loop; the arm that
+  comes first in the source is the first loop. Two loops written out give two entry tests (ndr `TList2::remove`).

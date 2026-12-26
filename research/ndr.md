@@ -35,6 +35,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   constructors, destructors, vtables and template members go by address in the `asmtree-syms:` comment.
 - C++ is built with `-fno-builtin` on top of the C flags: `memset`/`memcpy` of a few bytes stay calls
   (`CThread`'s `memset(&mTid, 0, 4)`, the 12- and 8-byte list entry copies). The C objects (tokenizer) are not.
+- The list units (`CIOSObject.cc` and every `TList<T>` copy) are built without the second cse pass
+  (`-fno-rerun-cse-after-loop`), `CIOSObject.cc` with `-funswitch-loops` too; try both on a parked loop. The
+  build reads flags from the unit's `layout/ndr.cobjects` line, `ndrcheck.py` from its `cflags` comment: change both. List entries have constructors:
+  `Entry e(key, obj)` and `Entry e(mData[n])` give the store order that separate member assignments do not.
 - `tools/ndrcheck.py <source>` compiles a source as the build does and compares every `FUN_` with the firmware,
   pool words and string literals included (`--dis FUN_x`: ours left, firmware right).
 
@@ -369,13 +373,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
 A draft named here as `src/ndr/park/<file>` is the function as it scored, to paste into its unit (the
 `asmtree-syms` line goes into the unit's own); entries without one keep only the note.
 
-- `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
-  `objOfKey` (0x8045622) and `findKey` (0x80455ec, counter and capacity registers swapped) stay in asm in every
-  `TList` copy, as explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
-  Also tried on the 18 copies: `__builtin_expect` on each of the three `findKey` tests (all 26 combinations), a
-  capacity local, `while`, a pointer walk, a result variable and `&&` in the loop test; `removeObj` with `n = i = 0`,
-  `i = n` and an early `return n` (the original's `mov r12,r10` copy never survives cse).
-  `TList2::removeAt` and `setArg` match with the copied fields pinned to r0/r1/r2 by local register variables.
+- `TList::removeObj` (0x80465fc, 0x8049b2c, 0x8056198, 0x8057142, 0x8068580, 0x8083afc, an explicit specialization in each unit):
+  6 of 47, the counter is a copy of the zero count (`mov r12,r10`, ours `mov #0,r10`). Ruled out: `n = i = 0`, `i = n`, an early
+  `return n`, `while` and `do` forms, `i` or `n` behind a reference or in a struct, `n` pinned to r12, other counter
+  types, 45 single flags on top of the unit's (`-funswitch-loops`, `-fweb`, `-O3` too).
 
 - `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
   `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
