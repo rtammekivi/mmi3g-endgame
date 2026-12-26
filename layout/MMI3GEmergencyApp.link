@@ -1,0 +1,253 @@
+# MMI3GEmergencyApp link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 0804411c 0808f1e4
+section .rodata 0808f28c 0809da24
+section .ctors 0809ea28 0809eb80
+section .dtors 0809eb88 0809ecd4
+section .data 0809edc0 080a0510
+section .bss 080a0934 080b1728
+object @GF .text 0804411c 0804411c .rodata 0808f28c 0808f28c .ctors 0809ea28 0809ea28 .dtors 0809eb88 0809eb88 .data 0809edc0 0809edc0 .bss 080a0934 080a0934
+object @LIBS .text 0808f11c 0808f11c .rodata 0809da14 0809da14 .ctors 0809eb80 0809eb80 .dtors 0809ecd4 0809ecd4 .data 080a0510 080a0510 .bss 080b1728 080b1728
+object @LIBC .text 0808f120 0808f1e4 .rodata 0809da14 0809da24 .ctors 0809eb80 0809eb80 .dtors 0809ecd4 0809ecd4 .data 080a0510 080a0510 .bss 080b1728 080b1728
+hashorder split
+names __cxa_pure_virtual perror select fstat fileno clock_gettime spawnlp ftruncate statvfs64 memchr unlink TimerTimeout_r sem_trywait MsgReceivePulse fsync wait kill
+namepos memcmp 0804b40a 499
+namepos mmap 0807cb12 497
+namepos mem_offset64 0807cb12 498
+namepos munmap 0807cb12 499
+import free 08044080
+import pthread_setspecific 08044064
+export _ZnajRKSt9nothrow_t 080528e0 function 20
+import __movstrSI12_i4 08044048
+import pthread_attr_getschedparam 0804402c
+import close 08044010
+import mkdir 08043ff4
+import TimerTimeout 08043fd8
+import pthread_join 08043fbc
+import gf_draw_finish 08043fa0
+import MsgReply 08043f84
+import closedir 08043f68
+import pthread_attr_setschedparam 08043f4c
+import strchr 08043f30
+import TimerSettime 08043f14
+import _argc 080a0930
+import open 08043ef8
+import __set_fpscr 08043edc
+import strlen 08043ec0
+import pthread_mutex_init 08043ea4
+export _ZnwjRKSt9nothrow_t 080528b8 function 20
+import gf_draw_bitmap 08043e88
+import gf_layer_detach 08043e6c
+import pthread_attr_setschedpolicy 08043e50
+import fileno 00000000
+import pthread_cond_destroy 08043e34
+import ClockId 08043e18
+import gf_draw_end 08043dfc
+import atoi 08043de0
+export _ZdlPvRKSt9nothrow_t 080528f4 function 20
+import pthread_mutex_trylock 08043dc4
+import SignalProcmask_r 08043da8
+import exit 08043d8c
+import gf_surface_reattach 08043d70
+export _Znwj 080528a4 function 20
+import gf_context_set_surface 08043d54
+import pthread_cond_wait 08043d38
+import gf_surface_create_layer 08043d1c
+import sem_getvalue 08043d00
+import pthread_mutex_lock 08043ce4
+import gf_surface_attach 08043cc8
+import pthread_mutex_destroy 08043cac
+import tsi_NewMemhandler 08043c90
+# linker _end 080b1728
+export _ZSt7nothrow 08090ec8 object 1
+import _edata 080a0818
+import access 08043c74
+import fwrite 08043c58
+import stat 08043c3c
+import gf_layer_choose_format 08043c20
+import pthread_mutexattr_setrecursive 08043c04
+import T2K_PurgeMemory 08043be8
+import pthread_mutexattr_init 08043bcc
+import __udivdi3_i4 08043bb0
+import T2K_GetGlyphIndex 08043b94
+import pthread_self 08043b78
+import fsync 00000000
+import _Stderr 080a08e0 size=80
+import sigismember 08043b5c
+import spawnp 08043b40
+import MsgReceive 08043b24
+import ThreadCtl 08043b08
+import atexit 08043aec
+import sprintf 08043ad0
+# linker _fini 0808f200
+import delay 08043ab4
+import pthread_mutex_unlock 08043a98
+import strcmp 08043a7c
+import TimerDestroy_r 08043a60
+export _ZdaPvRKSt9nothrow_t 0805291c function 20
+import mount 08043a44
+import atomic_sub 08043a28
+import pthread_mutexattr_setpshared 08043a0c
+import opendir 080439f0
+import time 080439d4
+import ChannelCreate 080439b8
+import TraceEvent 0804399c
+import fclose 08043980
+export _ZdaPv 08052908 function 20
+import ChannelDestroy_r 08043964
+import srand 08043948
+import T2K_NewTransformation 0804392c
+import ftell 08043910
+import TimerCreate 080438f4
+export main 08045030 function 304
+import memset 080438d8
+import __bss_start 080a0818
+import fopen 080438bc
+import _init_libc 080438a0
+import gf_context_set_bgcolor 08043884
+import ChannelDestroy 08043868
+import dlsym 0804384c
+import slogf 08043830
+import MsgReceivePulse 00000000
+import fread 08043814
+import sigaction 080437f8
+import sem_trywait 00000000
+# linker _btext 080440a0
+import sscanf 080437dc
+import ConnectAttach 080437c0
+import TimerTimeout_r 00000000
+import memcmp 080437a4
+import __fpscr_values 080a08d8 size=8
+import strtok 08043788
+import pthread_cond_init 0804376c
+import unlink 00000000
+import atomic_add_value 08043750
+import strncpy 08043734
+import strncmp 08043718
+import NewT2K 080436fc
+import pthread_attr_setstacksize 080436e0
+import read 080436c4
+import New_InputStream3 080436a8
+import pthread_kill 0804368c
+export __cxa_pure_virtual 0808f0e0 function 60 weak
+import SyncMutexLock_r 08043670
+import rand 08043654
+import gf_display_attach 08043638
+import strstr 0804361c
+import ferror 08043600
+import sem_init 080435e4
+import devctl 080435c8
+import __get_errno_ptr 080435ac
+import wait 00000000
+import memchr 00000000
+import pthread_key_create 08043590
+import pthread_setschedparam 08043574
+import fseek 08043558
+import tell 0804353c
+import atomic_sub_value 08043520
+import ClockTime 08043504
+import pthread_attr_setinheritsched 080434e8
+import gf_context_disable_alpha 080434cc
+import T2K_RenderGlyph 080434b0
+import __tls 08043494
+import strcat 08043478
+import SyncMutexUnlock_r 0804345c
+import ConnectDetach 08043440
+import _Stdin 080a0888 size=80
+import kill 00000000
+import fprintf 08043424
+import fstat 00000000
+import MsgError 08043408
+import mem_offset64 00000000
+import stricmp 080433ec
+import write 080433d0
+import pthread_condattr_destroy 080433b4
+import statvfs64 00000000
+import gf_context_create 08043398
+import calloc 0804337c
+import SignalWaitinfo_r 08043360
+import strrchr 08043344
+import rename 08043328
+import pthread_getschedparam 0804330c
+import _ZSt9terminatev 080432f0
+import SignalKill 080432d4
+# linker _init 08042b6c
+import __udivsi3_i4 080432b8
+import chmod 0804329c
+import abort 08043280
+import mmap 00000000
+export _ZdlPv 080525d0 function 20
+import sigaddset 08043264
+import lseek 08043248
+import ftruncate 00000000
+import __stackavail 0804322c
+import fflush 08043210
+import FF_FontTypeFromStream 080431f4
+import readdir 080431d8
+import select 00000000
+import rmdir 080431bc
+import sem_post 080431a0
+import itoa 08043184
+import strtoul 08043168
+import gf_dev_detach 0804314c
+import gf_draw_begin 08043130
+import sem_wait 08043114
+import gf_context_set_alpha 080430f8
+import vsnprintf 080430dc
+import gf_surface_get_info 080430c0
+import SignalProcmask 080430a4
+import gf_dev_attach 08043088
+import remove 0804306c
+import malloc 08043050
+import feof 08043034
+import system 08043018
+import gf_layer_set_surfaces 08042ffc
+import sem_destroy 08042fe0
+import TimerDestroy 08042fc4
+import gf_draw_rect 08042fa8
+import MsgSend_r 08042f8c
+import _Touptab 080a0880
+import pthread_mutexattr_destroy 08042f70
+import perror 00000000
+import _syspage_ptr 080a087c
+import atomic_add 08042f54
+import memcpy 08042f38
+import pthread_key_delete 08042f1c
+import spawnlp 00000000
+import fscanf 08042f00
+import _Ctype 080a0878
+import Delete_InputStream 08042ee4
+import qsort 08042ec8
+import getpid 08042eac
+import pthread_condattr_init 08042e90
+import pthread_setname_np 08042e74
+import _Tolotab 080a0874
+import errno 080a0870
+import _Stdout 080a0820 size=80
+import tsi_DeleteMemhandler 08042e58
+import getenv 08042e3c
+import pthread_condattr_setpshared 08042e20
+# linker _DYNAMIC 0809ecd8
+import gf_layer_update 08042e04
+import munmap 00000000
+import pthread_exit 08042de8
+import memmove 08042dcc
+import pthread_attr_init 08042db0
+import strerror 08042d94
+import pthread_getspecific 08042d78
+import sigemptyset 08042d5c
+import pthread_create 08042d40
+import ConnectDetach_r 08042d24
+import pthread_attr_destroy 08042d08
+import MsgSend 08042cec
+import printf 08042cd0
+import gf_context_set_fgcolor 08042cb4
+import gf_draw_flush 08042c98
+import pthread_cond_signal 08042c7c
+import waitpid 08042c60
+import __sdivsi3_i4 08042c44
+export _Znaj 080528cc function 20
+import strcpy 08042c28
+import FF_New_sfntClass 08042c0c
+import _argv 080a0818
+import clock_gettime 00000000
+import gf_layer_attach 08042bf0
