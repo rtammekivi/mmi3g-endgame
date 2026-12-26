@@ -14,11 +14,11 @@ private:
     tType m_value;
     CHBHashArrayItem* m_pSuccessorPair;
 protected:
-    CHBHashArrayItem(tType key, tType value, CHBHashArrayItem* pSuccessorPair)
+    __attribute__((noinline)) CHBHashArrayItem(tType key, tType value, CHBHashArrayItem* pSuccessorPair)
         : m_key(key), m_value(value), m_pSuccessorPair(pSuccessorPair)
     {
     }
-    CHBHashArrayItem()
+    __attribute__((noinline)) CHBHashArrayItem()
         : m_key(0), m_value(0), m_pSuccessorPair(0)
     {
     }

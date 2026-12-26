@@ -239,7 +239,7 @@ def items_of(text):
         if m:
             local = [p for p in pending if p.startswith("\t.local")]
             align = max(0, int(m.group(3)).bit_length() - 1)
-            out.append(["obj", m.group(1), "\t.bss", ([] if local else ["\t.global\t" + m.group(1)]) + [
+            out.append(["obj", m.group(1), "\t.section\t.bss", ([] if local else ["\t.global\t" + m.group(1)]) + [
                 "\t.align %d" % align, "\t.type\t%s, @object" % m.group(1), "\t.size\t%s, %s" % m.group(1, 2),
                 m.group(1) + ":", "\t.zero\t" + m.group(2)], b""])
             pending = []

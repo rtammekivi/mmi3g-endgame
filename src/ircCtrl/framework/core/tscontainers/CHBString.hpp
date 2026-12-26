@@ -120,6 +120,21 @@ inline CHBString::const_iterator::const_iterator(char const* pChar)
 {
 }
 
+inline CHBString::const_iterator::const_iterator(const_iterator const& iter)
+    : mChar(iter.mChar)
+{
+}
+
+inline CHBString::const_iterator::~const_iterator()
+{
+}
+
+inline CHBString::const_iterator& CHBString::const_iterator::operator+=(Int32 steps)
+{
+    incrementSteps(&mChar, steps);
+    return *this;
+}
+
 inline CHBString::CHBString()
     : mStrObj(&nullData)
 {
@@ -166,7 +181,8 @@ inline bool CHBString::operator==(CHBString const& rhs) const
 
 inline CHBString::const_iterator CHBString::getStart() const
 {
-    return const_iterator(mStrObj->charArray);
+    const_iterator returnIterator(mStrObj->charArray);
+    return returnIterator;
 }
 
 inline char const* CHBString::getBuffer() const
