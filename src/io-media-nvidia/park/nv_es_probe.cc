@@ -163,8 +163,8 @@ int nv_es_probe(NvEsDmx *d)
         }
         switch (fourcc) {
         case 0x6d703476:
-            slot = 0;
             d->type[0] = 0;
+            slot = 0;
             break;
         case 0x61766331:
             slot = 0;
@@ -207,11 +207,11 @@ int nv_es_probe(NvEsDmx *d)
         goto fail;
     for (i = 0; i < 2; i++)
         d->info.dur[i] = d->dur[i];
-    d->info.vtype = d->type[0];
     d->info.fps = d->rate[0];
-    d->info.atype = d->type[1];
-    d->info.bits = 16;
     d->info.bitrate = d->avg_bitrate;
+    d->info.bits = 16;
+    d->info.atype = d->type[1];
+    d->info.vtype = d->type[0];
     if (d->type[1] == 5) {
         if (d->type[0] == 5)
             d->info.rate = (u32)d->rate[0];

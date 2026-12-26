@@ -21,7 +21,7 @@ __asm__(".set _ZN8hc_MutexD1Ev, FUN_08165400");
 __asm__(".set _ZN13nv_rect_stateC1Ev, FUN_080a0aa0");
 __asm__(".set _ZN13nv_rect_stateD1Ev, FUN_080a0b00");
 __asm__(".set _ZN12nedl_vid_cfg4InitEiiii, FUN_080a2c80");
-__asm__(".set _ZN4Nedl3h00EPv, FUN_0809aba0");
+__asm__(".set _ZN4Nedl3h00EPv, 0x0809aba0");
 __asm__(".set _ZN4Nedl3h01EPv, FUN_0809b9a0");
 __asm__(".set _ZN4Nedl3h02EPv, FUN_0809bca0");
 __asm__(".set _ZN4Nedl3h03EPv, FUN_0809be20");
@@ -59,8 +59,8 @@ __asm__(".set _ZN4Nedl3h34EPv, FUN_0809ce60");
 __asm__(".set _ZN4Nedl3h35EPv, FUN_0809cfa0");
 __asm__(".set _ZN4Nedl3h36EPv, FUN_0809d0a0");
 __asm__(".set _ZN4Nedl3h37EPv, FUN_0809d220");
-__asm__(".set _ZN4Nedl3h38EPv, FUN_0809d240");
-__asm__(".set _ZN4Nedl3h39EPv, FUN_0809d260");
+__asm__(".set _ZN4Nedl3h38EPv, 0x0809d240");
+__asm__(".set _ZN4Nedl3h39EPv, 0x0809d260");
 __asm__(".global FUN_08096800\n.set FUN_08096800, _ZN4NedlC2Ev\n"
         ".global FUN_080970a0\n.set FUN_080970a0, _ZN4NedlC1Ev");
 
@@ -123,6 +123,7 @@ struct hc_Thread {
 struct nedl_ev_thread : hc_Thread {
     nedl_ev_thread() : hc_Thread(nedl_s_thread, NvThreadPriority(37), 1), queue(32) {}
     hc_Queue<nedl_qev> queue;
+    void StartThread() { Create(0); }
 };
 
 struct nedl_i0 {
@@ -223,7 +224,7 @@ struct Nedl : nedl_i0, nedl_i1, nedl_i2, nedl_i3, nedl_ev_thread, nedl_i4 {
     int m380;
     int pad384[4];
     nv_rect_state m394;
-    long long m3b0[7];
+    long long m3b0, m3b8, m3c0, m3c8, m3d0, m3d8, m3e0;
     int m3e8;
     INvProfiler *m_prof;
     int m_id;
@@ -239,8 +240,7 @@ struct Nedl : nedl_i0, nedl_i1, nedl_i2, nedl_i3, nedl_ev_thread, nedl_i4 {
     int m4f0;
     int m4f4;
     int m4f8;
-    int m4fc;
-    int m500;
+    long long m4fc;
     int m504;
     hc_Mutex m508;
     int m510;
@@ -261,7 +261,7 @@ struct Nedl : nedl_i0, nedl_i1, nedl_i2, nedl_i3, nedl_ev_thread, nedl_i4 {
 Nedl::Nedl()
     : m20c(0), m210(0), m21c(0), m220(0), m224(0), m228(0), m22c(9), m230(60.0f), m238(0), m23c(1), m240(0),
       m244(0), m288(0), m29c(0), m2a0(0), m2b8(0), m2bc(0), m2e0(800), m2e4(480), m308(0.0f), m30c(1), m310(5), m340(5), m370(0), m374(0), m378(0), m37c(0), m380(0), m_prof(nv_profiler()), m_id(-1), m4bc(10),
-      m4ec(-1), m4f0(0), m4f4(1), m4f8(0), m4fc(0), m500(0), m504(0), m514(0), m518(0), m51c(0), m520(0), m524(0), m528(0), m52c(0), m530(0),
+      m4ec(-1), m4f0(0), m4f4(1), m4f8(0), m4fc(0), m504(0), m514(0), m518(0), m51c(0), m520(0), m524(0), m528(0), m52c(0), m530(0),
       m534(1), m538(0), m53c(0), m540(0)
 {
     if (m_prof) {
@@ -279,22 +279,23 @@ Nedl::Nedl()
             m_prof->Enable(m_id, 0);
         }
     }
-    for (unsigned i = 0; i < 4; i++) {
+    unsigned i;
+    for (i = 0; i < 4; i++) {
         m28c[i] = 0;
         m2c0[i].a = 0;
         m2c0[i].b = 0;
     }
-    for (unsigned i = 0; i < 5; i++)
+    for (i = 0; i < 5; i++)
         m2a4[i] = 0;
-    for (unsigned i = 0; i < 16; i++)
+    for (i = 0; i < 16; i++)
         m248[i] = 0x18080;
+    m498 = 720;
     m49c = 480;
     m4a4 = 30.0f;
     m4a0 = 16.0f / 9.0f;
     m214 = 720;
     m218 = 480;
-    m3b0[0] = 0; m3b0[1] = 0; m3b0[2] = 0; m3b0[3] = 0; m3b0[4] = 0; m3b0[5] = 0; m3b0[6] = 0;
-    m498 = 720;
+    m3b0 = 0; m3b8 = 0; m3c0 = 0; m3c8 = 0; m3d0 = 0; m3d8 = 0; m3e0 = 0;
     m3e8 = 0;
     m3f4[0].Init(0, 0, m2e0, m2e4);
     m3f4[1].Init(1, 0, m2e0, m2e4);
@@ -339,5 +340,5 @@ Nedl::Nedl()
     handlers[37] = &Nedl::h37;
     handlers[38] = &Nedl::h38;
     handlers[39] = &Nedl::h39;
-    Create(0);
+    StartThread();
 }

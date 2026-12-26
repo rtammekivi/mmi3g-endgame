@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -frename-registers -fno-gcse -fomit-frame-pointer -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -frename-registers -fno-gcse -fomit-frame-pointer -fno-function-cse */
 struct fz_ycoef {
     short blk[16][16];
     short dc[16];
@@ -80,6 +80,7 @@ int fz_part_pred(unsigned int t, int i) __asm__("FUN_0824d940");
 void fz_xparser::fz_residual()
 {
     int frame = 0;
+    int b8;
     fz_yctx *c = &ctx;
     if (c->sps->frame_mbs_only
         || (c->slice->field_pic == 0 && (c->sps->mbaff == 0 || c->sh.field == 0)))
@@ -88,14 +89,14 @@ void fz_xparser::fz_residual()
     if (fz_part_pred(c->sub.cur->type, 0) == 5) {
         c->sub.cur_flags->dc |= fz_resid_luma_dc(c->sub.cur_res->dc, frame);
         if (c->cbp) {
-            for (int b8 = 0; b8 < 4; b8++)
+            for (b8 = 0; b8 < 4; b8++)
                 for (int k = 0; k < 4; k++) {
                     int r = fz_resid_luma_ac(&c->sub.cur_res->blk[b8 * 4 + k][1], b8 * 4 + k, frame);
                     c->sub.cur_flags->cbf |= r << (b8 * 4 + k);
                 }
         }
     } else if (!(c->sub.cur_flags->flags & 16)) {
-        for (int b8 = 0; b8 < 4; b8++) {
+        for (b8 = 0; b8 < 4; b8++) {
             int m = 1 << b8;
             if (c->cbp & m) {
                 int n = b8 * 4;
@@ -106,7 +107,7 @@ void fz_xparser::fz_residual()
             }
         }
     } else {
-        for (int b8 = 0; b8 < 4; b8++) {
+        for (b8 = 0; b8 < 4; b8++) {
             int m = 1 << b8;
             if (c->cbp & m)
                 if (__builtin_expect(fz_resid_luma_8x8(c->sub.cur_res->blk8[b8], b8, frame), 1)) {
