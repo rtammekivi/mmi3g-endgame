@@ -13137,3 +13137,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   (`CGdbTmcRangeReader::next`, `09252490`).
 - **An extra `extu.w` on a call result that is already short, and the next statement's constant in the delay slot:** the callee is declared with an `int`
   or `unsigned int` result, not `unsigned short` (`CLwtPoiSearch::run`, `08f2ce78`).
+- **The stack is made ready for an outer call ahead of a nested call among its arguments, the firmware does it after:** the nested call sits in an inline
+  accessor (`tileAt(cell)` for `m_tiles[tileIndex(cell)]`); a local for its result moves the copies of the other arguments too. An accessor for a `long long`
+  that returns `const long long &` keeps the load behind the other arguments' constants (`CG3DRenderer::heightAt`, `092fa2e4`).

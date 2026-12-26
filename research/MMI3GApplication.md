@@ -4745,7 +4745,8 @@ Differences are the number of instructions of the best draft that differ.
 - `08d57f54` (plots a `CGManeuverTile`): 7 lines, one thing. For the slip roads the firmware loads `m_streets` and `m_nodes` for the end
   `y` ahead of `width -= x`, ours behind it. Settled: the coordinates are whole conditionals, `width` is the end `x` reused, the
   quarter points are locals, `roadClass` and `type` are locals of the first loop, one loop counter for the function. Ruled out: the
-  difference in the arms, behind both conditionals, in an inline helper. Draft `08d57f54.cc` with a patch for `CGManeuverTile.h`.
+  difference behind both conditionals, in an inline helper. In both arms of the `y` conditional gcse hoists it behind the loads as in the firmware, but
+  into a register of its own (`mov r1,r4`), which moves the rest. Draft `08d57f54.cc` with a patch for `CGManeuverTile.h`.
 - Parked `08d52a30` (adds a text part to a line of a sign, about 45 lines): the address of the zero position at frame offset 56 is kept in `r9`
   for the later rectangle, ours computes it again. The empty rectangle comes from an inline function; 144 bytes of the frame are unused.
 - Parked `08d53724` (draws the texts of a sign line by line, 50 lines): the two loops that shorten the text test the width at the bottom without a
@@ -5534,8 +5535,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 - 092f9a54 (`CG3DRenderer::updateHeightScale`): 74 lines, registers only: the firmware keeps the widened offset in dr12,
   the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
-- 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
-  ahead of the nested `tileIndex` call.
 - `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
   matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags. An empty asm anywhere in the texture arm moves the float schedule (42 lines and more).
 - `CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads
@@ -5649,6 +5648,10 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   three heading fields at 3360, 3364 and 3368. The firmware stores the two ints relative to `this + 3324` and the short through that base
   plus 40, early in the block; ours stores the short through `@(r0,r8)`. Ruled out: a class with an inline constructor, a POD member with `()`
   (calls memset), a union, a 16-bit bitfield, a one-element array and a one-field struct.
+  `this + 3324` with 36 and 44 is what the compiler makes of two `int` members of the phalanx itself (not of a nested object), so the first and
+  third field are plain and set in the list (28 lines); only the short goes through a pointer of its own (`base + 40`, an address formed for a
+  4-byte access). Also ruled out: the short as a class with an inline constructor (setter, assignment, template), `volatile`, a 16-bit field of an
+  `int` alone or in a class, two shorts, a class for the ints.
 
 `0935411c` `CGInterleavedSoarTerrain::setHeight` (sibling of `CGInterleavedSoarTerrain_fillArray.cc`, own file with
 `.rodata=0x09a14d4c` for the container key): size equal, 29 lines differ, all scheduling at the start (the firmware loads the
