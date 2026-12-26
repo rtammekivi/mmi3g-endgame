@@ -5,6 +5,17 @@
 #define VCAP_INTERLACED 0x04000000
 #define VCAP_ENABLED 0x08000000
 
+typedef struct vcap_funcs {
+    int (*init)();
+    void (*fini)();
+    int (*module_info)();
+    int (*set_props)();
+    void *reserved10;
+    int (*bind_layer)();
+    int (*set_enabled)();
+    void (*wait_vsync)();
+} vcap_funcs_t;
+
 #define PACK12(x, y) (((x) & 0xfff) << 12 | ((y) & 0xfff))
 
 int fpga_vcap_init(disp_adapter_t *adapter);
@@ -32,7 +43,7 @@ void fpga_vcap_check_version(void)
 
 int fpga_vcap_bind_layer(disp_adapter_t *adapter, int unit, int source, int layer)
 {
-    if (!adapter->ext->vcap || unit != 0)
+    if (!adapter->fpga->vcap || unit != 0)
         return -1;
     if (layer == -1)
         return 0;
@@ -47,7 +58,7 @@ void fpga_vcap_wait_vsync(void)
 
 void fpga_vcap_program(fpga_t *fpga)
 {
-    volatile struct vcap_regs *regs = fpga->vcapRegs;
+    volatile vcap_regs_t *regs = fpga->regs.vcap;
     vcap_props_t *props = &fpga->vcapProps;
     int startX = 0, startY = 0;
     int width = 0, height = 0;
@@ -65,7 +76,7 @@ void fpga_vcap_program(fpga_t *fpga)
     srcHeight = props->y2 - props->y1 + 1;
     enabled = fpga->vcapEnabled;
     interlaced = 0;
-    scale = fpga->invertPlanemask;
+    scale = fpga->layers[LAYER_VIDEO].enabled;
 
     if (props->width <= 0 || props->height <= 0)
         scale = 0;
@@ -115,7 +126,7 @@ void fpga_vcap_program(fpga_t *fpga)
 
 void fpga_vcap_fini(disp_adapter_t *adapter)
 {
-    fpga_t *fpga = adapter->ext;
+    fpga_t *fpga = adapter->fpga;
 
     if (!fpga->vcap)
         return;
@@ -125,8 +136,8 @@ void fpga_vcap_fini(disp_adapter_t *adapter)
 
 int fpga_vcap_init(disp_adapter_t *adapter)
 {
-    fpga_t *fpga = adapter->ext;
-    volatile struct vcap_regs *regs = fpga->vcapRegs;
+    fpga_t *fpga = adapter->fpga;
+    volatile vcap_regs_t *regs = fpga->regs.vcap;
 
     if (fpga->vcap) {
         regs->control = 1;
@@ -146,7 +157,7 @@ int fpga_vcap_init(disp_adapter_t *adapter)
 
 int fpga_vcap_set_enabled(disp_adapter_t *adapter, int unit, int enabled)
 {
-    fpga_t *fpga = adapter->ext;
+    fpga_t *fpga = adapter->fpga;
 
     if (!fpga->vcap || unit != 0)
         return -1;
@@ -166,7 +177,7 @@ int fpga_vcap_set_enabled(disp_adapter_t *adapter, int unit, int enabled)
 
 int fpga_vcap_set_props(disp_adapter_t *adapter, int unit, vcap_props_t *props)
 {
-    fpga_t *fpga = adapter->ext;
+    fpga_t *fpga = adapter->fpga;
 
     if (!fpga->vcap || unit != 0 || props == NULL)
         return -1;
