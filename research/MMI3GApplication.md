@@ -5704,11 +5704,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   without a branch between them. Ruled out: `scene` at the top of the loop, declared outside it or stepped as a pointer,
   helpers and accessors by value, reference or index for either test, flags between the two tests.
   Draft: `out/drafts/CGMapJVView_messages.cc`.
-- `080c8800` (`CG3dJVSymbolicDoubleExit::drawTunnel`), same 779 instructions, 6 lines differ: after
-  `points[1].m_coordinates[0] -= offset` the firmware loads `color.m_red` before the store to `points[1]` and `m_blue`
-  before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
-  pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
-  Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
 - `082b0e78` (`updateWayPoints`), same 2656 bytes, one swap left: in the look-ahead loop the firmware has the lot
   distance `line` in r12 and `&m_ahead[i]` in r13, ours the other way round (12 lines). Global alloc ranks by refs and live
   length: `line` 5 refs / 133 insns, the pointer 7 / 186 (with `point` declared in the block of the prints; 180 at the top of
