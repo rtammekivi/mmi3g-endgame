@@ -1,9 +1,11 @@
 #ifndef AA_RGI_H
 #define AA_RGI_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define RGI_MAX 32
+#define RGI_ARRIVED_METERS 50
 
 enum {
 	RGI_RECALC_ROUTE = 10,
@@ -18,9 +20,12 @@ enum {
 	RGI_UTURN = 25,
 	RGI_PREPARE_ROUNDABOUT = 29,
 	RGI_ARRIVED = 3,
+	RGI_NEAR_DESTINATION = 4,
 };
 
-int rgi_maneuver(int maneuver, int exit, int angle, int *rht, uint8_t *out);
+int rgi_maneuver(int maneuver, int exit, int angle, int dist, int *rht, uint8_t *out);
+int rgi_is_destination(int maneuver);
+void rgi_road(int maneuver, int exit, int angle, const char *road, char *dst, size_t cap);
 int rgi_recalc(uint8_t *out);
 uint8_t rgi_roundabout_dir(int percent);
 

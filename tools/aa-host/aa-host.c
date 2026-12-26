@@ -40,6 +40,10 @@ struct host {
 	uint64_t fake_us;
 	int browse;
 	int browse_gets;
+	FILE *route;
+	double next_lat;
+	double next_lon;
+	double bearing;
 };
 
 static const char *aoa_strings[] = {
@@ -323,6 +327,42 @@ static void press(struct aa_session *aa, int code)
 	aa_send_key(aa, code, 0);
 }
 
+static int open_route(struct host *h, const char *path)
+{
+	h->route = fopen(path, "r");
+	if (!h->route || fscanf(h->route, " %lf,%lf", &h->lat, &h->lon) != 2)
+		return 0;
+	h->next_lat = h->lat;
+	h->next_lon = h->lon;
+	h->kmh = 50;
+	return 1;
+}
+
+static void follow_route(struct host *h, double m)
+{
+	double x, y, d;
+
+	for (;;) {
+		y = (h->next_lat - h->lat) * 111320.0;
+		x = (h->next_lon - h->lon) * 111320.0 * cos(h->lat * M_PI / 180);
+		d = sqrt(x * x + y * y);
+		if (d > 0.01)
+			h->bearing = fmod(atan2(x, y) * 180 / M_PI + 360, 360);
+		if (d > m) {
+			h->lat += (h->next_lat - h->lat) * m / d;
+			h->lon += (h->next_lon - h->lon) * m / d;
+			return;
+		}
+		m -= d;
+		h->lat = h->next_lat;
+		h->lon = h->next_lon;
+		if (fscanf(h->route, " %lf,%lf", &h->next_lat, &h->next_lon) != 2) {
+			h->kmh = 0;
+			return;
+		}
+	}
+}
+
 static void fake_car(struct host *h)
 {
 	struct aa_location loc;
@@ -334,7 +374,10 @@ static void fake_car(struct host *h)
 		return;
 	m = h->fake_us ? h->kmh / 3.6 * (now - h->fake_us) / 1e6 : 0;
 	h->fake_us = now;
-	h->lat += m / 111320.0;
+	if (h->route)
+		follow_route(h, m);
+	else
+		h->lat += m / 111320.0;
 	clock_gettime(CLOCK_REALTIME, &ts);
 	memset(&loc, 0, sizeof(loc));
 	loc.time_ms = (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
@@ -343,7 +386,7 @@ static void fake_car(struct host *h)
 	loc.accuracy_mm = 5000;
 	loc.altitude_cm = 3000;
 	loc.speed_mms = h->kmh * 2500 / 9;
-	loc.bearing_e6 = 0;
+	loc.bearing_e6 = (int32_t)lround(h->bearing * 1e6);
 	loc.has = AA_LOC_ACCURACY | AA_LOC_ALTITUDE | AA_LOC_SPEED | AA_LOC_BEARING;
 	aa_set_location(h->aa, &loc);
 	aa_set_speed(h->aa, loc.speed_mms);
@@ -394,12 +437,14 @@ static int keys(struct host *h, int *night)
 
 static void usage(void)
 {
-	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t] [-g lat,lon]\n"
+	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t] [-n minor] [-g lat,lon | -r route]\n"
 			"  -c  connect to a head unit server (adb forward tcp:5277 tcp:5277) instead of USB\n"
 			"  -o  write H.264 (Annex B) here, '-' for stdout (pipe into ffplay -f h264 -)\n"
 			"  -a  write PCM to media.pcm/speech.pcm/system.pcm\n"
 			"  -t  advertise an 800x480 touch screen\n"
 			"  -g  fake car: location (driving north from lat,lon), speed, rpm, headlights, low fuel, gear\n"
+			"  -r  the same along a file of lat,lon lines, at 50 km/h (+/- change it)\n"
+			"  -n  protocol 1.<minor> (6 for navigation states)\n"
 			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night,\n"
 			"      d = driving status, l = headlights, f = low fuel, r = reverse, +/- = speed, q = quit,\n"
 			"      g/G = ask the media browser for path \"\" or \"/\"\n"
@@ -411,7 +456,7 @@ int main(int argc, char **argv)
 {
 	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
 				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC |
-					   AA_FEAT_MEDIA_STATUS | AA_FEAT_MEDIA_BROWSER,
+					   AA_FEAT_MEDIA_STATUS | AA_FEAT_MEDIA_BROWSER | AA_FEAT_NAV_STATUS,
 				   800, 480, 1 };
 	struct host h;
 	struct aa_io io;
@@ -436,8 +481,10 @@ int main(int argc, char **argv)
 			h.browse = 1;
 		} else if (!strcmp(argv[i], "-t")) {
 			cfg.features |= AA_FEAT_TOUCH;
-		} else if (!strcmp(argv[i], "-g") && i + 1 < argc &&
-			   sscanf(argv[i + 1], "%lf,%lf", &h.lat, &h.lon) == 2) {
+		} else if (!strcmp(argv[i], "-n") && i + 1 < argc) {
+			cfg.version_minor = atoi(argv[++i]);
+		} else if (i + 1 < argc && ((!strcmp(argv[i], "-g") && sscanf(argv[i + 1], "%lf,%lf", &h.lat, &h.lon) == 2) ||
+					    (!strcmp(argv[i], "-r") && open_route(&h, argv[i + 1])))) {
 			i++;
 			h.fake = 1;
 			cfg.sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_SPEED | 1u << AA_SENSOR_RPM |

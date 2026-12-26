@@ -933,16 +933,31 @@ static int nav_test(void)
 	return ok && phone.nav_channel_seen && phone.media_status_seen;
 }
 
-static int rgi_is(int maneuver, int exit, int angle, int *rht, const char *want)
+static int rgi_at(int maneuver, int exit, int angle, int dist, int *rht, const char *want)
 {
 	uint8_t b[RGI_MAX];
 	char got[160];
-	int i, n = rgi_maneuver(maneuver, exit, angle, rht, b), len = 0;
+	int i, n = rgi_maneuver(maneuver, exit, angle, dist, rht, b), len = 0;
 
 	for (i = 0; i < n; i++)
 		len += snprintf(got + len, sizeof(got) - len, i ? ",%02x" : "%02x", b[i]);
 	if (strcmp(got, want))
 		printf("rgi: maneuver %d exit %d angle %d: %s, want %s\n", maneuver, exit, angle, got, want);
+	return !strcmp(got, want);
+}
+
+static int rgi_is(int maneuver, int exit, int angle, int *rht, const char *want)
+{
+	return rgi_at(maneuver, exit, angle, 0, rht, want);
+}
+
+static int road_is(int maneuver, int exit, int angle, const char *road, const char *want)
+{
+	char got[120];
+
+	rgi_road(maneuver, exit, angle, road, got, sizeof(got));
+	if (strcmp(got, want))
+		printf("rgi: road '%s', want '%s'\n", got, want);
 	return !strcmp(got, want);
 }
 
@@ -960,10 +975,27 @@ static int rgi_test(void)
 	     rgi_is(AA_MAN_ROUNDABOUT_CCW_ANGLE, 3, 270, &rht, "15,40,80,c0,00") &&
 	     rgi_is(AA_MAN_ROUNDABOUT_CCW, 2, 0, &rht, "15,00,80,c0") && rht == 1 &&
 	     rgi_is(AA_MAN_ROUNDABOUT_CW_ANGLE, 3, 270, &rht, "16,c0,80,00,40") && rht == 0 &&
-	     rgi_is(AA_MAN_ROUNDABOUT_EXIT, 1, 90, &rht, "16,40") &&
-	     rgi_is(AA_MAN_ROUNDABOUT_EXIT, 0, 0, &rht, "0b,ff") && rgi_recalc(b) == 2 && b[0] == 10 && b[1] == 0 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT, 1, 0, &rht, "0d,20") && rgi_recalc(b) == 2 && b[0] == 10 && b[1] == 0 &&
 	     rgi_roundabout_dir(25) == 0xc0 && rgi_roundabout_dir(50) == 0x00 && rgi_roundabout_dir(75) == 0x40 &&
-	     rgi_roundabout_dir(100) == 0x80;
+	     rgi_roundabout_dir(100) == 0x80 &&
+	     rgi_at(AA_MAN_DESTINATION, 0, 0, -1, &rht, "04,00") &&
+	     rgi_at(AA_MAN_DESTINATION_RIGHT, 0, 0, RGI_ARRIVED_METERS + 1, &rht, "04,00") &&
+	     rgi_at(AA_MAN_DESTINATION, 0, 0, RGI_ARRIVED_METERS, &rht, "03") &&
+	     rgi_is_destination(AA_MAN_DESTINATION_LEFT) && !rgi_is_destination(AA_MAN_UNKNOWN) &&
+	     rgi_is(AA_MAN_ROUNDABOUT_ENTER_CW, 0, 0, &rht, "1d,00") && rht == 0 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT_CCW, 2, 0, &rht, "0d,e0") && rht == 1 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT, 0, 0, &rht, "0d,e0") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT_CW, 0, 0, &rht, "0d,20") && rht == 0 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_CCW_ANGLE, 2, 270, &rht, "15,40,80,e0") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_CCW_ANGLE, 3, 360, &rht, "15,80,80,d0,30") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_ENTER_CCW, 0, 0, &rht, "1d,00") && rht == 1 &&
+	     rgi_is(AA_MAN_FERRY_BOAT_LEFT, 0, 0, &rht, "0d,40") && rgi_is(AA_MAN_FERRY_BOAT_RIGHT, 0, 0, &rht, "0d,c0") &&
+	     rgi_is(AA_MAN_FERRY_TRAIN_LEFT, 0, 0, &rht, "0d,40") && rgi_is(AA_MAN_FERRY_TRAIN_RIGHT, 0, 0, &rht, "0d,c0") &&
+	     road_is(AA_MAN_ROUNDABOUT_ENTER_CCW, 2, 0, "Main", "Main") &&
+	     road_is(AA_MAN_ROUNDABOUT_CCW, 2, 0, "Main", "Exit 2: Main") &&
+	     road_is(AA_MAN_ROUNDABOUT_CW, 3, 0, "", "Exit 3") &&
+	     road_is(AA_MAN_ROUNDABOUT_CCW_ANGLE, 2, 170, "Main", "Main") &&
+	     road_is(AA_MAN_ROUNDABOUT_CCW, 0, 0, "Main", "Main") && road_is(AA_MAN_RIGHT, 2, 0, "Main", "Main");
 	printf("rgi: %s\n", ok ? "ok" : "FAILED");
 	return ok;
 }

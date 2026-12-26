@@ -2482,7 +2482,7 @@ protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
 | 0x8003 | `NavigationStatus`: 0 unavailable, 1 active, 2 inactive, 3 rerouting | `NAVSTATUS <n>` |
 | 0x8004 | `NavigationNextTurnEvent` (older phones/head units): road, side, event, turn number, angle | maps event + side to the `NavigationManeuver` type; `NAVTURN <rgi bytes, comma-separated> <road>` |
 | 0x8005 | `NavigationNextTurnDistanceEvent`: metres, seconds | `NAVDIST <m>` |
-| 0x8006 | `NavigationState`: first step's maneuver (type 0-42, roundabout exit and angle) and road | `NAVTURN <rgi> <road>` |
+| 0x8006 | `NavigationState`: first step's maneuver (type 0-50, roundabout exit and angle) and road; the whole message is logged as hex (`nav state`) for its lanes and further steps | `NAVTURN <rgi> <road>` |
 | 0x8007 | `NavigationCurrentPosition`: step distance, first destination's distance and time, current road | `NAVDIST`, `NAVDEST <m> <s>`, `NAVROAD <road>` |
 
 The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 6`); with 1.1 expect 0x8004/0x8005
@@ -2502,6 +2502,30 @@ session end, status 0/2 or stock route guidance switch it back. While the stock 
 ignored. Under 300 m the distance becomes the bar graph, which also makes the cluster show the turn-to street (street
 mode 1), as the stock frame does near a maneuver; the stock threshold is not known.
 
+Types 43-50 (roundabout enter/exit with the traffic side, ferries with a side) are from the Car App Library's
+`Maneuver`, whose 0-42 are the same numbers.
+
+What the apps send with 1.6 (laptop as head unit, 21 km of roundabouts and a motorway exit, 2026-12-26; Google Maps
+26.50, Waze 5.30, one step per message in both):
+
+| | Google Maps | Waze |
+|---|---|---|
+| roundabout | 35 with exit and angle (45, 90, 180, 270, 360) | 34 with exit, no angle; 45 without an exit |
+| leaving a roundabout | 46 | 46 |
+| motorway exit | 4 (keep right) | 24 |
+| merge | 29 | not seen |
+| start | 1, "towards <road>" | 0, "Proceed to highlighted route" |
+| lanes (step field 3, one per lane: `{1 {1 shape, 2 recommended}...}`) | yes, near the turn | no |
+| destination distance and ETA (0x8007) | yes | no |
+
+Exit number and angle are only valid for 32-35: both apps leave the previous roundabout's values in later steps.
+Lane shapes seen: 1 straight, 2 slight left, 3 slight right, 5 right (the Car App Library's `LaneDirection`).
+
+To repeat it: `aa-host -c 127.0.0.1:5277 -n 6`, the app open on the car screen (it ignores the head unit's position,
+`-g`/`-r`), and Android's test GPS: `appops set com.android.shell android:mock_location allow`, then
+`cmd location providers add-test-provider gps`, `set-test-provider-enabled gps true` and
+`set-test-provider-location gps --location <lat>,<lon> --accuracy 4` once a second; the same for `network`.
+
 The arrow is the RGI stream (`combiNavRGIData`, header `{220, len}` added by `ClusterService`): one byte per
 short, `[symbol, direction, arms...]`, decoded from the native navigation's `CRGWgtAudiManeuverDescriptor`
 (`MMI3GApplication.md`, "RGI arrow"). `src/aad/rgi.c` builds it from the Android Auto maneuver the way `buildElement`
@@ -2516,20 +2540,30 @@ does for the matching stock element type:
 | keep or fork left / right | Y_LINKS / Y_RECHTS | `[19, 40/c0, ff]` |
 | off-ramp left / right | BABLINKSAUSFAHRT / BABRECHTSAUSFAHRT | `[16, 40, 40]` / `[15, c0, c0]` |
 | merge left / right | CHANGE_LANE_LEFT / _RIGHT | `[12, 40/c0]` |
-| roundabout enter (no exit yet) | DEMNAECHSTKREISV | `[29, 00]` |
+| ferry or car train on the left / right (47-50) | none | `[13, 40/c0]` |
+| roundabout enter (30, 43, 45) | DEMNAECHSTKREISV | `[29, 00]` |
 | roundabout enter and exit, CCW / CW | KREISVERKEHR | `[21/22, exit, 80, arms...]` |
-| roundabout exit (already inside) | IMKREISVERKEHR | `[21/22, exit, arms...]` |
-| destination (any side) | type 31/32 | `[3]` |
+| roundabout exit (already inside; 31, 44, 46), CCW / CW | none | `[13, e0/20]` |
+| destination (any side), over 50 m away or distance unknown | none | `[04, 00]` |
+| destination (any side), within 50 m | type 31/32 | `[3]` |
 | depart, name change, merge, ferry, unknown | NORMAL | `[11, ff]` |
 | status rerouting | NORMAL while recalculating | `[10, 00]` |
 
 Roundabouts: the exit direction comes from `roundabout_exit_angle` (degrees in driving direction) as a percentage of
 the circle through `positionSector`/`sectorDirection` (25% `c0`, 50% `00`, 75% `40`; `100 - p` for clockwise, i.e.
-left-hand traffic, symbol 22). Without an angle the exit number gives 90° per exit (4 and above: 300°). Android
+left-hand traffic, symbol 22). Without an angle the exit number gives 90° per exit (4 and above: 300°), and since
+that direction is a guess the turn-to street becomes `Exit <n>: <road>`. Android
 Auto does not send the junction's other roads, so the arms are the exits before the taken one, spread evenly over
 the angle, which keeps the cluster's exit count right. Turns carry no arms. The legacy 0x8004 roundabout event has no
 traffic side, so it is drawn counterclockwise (right-hand traffic); 0x8006's CW/CCW types set it, and "exit"
 maneuvers inside the roundabout use the last one seen.
+
+Drawn by an A5 B8 cluster (2026-12-26, `aaudio hmi`): every string above as named, roundabouts with their arms. Also:
+`[20, 40/00/c0]` three-way fork, `[31, 40]` U-turn ahead, `[30, 00]` square ahead, `[23, 00, 80, c0, 40]` square,
+`[2, 00]` the same picture as `[4, 00]`, `[32, c0]`/`[33, c0]` right exit with a small up/down triangle, `[35, c0/40]`
+right/left jog, `[13, 40, 00, c0]` left turn with the other roads, `[15, e0, e0, 00]` right exit with the main road.
+`[28, 40]` and `[14, 40]` look like a plain left turn, `[17, c0]` and `[18, 40]` like a lane change left and right.
+`[26, c0]` and `[27, 40]` stay blank. The street line fits about 20 characters, then ends in "...".
 
 On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
 `-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
