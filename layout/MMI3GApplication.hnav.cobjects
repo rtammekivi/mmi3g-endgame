@@ -5037,6 +5037,7 @@ split src/MMI3GApplication/mapviewer/CG3dJVScene.cc
 split src/MMI3GApplication/mapviewer/CG3dBounds.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit_drawStreet.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit_drawTunnel.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork2.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn.cc

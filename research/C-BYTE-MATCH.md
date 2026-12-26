@@ -13284,3 +13284,15 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   HImode and SImode stores without needing `register __asm__` (`CGpsCheck::Reset`, 45 to 9).
 - **Reordering an inline helper's parameters**: changes argument evaluation order and keeps an address local in a register
   without reloading `r14 + K` (`ubxFrameOk` in `navsensors_ubx.cc`).
+- **A store into a local array scheduled past loads of spill slots and other locals that ours keeps behind it**: `points[1].m_x`
+  gets a MEM_EXPR without a decl at its base (`ARRAY_REF` under `COMPONENT_REF`), a two-dimensional `float points[N][3]` one with it, and
+  only the latter lets sched2 prove the two apart (`CG3dJVSymbolicDoubleExit::drawStreet`, `080c8f44`, 26 to 6).
+- **Callee-saved registers shifted by one after a `/ 7`**: the 64-bit product pseudo is live back to the function start, so what else is
+  live there decides its pair. Initialise the loop counter before the division, not after it (`080c8f44`, 125 to 38).
+- **An integer argument scheduled before or after a float argument of the same call** shows the parameter order: `(unsigned, float)` and
+  `(float, unsigned)` use the same registers, but the first evaluated is issued first (`CGLineStipple`'s constructor).
+- **An operand loaded into a callee-saved register before a call in `a + f()`** came through an inline getter (`position.x()`); a plain member
+  is loaded after the call (`CGMapSignLabel::drawLargeSign`, `08d53a90`, 1009 to 200).
+- **Stack parameters copied to frame slots** are references (`int &width`); pointers stay in their incoming slot.
+- **A ternary ends the cse path at its join** (`h = line ? a + h : h;` against `if (line) h += a;`): use it when the original recomputes
+  addresses after the block.

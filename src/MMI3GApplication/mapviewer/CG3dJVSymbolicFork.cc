@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZTV18CG3dJVSymbolicFork=0x093e1e0c memset=0x0804b7cc _ZN17CG3dJVSegmentBaseC2Ev=0x080c4f94 _ZN13CGLineStippleC1Ev=0x080c488c _ZN13CGLineStippleC1Efj=0x080c492c _ZN18CG3dJVSymbolicForkC1Ei=0x080cbb04 _ZN24CG3dJVSymbolicDoubleExitC1Ei=0x080c6aa0 _ZN19CG3dJVLaneSelectionC1Ev=0x080c6a7e */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZTV18CG3dJVSymbolicFork=0x093e1e0c memset=0x0804b7cc _ZN17CG3dJVSegmentBaseC2Ev=0x080c4f94 _ZN13CGLineStippleC1Ev=0x080c488c _ZN13CGLineStippleC1Ejf=0x080c492c _ZN18CG3dJVSymbolicForkC1Ei=0x080cbb04 _ZN24CG3dJVSymbolicDoubleExitC1Ei=0x080c6aa0 _ZN19CG3dJVLaneSelectionC1Ev=0x080c6a7e */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CG3dJVSymbolicFork.h"
 #include "CGMapJVRenderer.h"

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN13CGLineStippleC1Efj=0x080c492c */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN13CGLineStippleC1Ejf=0x080c492c */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CG3dJVSymbolicFork.h"
 #include "CGMapJVRenderer.h"
@@ -50,7 +50,7 @@ void CG3dJVSymbolicFork::drawTunnel(const CGMapSymbolicJVStyleDB *style, const v
         glDisable(GL_TEXTURE_2D);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
-        CGLineStipple road(style->laneWidth() * m_amount + 2.0f * style->borderWidth(), SolidLine);
+        CGLineStipple road(SolidLine, style->laneWidth() * m_amount + 2.0f * style->borderWidth());
         CG3dVertex points[PointAmount];
         CG3dPoint2 texture[PointAmount];
         const float offset = style->laneWidth() * m_amount * 0.5 + style->borderWidth();

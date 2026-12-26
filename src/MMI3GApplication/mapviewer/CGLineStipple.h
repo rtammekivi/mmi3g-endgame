@@ -15,7 +15,7 @@ struct CGLineColor {
 class CGLineStipple {
 public:
     CGLineStipple();
-    CGLineStipple(float length, unsigned pattern);
+    CGLineStipple(unsigned pattern, float length);
     void restart() __asm__("FUN_080c49c4");
     void advance(float distance) __asm__("FUN_080c4a18");
     float length() const { return m_length; }
