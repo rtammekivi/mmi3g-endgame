@@ -251,6 +251,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
         this.log("key " + n + ": Android Auto's key" + (this.entered ? "" : ", Android Auto comes to the front"));
         this.litKey = n;
+        if (!this.entered) {
+            this.send("SHOWN 1");
+            AndroidAutoScreen.prewarm();
+        }
         this.fire(SMEvent.ANDROID_AUTO_SHOW);
         this.send("K P " + n);
         this.send("K R " + n);
@@ -933,6 +937,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             return;
         }
         this.log("showing Android Auto (SM event " + SMEvent.ANDROID_AUTO_SHOW + ")");
+        this.send("SHOWN 1");
+        AndroidAutoScreen.prewarm();
         this.fire(SMEvent.ANDROID_AUTO_SHOW);
     }
 

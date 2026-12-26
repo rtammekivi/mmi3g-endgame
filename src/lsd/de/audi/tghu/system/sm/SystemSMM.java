@@ -67,15 +67,15 @@ extends AbstractSysSMM {
 
     private void initAndroidAuto() {
         int n = this.stateSuperstateList.length;
-        int n2 = this.addTransition(0, new int[]{n}, new int[]{0});
-        int n3 = this.addTransition(0, new int[]{n + 1}, new int[]{0});
+        int n2 = this.addTransition(0, new int[]{n}, new int[]{128});
+        int n3 = this.addTransition(0, new int[]{n + 1}, new int[]{128});
         int n4 = this.addTransition(0, new int[]{n + 2}, new int[]{0});
         int n5 = this.addTransition(1, new int[]{-4}, new int[]{0});
-        int n6 = this.addTransition(0, new int[]{92}, new int[]{16});
-        this.androidAutoShow = this.addTransition(8, new int[]{n}, new int[]{0});
-        this.androidAutoHide = this.addTransition(4, new int[]{45, 56, 92}, new int[]{0, 0, 16});
-        this.androidAutoSetup = this.addTransition(8, new int[]{92}, new int[]{16});
-        this.audioToMedia = this.addTransition(12, new int[]{n, 91}, new int[]{0, 16});
+        int n6 = this.addTransition(0, new int[]{92}, new int[]{144});
+        this.androidAutoShow = this.addTransition(8, new int[]{n}, new int[]{128});
+        this.androidAutoHide = this.addTransition(4, new int[]{45, 56, 92}, new int[]{128, 128, 144});
+        this.androidAutoSetup = this.addTransition(8, new int[]{92}, new int[]{144});
+        this.audioToMedia = this.addTransition(12, new int[]{n, 91}, new int[]{128, 16});
         this.audioToTuner = this.addTransition(4, new int[]{56, 91}, new int[]{0, 24});
         this.androidAuto = this.addState(91, -1, 7, new int[]{1, 1081, 1082, 111}, new int[]{n3, this.androidAutoHide, n6, this.androidAutoSetup});
         this.addState(n, 37, 0, new int[]{1083}, new int[]{n4});
