@@ -524,8 +524,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   frame and keeps a second copy of `size + 8` for the `m12` store; a separate `cap` local copy-propagates away),
   `update` (0x8047560) 109 of 162 (the jump table matches
   with explicit `case 0` and `case 10`; the case bodies come out in another order whatever the source order),
-  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and `add`, `append`, `setAt`
-  and the list constructor (0x80479e0, 0x8047e18, 0x8047f74, 0x80487c0) on
+  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and `add`, `setAt`
+  and the list constructor (0x80479e0, 0x8047f74, 0x80487c0) on
   first drafts (frame layout and case-body order). The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
 - `CIOSRoot::start` (0x8048b50): the original addresses `mStarted` (+0x210) as `@(r0,this)` at every use and

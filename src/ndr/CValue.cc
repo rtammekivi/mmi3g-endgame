@@ -799,6 +799,48 @@ void CValue::resize(unsigned n)
     touch();
 }
 
+void CValue::append(int key, const CValue &v)
+{
+    int t = type();
+    if ((this != &v && t == 11) != 0) {
+        int ok = 1;
+        unsigned need = ((CValue &)v).totalSize() + 4;
+        if ((unsigned)m12 - totalSize() < need) {
+            unsigned sz = need + totalSize();
+            CValueHeader *p = 0;
+            if (mHdr != 0)
+                p = (CValueHeader *)realloc(mHdr, sz);
+            if (p != 0) {
+                m12 = sz;
+                mHdr = p;
+            } else {
+                ok = 0;
+                CTrace::instance();
+                CTrace::point(0x578, 5);
+                CTrace::log(1, "CValue::append realloc failed! Need %d bytes.\n", sz);
+            }
+        }
+        if (ok && mHdr != 0) {
+            CValueHeader *vh = ((CValue &)v).header();
+            if (vh != 0) {
+                CValueHeader *h = header();
+                if (h != 0) {
+                    memcpy((char *)h + totalSize(), &key, 4);
+                    mHdr->size += 4;
+                    memcpy((char *)h + totalSize(), vh, ((CValue &)v).totalSize());
+                    mHdr->size += ((CValue &)v).totalSize();
+                    touch();
+                    return;
+                }
+                setType(0);
+            }
+        } else {
+            setType(0);
+        }
+        touch();
+    }
+}
+
 void valueInit(CValue *v) __asm__("FUN_08048910");
 void valueExit(CValue *v) __asm__("FUN_08046a20");
 
