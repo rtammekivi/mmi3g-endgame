@@ -158,19 +158,19 @@ struct NvCdda {
     cd_conf conf;
     int open;
     int cur;
-    long long start __attribute__((packed));
-    long long pos __attribute__((packed));
-    float speed;
+    union { long long start __attribute__((packed)); };
+    union { long long pos __attribute__((packed)); };
+    union { float speed; };
     float saved;
     cd_tracer *tracer;
     int ctx;
     int configure(void *a, unsigned track, int c) __asm__("FUN_0810ab40");
     void reset_pos()
     {
-        *(volatile __typeof__(pos) *)&pos = 0;
         saved = 0.0f;
-        *(volatile __typeof__(speed) *)&speed = 0.0f;
+        speed = 0.0f;
         start = 0x7fffffffffffffffLL;
+        pos = 0;
     }
 };
 

@@ -726,6 +726,13 @@ they wait for a separate agent with a fresh approach.
   union-held demux pointer (as in `nv_cdda_ctor.cc`) and the usual cse/ifcvt flags don't get there.
   hp12: the generic sweep took it from 222 to 173 ld.py lines (an `r` launder dropped, plain `NV_FAILED(r)`); left
   are store order around the float zero stores and the `this` reload bases.
+  neon5: stripped `volatile` from `reset_pos()`, used `nv_cdda_seek.cc`'s union-packed `start`/`pos`/`speed` and
+  `saved; speed; start; pos` store order: 280/1024 -> 199/1008 (exact size, first diff at +0x440). Ruled out:
+  `pos` first without volatile (305/1024: exact 2-reload `24.greg` shape, but reload spill-reg rotation picks
+  `r3`/`r0` for `demux`, preventing `postreload` from folding the spill reload and shifting BB 79 `rnreg` by one
+  chain), `NvPtr` union `m_pT` (211), `union { int open; }` (199), `GetConf(p)` (317), `conf = tmp` (385),
+  inline `reset_pos` (203). Left: `GetConf` vtable load before `0x8c` spill (`+0x440`) and `reset_pos()` reloading
+  `this` twice (`r4` for `pos`, `r0` for floats/`start`).
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
