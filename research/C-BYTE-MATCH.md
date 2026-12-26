@@ -13201,3 +13201,26 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Two `&local` out arguments of an inlined helper get each other's register, and passing them in the other order swaps their stack slots:** the two
   locals are one struct, handed to a small inline that calls the helper with `&index->m_offsets, &index->m_count`. A struct whose members are passed
   directly at the call is not enough (`xacGetLaneRecord`, `08f490b4`; `xacGetLaneLinks`, `08f49458`).
+- **`shad` and `extu.w` stay two instructions in the parameter's own register, ours merges them into `shld; shlr16`:** the source writes the shifted
+  value back to the parameter (`p = (T *)((int)p - (int)m_items); p = (T *)((int)p >> 4); return (int)p;`). A shift count in a local also stops the
+  merge, but takes a new register (`CGraIZPointList::link`, `08f33394`).
+- **A function's address loaded into `r0` at each of two calls, ours keeps one register, or a later spill register is one off in reload's turn:** cse
+  and gcse share an address only between identical symbols. Declare one call's function under a second name, one with an `__asm__` label and one
+  without, both returning a value so that the address ties to `r0` (`CLwtTryBestMatchPlus::resolveHouseNumber`, `08f10e18`). It adds a literal when
+  both calls reach the same constant pool, so then the original did something else. To find the reload that shifts the turn, list `Reloads for insn` in
+  `-dg` and swap one call at a time for an unrelated function.
+- **Two block-local registers swapped with the code otherwise equal:** compare `refs` and `insns` of the two in `-dl`; when they are within a few
+  instructions, run every statement order that keeps the data dependencies, declarations and reference bindings included. For
+  `CGGRPolygonContainer::drawFill` (`092f2c04`) `width` and `height` are read ahead of a `const CGGRTransform &view` that emits no code of its own there.
+- **The pushes are scheduled first and a table entry is loaded late, ours has the whole head as one run:** a reference (or pointer) local for a
+  table entry, `const unsigned &finalXor = crcFinalXors[type];`, computes the address ahead of the other operand of the expression that reads it. The
+  same for `const unsigned short &width = crcWidths[type];` puts the store before the load of the width (`CASWDLCrc::update`, `086c4ca8`).
+- **Constants set earlier than in the firmware, across calls:** sched2 moves them up to the last barrier. GCC 3.4 makes one of every loop note, so an
+  empty `for (;;) break;` at each statement position in turn shows quickly whether and where the original had a loop there. It also ends cse's
+  block, so a value or a stack address shared across that point is computed again.
+  Give the loop its natural form afterwards: `while (s_changes == 0) s_changes = 2;` instead of an `if`, which also makes cse load the 2 again
+  (`updateRouteLines`, `08ed22d4`); the last call in a loop left by `return` (`mostHandleDebugText`, `09395040`).
+- **Two callee-saved registers swapped because one live range is a few insns too short:** a reference (C: `const` pointer) local for one member or element read,
+  bound just before its use, adds insns that the allocator counts and that leave no code (`const CGMapRestrictionInfo &entry = infos[i]; info = entry;` in
+  `updatePersonalDestList`, `0811987c`; `short *const pitch = &calibration.m_pitch;` in `mostHandleLine`, `09395338`). Try every operand of the function in
+  turn, also those far from the swapped registers.
