@@ -6,16 +6,9 @@
 #include "CMostField.h"
 #include "CMostPropertyBase.h"
 
-class CMostArrayProperty : public CMostPropertyBase {
+class CMostArrayBase : public CMostPropertyBase {
 public:
-    enum { MAX_ROWS, COLUMNS };
-
-    CMostArrayProperty(CMostConnection *connection);
-    virtual ~CMostArrayProperty();
-    virtual void v2();
-    virtual void resize(unsigned rows);
-    void reset() __asm__("FUN_08c6d80c");
-    void setPartial(int partial) __asm__("FUN_08c6d924");
+    virtual ~CMostArrayBase();
 
     int m_4[3];
     int m_10;
@@ -26,6 +19,17 @@ public:
     CMostConnection *m_connection;
     int m_8c[23];
     int m_e8;
+};
+
+class CMostArrayProperty : public CMostArrayBase {
+public:
+    CMostArrayProperty(CMostConnection *connection);
+    virtual ~CMostArrayProperty();
+    virtual void v2();
+    virtual void resize(unsigned rows);
+    void reset() __asm__("FUN_08c6d80c");
+    void setPartial(int partial) __asm__("FUN_08c6d924");
+
     CMostFieldList m_setFields;
     int m_114[5];
     CMostFieldList m_changeFields;
@@ -34,7 +38,8 @@ public:
     CMostIndexRange m_indexRange;
     CMostIndexRange m_190;
     CMostIndexRange m_19c;
-    unsigned char m_size[2];
+    unsigned char m_maxRows;
+    unsigned char m_columns;
     unsigned char m_rows;
     int m_1ac;
     int m_1b0[2];

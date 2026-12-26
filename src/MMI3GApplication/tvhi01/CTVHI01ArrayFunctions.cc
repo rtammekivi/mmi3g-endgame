@@ -15,19 +15,19 @@ CTVEpgListFunction::CTVEpgListFunction()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xc0c;
-    m_size[MAX_ROWS] = 200;
-    m_size[COLUMNS] = 13;
+    m_maxRows = 200;
+    m_columns = 13;
     m_1ac = 1;
     m_opTypes = 0x9002;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
 
 void CTVEpgListFunction::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -48,7 +48,7 @@ void CTVEpgListFunction::resize(unsigned rows)
         m_column11.push(new CMostByteField(0, sByteRange));
         m_column12.push(new CMostByteField(0, sByteRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -65,13 +65,13 @@ void CTVEpgListFunction::resize(unsigned rows)
         m_fields.add(m_column12[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CTVProgramListFunction::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -81,7 +81,7 @@ void CTVProgramListFunction::resize(unsigned rows)
         m_column2.push(new CMostByteField(0, sByteRange));
         m_column3.push(new CMostByteField(1, programAreaRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -89,8 +89,8 @@ void CTVProgramListFunction::resize(unsigned rows)
         m_fields.add(m_column3[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 CTVArray207::CTVArray207()
@@ -100,19 +100,19 @@ CTVArray207::CTVArray207()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0x207;
-    m_size[MAX_ROWS] = 200;
-    m_size[COLUMNS] = 9;
+    m_maxRows = 200;
+    m_columns = 9;
     m_1ac = 1;
     m_opTypes = 0x9002;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
 
 void CTVArray207::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -128,7 +128,7 @@ void CTVArray207::resize(unsigned rows)
         m_column7.push(new CMostByteField(0, sByteRange));
         m_column8.push(new CMostByteField(0, sByteRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -141,6 +141,6 @@ void CTVArray207::resize(unsigned rows)
         m_fields.add(m_column8[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }

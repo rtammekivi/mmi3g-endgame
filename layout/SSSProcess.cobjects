@@ -189,6 +189,7 @@
 08057708 src/SSSProcess/prompter/prompterDisplayText.c
 08057904 src/SSSProcess/prompter/prompterLoadOTD.c
 08057d80 src/SSSProcess/prompter/prompterReceiveCtrlMsg.c
+080584cc src/SSSProcess/prompter/prompterInitConceptPrompting.c
 080587d8 src/SSSProcess/prompter/prompterSetPromptInstancesInComp.c
 0805b004 src/SSSProcess/prompter/prompterSetErrorAndSendResp.c
 0805b098 src/SSSProcess/prompterSendPlayTTSWaitDomainResp.c
@@ -224,6 +225,7 @@
 0806055c src/SSSProcess/prompter/prompt_CheckOTD.c
 08060b8c src/SSSProcess/prompter/prompt_GetVersion.c
 08060de0 src/SSSProcess/prompter/cbprompter_PreAMXModeSwitch.c
+08060ef4 src/SSSProcess/prompter/prompter_StartPrompt.c
 080615f0 src/SSSProcess/prompter/prompter_GetDisplayText.c
 08061880 src/SSSProcess/prompter/playerSendErrorMsg2Router.c
 08061940 src/SSSProcess/prompter/playerPlayerDecoderInit.c
@@ -543,6 +545,7 @@
 0808ef60 src/SSSProcess/saop/SaopFieldGet.c
 0808f00c src/SSSProcess/saop/SaopChain_ParseFormat.c
 0808f29c src/SSSProcess/saop/SaopChain_ParseDevice.c
+0808f500 src/SSSProcess/saop/SaopChain_OutputCallBack.c
 0808f7b0 src/SSSProcess/saop/SaopChain_CallEndCbs.c
 0808f858 src/SSSProcess/saop/SaopChain_Abort.c
 0808f924 src/SSSProcess/saop/SaopChain_Free.c
@@ -602,6 +605,7 @@
 0809352c src/SSSProcess/saip/SAIP_SetSSEParamCB.c
 08093638 src/SSSProcess/saip/SAIP_SetEventCB.c
 08093778 src/SSSProcess/saip/SAIP_StartDebugCB.c
+08093890 src/SSSProcess/saip/SAIP_GetVersionCB.c
 08093ba8 src/SSSProcess/saip/SAIP_GetSSEParamCB.c
 08093e28 src/SSSProcess/saip/SAIP_DeInit.c
 08093eec src/SSSProcess/saip/SAIP_Init.c
@@ -630,6 +634,7 @@
 08097d58 src/SSSProcess/saip/SAIP_TraceError.c
 08097e44 src/SSSProcess/saip/SAIP_TraceInfo.c
 08097f30 src/SSSProcess/SAIP_1189.c
+08097f58 src/SSSProcess/saip/SAIP_SetDebugMode.c
 08098158 src/SSSProcess/saip/SAIP_GetModeType.c
 080981b8 src/SSSProcess/saip/SAIP_AmxPostModeSwitchCB.c
 080982a8 src/SSSProcess/SAIP_1193.c
@@ -891,6 +896,7 @@
 080a7e88 src/SSSProcess/EncoderWbe11_1490.c
 080a7f40 src/SSSProcess/gdmres/GdmRes_GetString.c
 080a7f78 src/SSSProcess/EncoderWbe11_1493.c
+080a7fb4 src/SSSProcess/gdmres/GdmRes_GetInfo.c
 080a8014 src/SSSProcess/EncoderWbe11_Wrap.c
 080a8028 src/SSSProcess/EncoderWbe11_1497.c
 080a8040 src/SSSProcess/gdmres/GdmRes_GetResult.c
@@ -1145,6 +1151,7 @@
 080cd378 src/SSSProcess/TtsUtil_1799.c
 080cd38c src/SSSProcess/TtsUtil_Return04.c
 080cd39c src/SSSProcess/starrec/TtsBuffers_FreeUnits.c
+080cd3f4 src/SSSProcess/spellm/Spellm_SortUnits.c
 080cd5c0 src/SSSProcess/TtsUtil_1803.c
 080cd5e4 src/SSSProcess/starrec/Tts_Fill.c
 080cd604 src/SSSProcess/starrec/Tts_ReadInt.c
@@ -1163,6 +1170,7 @@
 080d2670 src/SSSProcess/spellm/WideText_Replace.c
 080d2720 src/SSSProcess/spellm/Spellm_NormalizeText.c
 080d27b8 src/SSSProcess/spellm/Spellm_GetDataInfo.c
+080d2aa8 src/SSSProcess/spellm/Spellm_UnpackLanguage.c
 080d2c70 src/SSSProcess/spellm/Spellm_HasRule.c
 080d2cdc src/SSSProcess/TtsUtil_1825.c
 080d2cf8 src/SSSProcess/spellm/Spellm_CheckLanguage.c
@@ -1181,6 +1189,7 @@
 080d3614 src/SSSProcess/spellm/Spellm_FreeData.c
 080d370c src/SSSProcess/spellm/Spellm_CheckReady.c
 080d39a8 src/SSSProcess/spellm/Spellm_AddRule.c
+080d4024 src/SSSProcess/spellm/Spellm_FindLanguages.c
 080d4250 src/SSSProcess/spellm/Spellm_AddSpelling.c
 080d451c src/SSSProcess/spellm/Spellm_BiCompressLanguages.c
 080d45d0 src/SSSProcess/spellm/Spellm_SetParam.c
@@ -1260,7 +1269,9 @@
 080de6c4 src/SSSProcess/stts/STTS_SetOptions.c
 080deb74 src/SSSProcess/stts/STTS_OpenChannel.c
 080def78 src/SSSProcess/stts/STTS_Abort.c
+080defdc src/SSSProcess/stts/STTS_SynthesizeText.c
 080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
+080df28c src/SSSProcess/stts/STTS_SynthToBuffer.c
 080df348 src/SSSProcess/stts/STTS_SynthToFile.c
 080df3e8 src/SSSProcess/stts/STTS_SetBuffer.c
 080df440 src/SSSProcess/stts/STTS_AppendSlash.c
@@ -1428,6 +1439,7 @@
 080ed6d0 src/SSSProcess/dsrservice/DSR_SetTrainingParams.c
 080edc90 src/SSSProcess/dsrservice/SSDsr_SetVersionListsInRespGCFStruct.c
 080ee3b8 src/SSSProcess/dsrservice/SSDsr_SetCheckDSRStrListsInRespGCFStruct.c
+080eeacc src/SSSProcess/dsrservice/DSR_SetInfoMessage.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c
 080eefec src/SSSProcess/recogresult/RecogResult_AddWordCount.c
@@ -1575,6 +1587,7 @@
 080f9098 src/SSSProcess/SAIPDevCBData_SetSampleRate.c
 080f90b2 src/SSSProcess/SAIPDevCBData_GetSampleRate.c
 080f90d0 src/SSSProcess/SAIPDevCBData_InitPaCo.c
+080f9120 src/SSSProcess/SAIPDevCBData_OpenPAL.c
 080f91d8 src/SSSProcess/SAIPDevCBData_AddAmxChannel.c
 080f9248 src/SSSProcess/SAIPDevCBData_Trace.c
 080f9278 src/SSSProcess/SAIPDevCBData_AddSrc.c

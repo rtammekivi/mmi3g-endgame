@@ -13,12 +13,12 @@ CMostArray473::CMostArray473()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0x473;
-    m_size[MAX_ROWS] = 8;
-    m_size[COLUMNS] = 3;
+    m_maxRows = 8;
+    m_columns = 3;
     m_1ac = 1;
     m_opTypes = 0x9002;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -58,7 +58,7 @@ void CMostArray473::reset()
 
 void CMostArray473::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -66,15 +66,15 @@ void CMostArray473::resize(unsigned rows)
         m_column1.push(new CMostWordField(0, sWordRange));
         m_column2.push(new CMostByteField(0, sByteRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
         m_fields.add(m_column2[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 CMostArray264::CMostArray264()
@@ -84,12 +84,12 @@ CMostArray264::CMostArray264()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0x264;
-    m_size[MAX_ROWS] = 8;
-    m_size[COLUMNS] = 3;
+    m_maxRows = 8;
+    m_columns = 3;
     m_1ac = 1;
     m_opTypes = 0x9002;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -129,7 +129,7 @@ void CMostArray264::reset()
 
 void CMostArray264::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -137,13 +137,13 @@ void CMostArray264::resize(unsigned rows)
         m_column1.push(new CMostWordField(0, sWordRange));
         m_column2.push(new CMostWordField(0, sWordRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
         m_fields.add(m_column2[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }

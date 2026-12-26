@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN13CGtmTrackFileC1ERK14CGtmFileReaderii=0x08233ee8 _ZN14CGtmPointChunkC1EP14CGtmFileReaderii=0x082313f4 _ZN14CGtmPointChunkC1Ev=0x08233d18 _ZN14CGtmTrackChunkC1EP14CGtmFileReaderii=0x082318e4 _ZN15CGtmHeaderChunkC1EP14CGtmFileReaderii=0x08231c14 _ZN9CGtmChunkC2EiiiPvP14CGtmFileReader=0x08231de0 _ZN9CGtmChunkC2Ev=0x08231da8 _ZTV13CGtmTrackFile=0x09425944 _ZTV14CGtmPointChunk=0x09424e8c memcpy=0x08049910 */
+/* asmtree-syms: _ZN13CGtmTrackFileC1ERK14CGtmFileReaderii=0x08233ee8 _ZN14CGtmFileReaderC1EPKc=0x08232d52 _ZN14CGtmFileReaderD1Ev=0x08232d74 _ZN15CGtmHeaderChunkD1Ev=0x08230b20 _ZN14CGtmPointChunkC1EP14CGtmFileReaderii=0x082313f4 _ZN14CGtmPointChunkC1Ev=0x08233d18 _ZN14CGtmTrackChunkC1EP14CGtmFileReaderii=0x082318e4 _ZN15CGtmHeaderChunkC1EP14CGtmFileReaderii=0x08231c14 _ZN9CGtmChunkC2EiiiPvP14CGtmFileReader=0x08231de0 _ZN9CGtmChunkC2Ev=0x08231da8 _ZTV13CGtmTrackFile=0x09425944 _ZTV14CGtmPointChunk=0x09424e8c memcpy=0x08049910 */
 #pragma interface
 
 class CGtmFileReader {
@@ -40,10 +40,9 @@ private:
     long long m_point;
 };
 
-class CGtmHeaderChunk {
+class CGtmChunkBase {
 public:
-    CGtmHeaderChunk(CGtmFileReader *reader, int first, int second);
-    virtual ~CGtmHeaderChunk();
+    virtual ~CGtmChunkBase();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -54,21 +53,38 @@ public:
     virtual void v9();
     virtual void v10();
     virtual void v11();
-    virtual int load(CGtmHeaderChunk *chunk, int position);
+    virtual int load(void *chunk, int position);
+};
+
+class CGtmHeaderChunk : public CGtmChunkBase {
+public:
+    CGtmHeaderChunk(CGtmFileReader *reader, int first, int second);
+    virtual ~CGtmHeaderChunk();
 
     int readHeader() __asm__("FUN_08231c5c");
     int getPosition() __asm__("FUN_08231974");
     int getEnd() __asm__("FUN_08231554");
 
 private:
+    CGtmHeaderChunk *reset(unsigned int start)
+    {
+        m_startHigh = 0;
+        m_start = start;
+        m_endHigh = 0;
+        m_end = 0;
+        m_nextHigh = 0;
+        m_next = 0;
+        return this;
+    }
+
     int m_state;
-    int m_position;
-    int m_start;
-    int m_isValid;
-    int m_length;
-    int m_isLast;
-    int m_offset;
-    int m_size;
+    unsigned int m_position;
+    unsigned int m_start;
+    unsigned int m_startHigh;
+    unsigned int m_end;
+    unsigned int m_endHigh;
+    unsigned int m_next;
+    unsigned int m_nextHigh;
     int m_values[545];
 };
 
@@ -99,6 +115,15 @@ private:
     CGtmPointChunk m_point;
     int m_type;
 };
+
+int CGtmHeaderChunk::readHeader()
+{
+    m_position = getPosition();
+    CGtmFileReader reader(0);
+    CGtmHeaderChunk header(&reader, getPosition(), getEnd());
+    header.reset(m_position);
+    return load(&header, m_position);
+}
 
 CGtmPointChunk::CGtmPointChunk() : m_point(0)
 {

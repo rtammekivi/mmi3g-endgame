@@ -127,15 +127,15 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
     }
     for (i = 0; i < 2; i++)
         frame[i] = (unsigned)((double)t / d->rate[i]);
-    found = 0;
     vframe = 0;
     aframe = 0;
     vpos = 0;
     apos = 0;
+    prev = 0;
+    found = 0;
+    ai = 0;
     vi = 0;
     back = 0;
-    prev = 0;
-    ai = 0;
     if (d->seekable) {
         if (t > e)
             back = 1;
@@ -153,10 +153,7 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
             found = 1;
             vframe = x->off;
             vpos = x->pos;
-            __asm__ ("" : "+r" (vpos));
-            __asm__ ("" : "+r" (vpos));
             vi = i;
-            __asm__ ("" : "+r" (vi));
             if (prev)
                 break;
         }
@@ -164,8 +161,8 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
     if (!found)
         return 1;
     d->x948 = vi;
-    frame[1] = (unsigned)(d->rate[0] * (double)vframe / d->rate[1]);
-    prev = vframe;
+    frame[1] = (unsigned)((double)vframe * d->rate[0] / d->rate[1]);
+    unsigned orig = vframe;
     for (i = 0; i < d->x934 && d->x480 != 100; i++) {
         NvDmxIdx *x = &d->idx[i];
         if (x->stream == 1) {
@@ -179,6 +176,7 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
     if (d->x924) {
         if (d->x480 == 100)
             apos = vpos;
+        long long pos;
         if (apos < vpos) {
             for (i = ai; i < d->x934; i++) {
                 if (d->idx[i].stream == 0) {
@@ -187,6 +185,7 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
                     break;
                 }
             }
+            pos = apos;
             d->x91c = (long long)((double)aframe * d->rate[1] + 0.5);
         } else {
             for (i = vi; i < d->x934; i++) {
@@ -195,15 +194,15 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
                     break;
                 }
             }
-            apos = vpos;
+            pos = vpos;
             d->x91c = (long long)((double)vframe * d->rate[0] + 0.5);
         }
-        r = nv_dmx_seek_ctl(d, apos);
+        r = nv_dmx_seek_ctl(d, pos);
         if (~(unsigned)r >> 31) {
             d->x940 = 1;
             d->x484[0] = vframe;
             d->x484[1] = aframe;
-            d->x944 = prev - vframe;
+            d->x944 = orig - vframe;
         }
     } else {
         d->x940 = 1;

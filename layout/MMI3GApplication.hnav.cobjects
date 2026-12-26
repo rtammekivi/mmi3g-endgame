@@ -1999,6 +1999,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDataSetReadInt.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDataSetReadBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
@@ -4270,6 +4271,7 @@ split src/MMI3GApplication/hb/CGHydraServer_destroy.cc
 split src/MMI3GApplication/hb/CHBUTF8Converter.cc
 split src/MMI3GApplication/most/CHBWindowTableProperty.cc
 split src/MMI3GApplication/xaclib/xacAreaInfo.c
+split src/MMI3GApplication/xaclib/xacMetaInfo.c
 split src/MMI3GApplication/xaclib/xacIniReader.c
 split src/MMI3GApplication/xaclib/xacLayers.c
 split src/MMI3GApplication/nav/CGpsRingQueue_nextManeuver.cc
@@ -4396,6 +4398,7 @@ split src/MMI3GApplication/nav/mainLoopStart.cc
 split src/MMI3GApplication/nav/distanceAnnouncement.cc
 split src/MMI3GApplication/nav/wayPointReading.cc
 split src/MMI3GApplication/nav/mainLoopEnd.cc
+split src/MMI3GApplication/nav/handleDbmJobs.cc
 split src/MMI3GApplication/nav/navigationMain.cc
 split src/MMI3GApplication/nav/planWarnings.cc
 split src/MMI3GApplication/nav/routeOptionScan.cc
@@ -5005,6 +5008,7 @@ split src/MMI3GApplication/mapviewer/createDefaultObjectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapDefaultScales.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork_drawTunnel.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork_calculate.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer_setTile.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer_clear.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer_images.cc
@@ -5032,6 +5036,7 @@ split src/MMI3GApplication/mapviewer/CG3dJVScene.cc
 split src/MMI3GApplication/mapviewer/CG3dBounds.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit_drawTunnel.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork2.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn_draw.cc
@@ -6232,6 +6237,7 @@ split src/MMI3GApplication/lwt/CLwtPoiSearchResult_iterate.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller.cc
 split src/MMI3GApplication/lwt/CLwtPoiRequest.cc
 split src/MMI3GApplication/lwt/CLwtPoiSearchManager.cc
+split src/MMI3GApplication/lwt/CLwtPoiSearchManager_handleRequest.cc
 split src/MMI3GApplication/lwt/CLwtNameList.cc
 split src/MMI3GApplication/lwt/CLwtListRequest.cc
 split src/MMI3GApplication/lwt/CLwtPoiResultEntry.cc
@@ -11040,6 +11046,7 @@ split src/MMI3GApplication/bt/BluetoothTypes.cc
 split src/MMI3GApplication/nav/mmi_most_metricsystems.c
 split src/MMI3GApplication/nav/mmi_most_read_order.c
 split src/MMI3GApplication/nav/setdest.c
+split src/MMI3GApplication/nav/mmi_most_update_destination.c
 split src/MMI3GApplication/nav/mmi_most_track_data.c
 split src/MMI3GApplication/nav/xacText.c
 split src/MMI3GApplication/diag/CRBDiagConst.cc
@@ -11140,6 +11147,7 @@ split src/MMI3GApplication/nav/CMostHistory.cc
 split src/MMI3GApplication/nav/CMostScreens.cc
 0938d6f0 src/MMI3GApplication/nav/CMostScreens_handle.cc .rodata=09a1e77c
 split src/MMI3GApplication/nav/CMostScreens_init.cc
+split src/MMI3GApplication/nav/CMostScreens_showPage.cc
 split src/MMI3GApplication/nav/CMostScreens_timer.cc
 split src/MMI3GApplication/nav/CNavTelegramWriter.cc
 split src/MMI3GApplication/nav/CStreamData_sections.cc

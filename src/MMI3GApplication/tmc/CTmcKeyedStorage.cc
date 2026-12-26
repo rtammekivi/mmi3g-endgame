@@ -28,6 +28,7 @@ template int CTmcKeyedStorage<CTmcRadiusKey>::positionOf(int messageId, int &pos
 template void CTmcKeyedStorage<CTmcRadiusKey>::sort();
 template int CTmcKeyedStorage<CTmcRadiusKey>::update(int context);
 template int CTmcKeyedStorage<CTmcRadiusKey>::find(int storageId);
+template bool CTmcKeyedStorage<CTmcRadiusKey>::erase(int position);
 template void CTmcKeyedStorage<CTmcRadiusKey>::collect(CTmcMessage &current, CTmcEntryList &result, int context);
 template void CTmcKeyedStorage<CTmcRadiusKey>::items(int first, int count, CTmcEntryList &result, int context);
 template void CTmcKeyedStorage<CTmcRadiusKey>::clear();

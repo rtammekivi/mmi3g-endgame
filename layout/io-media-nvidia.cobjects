@@ -962,6 +962,7 @@
 08114800 src/io-media-nvidia/nv_dmx_idx_next.cc
 081163a0 src/io-media-nvidia/nv_dmx_parse_chunk.cc
 081168a0 src/io-media-nvidia/nv_dmx_ctl_query.cc
+081168e0 src/io-media-nvidia/nv_dmx_seek.cc
 08116e80 src/io-media-nvidia/nv_dmx_read.cc
 08117200 src/io-media-nvidia/nv_asf_parser.cc
 08117580 src/io-media-nvidia/nv_asf_parser_process.cc
@@ -2064,6 +2065,7 @@
 08209dc0 src/io-media-nvidia/nv_vobu_pack_read.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -lsda=FUN_08209dc0=d_0837e484
 0820a1c0 src/io-media-nvidia/nv_vobu_pack_hdr.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -lsda=FUN_0820a1c0=d_0837e498,FUN_0820a3c0=d_0837e4ac,FUN_0820a580=d_0837e4c0
 0820a840 src/io-media-nvidia/nv_dlist.cc
+0820b280 src/io-media-nvidia/nv_vobu_scan.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -lsda=FUN_0820b280=d_0837e4d4
 0820b880 src/io-media-nvidia/nv_navhal_e0.cc
 0820b8a0 src/io-media-nvidia/nv_navhal_cb.cc
 0820b9a0 src/io-media-nvidia/nv_navhal_dtor.cc .gcc_except_table=0837e454
@@ -2343,6 +2345,7 @@
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
 08252d00 src/io-media-nvidia/nv_gdc_decode.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
+08253500 src/io-media-nvidia/nv_gdc_frame_i4.cc
 082552c0 src/io-media-nvidia/nv_gdc_mem_flush.cc
 08255400 src/io-media-nvidia/nv_gdc_mem.cc
 082555a0 src/io-media-nvidia/nv_ddsp_resid.cc
@@ -2465,6 +2468,7 @@
 082703c0 src/io-media-nvidia/nv_amgi.cc .gcc_except_table=0837f7b4
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
+08270ec0 src/io-media-nvidia/unc_path_resolve.cc .gcc_except_table=0837f7e0
 08271740 src/io-media-nvidia/unc_path.cc .gcc_except_table=0837f804
 08271b80 src/io-media-nvidia/path_fix_slashes.cc
 08272000 src/io-media-nvidia/txt_parser_add_name.cc .gcc_except_table=0837f818
@@ -2490,6 +2494,7 @@
 08275320 src/io-media-nvidia/conn_cache_thunks.cc
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc
 08275ca0 src/io-media-nvidia/conn_cache_dtor.cc
+08275ce0 src/io-media-nvidia/nv_error_log.cc .gcc_except_table=0837f948
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
 08276aa0 src/io-media-nvidia/nv_netdir_enum_dir.cc .gcc_except_table=0837fae8
 08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14

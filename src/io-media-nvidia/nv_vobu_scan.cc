@@ -10,7 +10,7 @@ struct vs_bits {
     vs_bits(int o, unsigned char *buf, unsigned start, unsigned size) throw(int);
     unsigned U32() throw(int) __asm__("FUN_08181440");
     void SkipBytes(int n) throw(int) __asm__("FUN_08181b60");
-    int Seek(unsigned long long pos) throw(int) __asm__("FUN_081824e0");
+    void Seek(unsigned long long pos) throw(int) __asm__("FUN_081824e0");
 };
 __asm__(".set _ZN7vs_bitsC1EiPhjj, FUN_08181fe0");
 __asm__(".set _ZTV7vs_bits, 0x082b836c - 8");
@@ -110,20 +110,21 @@ int vs_rx::scan(int a, int n)
         if (cnt)
             cnt--;
         for (unsigned i = 0; i < cnt; i++) {
-            unsigned off = i << 11;
+            unsigned off = i * 0x800;
             b.Seek(off);
             ret = pack(&q, &b);
             if (ret) {
                 b.Seek(off);
-                if (b.U32() != 0x1b9)
+                if (b.U32() == 0x1b9)
+                    return 0;
+                else
                     return ret;
-                return 0;
             }
             unsigned code = b.U32();
             if (code == 0x1e0) {
                 ret = pool.get(&buf);
                 if (ret == 0) {
-                    memcpy(buf->data, base + off, 0x800);
+                    memcpy(buf->data, base + i * 0x800, 0x800);
                     q.buf = buf->data;
                     ret = pes(&q, &b);
                     if (ret == 0)
@@ -143,7 +144,7 @@ int vs_rx::scan(int a, int n)
             } else if (code == 0x1bd) {
                 ret = pool.get(&buf);
                 if (ret == 0) {
-                    memcpy(buf->data, base + off, 0x800);
+                    memcpy(buf->data, base + i * 0x800, 0x800);
                     q.buf = buf->data;
                     ret = pes(&q, &b);
                     if (ret == 0)
