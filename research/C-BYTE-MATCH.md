@@ -13224,3 +13224,26 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   bound just before its use, adds insns that the allocator counts and that leave no code (`const CGMapRestrictionInfo &entry = infos[i]; info = entry;` in
   `updatePersonalDestList`, `0811987c`; `short *const pitch = &calibration.m_pitch;` in `mostHandleLine`, `09395338`). Try every operand of the function in
   turn, also those far from the swapped registers.
+- **`const` on scalar parameters breaks false `sched2` memory anti-dependencies on their stack spills:** under `-fno-strict-aliasing`, a spilled non-`const`
+  parameter (`[0 level+0]`) aliases stores through `this` or other pointers, pinning its reload behind those stores and boosting their scheduler priority.
+  Adding top-level `const` (`const int level, const unsigned long long tile, const int element`) sets `RTX_UNCHANGING_P` (`/u`) on the spill slots without
+  changing C++ mangling, freeing the reloads to hoist across member stores and letting earlier independent stores (`fmov.s`) move up (`CGBrunnelRouteSegment`
+  ctor `092dc1d8`; `isSync` reload in `CGTrailController::pushTrackpointUpdate` `08ca1bf8`).
+- **`tst rA,rB` on two boolean conditions instead of `and; extu.b; tst`:** in C++, `(a != 0) & (b <= c)` evaluates as `bool & bool` (`QImode`), which keeps
+  `and; extu.b; tst`. Moving both comparisons into `int` locals inside a `static inline int` helper (`int x = *p != 0; int y = next <= end; return x & y;`)
+  keeps both operands `SImode`, so `combine` folds the `and` + compare-to-zero into a single `tst r1,r2` (`CHBStringIterator::operator-`, `08077994`).
+- **Pre-computing intermediate sums to shift scratch `REG_ALLOC_ORDER` by one slot:** when a straight-line computation assigns every scratch register one
+  slot too early along `r1, r2, r3, r7, r6, r5, r4, r0`, compute the second intermediate before consuming the first (`int sumX = c1.x + c3.x; int sumY = c1.y + c3.y;
+  center.setX(sumX / 2); center.setY(sumY / 2);`): keeping `sumY` live across the store prevents reuse of `r2` and shifts the downstream temporaries by one slot
+  (`CGMapRotatedRect::updateBounds`, `08d38090`).
+- **Inline member getters exposing distinct sub-object bases for scratch allocation:** accessing fields through short inline getters (`m_names[4].shownCount()`,
+  `m_styles->maximumCount(4)`, `name->geoPosition()` returning `const T &`) exposes `this + off` and `ptr + off` as distinct base pseudos before member offsets
+  are added, matching the firmware's scratch register allocation without helper hacks (`CGMapNameManager::isLandmarkAllowed`, `09288680`).
+- **Branch probability flip (`REG_BR_PROB`) via `static inline bool` + `== true`:** when a `> 0` check gets `PRED_OPCODE_POSITIVE` (`2100`) and prevents
+  `reorg.c` from filling the branch delay slot from the `else` arm, testing `isValid(v) == true` with a `static inline bool` raises `REG_BR_PROB` to `>= 5000`
+  while `combine` still folds the test back to `cmp/pl; bf.s` (`CDisplayManagementPresCtrl::processPersistenceEvent`, `088cf2a0`).
+- **`-funit-at-a-time` automatic `pure` inference in the same TU:** defining a caller in the same translation unit as a side-effect-free callee lets GCC infer
+  `pure` on the callee and schedule subsequent vtable/member loads after the call instead of hoisting them across it (`sayAnnouncement`, `082a6ab8`, `readText`,
+  `082b0178`).
+- **Zero-initialised local order prevents CSE zero reuse:** declaring `void *handle = 0;` before `int result = 0;` stops CSE from reusing `result`'s register
+  for `handle = 0` (`CspeechhmiReader::onSendMessageToSSS`, `09229394`).
