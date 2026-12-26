@@ -5470,12 +5470,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   10 reached as `add #1,r2` from 9; `m_sizes[10] = m_sizes[9] = m_sizes[11] = 0` gives the store order but takes 10 from the previous address (`add #2,r3`).
   Ruled out: every order, chain and split of the three stores, a running pointer, stores through the header, all flag sets.
   Draft `out/drafts/08ec6590.cc`. Also ruled out: bytes 9 and 10 as a packed unaligned short behind a char (shift code, 12 bytes more).
-- `08f49458` (`xacGetLaneLinks`, the links of a lane from the record `CXacLaneInfo` reads): 3 lines, only `r6`/`r7` of `&offsets` and `&count` in the inlined block
-  index lookup of `xacVectors.h` (which needs `*count = 0; *offsets = 0;` in that order). The original allocates `&offsets` first. Ruled out: seven
-  shapes of the lookup, both parameter orders, a struct for the pair, all flag sets. `08f490b4` (reads the lane record) inlines the same lookup.
-- `08f490b4` (`xacGetLaneRecord`): 5 lines, `r3`/`r7` of the same two pointers, all else equal. `local_cprop` turns `r14+4` into `offsets+4`, so `count`
-  loses its `REG_EQUIV` and ranks ahead of `offsets`. Passing `&count` first gives the registers but swaps the two frame slots. Ruled out: a
-  struct or union for the pair, const parameters, wrappers, an extra parameter, declaration orders. Draft `out/drafts/08f490b4.c` with `out/drafts/xacLanes.h` (6 lines). The two locals are pseudos under `ADDRESSOF` until `purge_addressof`, which hands out the frame slots in the order the insn stream first names them, so the declaration order changes nothing and the parameter order decides the slots. `local_cprop` rewrites `r14 + 4` only when `offsets = r14` precedes it with no label between (cselib forgets at a `CODE_LABEL`): the original has either a label between the two pointer sets or the count pointer first with the slot of `offsets` named earlier. Also ruled out: `*const` on either or both pointer parameters (no change), the shared `xacGetBlockIndex` (far off), both swaps together.
 - `08ea4174` (`splitBlockNumber`: FE and layer of a block by interpolation search, with a cached place per process): far off (108 of 428 with register
   names ignored). `begin`/`end` stay in memory at `@(16,r14)`/`@(20,r14)` in the original, for us only as a struct or array passed on. The first layer loop
   walks one pointer, the second indexes twice. The original does not keep the address of the header pointer over the calls. Ruled out: plain, struct, array

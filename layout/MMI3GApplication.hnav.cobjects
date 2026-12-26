@@ -4849,6 +4849,8 @@ split src/MMI3GApplication/nav/scoutErrorText.cc
 split src/MMI3GApplication/nav/scoutWaySearch.cc
 split src/MMI3GApplication/nav/findOnlyLink.cc
 split src/MMI3GApplication/xaclib/xacNoTurns.c
+split src/MMI3GApplication/xaclib/xacLaneRecord.c
+split src/MMI3GApplication/xaclib/xacLaneLinks.c
 split src/MMI3GApplication/xaclib/xacCacheVector.cc
 split src/MMI3GApplication/navcore/scout/scoutOpenLabel.cc
 split src/MMI3GApplication/nav/sendRouteAdvice.cc

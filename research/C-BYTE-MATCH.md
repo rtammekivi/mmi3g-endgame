@@ -13149,3 +13149,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   division (`CGGlobeRenderer::triangulate`, `092e2b1c`).
 - **A spill or stack argument load a few slots late in a function with many stack parameters:** make several of them `*const` together, single ones
   can leave a rest (`CG25DRenderer`'s constructor, `093124fc`, needs four).
+- **Two `&local` out arguments of an inlined helper get each other's register, and passing them in the other order swaps their stack slots:** the two
+  locals are one struct, handed to a small inline that calls the helper with `&index->m_offsets, &index->m_count`. A struct whose members are passed
+  directly at the call is not enough (`xacGetLaneRecord`, `08f490b4`; `xacGetLaneLinks`, `08f49458`).
