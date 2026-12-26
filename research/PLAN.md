@@ -137,6 +137,13 @@ about 2300 functions behind the asm-first link (ndr's layout); C++ goes to sourc
 The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
 behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`research/dev-irc.md`).
 
+## MMI3GEmergencyApp
+
+The emergency update application of the ifs-emg image, HB framework C++ of 2009, 2977 functions behind the asm-first link
+(ld 2.16.1, `hashorder split`). The framework code is shared with ircCtrl, srv_drivehandler, dev-mv2trace, dev-irc and
+MMI3GApplication through `layout/MMI3GEmergencyApp.shared`; its own code goes to C++ in `src/MMI3GEmergencyApp`
+(`research/MMI3GEmergencyApp.md`).
+
 ## srv-starter-QNX
 
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
