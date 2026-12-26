@@ -11284,6 +11284,7 @@ split src/MMI3GApplication/mapviewer/CGGlobeGeometry_plane.cc
 split src/MMI3GApplication/mapviewer/CGGlobeFrustum_setView.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_loadScale.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_levelFor.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRendererBase_draw3DCarsor.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle_setStyles.cc
 split src/MMI3GApplication/mapviewer/CGGRTileRenderer_setScale.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_buildTiles.cc

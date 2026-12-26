@@ -5435,7 +5435,10 @@ Differences are the number of instructions of the best draft that differ. The fl
   operand orders, narrowed locals, helpers, the inverted condition, all flag sets.
 - `08ed7204` (`CKdvMetaArray::add`): `r11`-`r13` rotate and the original loads the twid before the member offset. Ruled out: declaration
   orders, all flag sets.
-- `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`.
+- `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`. The early exits
+  are settled: `if (sort && sort->m_isInitialized) { if (!info) return 0; if (access == 1) { ...; return count; } } return 0;`. What is left is the
+  priority in global: distance 10/128 (5 references), level 14/186 (7); distance needs one reference less or 18 more insns while both live. Setting
+  distance ahead of the level gives `r13` to the level but moves its constant. Ruled out besides: a separate `length`, all inline forms of the two tests.
 - `08ed96dc` (`nearestWayName`): the store of the name goes through a frame address instead of `@(r0,r14)` (5 lines). Ruled out: copies,
   references, pointer forms, loop forms, all flag sets.
   Draft `out/drafts/08ed96dc.cc`. Ours is reload's displacement split (`0xfc + 40`), chosen because the loaded name is in `r0`; the original loads it
@@ -5619,7 +5622,7 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CGCityModelRendererBase::render` (`093670a4`): same length, 10 lines. The firmware passes the result of
   `activateTexture` on through r1 (`mov r0,r1; mov r1,r6`), and it clears the vertex count and tile index of the closing
   statistics after the `memset` of the specular colour, ours before. Ruled out: a variable for the result (local or shared),
-  inline wrappers, an array or a class for the colour, `-fno-gcse`. Also ruled out: a `bool` result (with a `bool` or an `int` parameter) and a one-member struct as the result. Draft `out/drafts/093670a4.cc`.
+  inline wrappers, an array or a class for the colour, `-fno-gcse`. Also ruled out: a `bool` result (with a `bool` or an `int` parameter) and a one-member struct as the result. A `const int &` for the result, in a local or through an inline, changes nothing. Draft `out/drafts/093670a4.cc`.
 - `CHBList<CGSceneryOutline>`'s copy constructor (`0936c780`): 14 lines (`out/ol3_chblist_default.cc`). The firmware keeps the result of `allocate` in r1
   with the zero set in both delay slots, ours in r0 with one zero at the top. Also ruled out: inline ternary `m_data(other.m_capacity ? new T[...] : 0)`, `if (!n) return 0`, `n > 0`, `m_capacity`, `T *p = 0`, explicit/inline `CGSceneryOutline` copy ctor, omitting/out-of-lining `~CGSceneryOutline`, `CGSceneryOutlines` subclass copy ctor, `-fno-gcse`, `-fstrict-aliasing`, `-frerun-cse-after-loop`, `-fno-check-new`.
 - `netServiceSendMessage` (`09370fd4`): register choice from the MHP address on (`out/HBNal_draft.cc` + `out/hbnal_hdr/`, all 8 stack slots `12..40` match; `spill_reg_order` in `reload1.c` gives `r7` for `NAL_BUSY` and `r8` for `r9+8` enabling `add #-5,r8` for `m_instance`). Also ruled out: `fblockKey` order/add, all-hi-first, `unsigned short` returns, moving `result = NAL_BUSY` before `delete[]`/`trace.error`, `-frename-registers`, `-frerun-cse-after-loop`, `-fno-check-new`, `-fstrict-aliasing`.
@@ -5838,12 +5841,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   `gf_surface_get_info` in a saved register (`r8`, so the zero result moves to `r9`) and copies `info.paddr` before the base is
   subtracted. Ruled out: a pointer or class around `info`, packed, volatile or 64 bit fields, helpers for offset and size. The 2D
   vertex needs a destructor (all vertices share one slot). Draft `out/drafts/CGGROpenGL_displayVRAMUsage.cc` with its `.patch`.
-- `0931c4dc` `CGGlobeRendererBase::draw3DCarsor` (draft `CGRenderer_draw3DCarsor.cc` with its header patch): same size
-  (2092), 4 lines differ. The firmware stores the depth of the bitmap face two instructions later and loads
-  `styles->m_direction` before the constant 180. Ruled out: every order of the four statements around it, setters by
-  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction, a `const` field,
-  `-fstrict-aliasing` (364 lines), `-fargument-noalias`. The order fits a load that does not depend on the depth store.
-  Draft and patch rebased on the present headers: `0931c4dc.cc`, `0931c4dc.patch`.
 - `09314ed8` `CG2DRenderer::computeExtension` (draft `CG2DRenderer_computeExtension.cc` with its header patch): same size
   (2740), 25 lines differ in three places. The firmware's cse forgets addresses after every condition: `&m_surface.m_visibleSize` and the
   second `&area` are computed again, and `&m_3640` is in `r2`, not `r0`. The draft needs `-fno-cse-follow-jumps`, probably not

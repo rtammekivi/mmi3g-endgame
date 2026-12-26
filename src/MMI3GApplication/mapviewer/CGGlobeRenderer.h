@@ -463,12 +463,23 @@ private:
     int m_4[6];
 };
 
+class CG3DGLModel;
+struct SGCarsorLight;
+
+struct SGCarsorModel {
+    int m_0[4];
+    const SGCarsorLight *m_light;
+    int m_20;
+    CG3DGLModel *m_model;
+};
+
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
     const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
     int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
     int carsorCount() __asm__("FUN_0926d930");
     CGImage *carsorIcon(unsigned index, CScreenPoint &anchor) __asm__("FUN_0926d990");
+    const SGCarsorModel &carsorModel() const { return m_carsorModel; }
 
     int m_0[13];
     int m_kind;
@@ -491,7 +502,9 @@ struct SGGlobeStyle {
     int m_2100[13];
     float m_highlightWidth;
     CGGlobeScaleLevels m_modelScales;
-    int m_2184[23];
+    int m_2184[7];
+    SGCarsorModel m_carsorModel;
+    int m_2240[9];
     int m_isCarsorVisible;
     int m_2280[13];
     unsigned m_smallestScale;
@@ -538,6 +551,7 @@ public:
     const double *viewMatrix() const __asm__("FUN_09334d26");
 
     float angle() const __asm__("FUN_09334eea");
+    double pixelSize() const __asm__("FUN_0933575c");
     using CGGlobeProjection::toMap;
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
@@ -712,6 +726,9 @@ public:
     virtual int hasMissingTiles();
 };
 
+class CGTexturedFace;
+struct SGTextureSize;
+
 class CGGlobeRendererBase {
 public:
     CGGlobeRendererBase(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
@@ -790,9 +807,9 @@ public:
     virtual void unused72();
     virtual void unused73();
     virtual void unused74();
-    virtual void unused75();
-    virtual void unused76();
-    virtual void unused77();
+    virtual void begin3DCarsor(SGGlobeStyle *style);
+    virtual void end3DCarsor();
+    virtual int allocateTexture(const SGTextureSize &size, SGMapStyleTexture &texture);
     virtual CScreenRect viewArea() const;
     virtual void renderGroup(CGGRImageInstanceGroup *group, const CScreenRect &area);
     void clipPolygon(SGPolygonVertex *&polygon, const SGPolygonTile *tile) const __asm__("FUN_0931d0e8");
@@ -835,9 +852,10 @@ protected:
     float m_tintGreen;
     float m_tintBlue;
     float m_tintStrength;
-    int m_640;
+    int m_carsorImage;
     SGMapStyleTexture m_texture;
-    int m_656[14];
+    CGTexturedFace *m_carsorFace;
+    int m_660[13];
     SGGlobeStyles *m_styles;
     CGGlobeLight m_light;
     CGMapPainter *m_painter;

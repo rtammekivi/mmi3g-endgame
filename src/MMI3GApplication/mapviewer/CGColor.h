@@ -10,6 +10,7 @@ class CGScaledColor;
 class CGColor {
 public:
     CGColor();
+    explicit CGColor(int value);
     CGColor(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha);
     void setComponents(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha) __asm__("FUN_08cf93ae");
     void assign(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha) { setComponents(red, green, blue, alpha); }

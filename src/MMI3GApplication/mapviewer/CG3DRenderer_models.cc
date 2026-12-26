@@ -87,7 +87,7 @@ void CG3DRenderer::drawModels()
 {
     if (!m_models)
         return;
-    const SG3DStyleView &view = reinterpret_cast<const SG3DStyleView &>(m_656[11]);
+    const SG3DStyleView &view = reinterpret_cast<const SG3DStyleView &>(m_660[10]);
     if (!view.m_styles || (terrainOptions & HideModels) > 0 || !view.scenery() || !view.scenery()->isEnabled())
         return;
     const SGGlobeStyle *style = view.style();
