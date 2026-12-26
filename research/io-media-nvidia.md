@@ -760,12 +760,6 @@ they wait for a separate agent with a fresh approach.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
-  **Hard-parked.** Rounds h2, h4, h8, hp24. hp24, 227 (was 251): the launder sweep put two `"+r"` launders on `vpos` and one on `vi`. `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
-  `park/nv_dmx_seek.cc`): 349 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
-  nested `if`s (`&&` gives a `negc` flag). Left: the `back` flag takes r12 and `prev` (the stop flag reused for the
-  old video frame) the @40 slot, the original the other way round; declaration order, `bool`, a separate stop flag
-  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek is `~(unsigned)r >> 31`
-  (`not; cmp/pz`, 349 off); the success block still lands after the branch instead of falling through.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Init and Close
   (`nv_ipc_capture_init.cc`) set the 0x1e4 handlers through an `NvIpcNtf *` local (all of them land before the
