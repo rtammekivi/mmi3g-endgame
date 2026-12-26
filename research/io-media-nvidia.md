@@ -1022,15 +1022,10 @@ they wait for a separate agent with a fresh approach.
   not r0). Loop shapes, inline wrappers, an index class and repeated conversions don't add the missing reload.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
-  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp30. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain
-  flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
-  the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
-  speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
-  need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
-  spills `seek` and the host pointer to the stack (48-byte frame) and keeps `this` in r14; ours holds both in registers.
-  `nv_src_stop` returns `void` as in the siblings (no change). Greedy hard-register occupation pins (r14, r8, r2
-  dummies set and used around the put/seek blocks) take it to 217; the rotation is `this`/`&pa`/`r` in r10/r8/r9
-  against r14/r9/r8.
+  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. `nv_dmx_src.cc` needs `-fno-strict-aliasing`;
+  `nv_dmx_src_process.cc` (`0x080f8d20`) uses `may_alias` on `speed`/`ctl`/`rate` (to keep `NvPtr::Release` load/store
+  order), a single-statement `step` expression with inline ternary `speed < 0.0 ? -speed : speed`, and `r = find(...)`
+  in both seek loops so `r` gets `r8` ahead of `&pa`/`&pb` (`r9`).
   hp30: the draft without its six pins and their asm lines is 239 (normalized 82 against 83), so the pins only
   shift registers around an unchanged instruction stream.
 - libstdc++ 3.3 shapes in q3.3 C++ (`vec36_erase.cc`, `nv_event_adjust_heap*.cc`, `au_event_flush.cc`): give the
