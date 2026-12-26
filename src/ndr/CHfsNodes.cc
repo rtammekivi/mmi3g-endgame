@@ -417,6 +417,30 @@ CNode *CDirNode::v5()
     return 0;
 }
 
+static inline int isAlpha(const char *p)
+{
+    return (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z');
+}
+
+const char *CDirNode::segment(const char *src, char *dst, int max)
+{
+    if (src == 0)
+        return 0;
+    if (dst == 0)
+        return 0;
+    if (max <= 0)
+        return 0;
+    const char *p = src;
+    int i = 0;
+    while (isAlpha(p) || (*p >= '0' && *p <= '9') || *p == '_' || *p == '$') {
+        if (i < max - 1)
+            dst[i++] = *p;
+        p++;
+    }
+    dst[i] = 0;
+    return p;
+}
+
 HfsAttr *CDirNode::add(const char *name, int noFlags)
 {
     if (name == 0)
