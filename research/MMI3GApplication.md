@@ -2959,15 +2959,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
 - Parked:
-  - `088d19a4` (`CInfotainmentRecorderPresCtrl` constructor): the original keeps the `0x13c` member base in `r10` past
-    the two null checks of the persistence broker, ours loads it again after them, which moves the registers below.
-    Ruled out: nested and flat checks, inline assert helpers, attaching in the body, cse, gcse and rerun flags.
-    Retry 881: closest is the nested form with `unsigned short all = 0xfff; functions.append(all);` (31 of 385 lines).
-    The firmware shares `this + 0x13c` across the checks but computes `this + 0x114` again after them; nested checks
-    (the path ends at the shared label) compute both again, flat checks (cse follows the path around) share both.
-    Ruled out too: `?:` and inline assert helpers returning `bool`, `int` or the pointer, `do {} while (0)`, a
-    `noreturn` assert, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks` (48), `-fno-thread-jumps`,
-    `-fno-delete-null-pointer-checks`, `-fno-if-conversion`, `-fno-regmove`.
   - `CMOSTInfoPresCtrl` (`mostinfo/`), the rest of the class is in C++:
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
