@@ -169,9 +169,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
   version handlers (0x8053f20-0x8055fbc) are partly written: `requestLVMPackage` (0x8054e18) is C. Drafts in
-  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`): `sendLVMCommand`
-  (0x8054d0c): 105 of 124; ours loads the `debugErr` address in the entry block and orders the error blocks
-  differently; single-exit and early-return forms tried.
+  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`):
   `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
   the force flag to a 72-byte frame where ours needs 76. `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
   `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
@@ -394,9 +392,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CDummyCh5::process` (0x8060864): 40 of 152 (down from 121 of 154) with `o1`/`o2` separate locals and `int ret = 0; return ret;`; left is `mov #0, r8` hoisted above `if (ch5StdTrace == 0)` vs CSE reusing `ch5StdTrace` as 0 inside the `if` (`volatile`, `switch`, CSE flags, `int debugInfo` tried).
 - `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
   returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
-- `CProcessCh5_hfs`: `value` (0x805c208): 147 of 334, the
-  switch and pool match; the case bodies load `setBytes` into `r8` and the `write` zeros after the `instance` call,
-  ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried.
+- `CProcessCh5_hfs`:
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
@@ -483,15 +479,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   that share the default label. 1086 of 1128: the original copies the `rootObject()` result through r5 before
   `member(id)` (two halfwords) and keeps the 0x4001 index in r12; ours keeps `this + 0x120` (`&key`) from the
   `key = -1` store in a register and spills the index. Block-scope keys and store orders tried.
-- `CProcessGPS_hfs::value` (0x8059948, draft `src/ndr/park/CProcessGPS_hfs_value.cc`): the twin of
-  `CProcessCh5_hfs::value`. `id()` or -1 tail-calls `CContainer::value`; otherwise `CContainer::value(-1)`,
-  `getTimeMs()` and a `switch` over 0x2100a-0x21023 that copies each record with `setBytes` and logs
-  `CGpsLog::write(7, kind, t, 0, 0)`; the version and date strings only when `strlen + 1 <= 20`, the raw record
-  as `mRaw.size + 6` bytes, the default `setType(0)`. Jump table, block layout and pool match; every case block
-  differs in regrename choices (the `setBytes`, `instance` and zero registers, so sched2 hoists the write's zero
-  above the `instance` call in ours). 361 of 794 with `#define CVALUE_IMPL` (`int setBytes`, 387 without);
-  the cases in reverse source order with `default` first 345. Case and `default` orders, a `CValue *`, `return`
-  per case and an `unsigned` time tried.
 - `CSensorReplay` kind 28 decoder (0x8052e1c, draft `src/ndr/park/CSensorReplay_replayNmea.cc`: the
   `CReplayNmea` record goes into the unit's union, the function needs a `CValue(signed char v)
   __asm__("FUN_080486b4");` under `CVALUE_IMPL` (the `CValue(bool)` constructor called with an `exts.b` byte) and
@@ -614,14 +601,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
-- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 32 of 52;
-  the original stores every zero, `short` and `long`, from one register. Reset takes it from `register int zero
-  __asm__ ("r6") = 0;` (45 before); left is the original keeping `this + 64` in r7 for the five `long` zeros and
-  `m_x2c` where ours continues the `add #n` chain (a `GpsPos` overlay struct gives the same, an asm-laundered base
-  43). Init keeps a second zero for the `short` members and rotates the memset, base and -1 registers by one; a
-  zero pinned to r1 after the `memset`s and the -1 to r9 put those right but cost 50 (the original loads `#56`
-  before the 0x204 offset and stores `m204[9] = -1` in the second `memset`'s delay slot). A shared `int z`,
-  assignment chains in both orders and moving the `-1` store tried.
+- `CGpsCheck::Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 9 of 52, see the neon3 notes.
 - `GyroKalman::HeadingDeg` (0x806f40c, draft `src/ndr/park/GyroKalman.cc`): 13 of 52 with the gps test through an
   inline `UseGps()` and `d = 90 - d` after the branch; the original reloads `__fpscr_values` for the mode restore
   where ours reuses the pointer (`add #-4`/`add #4`). A `Compass()` helper and negated forms tried.
@@ -868,8 +848,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `m_resValid`. All 52 instructions and registers match; only `add #64,r7` (1 insn late) and `mov.l &senPhalanx,r3`
   (6 insns late) scheduling in `sched2` remain. Ruled out: all 24 permutations of `x2e/gstValid/x2a/resValid`,
   `s48` store positions, moving `resValid` after `x34..satValid`, `-fschedule-insns`, `-fno-web`,
-  `-frerun-cse-after-loop`, `-fregmove`. `CGpsCheck::Init` (0x80792b8): moving `long` stores before `short`s or
-  `int zero = 0;` worsens from 36/80 to 40-92/80.
+  `-frerun-cse-after-loop`, `-fregmove`.
 - `encodeId` (0x8081600): 34 of 44 default, 27 of 44 with `-fregmove` (exact size 44, `out/encodeId.cc`); remaining
   diff is copying `r5 -> r2` in `bf.s` delay slot and two `and #63,r0` instead of `mov #63,r7; and r3,r7`. Ruled
   out: `+` vs `|`, parenthesisation, `id >>= 6`, bitfields, `-O1`/`-Os`/`-O3`/`-fno-schedule-insns2`.

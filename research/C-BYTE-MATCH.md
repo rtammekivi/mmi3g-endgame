@@ -13426,3 +13426,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`&local` rematerialised from the frame pointer where the original keeps it in a register**: pass it through an inline helper taking
   `T *const &`, so the pointer is set more than once and loses its equivalence.
 - **A member compared in the wrong operand order**: read it into a local first (`int now = m; if (old != now)`).
+- **A regular `switch` whose cases differ only in registers**: list each case's registers in the original. A call address that only ever sits
+  in r0 or callee-saved registers belongs to a call that returns a value (`int setBytes`, `#define CVALUE_IMPL` in ndr), even when the result
+  is unused. Then build the case order front to back: a case's registers depend only on the cases before it, so at each step keep the case that
+  compares equal (ndr's `CProcessGPS_hfs::value`, 26 cases, 345 compiles).

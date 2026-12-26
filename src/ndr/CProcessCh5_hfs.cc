@@ -1,4 +1,5 @@
 /* asmtree-syms: _ZTV15CProcessCh5_hfs=0x0808eb48 _ZN15CProcessCh5_hfsC1EiPKcS1_=0x0805ace4 _ZN15CProcessCh5_hfsD1Ev=0x0805aeac _ZN15CProcessCh5_hfsD0Ev=0x0805aee0 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN6CValueC1Ev=0x08048910 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
+#define CVALUE_IMPL
 #include <string.h>
 #include "CContainer.h"
 #include "CGpsLog.h"
@@ -564,4 +565,58 @@ void globalInit()
 void globalExit()
 {
     staticInit(0, 0xffff);
+}
+
+CValue &CProcessCh5_hfs::value(int id)
+{
+    if (id == this->id() || id == -1)
+        return CContainer::value(id);
+    CValue &v = CContainer::value(-1);
+    int t = getTimeMs();
+    switch (id) {
+    case 0x21000:
+        v.setBytes(&mf4, sizeof mf4);
+        CGpsLog::instance()->write(7, 8, t, 0, 0);
+        break;
+    case 0x21007:
+        v.setBytes(&m100, sizeof m100);
+        CGpsLog::instance()->write(7, 9, t, 0, 0);
+        break;
+    case 0x21009:
+        v.setBytes(&mAccRec, sizeof mAccRec);
+        CGpsLog::instance()->write(7, 11, t, 0, 0);
+        break;
+    case 0x21001:
+        v.setBytes(&m164, sizeof m164);
+        CGpsLog::instance()->write(7, 0, t, 0, 0);
+        break;
+    case 0x21002:
+        v.setBytes(&m16c, sizeof m16c);
+        CGpsLog::instance()->write(7, 1, t, 0, 0);
+        break;
+    case 0x21003:
+        v.setBytes(&m174, sizeof m174);
+        CGpsLog::instance()->write(7, 2, t, 0, 0);
+        break;
+    case 0x21004:
+        v.setBytes(&m17c, sizeof m17c);
+        CGpsLog::instance()->write(7, 3, t, 0, 0);
+        break;
+    case 0x21005:
+        v.setBytes(&mRiz, sizeof mRiz);
+        CGpsLog::instance()->write(7, 4, t, 0, 0);
+        break;
+    case 0x21006:
+        v.setBytes(&mRev, 7);
+        CGpsLog::instance()->write(7, 6, t, 0, 0);
+        break;
+    case 0x21008:
+        v.setBytes(&mTemp, 7);
+        CGpsLog::instance()->write(7, 10, t, 0, 0);
+        break;
+    default:
+        v.setType(0);
+        return v;
+    }
+    return v;
 }
