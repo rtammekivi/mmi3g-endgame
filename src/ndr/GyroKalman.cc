@@ -865,3 +865,29 @@ int CWScaleCalib::Set(float wscale, float var, unsigned short quality, float var
     }
     return ok;
 }
+
+int GyroKalman::StillCheck(int moving)
+{
+    if (moving == 0) {
+        if (StillGal() == 0) {
+            if (m36c == 0) {
+                m380++;
+                m384 = 1;
+                senTrace(senTracer(), 6, "Move no GAL (%d/%d)\n", m37c, m380);
+            }
+            m36c = mTick;
+        }
+        unsigned short t = m36c;
+        if (t != 0) {
+            if ((unsigned short)(mTick - t) > 2000) {
+                senTrace(senTracer(), 6, "Move no GAL timeout\n");
+                m36c = 0;
+            }
+            moving = 1;
+        }
+    } else if (m36c != 0) {
+        m36c = 0;
+        senTrace(senTracer(), 6, "Move no GAL off\n");
+    }
+    return moving;
+}
