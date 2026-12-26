@@ -758,6 +758,7 @@
 080e6bc0 src/io-media-nvidia/nv_vqueue_ops.cc
 080e6de0 src/io-media-nvidia/nv_vqueue_put.cc
 080e6f00 src/io-media-nvidia/nv_vqueue_ctl.cc
+080e70a0 src/io-media-nvidia/nv_vqueue_probe.cc .gcc_except_table=0837bb9f
 080e7f60 src/io-media-nvidia/demux_raw_create.cc .gcc_except_table=0837bba9
 080e8060 src/io-media-nvidia/demux_raw_tcf.cc
 080e82e0 src/io-media-nvidia/demux_raw_dtor.cc
@@ -868,6 +869,7 @@
 080fb980 src/io-media-nvidia/demux_asf_audio_conf.cc
 080fbea0 src/io-media-nvidia/nv_asf_src_parse.cc
 080fd680 src/io-media-nvidia/nv_asf_src_set_speed.cc
+080fddc0 src/io-media-nvidia/nv_asf_src_read.cc
 080feac0 src/io-media-nvidia/nv_src_g_b.cc
 080fed00 src/io-media-nvidia/nv_asf_src_stream_props.cc
 080ff660 src/io-media-nvidia/nv_asf_src_bitrate.cc
@@ -1028,6 +1030,8 @@
 08122780 src/io-media-nvidia/nv_mpeg_ps_parser_init.cc
 081228c0 src/io-media-nvidia/nv_mpeg_ps_parser_get_size.cc
 08122940 src/io-media-nvidia/nv_mpeg_ps_parser_restart.cc
+081229c0 src/io-media-nvidia/nv_mpeg_ps_parser_process.cc
+081235e0 src/io-media-nvidia/nv_mpeg_ps_parser_seek_time.cc
 08124240 src/io-media-nvidia/nv_ps_parser_seek.cc
 08124460 src/io-media-nvidia/nv_ps_parser_get_pos.cc
 081244a0 src/io-media-nvidia/nv_ps_parser_get_buffer.cc
@@ -1676,6 +1680,7 @@
 081a8840 src/io-media-nvidia/nv_ts_parser_dtor.cc .gcc_except_table=0837d4cc
 081ac660 src/io-media-nvidia/nv_ts_parser_sync.cc
 081ac760 src/io-media-nvidia/nv_ts_parser_pat.cc .gcc_except_table=0837d58c
+081acd60 src/io-media-nvidia/nv_ts_parser_pmt.cc .gcc_except_table=0837d596
 081adc40 src/io-media-nvidia/nv_ts_parser_cat.cc
 081add80 src/io-media-nvidia/nv_ts_parser_nit.cc .gcc_except_table=0837d5ae
 081ae800 src/io-media-nvidia/nv_ts_parser_sdt.cc .gcc_except_table=0837d5c6
@@ -2360,6 +2365,7 @@
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
 08252f20 src/io-media-nvidia/nv_gdc_frame_i16.cc
 08253500 src/io-media-nvidia/nv_gdc_frame_i4.cc
+082541c0 src/io-media-nvidia/nv_gdc_frame_d.cc
 082552c0 src/io-media-nvidia/nv_gdc_mem_flush.cc
 08255400 src/io-media-nvidia/nv_gdc_mem.cc
 082555a0 src/io-media-nvidia/nv_ddsp_resid.cc

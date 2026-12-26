@@ -18,10 +18,8 @@ that drops one added asm line or adds/drops one `__builtin_expect` (both alterna
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
 `nv_dir_next_entry.cc` 422, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 572,
-`nv_mpeg_ps_parser_process.cc` 1127, `nv_ts_parser_pmt.cc` 1482, `nv_mpeg_ps_parser_seek_time.cc` 1529,
-`nv_h264_dblk_bs.cc` 1682, `nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-10 fewer in
-nineteen others; a swap sweep in between (no call statement moved) took `nv_mpeg_ps_parser_process.cc` from 1148 and
-`nv_gdc_frame_i16.cc` from 586. A
+`nv_h264_dblk_bs.cc` 1288, and 1-10 fewer in
+nineteen others; a swap sweep in between (no call statement moved) took `nv_gdc_frame_i16.cc` from 586. A
 `"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
 has 4 (`n` spilled, `e` in a register; with only `n` laundered it is 122). The store-across-call audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
 layout, not stores on the other side of a call.
@@ -192,7 +190,7 @@ h12 counted rounds per entry of the high-range slice from the h-round job lists 
 named in the entries and in the h1, h3 and h5 commits; 58 entries had 3 or more and are now hard-parked. Of the
 other thirteen, five more are hard-parked after h12's tries; `unc_path_resolve.cc`, `nv_ps_demux_ctor.cc`,
 `nv_netdir_enum.cc`, `nv_h264dec_pool_alloc.cc`, `nv_video_ipc_thread_ctor.cc`, `nv_h264_nbr_abc.cc`,
-`nv_ts_parser_eit.cc` and `nv_asf_src_read.cc` (h2, h4 and h12's asm-line drop check only) are left for a regular
+`nv_ts_parser_eit.cc` (h2, h4 and h12's asm-line drop check only) are left for a regular
 round. Several drafts are shorter or longer than the original's whole span, so h12 scored with an alignment-robust
 instruction diff (`out/wip/unpark-iom-h12/ld.py SRC FN [-n] [-s]`, difflib over the whole gap) next to `sc.py`.
 
@@ -487,49 +485,6 @@ they wait for a separate agent with a fresh approach.
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
   out-parameter as ints through a cast to stop TBAA reordering.
-- `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
-  1156 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
-  default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
-  holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
-  constructor (the spill order of `r` and `&holder`) and an `if (!q->st.dec)` through `operator T *()` after the
-  factory call (it folds the first `operator->` assert).
-  The frame needs the default cse: with `-fno-cse-skip-blocks` (the older draft) it is 0x930, without it the
-  original's 0x928 with every stack pseudo in place (return value 0x888, arguments 0x88c-0x894, `r` 0x8a0,
-  `&holder` 0x8a4, the spilled `NV_FAILED` bit of `nv_ev_start`'s result at 0x8a8, the `SjLj` context pointer
-  0x920). The flag drops the sign spill (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero") but adds three
-  other stack pseudos, so a one-`got` frame only looked right. Without the flag the `new` null test's
-  `return 0x80000010` had its constant load hoisted above the branch by if-conversion after reload
-  (`find_if_case`, the block's only insn): the original loads it into r0, which the `tst r0,r0` uses, so it stays
-  out of line and crossjumps into the factory-null tail. The null test as `goto nomem;` to a `nomem: return
-  0x80000010;` at the function end keeps it out of line (1168; the factory test as a goto too, 1340); then
-  `-fno-cprop-registers` and `-fno-loop-optimize` (single flags on that draft) give 1156. Left: the `&holder` spill
-  is stored base+disp where the original folds it to `@(r0,r15)` (its 0x818 in r8), the `shld` works in place in
-  r0 where the original copies to r7, and reload/rename register choices throughout.
-  Greedy empty asms over 64 slots (1223), asm uses of `q`/`type` (1206) and an `int`/`void` callee sweep
-  leave the older flag draft as is. Adding or dropping `throw()` on each callee (greedy) gains one halfword (`ev_reset`, not kept).
-  `nv_ev_start` is `fr_dir_open(FrDir *, int, long long off)` (`nv_file_dir_ops.cc`); a `long long` zero for its
-  two `int` zeros gives the same code.
-  `int`/`void` on each callee stays at 1226 or worse (flag draft).
-  `nv_sync_wait` is `bool nv_event_wait(CNvEvent *, unsigned)` in its unit, but the original tests its result with
-  `cmp/eq #1`, so the draft's `int` and `!= 1` stay (`bool` with `!` gives 1161). The other callees of this draft,
-  cdda open, the NEDL ctor, capture start, frame done and worker idle agree with their defining units except
-  `unsigned` returns already tried above (`nv_surf_pitch` in capture start, `nv_sem_count` in worker idle).
-  A shared `goto fail` tail for the three decoder failures (1443), one `||` test for them (1431), the read
-  failure through an empty then-arm and a label (1156) and the started test as an `if` (1503) do not help.
-  A Ghidra decompile matches the draft's flow, call-site stores (12: -1, 3, 3; 38: 2, 1, 1, ...), virtual slots
-  (Init 0, Start 2, GetInfo 7, Parse 9, Flush 11, delete 15) and the `NvDecInfo` field offsets; the callee
-  prototypes agree with `nv_vqueue_duration.cc` and the other users. Rewrites after it: case 12 with nested
-  `got > 11` success (1171), the start-code loop as Ghidra's `while (left > 3) { found = false; ...; if (found)
-  break; }` (1162), the result as `int ret = 0; if (!started) ret = ...` (1187), the decoder through an `INvH264dec
-  *d` local (1158), `NvVq *const q` (1156), `const int type` (1165) and `int r` after the holder (1154 halfwords
-  but 502 normalized lines against 500, not kept). The first difference (+0x62) is the `&holder` spill: the
-  original stores it `@(r0,r15)`, ours through a second `sp + 0x87c` base, the same r0-busy fold as the NEDL ctor.
-  By `-dg` the holder pointer (`this` of the inlined `NvByteArray` ctor, pseudo 409) is spilled and set by two
-  insns (`= 0x818`, `+= sp`) whose output reloads go through the `sp + 0x87c` base; the original's base-free
-  store needs r0 free for `reload_combine` there, a reload-register choice, so the NEDL ctor's clobber diagnosis
-  has no source counterpart to carry over.
-  1-30 dummy locals before the `switch` and dead-cycle padding in the start-code loop leave it at 1156 exactly,
-  so neither pseudo numbers nor the GCSE table size steer it (GCSE does not run in a setjmp-calling SjLj function).
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
@@ -661,17 +616,6 @@ they wait for a separate agent with a fresh approach.
   `sh.c:legitimize_address` splitting `MEM(fp-24)` into `(fp-64)+40`). Also ruled out: plain `memcpy` without `p =`
   (`it` first or `tmp` first, 174-175/832), `make_item` returning by value (181-183/832), 4-`unsigned` `NvGuid`
   (478/816, frame `0xb3c`), `it` outside loop (174/832), unaligned `NvGuid` (173/832).
-  **Hard-parked.** Rounds h2, h4, h13. `FUN_080fddc0` (read: deliver the held video/audio buffers, trick-play seek loops, then `Process`,
-  `nv_asf_src_read.cc`): same control flow, locals (`r`, `t`, `more` declared in that order give the original's
-  a94/a98/aa0 slots) and calls, 1384 of 1616 halfwords differ from the frame (0xb64 against 0xb6c). The original
-  keeps two more pseudos alive in the video branch: a second copy of `&m_vb` (aa8, used only by the failure path's
-  release) and a copy of the SjLj context pointer (b44) instead of the prologue's (b5c); every later region shifts,
-  and the audio failure path then no longer crossjumps into the video one. A local buffer pointer, field access,
-  `int` flag or return, a `q` temporary for the trick step, inline `Fail()`/`Done()` helpers, an owner struct at
-  0x7c with inline calls and the flag sweep (`-fno-gcse` is a no-op here) don't produce the copies.
-  h13: a static inline `asf_fail(NvPtr<NvBuf> &, NvAsfCtl *, int)` doing the release and `fail` call is 1398
-  (436 by the register-normalised alignment-robust count, against 467); a `NvPtr &vb = m_vb` reference gives the same
-  code, and an inline `asf_push` that delivers and releases on failure is 1499.
 - CBuffers pool (`cbuffers*.cc`, RTTI at 0x82b0cb4): 56-byte element; field +40 needs its own pointer type so strict
   aliasing lets its load pass the stack store; ctor stores vtable, owner, refs, then the rest in member order; C1
   ctors via `__attribute__((alias))` to the second label.
@@ -829,16 +773,7 @@ they wait for a separate agent with a fresh approach.
   sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap and flip sweeps: `nv_es_probe.cc` 394 to 357.
   hp12: `"+r"` launders of `trk` and `slot`, 276 to 257 ld.py lines.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
-  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked:
-  **Hard-parked.** Rounds h2, h4, h8. `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
-  `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized (1358 with `rate > start`); frame 52 against 60, and the first seek's
-  failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
-  **Hard-parked.** Rounds h2, h4, h8, hp27. `FUN_081235e0` (time seek: rate estimate, coarse sink seek, then Process loops stepping back and forward until
-  the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): ~58% normalized (1559 after `end` operand flips). The original spills `this`, `a` and `t` to
-  @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14
-  (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
-  original. Swap and flip sweeps: `nv_mpeg_ps_parser_seek_time.cc` 1558 to 1554.
-  hp27: strict aliasing is 1529 (from 1524); a virtual base on `CNvMpegPsParser` or a pad of `NvPsFlags`, strict or not, stays 1524.
+  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each), all in C.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`): Feed (`nv_ps_stream_feed.cc`)
   is `void` and takes the caller's `(long long off, void *cur, int seq)` (the process draft's prototype) for the
   stack arguments, stored `need, seq, off, cur, buf, size`, with `if (!mode) Parse(); else ParseBuffered();`.
@@ -1833,14 +1768,6 @@ they wait for a separate agent with a fresh approach.
   read off the frame slots of its inlined copies (NIT `(v, p, len)`, SDT `(p, len, v)`). PAT is `nv_ts_parser_pat.cc`:
   one `if (!current || version == old) return 0`, the `new` arm last in its if/else (else no frame pointer), the
   init-path trace getter with `__builtin_expect` and the loop one without, `TsProgram` set field by field.
-  **Hard-parked.** Rounds h2, h4, h8. `park/nv_ts_parser_pmt.cc` (PMT, `FUN_081acd60`, fr12-fr15 spills, frame 0x254 and the block order as the
-  original): the two descriptor loops are one inline helper taking the vector by reference (its `j` start shares a
-  slot with `i`); `es[i].a == 1 || es[i].a == 2` written out per test (a local `t` folds into range tests); nested
-  `if`s for the listener and the video-search conditions (`&&` becomes `negc`/`and`); `unsigned i; unsigned len =
-  f->length; i = 0;` gives the original prologue registers. Left: register and spill-slot choices from the block
-  after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
-  orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
-  difference.
   **Hard-parked.** Rounds h2, h4, h13, hp12, hp28. `park/nv_ts_parser_eit.cc` (`ParseEIT`, `FUN_081af060`, 815 of 1184 halfwords differ, first at +0x18; hp28: `NvTsSection *const s`, 800 to 794 over the whole span): frame,
   literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
   rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
@@ -1851,7 +1778,6 @@ they wait for a separate agent with a fresh approach.
   sits after the SjLj setup. Moving the draft's `"+r"` launder from `f` to `s` is 801 (alignment-robust 579 against
   586) and leaves the order; dropping either launder is 804-824, and a local copy of `s` or `f` taken at the top,
   after `len` or after the bit reader still spills the parameter in the prologue (807-836).
-  Swap and flip sweeps: `nv_ts_parser_pmt.cc` 1714 to 1698.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -2128,13 +2054,15 @@ they wait for a separate agent with a fresh approach.
   (ours swaps them) and shares one `list << 2` register between both `ref` arms and the `poc0` store base, its
   field arm reading `list` from r6; cond/store order variants, an inline `ref` helper and the flags don't help;
   per-arm `mb->ref[list]` 70, a ternary 69, `gr_ctx *const d` 77). The 21 large decode functions are left in asm.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
-  QP and chroma QP, scaling lists, plane pointers, intra modes, motion per partition into 104-byte blocks at
-  +0x5c0, then the reference plane pointers per list): a structural draft, 1407 of 1744 halfwords; size, flow and
-  block layout match, the rest is allocation and scheduling. What placed it: a store per class arm (the original
-  crossjumps the `ecc` stores; one variable is if-converted, a `switch` is a table), and `pc->x54` loaded before
-  the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
-  gets it r11 and is worse (682 vs 606 structural lines). Swap and flip sweeps: `nv_h264_decode_c_mb.cc` 1383 to 1382.
+- Parked: `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`): every block has the
+  original's instructions (1472 of 1472) and the first 211 are exact; left are 113 structural and 437 register lines from the rename
+  order and the schedule it causes. The first one is the intra 8x8 arm: the original loads 3192 (`rem8`) into r4, ours into r10.
+  With that arm last, `-frename-registers` hands r5, r11, r8 to the two 4x4 arms as in the original and wants r4 (tick 50) one
+  step before r10 (tick 49). Storing `cqp.cb` ahead of `l4`/`l8` gives r4 and the original's size (3488), but moves the
+  store block (24 lines): there the address of `cqp` gets r6, which the original gives to the `d` reload of `scl`. Ruled out: `goto`
+  placement of the arm, `switch`, inline helpers with returns, locals for each argument, 600 spellings of the store block, 540
+  combinations of loop variable scopes and `blk` store orders. `px = ...; blk->x = px;` in the last loop and `h` before `y` in the
+  direct 8x8 arm only move reload's register rotation and may stand for something else.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `park/nv_h264_decode_c_start.cc` (`FUN_081e6360`, picture start: PPS copy with the slice-group ids,
   slice header copy, field geometry, the free-picture wait, plane pointers and structure): 45 of 416 halfwords,
   size, flow and pool match. What placed it: `b0` read back from the info struct (`info.c`, the original reloads it
@@ -2463,14 +2391,6 @@ they wait for a separate agent with a fresh approach.
   i8 is the shape only: `k` lands one slot low.
   Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
   hp12: i8 without the `y` launder 367 to 362.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
-  and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
-  residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
-  match the original; the frame is 0x574 against 0x570. The original's slots: `g`, the 8x8 row counter, `k`, the
-  chroma block counter, one counter shared by the luma 4x4, 8x8 block and chroma sub-block loops, then the
-  hoisted `g->q` and local-array addresses (`cout`, `c0`, `p1`, `c1`), so `int r, k, c, i;` at the top. Left:
-  ours keeps that shared counter and the row counter in registers and spills the coefficient buffer addresses
-  instead, so registers differ throughout (sd 759 lines). Swap and flip sweeps: `nv_gdc_frame_d.cc` 2008 to 1413.
 - The asm at 0x8288860..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
   helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
   `nv_pred4.cc`, `nv_pred4_vertical_left4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
@@ -2844,17 +2764,15 @@ they wait for a separate agent with a fresh approach.
   sp76, bytes per row sp80/84, planes sp88-96, pair row sp100, MBAFF strength pointers sp104/108, row sp112,
   strength pointers sp116/120, row ends sp124/128); ours is 128 and keeps more in registers.
   hp27: strict aliasing is 664 (from 667); a virtual base on `df_dblk`, strict or not, changes nothing.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_dblk_bs.cc` (0x81e9ca0, boundary strengths and alpha/beta/tc0 of one macroblock): flow and
-  constants are right, 1872 halfwords against 1824 and a 112-byte frame against 108 (1762 differ; with registers
-  masked 1276 of 1838 instructions line up, against 895 before). The original keeps `d` in r13 and `d + 0xb8` (the
-  left-edge flags) in r14 and spills `mb` sp32, `lh` sp36, `&d->sub` sp40, `field` sp44, `left` sp48, `top` sp52,
-  `aoff` sp56, `boff` sp60, `mvlim` sp64, `slice` sp68, `slice >= 0` sp72, the `ia` clip result sp88 and the
-  `d + 124` anchor for the flag word sp100. What placed it: `d` and `lv` pinned to r13/r14 with an `"+r"` asm on
-  `d` (unpinned, global allocation keeps `mb` in r14 and spills `d`), all `d->sub.` accesses through `s`, assigned
-  after the two memsets. Left: ours slots `mvlim`/`slice` before `aoff`/`boff` (declaration orders don't move
-  it), keeps the clip results in registers where the original spills `ia`, and the memset address takes r11 (r10).
-  `-fno-gcse` and `-fno-loop-optimize` lower the size but break the loop hoisting; the clip as an if-chain folds
-  to the same code as the ternary. Swap and flip sweeps: `nv_h264_dblk_bs.cc` 1762 to 1744.
+- Parked **Hard-parked.** `park/nv_h264_dblk_bs.cc` (0x81e9ca0, boundary strengths and alpha/beta/tc0 of one macroblock): instruction
+  count (1541), size, frame and every stack slot are the original's; 1288 halfwords differ, mostly registers. Left: (1) global
+  allocation gives `d` r14, the original r13: its priority is a hair (361610 to 363934) under the hoisted `(e & 2) << 2` of the left
+  loop, and `continue` in the top loop lifts it over the constant 1 too (r12). (2) The original stores `slice = -1` before the
+  `mode == 2` compare and still computes `&info[mb]` again after it. `if/else`, `?:` and a `switch` with `default` store it after
+  the compare; `slice = -1; if (mode == 2)` stores it before (and gives `d` r13) but cse then drops the second computation
+  (1537 instructions). `slice = -1; while (mode == 2) { ..; break; }` gives both, with 2 instructions too many elsewhere. (3) One
+  more reload of `&d->sub` for `field`, from which the reload registers rotate. About 900 combinations of arm order, `?:`, test order and
+  store order were compared.
 - Parked **Hard-parked.** Rounds h2, h4, h8, hp17. `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
   halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
@@ -2864,20 +2782,19 @@ they wait for a separate agent with a fresh approach.
   from the entry (ours r11/r14); without the `bits` launder and the expect it is 295 (253 with them). Swap and
   move sweeps from there (declarations `x`, `w`, `row` moved down) reach 239, the draft now; the launder or the
   expect on top of it are 243-282.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
+- Parked `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
   sections like 0x81ecee0, each with a mixed-edge part first (left edge: `e[(k & mask) == 0]` per row with
   alpha/beta from two 4-entry `int` arrays at sp0/sp16, swapped for chroma; top edge: `n` over both fields with
   doubled stride). The edge structs are 48 bytes (luma, `e[5]` plus `a1`/`b1`) and 52 bytes (chroma, `f[3][4]` and
   20-byte planes); the flag word is an `unsigned short` bitfield (mask bits 2-3, top 0x10, field 0x20, on bits 6-7).
-  The start edge is its own variable in r3 (`int e = 1;` at the top, `e = 2` after a mixed part, `for (i = e; ...)`).
-  Flow and layout match; the allocation does not. The original keeps k, off, m, i, beta, alpha in r8-r13 and spills
-  d, y, u, v, n, j, stride, half (slots sp32-sp60 in that order); stock flags keep d and j in registers and spill
-  i, because GCSE merges all `ge_luma_h` address loads into one pseudo. With `-fno-gcse` d is spilled and the top
-  slots match, but j still outranks i and the frame is 184 bytes, not 232 (2227 of 2464 halfwords). Ruled out:
-  per-section `i`/alpha/beta, `register`, `*const` parameters, the type of alpha/beta/stride, `-fno-function-cse`,
-  `-fno-rerun-loop-opt`, `-fno-loop-optimize`, `-fno-caller-saves`, the cse flags.
-  Pinning k, off, m, i, beta, alpha to r8-r13 (the original's registers) grows the frame to 252 and adds
-  spill slots before `stride`: the spill set then differs, not just the ranking.
+  Stock flags, 5216 of 5216 bytes, 1960 of 1988 instructions, 2143 halfwords differ. Earlier counts came from a draft
+  whose last `else` arm wrote alpha, beta and `e` through `volatile` casts, which kept all three in memory and
+  misled every sweep; what they ruled out (`-fno-gcse`, types, per-section locals) has to be tried again.
+  Left is global allocation only: the original gives r8 k, r9 off, r10/r11 the hoisted tc pointer and `stride * 2`,
+  r11 i, r12 beta, r13 alpha, r14 the callee, and has d, y, u, v, n, j, stride, half in slots sp32-sp60 (frame 232). Ours
+  ranks d (830239) and j (692600) above `stride * 2` (361904), so both get registers and the frame is 272. The
+  hoisted pair must outrank beta (1493839). With `-fno-gcse` d is spilled but the hoisted `tc` pointers go.
+  No change from `stride << 1`, `stride + stride`, `*const` parameters, `int` stride, `unsigned char fl`.
 - 0x81eb1a0 (7488 bytes) is the MBAFF twin of the parked 0x81e9ca0: it clears the 96-byte luma and 104-byte chroma
   edge structs at d+316 and d+412 and calls the motion-vector edge tests (0x81eae40 and others). Left in asm.
 
