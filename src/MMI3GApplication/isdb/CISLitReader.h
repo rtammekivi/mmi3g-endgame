@@ -56,6 +56,8 @@ public:
 
     CISLitBlockHeader();
     void reset() __asm__("FUN_08ccf670");
+    unsigned short getRecordAmount() const { return *(const unsigned short *)(m_data + 10); }
+    const unsigned short *getRecord(int index) const { return (const unsigned short *)m_data + index; }
     int isSupported() const { return m_version > SmallestVersion; }
 
     const char *m_data;
