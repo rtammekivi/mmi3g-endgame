@@ -7,7 +7,6 @@ extern const int hd_blk_y[16] __asm__("d_0837a584");
 
 typedef unsigned char nv_blk4[4];
 typedef unsigned char nv_blk8[8];
-void predc(void *c, int mode, const unsigned char *s, int stride, nv_blk8 *d) __asm__("FUN_08286820");
 
 struct hd_mb {
     unsigned short f0;
@@ -77,9 +76,9 @@ struct hd_gdc {
     int nopred;
     char pad1b8[0x33c - 0x1b8];
     hd_ctx q;
+    void predc(int mode, const unsigned char *s, int stride, nv_blk8 *d) __asm__("FUN_08286820");
+    void frame_i4() __asm__("FUN_08253500");
 };
-
-void hd_frame_i4(hd_gdc *g) __asm__("FUN_08253500");
 
 static inline int hd_clip(int v)
 {
@@ -92,6 +91,8 @@ static inline int hd_clip(int v)
     }
     return r;
 }
+
+#define HD_CLIP_M(v, m) ((v) >= 0 ? ((v) > (m) ? (m) : (v)) : 0)
 
 static inline void hd_add4(unsigned char *d, int stride, const nv_blk4 *p, const short *b)
 {
@@ -116,35 +117,35 @@ static inline void hd_add4(unsigned char *d, int stride, const nv_blk4 *p, const
     d[3] = hd_clip(p[3][3] + b[15]);
 }
 
-void hd_frame_i4(hd_gdc *g)
+void hd_gdc::frame_i4()
 {
     nv_blk4 p[4];
     nv_blk8 pc[8];
     short b[16];
-    int i, r, c, k;
+    int i, r, k, c;
 
     for (k = 0; k < 16; k++) {
         int x = hd_blk_x[k];
         int y = hd_blk_y[k];
-        if (!g->nopred && g->q.slc->imode[k] <= 13)
-            (g->*g->ops[16 + g->q.slc->imode[k]])(g->q.slc->pl[0] + (g->q.slc->ystride * y + x), g->q.slc->ystride, p);
-        if ((g->q.mb->cbp4 >> k) & 1) {
-            g->q.xf->scan4(g->q.slc->coef4[k], b, g->q.slc->lossless != 0);
-            g->q.xf->dequant4(b, g->q.pps->qp, g->q.slc->scale4[0]);
+        if (!nopred && q.slc->imode[k] <= 13)
+            (this->*ops[16 + q.slc->imode[k]])(q.slc->pl[0] + (q.slc->ystride * y + x), q.slc->ystride, p);
+        if ((q.mb->cbp4 >> k) & 1) {
+            q.xf->scan4(q.slc->coef4[k], b, q.slc->lossless != 0);
+            q.xf->dequant4(b, q.pps->qp, q.slc->scale4[0]);
         } else {
             hd_memset(b, 0, sizeof b);
         }
-        g->q.xf->idct4(b);
-        hd_add4(g->q.slc->pl[0] + (g->q.slc->ystride * y + x), g->q.slc->ystride, p, b);
+        q.xf->idct4(b);
+        hd_add4(q.slc->pl[0] + (q.slc->ystride * y + x), q.slc->ystride, p, b);
     }
     for (c = 0; c < 2; c++) {
-        if (!g->nopred)
-            predc(g, g->q.slc->mc, g->q.slc->pl[1 + c], g->q.slc->cstride, pc);
-        if (g->q.mb->dc[c]) {
-            g->q.xf->idct_dc(g->q.slc->dc[c]);
-            g->q.xf->dequant_dc(g->q.slc->dc[c], g->q.pps->qpc[c], g->q.slc->scale4[c + 1][0]);
+        if (!nopred)
+            predc(q.slc->mc, q.slc->pl[1 + c], q.slc->cstride, pc);
+        if (q.mb->dc[c]) {
+            q.xf->idct_dc(q.slc->dc[c]);
+            q.xf->dequant_dc(q.slc->dc[c], q.pps->qpc[c], q.slc->scale4[c + 1][0]);
         } else {
-            short *z = g->q.slc->dc[c];
+            short *z = q.slc->dc[c];
             z[0] = 0;
             z[1] = 0;
             z[2] = 0;
@@ -153,18 +154,20 @@ void hd_frame_i4(hd_gdc *g)
         for (k = 0; k < 4; k++) {
             int x = (k & 1) * 4;
             int y = (k >> 1) * 4;
-            if ((g->q.mb->ac[c] >> k) & 1) {
-                g->q.xf->scan4(g->q.slc->coefc[c * 4 + k], b, g->q.slc->lossless != 0);
-                g->q.xf->dequant4(b, g->q.pps->qpc[c], g->q.slc->scale4[c + 1]);
+            if ((q.mb->ac[c] >> k) & 1) {
+                q.xf->scan4(q.slc->coefc[c * 4 + k], b, q.slc->lossless != 0);
+                q.xf->dequant4(b, q.pps->qpc[c], q.slc->scale4[c + 1]);
             } else {
                 hd_memset(b, 0, sizeof b);
             }
-            b[0] = *(g->q.slc->dc[c] + k);
-            g->q.xf->idct4(b);
+            b[0] = q.slc->dc[c][k];
+            q.xf->idct4(b);
             for (r = 0; r < 4; r++)
-                for (i = 0; i < 4; i++)
-                    g->q.slc->pl[1 + c][g->q.slc->cstride * (y + r) + x + i] =
-                        hd_clip(pc[y + r][x + i] + b[r * 4 + i]);
+                for (i = 0; i < 4; i++) {
+                    int m = 255;
+                    q.slc->pl[1 + c][q.slc->cstride * (y + r) + (x + i)] =
+                        HD_CLIP_M(pc[y + r][x + i] + b[r * 4 + i], m);
+                }
         }
     }
 }

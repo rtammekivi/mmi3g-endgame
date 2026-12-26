@@ -38,12 +38,12 @@ extern const char s_slash[] __asm__("s_082c122c");
 int unr_get_path(const nv_uni *p, std::string &s) __asm__("FUN_080b8820");
 int nv_socket_inet_addr(unsigned *out, const char *str) __asm__("FUN_0816e8c0");
 
-int unc_path_resolve(const nv_uni *in, nv_uni *out, unsigned *addr) __asm__("FUN_08270ec0");
-int unc_path_resolve(const nv_uni *in, nv_uni *const out, unsigned *addr)
+int unc_path_resolve(const nv_uni &in, nv_uni &out, unsigned *addr) __asm__("FUN_08270ec0");
+int unc_path_resolve(const nv_uni &in, nv_uni &out, unsigned *addr)
 {
     unsigned ip = 0;
     std::string s;
-    unr_get_path(in, s);
+    unr_get_path(&in, s);
     if (s.size() > 1 && s[0] == '/' && s[1] == '/') {
         std::string::size_type pos = s.find(s_slash, 2);
         if (pos != std::string::npos) {
@@ -53,17 +53,17 @@ int unc_path_resolve(const nv_uni *in, nv_uni *const out, unsigned *addr)
             }
             if (ip != (unsigned)-1 && ip != 0) {
                 pos++;
-                *out = in->Mid(pos, (unsigned)-1);
+                out = in.Mid(pos, (unsigned)-1);
             } else
                 ip = 0;
-            __asm__ ("" : "+r" (ip));
         }
-        if (addr)
-            *addr = ip;
-        return 0;
+    } else {
+        out = in;
+        return 0x8000000a;
     }
-    *out = *in;
-    return 0x8000000a;
+    if (addr)
+        *addr = ip;
+    return 0;
 }
 
 __asm__(".set _ZNSbItSt11char_traitsItESaItEE4_Rep10_M_destroyERKS1_, FUN_08063618");
