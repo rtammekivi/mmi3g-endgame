@@ -56,3 +56,8 @@ with firmware asm for what is not in C yet.
 - `fpga_3d_span_aa_x888` (span_x888.c): 8 bytes longer. The original spills the clamp constant `ONE` and keeps `r` in r0; here `ONE`
   gets the register and `r` a stack slot. `fpga_3d_span_aa_x555` matches with the same source. Clamp forms, operand orders,
   inlined helpers and statement orders were tried; with the factors computed before the destination colours it has the right size.
+- `fpga_3d_span_complex_x555` (span_x555.c): 6028 for 6142 bytes; `fpga_3d_span_complex_x888` (span_x888.c): 5756 for 5820.
+  Same steps, prologue and most registers agree; about 300 instructions of each differ: the order and sharing of the case blocks
+  and the copies between the three source factors (x888 has `srcRed` in r4 instead of r6). Tried: about 1500 mixes of the case orders of
+  all ten switches and of the chained, separate and copied factor assignments per span, both arm orders of the `constant` tests.
+  Both came from one source, so forms that suit only one of them are wrong: the best factor forms still differ between the two.
