@@ -545,6 +545,7 @@
 0808ef60 src/SSSProcess/saop/SaopFieldGet.c
 0808f00c src/SSSProcess/saop/SaopChain_ParseFormat.c
 0808f29c src/SSSProcess/saop/SaopChain_ParseDevice.c
+0808f500 src/SSSProcess/saop/SaopChain_OutputCallBack.c
 0808f7b0 src/SSSProcess/saop/SaopChain_CallEndCbs.c
 0808f858 src/SSSProcess/saop/SaopChain_Abort.c
 0808f924 src/SSSProcess/saop/SaopChain_Free.c
