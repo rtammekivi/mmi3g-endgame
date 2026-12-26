@@ -2198,9 +2198,6 @@ they wait for a separate agent with a fresh approach.
   the original computes `&c->s` into the register that then takes 452 (so the 452 load waits and `c->mbaff` is loaded
   before the `mul.l`); ours keeps 452 apart. No `i` local, `ym = 12` first, a `c->mbaff` local or an `nc_slice *`
   local don't change it (m12's `diag.sh` wants other picks from block 24 on).
-- Parked: `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback), clean C++: hw 197, norm 23. The lookup is
-  spelled out (`c->s.mbs[mc].tbl->blk[(ym >> 2) & 3][(xm >> 2) & 3]`), the left-neighbour arms are plain if/else. Left: `mc` must
-  get r8 (priority 600-840, ours about 1190) and the D arms' `xm` r6.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
