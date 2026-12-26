@@ -13310,3 +13310,12 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   insn so far. In combine, an address set in the same block (a parameter's copy too) or a single use of the value folds
   it. The read survives as a variable with more than one use, read through a pointer set in an earlier block, when no
   such scalar follows; or as a volatile packed read, which cannot fill a delay slot.
+- **The order of zero stores to globals**: read it from the round-robin reload registers of their addresses. A chain
+  `a = b = 0;` stores `b` first (pci-sh7785 `main`).
+- **A zero register of its own at a loop's entry test**: the loop variable was also set in an earlier chained assignment
+  (`mode = i = 0;`) (pci-sh7785 `main`).
+- **A field extracted with `and` and `shlr16` that combine turns into one `extu.b`**: copy the word into the result
+  variable first and compute all fields from it (`sub = v; pri = sub & 0xff; sub = (sub & 0xff0000) >> 16;`). The extra
+  references also raise the variable's allocation priority, `floor_log2(refs) * freq / live_length`.
+- **Hundreds of registers change after a small edit, with equal dumps up to combine**: the set of spill registers
+  changed. Compare which registers the `Reloads for insn #` lines of the `.greg` dump use with those the firmware uses.

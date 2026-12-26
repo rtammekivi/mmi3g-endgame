@@ -20,32 +20,51 @@ the zeroed `rsrc_alloc_t` fields (original: name in r2, both high words in r4, v
 
 ## Parked: `main` (`0x0804a660`)
 
-The best draft (`out/drafts/pci-sh7785/main.c`) has 2712 of 3483 instructions equal in order, 2945 without the registers, and
-the right frame (`0x394`); 3207 halfwords off, 80 instructions short. Everything is inlined into `main`; the helper names are in the log texts. Shapes that hold:
+The best draft compiles to about 3300 instructions, of which 2700 equal the original in order and 2865 without the
+registers; the original has about 3480. The frame is right (`0x394`). Everything is inlined into `main`; the helper names
+are in the log texts. Shapes that hold:
 
 - options in the order `B b c d h m p v w x default`; `rattr.msg_max_size = 0` after `nparts_max`;
+- `find_ranges`: `pci_cpu_limit = pci_mem_limit = 0; pci_cpu_base = pci_mem_base = 0xffffffff; pci_io_base =
+  pci_io_limit = 0; pci_io_alloc_base = pci_io_alloc_limit = 0;` (read from the reload registers 6, 7, 0, 6, 7, 0, 1, 2);
 - `find_bridges` is the first statement of `scan_all`. It tests `hdr & 0x80` on a `uint8_t hdr` and has `switch (hdr &
-  0x7f)` with `case 2` before `case 1`; `br->pri` is stored before `br->class`;
+  0x7f)` with `case 2` before `case 1` and a `default` that computes the three bus numbers too; `br->pri` is stored
+  before `br->class`. `case 1` is `sub = v; pri = sub & 0xff; sec = (sub >> 8) & 0xff; sub = (sub & 0xff0000) >> 16;`
+  with one `uint32_t sub` for the function: `sub` in r8 and `br` in r9 as in the original;
 - `scan_all`: `v = (v >> 8) & 0xffff00; if (v == 0x60000 || v == 0x60400 || v == 0x60700) continue;`, `v` in the inner
   block;
-- `PCI_Startup`: every error is `goto fail` (`fail: return -1;`); the totals are `if (b->x_size) { if (b->x_size < K) {
-  total += K; b->x_size = K; } else if (...) ...; total += b->x_size; }`; `if (!pci_verbose) return 0;` before the bus dump;
+- `PCI_Startup`: every error is `goto fail` (`fail: return -1;`); `pci_mech = i = 0;` before `if (pci_verbose > 3)
+  dump_devices();`; one loop variable for the bridges (r9), another for the buses (r10); `if (!pci_verbose) return 0;`
+  before the bus dump;
+- the totals loop has a block-scoped `uint64_t` per window: `s0 = b->io_size; if (s0) { if (s0 < K) { io += K; s0 = K;
+  b->io_size = K; } else if (s0 & (K - 1)) { s0 = (s0 + K) & ~(K - 1); b->io_size = s0; } io += s0; }`, K 0x1000 for I/O
+  and 0x100000 for the two memory windows;
 - `setup_pci_io`, `_mem`, `_pref`: `int attached = 0; int i;` first, `size = b->x_size` read again after the `if
   (!attached)` block, `if (pci > b->base) limit = pci + size - 1; else base = pci;`, 64-bit masks from the literal pool.
   The mem version takes `int bus, int devfn`, the other two `uint8_t`.
 
-What differs:
+What differs, from the top:
 
-- `find_ranges`: the original keeps `0x80000002` in r12 over the loop, ours the address of `pci_cpu_base`. Both are
-  hoisted; the address wins in `global.c` with 4 references over 270 insns (2.07) against 3 over 216 (1.53). One reference
-  less to the hoisted address, or one more to the constant, would turn it. Ruled out: statement orders, swapped operands,
-  chained assignments, a local or an inline helper for the constant, a `while` loop;
-- `find_bridges`: `and` with `0xff0000`, then `shlr16` on the same register (r8) in a branch's delay slot; ours merges
-  the two or ends in r2. Ruled out: signed and unsigned types, a scratch copy of the register value, every order of the
-  three bus numbers, `sub >>= 16` ahead of the log, `(v & 0xff0000) >> 16` in one statement (combine makes `extu.b` of it);
-- the two copies of the "Low/High port" blocks are in another order (block frequencies), and the I/O and memory size
-  slots are swapped (no order of the totals' declarations or of their initialisation changes that);
-- mem setup: base, bus and devfn in r12, r10, r11, ours has base in r10; add and mask register pairs in the totals loop.
+- `find_ranges`: the original keeps `0x80000002` in r12 over the loop, ours the address of `pci_cpu_base`; forced into
+  r12, everything up to `0x0804ac74` matches. The constant has 3 references over 216 instructions and loses to the
+  addresses of `pci_cpu_base` (4 over 266) and `pci_cpu_limit` (4 over 276). Ruled out: statement orders, swapped
+  operands and compares, chained assignments, a local for the constant (before, in or in the head of the loop), inline
+  helpers around `xlate`, a window pointer, casts, a `while` loop. A variable shared with the I/O part gives r12, but the
+  I/O part then uses it where the original loads the literal;
+- the zero of the loop entry test at `0x0804ad88`: r13, ours r9 or r10;
+- `find_bridges`, `case 2`: its config word and masks. Writing it like `case 1`, or changing the `default`, takes r6 out
+  of the function's spill registers (the original has it) and some 600 instructions change register. Ruled out for
+  `sub`: signed and unsigned types, declaration places, every order of the three numbers, `sub >>= 16` ahead of the log
+  or in its argument, the forms of the list insertion;
+- `scan_all`: same instructions, but `bus`, `&v`, `dev << 3` and the copy of `&v` are r13, r10, r11, r12, ours r10,
+  r11, r12, r13. `bus` has 10 references over 218 instructions and is allocated first. Ruled out: loop forms, declaration
+  orders and places, a function-wide `v`, `int bus` (150 instructions worse);
+- the two copies of the "Low/High port" blocks (`0x0804b200`) are in another order (block frequencies);
+- the rest of the totals loop (`0x0804b558` to `0x0804b6f0`) is the reload rotation carried over from above;
+- mem setup (`0x0804c4e0`): base, bus and devfn in r12, r10, r11, ours has base in r10.
+
+The spill set and the rotation run through the whole function, so work from the top and judge a change by the first
+difference, not by the count.
 
 ## Waiting for the compiler: message handler (`0x08047a80`)
 
