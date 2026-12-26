@@ -2411,24 +2411,11 @@ they wait for a separate agent with a fresh approach.
 
 ## UNC paths and the share list parser (0x8270ec0 on)
 
-- `unc_path.cc`, `path_fix_slashes.cc`, `txt_parser_*.cc` and `strw_vec_insert_aux.cc` cover 0x8271740..0x8273260.
+- `unc_path_resolve.cc`, `unc_path.cc`, `path_fix_slashes.cc`, `txt_parser_*.cc` and `strw_vec_insert_aux.cc` cover 0x8270ec0..0x8273260.
   The share list events class (vtable 0x82c1214, base `CNvTxtParserEvents` 0x82c134c) keeps a `std::vector` of
   strings at +4; its `add_name` slot is `txt_parser_add_name.cc`, whose pushed value is the temporary
   `nv_uni().from_utf8(name)` (a named local plus a pointer gives an extra frame slot). The parser on the stack is a
   mutex (`FUN_08165320`/`FUN_08165400`) with an inline constructor zeroing the events pointer.
-- **Hard-parked.** Rounds h2, h4, h13, hp12. Parked `park/unc_path_resolve.cc` (`FUN_08270ec0`, `//host/share` to `//a.b.c.d/share`): right size and shape
-  with the real `substr` (see WHOLE-BINARY.md), 19 hunks of renamed registers. The original's failure path
-  (`*out = *in`, `0x8000000a`) stores `&s` and then the allocator temporary's address into one frame slot in the
-  inline destructor (`mov.l r15,@(60,r10)`, a dead store ours drops), and its temporaries sit above the main path's.
-  Tried: the failure test first as an early return, last, as an `else`, a result variable, `(int)` on the
-  constant, a struct wrapping the `std::string`.
-  h13: the failure block comes right after the `/` tests in the original (call sites 1 and 2 swap against ours). The
-  extra store is the `&s` source of the `get_allocator()` copy and then the temporary's own address, both in the
-  `_M_destroy` argument slot (184; ours keeps only the temporary's, at 168). `out->s = in->s`, a `const nv_uni &`,
-  `s` declared before `ip`, a size local, `length()`/`at()`, `c_str()` indexing, the negated test with an early
-  return and a result variable with an `else` are 291-778.
-  hp12: a `"+r"` launder of `ip` after the address test, 264 to 239 ld.py lines; the `&s` dead store is still
-  missing.
 - `txt_parser_file.cc` (`FUN_08273720`, the share list parser's file read: open, BOM check, trimmed lines to
   the events): the read loop tests an inline `bool ok(int r) { return r >= 0; }` (the `not; shld #-31` flag in
   its own slot), the trim is `for (char *e = p + n; e--, n != 0 && ws(*e); n--)`, the `NvPtr` is released by
