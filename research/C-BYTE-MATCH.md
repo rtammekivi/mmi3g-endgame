@@ -13417,3 +13417,12 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   test up. Write `if (c) return f(); w = 0; h = 0;`, not the assignments first (libhybrid's `hgBitmapFontRender`).
 - **Two scratch registers swapped around a call's result**: try the callee's narrower return type (`unsigned short` for `unsigned`), which
   changes the pseudos around the call (libhybrid's `hgBitmapFindGlyph`).
+- **Only the registers differ in a big `switch`** (`-frename-registers`): regrename takes the least recently used register over the blocks
+  in source order, while bb-reorder lays the cases out by the jump table. The case order in the source is therefore free of the layout and
+  shows in the rotation. Move one case, then two at a time, and keep the best score (ndr's `sensorMsgSwap`, 400 of 682 to 0).
+- **A loop counter in different registers per loop**: declare it in each `for`, one function-level `i` ties the loops together.
+- **A call out of line behind `if (n == 0)`**: the other arm holds a dead store (`if (n != 0) s = 0; else { n = f(); if (!n) return; }`), which
+  also keeps the epilogue copies apart (ndr's `CSenLog::Send`).
+- **`&local` rematerialised from the frame pointer where the original keeps it in a register**: pass it through an inline helper taking
+  `T *const &`, so the pointer is set more than once and loses its equivalence.
+- **A member compared in the wrong operand order**: read it into a local first (`int now = m; if (old != now)`).

@@ -833,13 +833,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   slots 0x378/0x380 in that order). Left: both `unknown` `debugErr` calls reload the value and share one block in
   the original; ours passes the switch register whenever the default comes first and the shared copy lands on the
   other side otherwise. All case orders of both inner switches and of the outer one tried.
-- NavLibs sensor message codec (0x807c63c-0x807d040, `SensorMsg.cc`; draft of the converter in
-  `src/ndr/park/SensorMsg.cc`).
-  The byte-order converter 0x807c63c (`swap16`/`swap32` on each field per type, cases in reverse source order)
-  matches its jump table and most case bodies (538 of 682 in order); left are register choices: the original keeps
-  `swap16`/`swap32` in r11/r12 in case 28 with the constants `0x98` and 16 in r8/r9 that sched2 hoists to the case
-  top, ours takes r8/r11 for the calls, and some sibcall tails jump through r3 where the original always uses r1, so
-  crossjumping merges case 21/31 into the shared tail instead of 22/32. Pointer and `while (i--)` loop forms tried.
 - `CDrCore` (0x8081658-0x8081b04, C++; draft `src/ndr/park/drcore.cc`): a table of 256 channel pointers (`prev`
   buffer, length, counter, period) that delta-codes each log stream against the previous one. `drCoreRun`
   (0x8081658, `LogStream` from `logstream.c`) 168 of 256: the header length is set as `n = 2; if (nbits == 7) n =
