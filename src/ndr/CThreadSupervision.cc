@@ -2,7 +2,10 @@
 /* asmtree-syms: _ZTV18CThreadSupervision=0x0808b93c _ZN18CThreadSupervisionD0Ev=0x08049608 _ZN11CThreadInfoC1EiP10CIOSObjectPKci=0x08049320 _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c _ZN18CThreadSupervisionC1EiPKcS1_ii=0x08049a08 _ZN18CThreadSupervisionD1Ev=0x08049684 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c */
 #include <string.h>
 #include "CThreadSupervision.h"
+#include "CTrace.h"
 #include "TList.h"
+
+void sleepMs(unsigned ms) __asm__("FUN_080822f8");
 
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
@@ -46,6 +49,38 @@ CIOSObject *CThreadSupervision::cast(const CClassInfo *info)
 
 void CThreadSupervision::notify(CIOSObject *src, int arg)
 {
+}
+
+int CThreadSupervision::threadRun()
+{
+    sleepMs(10000);
+    for (int i = 0; i < mList.count(); i++) {
+        CThreadInfo *ti = (CThreadInfo *)mList.objAt(i);
+        CThreadOwner *to = (CThreadOwner *)ti->mObj->cast(&threadOwnerClass);
+        if (to != 0) {
+            int loops = to->threadLoops();
+            int tid = to->threadId();
+            if (loops != ti->mLoops) {
+                debugInfo("CThreadInfo::TId(%d) SisId(0x%08X) Name(%s) : alive (%ld)\n", tid, ti->mId, ti->mName,
+                          loops);
+                ti->mLoops = loops;
+            } else {
+                debugErr("CThreadInfo::TId(%d) SisId(0x%08X) Name(%s) : maybe dead or leaving its runLoop() only "
+                         "seldomly (%ld)\n",
+                         tid, ti->mId, ti->mName, ti->mLoops);
+            }
+        }
+    }
+    int loops = threadLoops();
+    if (loops != mLoops) {
+        debugInfo("CThreadInfo::TId(%d) SisId(0x%08X) Name(%s) : alive (%ld)\n", mTid, 0, "MainThread", loops);
+        mLoops = loops;
+    } else {
+        debugErr("CThreadInfo::TId(%d) SisId(0x%08X) Name(MainThread) : maybe dead or leaving its runLoop() only "
+                 "seldomly (%ld)\n",
+                 mTid, 0, mLoops);
+    }
+    return 1;
 }
 
 void CThreadSupervision::threadExit(int timeout)

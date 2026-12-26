@@ -530,8 +530,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   The id dump (0x8048f8c): 115 of 378, the first loop matches with `objAt` in a local before `add` and the
   container sort behind `if (... == 0) goto skip;`; the container and listener loops keep `o`/`key` in r9/r11
   where the original shares r8 between `o` and the member list. `CThreadSupervision::threadInit` (0x8049870):
-  130 of 170, a permutation of the callee-saved registers over the whole loop; `threadRun` (0x8049428): 9 of
-  150 (down from 17 of 148), the original loads the `+0xbc` field base after the `threadLoops()` call, ours before it.
+  130 of 170, a permutation of the callee-saved registers over the whole loop.
 - The timer list's `add` (0x8043b00): 28 of 112, the original keeps `this` in r9 and the delay in r8, ours the
   other way round (a separate delay local, statement orders of the `nextTimer++` and the count tried); one
   exit with `break` was what took it from 88. `release` (0x8043d30): 1 of 31 (down from 25 of 31, `out/test_rel.cc`),
