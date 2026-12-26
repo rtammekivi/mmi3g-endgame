@@ -86,29 +86,6 @@ extern int gNmeaState __asm__("d_0809a8b0");
 extern int *gNmeaStatePtr __asm__("d_0809a8ac");
 void SetNmeaState() __asm__("FUN_0807c610");
 
-void CSenGps::SendSats(GpsData *g)
-{
-    NmeaMsg m;
-    if (g->m_x4 == 4 || g->m_x0 > 9999)
-        return;
-    short f = senPhalanx->mNmeaFilter;
-    if (f <= 0)
-        return;
-    if (f > 2)
-        return;
-    if (g->m_satValid != 0) {
-        char *t = m.text;
-        m.type = 4;
-        m.len = g->m_timeQuality;
-        int n = snprintf(t, 0x104, "$PCN0,%02d", g->m_satCount);
-        for (int i = 0; i < g->m_satCount; i++)
-            n += snprintf(t + n, 0x104 - n, ",%02d,%02d,%.2f", g->m_prn[i], g->m_elevation[i], g->m_snr[i]);
-        n += snprintf(t + n, 0x104 - n, "*%02X", nmeaSum(&mNorm, t));
-        memmove(t, t + 1, n);
-        Nmea(&m, n - 1 + 6);
-    }
-}
-
 NmeaMsg *CSenGps::Handle(NmeaMsg *m, int n, NmeaMsg *out)
 {
     if (m->type != 5)
