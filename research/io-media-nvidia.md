@@ -18,7 +18,6 @@ that drops one added asm line or adds/drops one `__builtin_expect` (both alterna
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
 `nv_dir_next_entry.cc` 422, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 572,
-`nv_ts_parser_pmt.cc` 1482,
 `nv_h264_dblk_bs.cc` 1682, `nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-10 fewer in
 nineteen others; a swap sweep in between (no call statement moved) took `nv_gdc_frame_i16.cc` from 586. A
 `"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
@@ -1812,14 +1811,6 @@ they wait for a separate agent with a fresh approach.
   read off the frame slots of its inlined copies (NIT `(v, p, len)`, SDT `(p, len, v)`). PAT is `nv_ts_parser_pat.cc`:
   one `if (!current || version == old) return 0`, the `new` arm last in its if/else (else no frame pointer), the
   init-path trace getter with `__builtin_expect` and the loop one without, `TsProgram` set field by field.
-  **Hard-parked.** Rounds h2, h4, h8. `park/nv_ts_parser_pmt.cc` (PMT, `FUN_081acd60`, fr12-fr15 spills, frame 0x254 and the block order as the
-  original): the two descriptor loops are one inline helper taking the vector by reference (its `j` start shares a
-  slot with `i`); `es[i].a == 1 || es[i].a == 2` written out per test (a local `t` folds into range tests); nested
-  `if`s for the listener and the video-search conditions (`&&` becomes `negc`/`and`); `unsigned i; unsigned len =
-  f->length; i = 0;` gives the original prologue registers. Left: register and spill-slot choices from the block
-  after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
-  orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
-  difference.
   **Hard-parked.** Rounds h2, h4, h13, hp12, hp28. `park/nv_ts_parser_eit.cc` (`ParseEIT`, `FUN_081af060`, 815 of 1184 halfwords differ, first at +0x18; hp28: `NvTsSection *const s`, 800 to 794 over the whole span): frame,
   literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
   rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
@@ -1830,7 +1821,6 @@ they wait for a separate agent with a fresh approach.
   sits after the SjLj setup. Moving the draft's `"+r"` launder from `f` to `s` is 801 (alignment-robust 579 against
   586) and leaves the order; dropping either launder is 804-824, and a local copy of `s` or `f` taken at the top,
   after `len` or after the bit reader still spills the parameter in the prologue (807-836).
-  Swap and flip sweeps: `nv_ts_parser_pmt.cc` 1714 to 1698.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 

@@ -1679,6 +1679,7 @@
 081a8840 src/io-media-nvidia/nv_ts_parser_dtor.cc .gcc_except_table=0837d4cc
 081ac660 src/io-media-nvidia/nv_ts_parser_sync.cc
 081ac760 src/io-media-nvidia/nv_ts_parser_pat.cc .gcc_except_table=0837d58c
+081acd60 src/io-media-nvidia/nv_ts_parser_pmt.cc .gcc_except_table=0837d596
 081adc40 src/io-media-nvidia/nv_ts_parser_cat.cc
 081add80 src/io-media-nvidia/nv_ts_parser_nit.cc .gcc_except_table=0837d5ae
 081ae800 src/io-media-nvidia/nv_ts_parser_sdt.cc .gcc_except_table=0837d5c6
