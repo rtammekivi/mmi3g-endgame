@@ -13144,3 +13144,8 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   loop's own `bt` rather than behind that loop) are two `for (int i = last; i != -1; i--)`. When the second loop counts `last`
   itself, jump threading sends the exit behind both. Only the branch displacement differs, so compare bytes, not a listing
   with masked branch targets.
+- **`fneg` ahead of the `fdiv` of a spilled variable, and the quotient alone goes to the stack:** `float divisor = cells; step = -extent / divisor;`.
+  With the integer divided directly regmove puts the negated value into the spilled variable itself, `-(extent / cells)` negates after the
+  division (`CGGlobeRenderer::triangulate`, `092e2b1c`).
+- **A spill or stack argument load a few slots late in a function with many stack parameters:** make several of them `*const` together, single ones
+  can leave a rest (`CG25DRenderer`'s constructor, `093124fc`, needs four).

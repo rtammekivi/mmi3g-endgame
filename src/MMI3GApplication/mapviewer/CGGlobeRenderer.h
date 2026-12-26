@@ -1088,7 +1088,7 @@ public:
     void setLight() __asm__("FUN_092e1c38");
     void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
     float switchRenderToScreen() __asm__("FUN_092e3efc");
-    void triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
+    int triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
     void doTriangulation(float scale, const CHBList<SGGlobeTile *> &tiles, int isForced) __asm__("FUN_092e775c");
     void bindBuffer();
     void unbindBuffer();
