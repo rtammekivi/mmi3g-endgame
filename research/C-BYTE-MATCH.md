@@ -13125,3 +13125,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   on the members (`p->ctx.Top()`), not a `ctx` pointer local per arm. A tail that the original shares and ours keeps
   twice differs in its reload register, which rotates in source order: try each `if (!a) A else B` as `if (a) B else A`, all
   arms together (`nv_h264p_luma_nbr.cc`, 92 with an asm to 0 without).
+- A constant table used by several arms as a local (`const int (*T)[4] = tab;`) declared right before its first use:
+  its place shifts live lengths and the reload-register rotation, so sweep the declaration's position.
+- `ga_mb *q = c->mbs; ga_mb *m = (ga_mb *)(i * 112 + (int)q);` gives "base loaded first, product + base" sums;
+  `&q[i]` ties the sum to the base register instead.
