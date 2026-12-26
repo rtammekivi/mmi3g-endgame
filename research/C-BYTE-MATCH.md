@@ -13423,3 +13423,11 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   epilogue: the test's branch is predicted not taken. `__builtin_expect(test, 0)` on the last operand of the `&&` only (on
   the whole condition it is folded into one value).
 - **64-bit `addc` operand order** follows the source (`n + pos > size`, `b * (t - time)`), and picks the registers of the block.
+- **A second copy of a pointer or of the SjLj context, used in one failure path only**: cse was cut by a label between the null
+  test and the body. The label comes from the smart pointer's asserting `operator->` (`(m_pT) || (fprintf(..) && ..)`), folded away
+  later; plain `get()->x` loses it. That one accessor took io-media-nvidia's ASF `Read` from 1384 to 1170 halfwords.
+- **A product computed in both arms of a sign test** is `x * (long long)(s >= 0 ? s : -s)` written out: fold distributes the
+  product over the `?:`, an inline `abs()` keeps one product. The arm order picks which one is out of line.
+- **An unexpected variable added to a pointer** (`pos + i + 5` with `i` still 0) is real source; read each slot's writes before
+  treating the add as a register accident.
+- **Only the order of address loads ahead of a loop differs**: look for a repeated `i = 0;` before the loop.

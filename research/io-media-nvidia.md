@@ -191,7 +191,7 @@ h12 counted rounds per entry of the high-range slice from the h-round job lists 
 named in the entries and in the h1, h3 and h5 commits; 58 entries had 3 or more and are now hard-parked. Of the
 other thirteen, five more are hard-parked after h12's tries; `unc_path_resolve.cc`, `nv_ps_demux_ctor.cc`,
 `nv_netdir_enum.cc`, `nv_h264dec_pool_alloc.cc`, `nv_video_ipc_thread_ctor.cc`, `nv_h264_nbr_abc.cc`,
-`nv_ts_parser_eit.cc` and `nv_asf_src_read.cc` (h2, h4 and h12's asm-line drop check only) are left for a regular
+`nv_ts_parser_eit.cc` (h2, h4 and h12's asm-line drop check only) are left for a regular
 round. Several drafts are shorter or longer than the original's whole span, so h12 scored with an alignment-robust
 instruction diff (`out/wip/unpark-iom-h12/ld.py SRC FN [-n] [-s]`, difflib over the whole gap) next to `sc.py`.
 
@@ -660,17 +660,6 @@ they wait for a separate agent with a fresh approach.
   `sh.c:legitimize_address` splitting `MEM(fp-24)` into `(fp-64)+40`). Also ruled out: plain `memcpy` without `p =`
   (`it` first or `tmp` first, 174-175/832), `make_item` returning by value (181-183/832), 4-`unsigned` `NvGuid`
   (478/816, frame `0xb3c`), `it` outside loop (174/832), unaligned `NvGuid` (173/832).
-  **Hard-parked.** Rounds h2, h4, h13. `FUN_080fddc0` (read: deliver the held video/audio buffers, trick-play seek loops, then `Process`,
-  `nv_asf_src_read.cc`): same control flow, locals (`r`, `t`, `more` declared in that order give the original's
-  a94/a98/aa0 slots) and calls, 1384 of 1616 halfwords differ from the frame (0xb64 against 0xb6c). The original
-  keeps two more pseudos alive in the video branch: a second copy of `&m_vb` (aa8, used only by the failure path's
-  release) and a copy of the SjLj context pointer (b44) instead of the prologue's (b5c); every later region shifts,
-  and the audio failure path then no longer crossjumps into the video one. A local buffer pointer, field access,
-  `int` flag or return, a `q` temporary for the trick step, inline `Fail()`/`Done()` helpers, an owner struct at
-  0x7c with inline calls and the flag sweep (`-fno-gcse` is a no-op here) don't produce the copies.
-  h13: a static inline `asf_fail(NvPtr<NvBuf> &, NvAsfCtl *, int)` doing the release and `fail` call is 1398
-  (436 by the register-normalised alignment-robust count, against 467); a `NvPtr &vb = m_vb` reference gives the same
-  code, and an inline `asf_push` that delivers and releases on failure is 1499.
 - CBuffers pool (`cbuffers*.cc`, RTTI at 0x82b0cb4): 56-byte element; field +40 needs its own pointer type so strict
   aliasing lets its load pass the stack store; ctor stores vtable, owner, refs, then the rest in member order; C1
   ctors via `__attribute__((alias))` to the second label.
