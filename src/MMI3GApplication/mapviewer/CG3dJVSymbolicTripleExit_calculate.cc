@@ -91,7 +91,7 @@ int CG3dJVSymbolicTripleExit::calculate(const CGManeuverTile *tile, const CGMane
             tip.m_coordinates[0] += side * style->laneWidth() * m_selection.m_nextType;
         }
         isCalculated = m_leftExit.calculate(isLeft, style, 0, m_isSecond ? &tip : &leftEnd, 0, 0,
-                                            reinterpret_cast<const void *>(m_isSecond), 0);
+                                            m_isSecond, 0);
         if (isCalculated) {
             side *= (m_amount - 1) * (style->laneWidth() * 0.5f);
             m_exit.getPoints(&leftStart, &rightStart, &leftEnd, &rightEnd, &leftSide, &rightSide);

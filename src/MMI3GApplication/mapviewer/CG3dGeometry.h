@@ -42,7 +42,18 @@ public:
     void setCurves(const CG3dVertex *points, unsigned short amount) __asm__("FUN_080c4bac");
     float direction(int index) const { return m_directions[index]; }
     unsigned short amount() const { return m_amount; }
+    CG3dVertex *vertices() { return m_vertices; }
+    CG3dVertex *vertex(unsigned short index) { return &m_vertices[index]; }
     const CG3dVertex *vertices() const { return m_vertices; }
+    void setAmount(unsigned short amount) { m_amount = amount; }
+    void removeLast() { m_amount--; }
+    void addLast() { m_amount++; }
+    void setCurved(int isCurved) { m_isCurved = isCurved; }
+    void setVertex(unsigned short index, const CG3dVertex *vertex)
+    {
+        if ((index < m_amount && vertex) != 0)
+            m_vertices[index] = *vertex;
+    }
     int isCurved() const { return m_isCurved; }
     void getVertex(unsigned short index, CG3dVertex *vertex) const
     {

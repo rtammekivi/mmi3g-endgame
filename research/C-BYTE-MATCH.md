@@ -13302,3 +13302,12 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **One scratch register off for a value that initialises a loop counter** (`mov r4,r10` against `mov r1,r10`): whether the counter is set
   directly before the loop, `for (i = y - 1; ...)`, or further up decides if the value inherits the counter's argument-register preference.
 - **`if (ok) { check } else if (cond) ok = 1; if (ok)` tested twice**: `if (ok) { check } if (ok || cond)` threads the first arm past the test.
+- **Every spill reloads through `fr1`/`fr2` where the original uses `fr0`**: `fr0` only becomes a reload register once one instruction needs it
+  because `fr1`-`fr7` are taken. Find the place where the original keeps one more float live (a `(float)count` in a local instead of reread);
+  the whole function follows (`CG3dJVSymbolicDoubleExit::calculateStreet`, `080c6db8`, 1026 to 755).
+- **A callee-saved register wrong in one branch can come from another branch**: a global pseudo that evicts a block-local one evicts every local
+  in that register, function wide, and `d * h` against `h * d` passes the product's register preference back to `d` or `h`. Match the later
+  branches first (`080c6db8`, one swapped product: 277 to 41).
+- **A float constant loaded through `fr0` like a spill** is a non-const `float` local shared by two blocks; `const` or a literal is folded.
+- **`amount * size` multiplied before the array base is loaded, with the constant offset last**: `line.vertex(line.amount()) - 2` through an
+  inline `vertex(unsigned short)`, not `&vertices[amount - 2]`.

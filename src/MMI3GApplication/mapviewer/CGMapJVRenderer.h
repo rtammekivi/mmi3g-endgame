@@ -396,6 +396,7 @@ public:
     const CGLineColor &lineColor() const { return m_lineColor; }
     const CGLineColor &stippleColor() const { return m_stippleColor; }
     float stippleWidth() const { return m_stippleWidth; }
+    float exitDistance() const { return m_1d4; }
     void getTunnelColor(CGLineColor *color) const __asm__("FUN_080bf7e4");
     void getTunnelShadeColor(CGLineColor *color) const __asm__("FUN_080bf81c");
     float tunnelHeight() const
