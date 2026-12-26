@@ -26,6 +26,7 @@ struct CGMapPoint {
     }
     int x() const { return m_x; }
     int y() const { return m_y; }
+    int isEmpty() const { return m_x == 0 || m_y == 0; }
     CHBString toString() const __asm__("FUN_0810f59c");
 };
 

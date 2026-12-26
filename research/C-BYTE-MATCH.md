@@ -13302,3 +13302,38 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   plain `||` in the condition or a `bool` result adds the `extu.b`.
 - **Allocation differs from a class copy on**: try `T x(f());` against `T x = f();`, and a class with an empty destructor, which
   gets its frame slot at its declaration instead of at the end of the frame.
+- **A store into a local array scheduled past loads of spill slots and other locals that ours keeps behind it**: `points[1].m_x`
+  gets a MEM_EXPR without a decl at its base (`ARRAY_REF` under `COMPONENT_REF`), a two-dimensional `float points[N][3]` one with it, and
+  only the latter lets sched2 prove the two apart (`CG3dJVSymbolicDoubleExit::drawStreet`, `080c8f44`, 26 to 6).
+- **Callee-saved registers shifted by one after a `/ 7`**: the 64-bit product pseudo is live back to the function start, so what else is
+  live there decides its pair. Initialise the loop counter before the division, not after it (`080c8f44`, 125 to 38).
+- **An integer argument scheduled before or after a float argument of the same call** shows the parameter order: `(unsigned, float)` and
+  `(float, unsigned)` use the same registers, but the first evaluated is issued first (`CGLineStipple`'s constructor).
+- **An operand loaded into a callee-saved register before a call in `a + f()`** came through an inline getter (`position.x()`); a plain member
+  is loaded after the call (`CGMapSignLabel::drawLargeSign`, `08d53a90`, 1009 to 200).
+- **Stack parameters copied to frame slots** are references (`int &width`); pointers stay in their incoming slot.
+- **A ternary ends the cse path at its join** (`h = line ? a + h : h;` against `if (line) h += a;`): use it when the original recomputes
+  addresses after the block.
+- **A known zero reloaded from the stack for a loop's first test where the original compares the counter**: the counter was set in one chain
+  with the others, `start = end = i = 0;`, which makes it the canonical register of the zero class
+  (`CHBFunctionPropArrayOfRecord::readSETMessage`, `080aa05c`).
+- **One scratch register off for a value that initialises a loop counter** (`mov r4,r10` against `mov r1,r10`): whether the counter is set
+  directly before the loop, `for (i = y - 1; ...)`, or further up decides if the value inherits the counter's argument-register preference.
+- **`if (ok) { check } else if (cond) ok = 1; if (ok)` tested twice**: `if (ok) { check } if (ok || cond)` threads the first arm past the test.
+- **Every spill reloads through `fr1`/`fr2` where the original uses `fr0`**: `fr0` only becomes a reload register once one instruction needs it
+  because `fr1`-`fr7` are taken. Find the place where the original keeps one more float live (a `(float)count` in a local instead of reread);
+  the whole function follows (`CG3dJVSymbolicDoubleExit::calculateStreet`, `080c6db8`, 1026 to 755).
+- **A callee-saved register wrong in one branch can come from another branch**: a global pseudo that evicts a block-local one evicts every local
+  in that register, function wide, and `d * h` against `h * d` passes the product's register preference back to `d` or `h`. Match the later
+  branches first (`080c6db8`, one swapped product: 277 to 41).
+- **A float constant loaded through `fr0` like a spill** is a non-const `float` local shared by two blocks; `const` or a literal is folded.
+- **`amount * size` multiplied before the array base is loaded, with the constant offset last**: `line.vertex(line.amount()) - 2` through an
+  inline `vertex(unsigned short)`, not `&vertices[amount - 2]`.
+- **A store into a local object through an inline setter (`center.setLength(x)`) conflicts with stores into its neighbours**: the MEM_EXPR
+  is an `INDIRECT_REF` of the inlined `this`, so sched2 gives it a higher priority. A direct member access (`center.m_length = x`) names the
+  variable and drops the dependence. The same goes for `m_x`, `m_y` against `m_coordinates[2]` in a copied local, and for `float
+  v[2][3]` against an array of structs (`CG3dJVSymbolicFork2::draw`, `080cd6bc`, 32 to 0).
+- **`mul.l` at the loop top while the other addresses of the loop are strength-reduced to pointers**: the index is set twice in the body
+  (`int index = i; index *= 6;`), so it is no induction variable (`080cd6bc`).
+- **Minimum of two `int` expressions whose result gets its own register before `extu.w`**: a macro (`((b) < (a) ? (b) : (a))`) assigned to an
+  `unsigned short` local, not an inline function (`080cd6bc`).

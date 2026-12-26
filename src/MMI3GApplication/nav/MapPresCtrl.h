@@ -8,6 +8,11 @@
 #include "CLocation.h"
 
 struct ScreenPoint {
+    ScreenPoint();
+    ScreenPoint(const ScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    const int &x() const { return m_x; }
+    const int &y() const { return m_y; }
+
     int m_x;
     int m_y;
 };
@@ -93,13 +98,63 @@ private:
     int m_0[6];
 };
 
-class CViewFreeze {
-public:
+struct CViewFreeze {
     CViewFreeze(int freeze);
     void assign(const CViewFreeze &other) __asm__("FUN_0856699c");
 
+    int m_isFrozen;
+    int m_isRequested;
+};
+
+class CViewFreezeList {
+public:
+    const int &count() const { return m_count; }
+    CViewFreeze &operator[](int index) __asm__("FUN_08563948");
+    void remove(int first, int last) __asm__("FUN_08564834");
+
 private:
-    int m_0[2];
+    int m_count;
+    int m_4[4];
+};
+
+struct BoolList {
+    BoolList(const BoolList &other);
+    ~BoolList();
+    int &operator[](int index) __asm__("FUN_08113974");
+    const int &operator[](int index) const __asm__("FUN_081c8ddc");
+
+    int m_count;
+    int m_4[3];
+};
+
+struct LocationListEntry {
+    CHBString toString() const __asm__("FUN_0856009c");
+};
+
+struct LocationList {
+    LocationList(const LocationList &other);
+    ~LocationList();
+    const LocationListEntry &operator[](int index) const __asm__("FUN_085646f0");
+
+    int m_count;
+    int m_4[6];
+};
+
+struct CConfiguredView {
+    unsigned int m_type;
+    CHBString m_name;
+};
+
+class CConfiguredViewList {
+public:
+    CConfiguredViewList(const CConfiguredViewList &other);
+    ~CConfiguredViewList();
+    int count() const { return m_count; }
+    CConfiguredView &operator[](int index) __asm__("FUN_08113d6c");
+
+private:
+    int m_count;
+    int m_4[4];
 };
 
 class CManoeuvreViewKey {
@@ -157,18 +212,22 @@ public:
     CPOIFilterItem(const int &type, const int &visible);
     ~CPOIFilterItem();
 
-private:
-    int m_0[2];
+    int m_type;
+    int m_visible;
 };
 
 class CPOIFilter {
 public:
     CPOIFilter();
+    CPOIFilter(const CPOIFilter &other);
     ~CPOIFilter();
+    int count() const { return m_count; }
+    CPOIFilterItem &operator[](int index) __asm__("FUN_08114310");
     void append(const CPOIFilterItem &item) __asm__("FUN_08115cf8");
 
 private:
-    int m_0[5];
+    int m_count;
+    int m_4[4];
 };
 
 struct CNavDevice {
@@ -351,6 +410,9 @@ private:
 };
 
 struct CMapInfo {
+    CMapInfo(const CMapInfo &other);
+    ~CMapInfo();
+
     int m_type;
     int m_subType;
     unsigned long long m_id;
@@ -450,7 +512,6 @@ class MapPresCtrl_Nav {
 public:
     void block(const void *segments) __asm__("FUN_08569b24");
     void requestManoeuvre() __asm__("FUN_08569bae");
-    int pendingWaypoints() const __asm__("FUN_08569b9a");
     const CTargetPois &targetPois() const __asm__("FUN_08569b9a");
     int metricSystem() const __asm__("FUN_08569bee");
     int isGuidanceActive() const __asm__("FUN_08569c12");
@@ -631,23 +692,63 @@ struct CMapViewerApp {
     void startScroll(int direction, unsigned short speed) __asm__("FUN_08dcaf44");
     void stopScroll() __asm__("FUN_08dcaf98");
 
-    char m_0[204];
+    char m_0[100];
+    int m_isReady;
+    unsigned char m_currentView;
+    int m_viewType;
+    int m_dayNightView;
+    CConfiguredViewList m_configuredViews;
+    LocationList m_screenViewPorts;
+    BoolList m_visibleViews;
+    BoolList m_frozenViews;
+    char m_196[8];
     int m_mapMode;
     char m_208[12];
     float m_maximumZoom;
     CScaleList m_scales;
-    char m_228[284];
+    char m_228[16];
+    unsigned int m_orientation;
+    char m_248[4];
+    ScreenPoint m_carPosition;
+    char m_260[12];
+    int m_isTmcVisible;
+    CPOIFilter m_visiblePOIs;
+    CMapInfo m_selectedPOI;
+    int m_isAutoZoomEnabled;
+    char m_468[40];
+    int m_isManoeuvreZoomEnabled;
     CReceivedManoeuvres m_manoeuvres;
-    char m_600[64];
+    char m_600[4];
+    int m_zoomEngineState;
+    float m_recommendedZoom;
+    char m_612[52];
     CMapCalculatedRouteList m_calculatedRoutes;
-    char m_668[100];
+    char m_668[72];
+    int m_isReadyStatus;
+    int m_orientationStatus;
+    char m_748[4];
+    int m_currentViewStatus;
+    int m_dayNightViewStatus;
+    char m_760[4];
+    int m_screenViewPortsStatus;
     int m_maximumZoomStatus;
     int m_772;
     int m_status;
-    char m_780[16];
+    int m_isTmcVisibleStatus;
+    int m_visiblePOIsStatus;
+    int m_carPositionStatus;
+    char m_792[4];
     int m_manoeuvresStatus;
-    char m_800[44];
+    int m_isManoeuvreZoomEnabledStatus;
+    int m_isAutoZoomEnabledStatus;
+    char m_808[16];
+    int m_recommendedZoomStatus;
+    int m_zoomEngineStateStatus;
+    char m_832[4];
+    int m_selectedPOIStatus;
+    char m_840[4];
     int m_mapModeStatus;
+    int m_configuredViewsStatus;
 };
 
 class CZoomLevels {
@@ -844,39 +945,42 @@ public:
     int m_zoomIndex;
 };
 
+class ScreenViewPortList;
+class VisiblePOIList;
+
 class CMapPresBase {
 public:
     virtual void vf00();
     virtual void vf04();
     virtual void vf08();
     virtual void vf0c();
-    virtual void vf10();
-    virtual void vf14();
-    virtual void vf18();
-    virtual void vf1c();
-    virtual void vf20();
-    virtual void vf24();
-    virtual void vf28();
-    virtual void vf2c();
+    virtual void updateReady(int isReady);
+    virtual void updateCurrentView(unsigned char view);
+    virtual void updateCurrentViewType(const int &viewType);
+    virtual void updateDayNightView(int dayNightView);
+    virtual void updateConfiguredViews(const CManoeuvreViewList &views);
+    virtual void updateScreenViewPorts(const ScreenViewPortList &viewPorts);
+    virtual void updateVisibleViews(const BoolList &views);
+    virtual void updateFrozenViews(const BoolList &views);
     virtual void updateZoom(float zoom);
     virtual void updateZoomLevels(const CZoomLevelList &levels);
     virtual void updateZoomIndex(int index);
     virtual void setRotation(short rotation);
     virtual void updatePosition(const MapPosition &position);
-    virtual void vf44();
-    virtual void vf48();
-    virtual void vf4c();
-    virtual void vf50();
-    virtual void vf54();
-    virtual void vf58();
-    virtual void vf5c();
-    virtual void vf60();
+    virtual void updateOrientation(const int &orientation);
+    virtual void updateCarPosition(const ScreenPoint &position);
+    virtual void updateTmcVisible(int isVisible);
+    virtual void updateVisiblePOIs(const VisiblePOIList &pois);
+    virtual void updateAutoZoomEnabled(int isEnabled);
+    virtual void updateManoeuvreZoomEnabled(int isEnabled);
+    virtual void updateZoomEngineState(const int &state);
+    virtual void updateRecommendedZoom(float zoom);
     virtual void updateManoeuvreViews(const CManoeuvreViewList &views);
-    virtual void vf68();
+    virtual void updateActiveManoeuvreView(const int &view);
     virtual void vf6c();
     virtual void updateSelectedSegments(const CSelectedSegments &segments);
     virtual void updateMapMode(const int &mode);
-    virtual void vf78();
+    virtual void updateSelectedPOI(const InfoEntry &info);
     virtual void vf7c();
     virtual void updateAvailableRoutes(const CRouteList &routes);
     virtual void updateView(const CMapView &view);
@@ -1007,6 +1111,80 @@ public:
         status = m_app->m_mapModeStatus;
         return m_app->m_mapMode;
     }
+    const int &getReady(int &status) const
+    {
+        status = m_app->m_isReadyStatus;
+        return m_app->m_isReady;
+    }
+    const unsigned char &getCurrentView(int &status) const
+    {
+        status = m_app->m_currentViewStatus;
+        return m_app->m_currentView;
+    }
+    const int &getDayNightView(int &status) const
+    {
+        status = m_app->m_dayNightViewStatus;
+        return m_app->m_dayNightView;
+    }
+    const CConfiguredViewList &getConfiguredViews(int &status) const
+    {
+        status = m_app->m_configuredViewsStatus;
+        return m_app->m_configuredViews;
+    }
+    const LocationList &getScreenViewPorts(int &status) const
+    {
+        status = m_app->m_screenViewPortsStatus;
+        return m_app->m_screenViewPorts;
+    }
+    const unsigned int &getOrientation(int &status) const
+    {
+        status = m_app->m_orientationStatus;
+        return m_app->m_orientation;
+    }
+    const ScreenPoint &getCarPosition(int &status) const
+    {
+        status = m_app->m_carPositionStatus;
+        return m_app->m_carPosition;
+    }
+    const int &getTmcVisible(int &status) const
+    {
+        status = m_app->m_isTmcVisibleStatus;
+        return m_app->m_isTmcVisible;
+    }
+    const CPOIFilter &getVisiblePOIs(int &status) const
+    {
+        status = m_app->m_visiblePOIsStatus;
+        return m_app->m_visiblePOIs;
+    }
+    const CMapInfo &getSelectedPOI(int &status) const
+    {
+        status = m_app->m_selectedPOIStatus;
+        return m_app->m_selectedPOI;
+    }
+    const int &getAutoZoomEnabled(int &status) const
+    {
+        status = m_app->m_isAutoZoomEnabledStatus;
+        return m_app->m_isAutoZoomEnabled;
+    }
+    const int &getManoeuvreZoomEnabled(int &status) const
+    {
+        status = m_app->m_isManoeuvreZoomEnabledStatus;
+        return m_app->m_isManoeuvreZoomEnabled;
+    }
+    const int &getZoomEngineState(int &status) const
+    {
+        status = m_app->m_zoomEngineStateStatus;
+        return m_app->m_zoomEngineState;
+    }
+    const float &getRecommendedZoom(int &status) const
+    {
+        status = m_app->m_recommendedZoomStatus;
+        return m_app->m_recommendedZoom;
+    }
+    const int &viewType() const { return m_app->m_viewType; }
+    const int &dayNightView() const { return m_app->m_dayNightView; }
+    const BoolList &visibleViews() const { return m_app->m_visibleViews; }
+    const BoolList &frozenViews() const { return m_app->m_frozenViews; }
     void setViewType(const int &viewType) __asm__("FUN_0856044c");
     void setPosition(const SGPosition &position) __asm__("FUN_08560480");
     void setViewPort(const SGMapViewPort &viewPort) __asm__("FUN_085603e4");
@@ -1021,10 +1199,11 @@ public:
     void setCarPosition(unsigned short x, unsigned short y) __asm__("FUN_08560698");
     void scrollRoute(int direction, const int &origin, int distance, int speed) __asm__("FUN_08560768");
     void setZoomLevels(const CZoomLevelList &levels) __asm__("FUN_085604b4");
-    void setRemainingWaypoints(int count) __asm__("FUN_085607d4");
+    void setTargetPois(const CTargetPois &pois) __asm__("FUN_085607d4");
     void setRouteDescriptors(const CRouteDescriptorList &routes) __asm__("FUN_085609e0");
     void selectManoeuvreView(const CManoeuvreViewKey &key, int visible) __asm__("FUN_085608dc");
     void setMapType(const int &mapType) __asm__("FUN_08560910");
+    void processEvent(const CNavEvent &event) __asm__("FUN_08dc9d20");
 
 protected:
     CMapViewerApp *m_app;
@@ -1050,8 +1229,6 @@ struct FlagDescriptions {
     int m_count;
 };
 
-struct BoolList;
-struct LocationList;
 struct NavRouteList;
 struct MapPOIList;
 
@@ -1083,6 +1260,7 @@ public:
     void requestHideManoeuvreView() __asm__("FUN_085619dc");
     void requestRBBlockSegments() __asm__("FUN_08561d04");
     void requestGetNumberOfPOIs() __asm__("FUN_08561e4c");
+    void processEvent(const CNavEvent &event) __asm__("FUN_08566bf4");
     void processEvent_MapPresCtrlHelper(const CNavEvent &event) __asm__("FUN_0856581c");
     void requestGetInfoForPosition() __asm__("FUN_08562010");
     void requestRBSetPosition(const int &origin) __asm__("FUN_08562158");
@@ -1170,7 +1348,7 @@ private:
     int m_scaleInMetres;
     int m_activeRoute;
     int m_hasDestinationFlags;
-    CViewFreeze m_viewFreeze;
+    CViewFreezeList m_viewFreezes;
 };
 
 #endif

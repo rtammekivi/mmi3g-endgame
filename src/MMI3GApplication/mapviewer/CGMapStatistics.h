@@ -6,6 +6,8 @@
 #include "CHBCpuLoad.h"
 #include "CHBPerformanceCheck.h"
 
+class CGMapViewImpl;
+
 class CGMapZoomLevels {
 public:
     CGMapZoomLevels(int capacity);
@@ -32,6 +34,8 @@ public:
         return m_zoomLevels[m_zoomLevel];
     }
     void clear() __asm__("FUN_0935b84c");
+    void setView(CGMapViewImpl *view) { m_view = view; }
+    void setActive(int isActive) { m_isActive = isActive; }
     void print(int all, int from, int to, const char *title) __asm__("FUN_0935be14");
     void start();
     void stop();
@@ -55,8 +59,8 @@ private:
     unsigned long long m_startTime;
     unsigned long long m_stopTime;
     CHBPerformanceCheck m_stopwatch;
-    int m_472;
-    int m_476;
+    int m_isActive;
+    CGMapViewImpl *m_view;
 };
 
 class CGMapTestTimer {

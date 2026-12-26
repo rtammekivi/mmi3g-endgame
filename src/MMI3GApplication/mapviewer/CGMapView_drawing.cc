@@ -2,8 +2,8 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CGMapView.h"
 #include "CHBTrace.h"
+#include "CGMapViewTestWrapper.h"
 
-int vectorMapCacheFlush(void *cache) __asm__("FUN_08d4f5a4");
 
 extern const char drawnChangesFormat[] __asm__("s_09833eb8");
 extern const char incompleteText[] __asm__("s_09834020");
@@ -137,7 +137,7 @@ void CGMapView::drawingFinished()
                 m_drawTimer.start(state);
             }
         }
-        vectorMapCacheFlush(m_cache);
+        tests().doNextStep();
     }
     update();
 }

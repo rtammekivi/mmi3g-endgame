@@ -13,12 +13,6 @@ struct MapPOIList {
     int m_count;
 };
 
-struct BoolList {
-    int &operator[](int index) const __asm__("FUN_081c8ddc");
-
-    int m_count;
-};
-
 CHBString toString(const FlagCommand &command) __asm__("FUN_0855e144");
 CFlagList toFlagList(const FlagDescriptions &descriptions) __asm__("FUN_0855ebc4");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");

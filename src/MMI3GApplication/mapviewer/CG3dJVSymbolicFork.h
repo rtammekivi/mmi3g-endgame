@@ -28,7 +28,7 @@ public:
     virtual void drawFill(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca28c");
     virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca2b8");
     int calculate(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dJVLaneSelection *selection,
-                  const CG3dVertex *start, const void *before, const void *after, const void *side, const void *lanes)
+                  const CG3dVertex *start, CG3dVertex *before, CG3dVertex *after, int side, CG3dVertex *lanes)
         __asm__("FUN_080c86cc");
     void drawTunnel(const CGMapSymbolicJVStyleDB *style, int isBehind, int isDouble) __asm__("FUN_080c8800");
     void setSideStreets(const void *symbol, unsigned char before, unsigned char after, unsigned char side)
@@ -48,8 +48,8 @@ private:
 
     enum { CurveAmount = 36, EdgeAmount = 64, CornerAmount = 6, LineAmount = 2 };
 
-    int calculateStreet(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dVertex *start, const void *before,
-                        const void *after, int isBorder, const void *side, const void *selection)
+    int calculateStreet(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dVertex *start, float *before,
+                        float *after, int isBorder, int side, float *lanes)
         __asm__("FUN_080c6db8");
 
     int m_isSecond;

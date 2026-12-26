@@ -1314,6 +1314,7 @@ split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord_set.cc
 split src/MMI3GApplication/hb/CHBFunctionMethod.cc
 split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord.cc
+split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord_set.cc
 split src/MMI3GApplication/hb/CGHydraContainerServer.cc
 split src/MMI3GApplication/hb/CHBEventQueue.cc
 split src/MMI3GApplication/hb/HBMutexAccessQNX.cc
@@ -5037,8 +5038,11 @@ split src/MMI3GApplication/mapviewer/CG3dJVScene.cc
 split src/MMI3GApplication/mapviewer/CG3dBounds.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit_calculateStreet.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit_drawStreet.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit_drawTunnel.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork2.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork2_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dPolyline.cc
@@ -5839,6 +5843,7 @@ split src/MMI3GApplication/nav/CPNavAudiNG3AppOnOffSM.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
+split src/MMI3GApplication/nav/MapPresCtrl_processEvent.cc
 split src/MMI3GApplication/nav/SGMapViewPort_toString.cc
 split src/MMI3GApplication/nav/MapPresCtrl_Nav.cc
 split src/MMI3GApplication/nav/MapPresCtrl_RT.cc
@@ -9851,6 +9856,8 @@ split src/MMI3GApplication/mapviewer/CGGRGraphicLockerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGRImageListStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGRImageQnxStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapBasicInfoDrawerStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapBasicInfoDrawer_turnTo.cc
+split src/MMI3GApplication/mapviewer/CGMapSignLabel_drawLargeSign.cc
 split src/MMI3GApplication/mapviewer/CGMapJVImplStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapJVViewStaticInit.cc
@@ -10354,6 +10361,8 @@ split src/MMI3GApplication/mapviewer/CGMapViewerJVProxy_requests.cc
 split src/MMI3GApplication/mapviewer/CGMapRect.cc
 split src/MMI3GApplication/mapviewer/CGMapViewImpl_scrolling.cc
 split src/MMI3GApplication/mapviewer/CGMapViewImpl_requests.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImpl_test.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImpl_testFeature.cc
 split src/MMI3GApplication/mapviewer/CGMapView_camera.cc
 split src/MMI3GApplication/mapviewer/CGMapView_changes.cc
 split src/MMI3GApplication/mapviewer/CGMapView_drawing.cc
@@ -10562,6 +10571,7 @@ split src/MMI3GApplication/mapviewer/CGProjectionViewport_intersect.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTestWrapper_statistics.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_angleBetween.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_lanes.cc
+split src/MMI3GApplication/mapviewer/CGManeuverTile_load.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_classify.cc
 split src/MMI3GApplication/mapviewer/CGMapJVIntersections.cc
 split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_sign.cc
