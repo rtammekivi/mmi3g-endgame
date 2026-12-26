@@ -110,6 +110,8 @@ void fpga_3d_span_aa_x555(rend_ctx_t *rend, int x, int y, int width, span_t *spa
     if (depthTest)
         depth = &rend->target->depth[y * surface->width + x];
     while (width--) {
+        int factor = alpha;
+
         if (depthTest) {
             if ((unsigned)DEPTH(z) >= *depth)
                 goto next;
@@ -117,12 +119,12 @@ void fpga_3d_span_aa_x555(rend_ctx_t *rend, int x, int y, int width, span_t *spa
         }
         {
             unsigned short pixel = *dst;
-            int factor, inverse;
+            int inverse;
 
             dstRed = RED(pixel);
             dstGreen = GREEN(pixel);
             dstBlue = BLUE(pixel);
-            factor = MUL(alpha, cover);
+            factor = MUL(cover, factor);
             inverse = ONE - factor;
             r = MUL(red, factor) + MUL(dstRed, inverse);
             if (r > ONE)

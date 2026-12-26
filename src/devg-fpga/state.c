@@ -153,12 +153,12 @@ int fpga_3d_update_state(rend_ctx_t *rend)
         if (target->stencil && draw->stencilTest == GL_TRUE) {
             rend->stencilTest = 1;
             rend->state |= STATE_STENCIL_TEST;
-            rend->stencilZPass = draw->stencilZPass;
-            rend->stencilZFail = draw->stencilZFail;
-            rend->stencilFail = draw->stencilFail;
             rend->stencilRef = draw->stencilRef;
-            rend->stencilMask = draw->stencilMask;
             rend->stencilWriteMask = draw->stencilWriteMask;
+            rend->stencilMask = draw->stencilMask;
+            rend->stencilFail = draw->stencilFail;
+            rend->stencilZFail = draw->stencilZFail;
+            rend->stencilZPass = draw->stencilZPass;
             rend->stencilFunc = draw->stencilFunc;
         } else {
             rend->stencilTest = 0;

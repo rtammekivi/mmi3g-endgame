@@ -10,7 +10,7 @@
     (((b) > 0xffff ? 0xff : ((b) & 0xff00) >> 8) | ((g) > 0xffff ? 0xff00 : (g) & 0xff00) | \
      ((r) > 0xffff ? 0xffff0000 : ((r) & 0xff00) << 8 | 0xff000000))
 #define EXPAND(value) ((value) * 0x102 & ~0xff)
-#define RED(pixel) EXPAND((pixel) >> 16 & 0xff)
+#define RED(pixel) EXPAND(((pixel) & 0xff0000) >> 16)
 #define GREEN(pixel) EXPAND(((pixel) & 0xff00) >> 8)
 #define BLUE(pixel) EXPAND((pixel) & 0xff)
 #define FOG(color, fogColor) (MUL(fog, color) + MUL(fogColor, inverse))
@@ -110,6 +110,8 @@ void fpga_3d_span_aa_x888(rend_ctx_t *rend, int x, int y, int width, span_t *spa
     if (depthTest)
         depth = &rend->target->depth[y * surface->width + x];
     while (width--) {
+        int factor = alpha;
+
         if (depthTest) {
             if ((unsigned)DEPTH(z) >= *depth)
                 goto next;
@@ -117,12 +119,12 @@ void fpga_3d_span_aa_x888(rend_ctx_t *rend, int x, int y, int width, span_t *spa
         }
         {
             unsigned pixel = *dst;
-            int factor, inverse;
+            int inverse;
 
             dstRed = RED(pixel);
             dstGreen = GREEN(pixel);
             dstBlue = BLUE(pixel);
-            factor = MUL(alpha, cover);
+            factor = MUL(cover, factor);
             inverse = ONE - factor;
             r = MUL(red, factor) + MUL(dstRed, inverse);
             if (r > ONE)

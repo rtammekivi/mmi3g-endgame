@@ -247,5 +247,4 @@ park fpga_3d_draw_triangle
 park fpga_3d_draw_points
 park fpga_snapshot
 park fpga_dmac_transfer
-park fpga_3d_span_aa_x555
 park fpga_3d_span_aa_x888
