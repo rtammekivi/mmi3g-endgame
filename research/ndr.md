@@ -165,12 +165,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
   version handlers (0x8053f20-0x8055fbc) are partly written: `requestLVMPackage` (0x8054e18) is C. Drafts in
-  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`): `queueCommand` (0x8053f20, 20-slot ring at +0x55c with
-  write/read indices +0xf5c/+0xf60): 133 of 134 with an inline `nextSlot`; only the registers of the strncmp
-  address and the 19 differ, and the original recomputes `this + 0xf3c` for the loop. `sendLVMCommand`
+  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`): `sendLVMCommand`
   (0x8054d0c): 105 of 124; ours loads the `debugErr` address in the entry block and orders the error blocks
-  differently; single-exit and early-return forms tried. `publishQueues` (0x8054478, both queues into values
-  0x203b5/0x203b4 via `CValue::setElement`): 157 of 168, register allocation and the reused `this + 0xf68`.
+  differently; single-exit and early-return forms tried.
   `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
   the force flag to a 72-byte frame where ours needs 76. `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
   `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
