@@ -3876,9 +3876,6 @@ Parked functions, with the best attempt and what was ruled out:
   the stack from the caller's address), the first third matches. After that the firmware keeps the return address and
   the stack end in stack slots and reloads the callee addresses; ours keeps them in registers. `volatile` on either local
   and `asm` copies ruled out.
-- `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
-  (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
-  p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
 
 ## HB framework 08080000..080affff
 
@@ -3921,8 +3918,6 @@ Parked functions, with the best attempt and what was ruled out:
   `count()`, and loads the zero for `left` before the pointer store. Ruled out: parameter as pointer, `const` or alias,
   every order of the pointer, `left` and the buffer, forms of the capacity, one-pass loops, asm uses.
 - SQL service (`dms/CHBDmsSqlServiceImpl.h`), registers only:
-  - `0830fa40` (`startQueries`, 10 lines): `kind` goes straight to `r0` and the job to `r3`, the firmware keeps `kind` in `r5` and the
-    job in `r1`. Ruled out: switch, nested `if`, inline creator, other pointer types and `const` copies.
   - `0830eb04` (`openTable`) and `0830b098` (`appendQuery`): `tables` and `index` swap `r12`/`r13`, in opposite directions. Both have
     the same reference count. Ruled out: loop forms, inline helper for the add branches, gcse/regmove/cse flags.
 
@@ -4616,9 +4611,6 @@ Differences are the number of instructions of the best draft that differ.
   the register of 72/76. Ruled out: 200 orders of the initialisers and body assignments, `clear()` members, nested structs.
 - `08d20960` (`CGCarPositionData` constructor): the upcast of the timer's listener stays in `r0` in the firmware and moves to `r5`
   first in ours. Ruled out: a derived timer class, casts, a separate getter.
-- `08d38090` (`CGMapRotatedRect::updateBounds`): declaring the centre first but computing the diagonal before it, both with setters, leaves 14 lines:
-  the firmware subtracts the diagonal's x after the centre's y sum, ours before. The centre computed first gives the order but permutes
-  `r0`/`r4`/`r5`/`r6`. Ruled out: halves as ints, a `square()` helper, a size class for the diagonal, `-=`, strict aliasing.
 - `08d37b18` (`CGMapView::findObject`): only the copy of the tile key is scheduled differently: the firmware loads the tile's x before the
   layer byte, ours stores the layer first. A key class with an empty destructor and a copy constructor that assigns the layer first, `const
   unsigned short segment` and both tests written `(a || b) != 0` give the rest. Ruled out: all orders of the x, y and layer copies, setters,

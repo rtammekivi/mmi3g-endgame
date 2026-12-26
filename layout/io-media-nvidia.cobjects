@@ -1887,6 +1887,7 @@
 081e2120 src/io-media-nvidia/nv_h264_ctx_mode16.cc
 081e2300 src/io-media-nvidia/nv_h264_ctx_mb16_left.cc
 081e2440 src/io-media-nvidia/nv_h264_ctx_mbtop16.cc
+081e24e0 src/io-media-nvidia/nv_h264_mb_motion.cc
 081e2880 src/io-media-nvidia/nv_h264_ctx_skip_mv.cc
 081e29a0 src/io-media-nvidia/nv_h264_ctx_mc.cc
 081e29e0 src/io-media-nvidia/nv_h264_colocated.cc
@@ -2347,6 +2348,7 @@
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
 08252d00 src/io-media-nvidia/nv_gdc_decode.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
+08252f20 src/io-media-nvidia/nv_gdc_frame_i16.cc
 08253500 src/io-media-nvidia/nv_gdc_frame_i4.cc
 082552c0 src/io-media-nvidia/nv_gdc_mem_flush.cc
 08255400 src/io-media-nvidia/nv_gdc_mem.cc
