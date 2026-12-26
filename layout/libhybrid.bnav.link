@@ -196,6 +196,8 @@ object fontface .text 0000717c 000074cc
 object fontkerning .text 000074cc 00007620
 object fontrender .text 00007620 000078e0
 object fontpurge .text 000078e0 00007934
+object fontfunctions .text 00007934 00007958 .data 00056204 00056230
+object bitmapfont .text 00007958 000093e0 .rodata 0004ea60 0004eb00 .data 00056230 0005625c
 object jni .text 000093e0 0000e170 .rodata 0004eb00 0004eb1c
 object renderer .text 0000e170 0000eb60 .data 00056260 000562bc
 object imageload .text 0000eb60 0000f2b4 .rodata 0004eb1c 0004ec4c .data 000562bc 000562d4
@@ -490,9 +492,26 @@ object hgscmd .text 0004df10 0004e5f8
 object hgsfd .text 0004e5f8 0004e67c
 object hgssend .text 0004e67c 0004e750 .rodata 000550f0 00055100
 object hgsdev .text 0004e750 0004e990
-name hgFontGetFunctions 00007934
-name hgBitmapFontManagerCreate 00008e1c
-name hgBitmapFontGetFunctions 000093bc
+textalign 2
+gotwalk single
+cflags hgsfree -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsentry -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgscmd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsfd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgssend -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsdev -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags gzio -Os -fno-function-sections
+cflags inflate -Os -fno-function-sections
+cflags inftrees -Os -fno-function-sections
+cflags zutil -Os -fno-function-sections
+cflags crc32 -Os -fno-function-sections
+cflags deflate -Os -fno-function-sections
+cflags inffast -Os -fno-function-sections
+cflags trees -Os -fno-function-sections
+cflags compress -Os -fno-function-sections
+cflags adler32 -Os -fno-function-sections
+park hgBitmapScan 0000819c 00008404 bitmapfont
 name vgDrawPath 0002990c
 name vgiRadialSpan 00035b64
 name vgiRasterCoverage 0003f774
@@ -545,22 +564,3 @@ name hgsInit 000563f0
 name hgsMutex 000563f4
 name hgsDevFd 000563fc
 name hgsKey 000566a0
-textalign 2
-gotwalk single
-cflags hgsfree -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags hgsentry -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags hgscmd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags hgsfd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags hgssend -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags hgsdev -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
-cflags gzio -Os -fno-function-sections
-cflags inflate -Os -fno-function-sections
-cflags inftrees -Os -fno-function-sections
-cflags zutil -Os -fno-function-sections
-cflags crc32 -Os -fno-function-sections
-cflags deflate -Os -fno-function-sections
-cflags inffast -Os -fno-function-sections
-cflags trees -Os -fno-function-sections
-cflags compress -Os -fno-function-sections
-cflags adler32 -Os -fno-function-sections

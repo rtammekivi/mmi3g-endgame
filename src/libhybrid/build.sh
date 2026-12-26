@@ -84,6 +84,11 @@ while [ "$jobs" -gt 0 ]; do
 done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$link" units
+while read -r _ name start end unit; do
+    python3 -I "$root/tools/linkso.py" --objects objs --park "$name:$start:$end" "$original" "$link" parked
+    python3 -I "$root/tools/splicefn.py" "objs/$unit.s" parked/park
+    "${as[@]}" -o "objs/$unit.o" "objs/$unit.s"
+done < <(grep '^park ' "$link" || true)
 sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' units/unit*.s
 if ! grep -q "^object .*\.rodata $rodata " "$link"; then
     sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
