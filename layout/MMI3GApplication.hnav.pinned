@@ -64,3 +64,5 @@
 #: word 099e2168 mostLogProcessMost
 #: word 099e2450 mostLogProcessMost
 #: word 099e3af8 mostLogProcessMost
+0860f0c8 src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_files.cc
+#: patch FUN_0860f0c8

@@ -167,6 +167,8 @@ cp "$layout.placement" placement.txt
 : > cplace.txt
 : > splits.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
+versions=(-DIFS_ROOT_VERSION="$(sed -n 's/^ifs-root=//p' "$root/$FW_VERSION")"
+          -DEFS_SYSTEM_VERSION="$(sed -n 's/^efs-system=//p' "$root/$FW_VERSION")")
 compile_source() {
     local dir=cs/$1 addr=$2 src=$3 rest=$4 name sections= flags= redef sets cc cflags asflags base imp f
     mkdir -p "$dir"
@@ -203,14 +205,14 @@ compile_source() {
     done
     if [ "$addr" = split ]; then
         base=$(basename "$src")
-        "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
+        "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${versions[@]}" "${cflags[@]}" \
             -ffunction-sections -S -o "$dir/${base%.*}.s" "$root/$src"
         sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' | tr '=' ' ' |
             awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "$dir/${base%.*}.syms"
         python3 -I "$root/tools/splitfuncs.py" "$dir/${base%.*}.s" "$dir" exports.txt "$link" "$dir/${base%.*}.syms" > "$dir/splits.txt"
         return
     fi
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
+    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${versions[@]}" "${cflags[@]}" \
         -S -o "c/$name.s" "$root/$src"
     [ -z "$sets" ] || printf '%s\n' "$sets" >> "c/$name.s"
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
