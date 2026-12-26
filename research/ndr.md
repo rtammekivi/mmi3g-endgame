@@ -641,9 +641,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
   result variable and `?:` tried.
-- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Check` (0x807aef0) 98 of 146: the
-  `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
-  forms tried.
+- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`):
   `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
   `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
   left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the
