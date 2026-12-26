@@ -3275,11 +3275,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Retry: plain shifts of `id` (`id >> 24`, `id >> 16`, `id >> 8`) have the right size and the `extu.b` (17 lines) but
   no `extu.w` for the low word and compute the high word twice. Ruled out too: an `unsigned short` or masked low word
   with an `unsigned` high word, the low word shifted in place (`low >>= 8`), a cast in the shift.
-- `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
-  (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
-  cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the
-  base as fw does, but the timer address too (41 lines). Ruled out: inline helpers, locals, member order, the flag
-  sweep, qualified and cast forms of `request`, `new CSwdlDvdClient()`, each with and without that flag.
 - Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function.
 
 ## TV tuner, software download jobs and Bluetooth services (0x8f90000-0x8fbffff, `tvhi01/`, `swdl/CHB*`)
@@ -3821,7 +3816,7 @@ Parked functions, with the best attempt and what was ruled out:
 - `080ab8e4` (`canCreateSessionRESULTMessage`) has `this` and the parameter set in swapped registers, `080ae940` its result in `r11` instead
   of `r9`, `080aba70` (`writeSessionResult`) one `extu.w r9,r8` where ours has `extu.w r5,r8`. `const` parameters do not help.
 - `080a82e4` (array of records): the branch for size 0 reuses the loaded size as the constant 0.
-- `0808de88` (`CHBLogDevRegistry` destructor): the original copies the loop index to `r10`. `080969e4`: compare of two 16-bit addresses, 22 lines.
+- `0808de88` (`CHBLogDevRegistry` destructor): the original copies the loop index to `r10`.
 - `080abecc`, `080ac30c` (START ACK and STARTRESULT ACK readers): the second `CHBParaTag` local, in another branch, takes the first
   one's stack slot in the original; ours gives it a new one (frame 84 against 60 and 64).
 - `080ad7cc` (method message dispatcher): the same slot problem, and the result in `r13`; 48 lines. The conditions need the `isEither` and
