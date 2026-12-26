@@ -86,6 +86,7 @@ public:
     ~CTmcMessageDataList();
     void append(const CTmcMessageData &data) __asm__("FUN_080d79bc");
     int count() const { return m_count; }
+    const CTmcMessageData &operator[](int index) const __asm__("FUN_080d5f10");
 
 private:
     int m_count;
