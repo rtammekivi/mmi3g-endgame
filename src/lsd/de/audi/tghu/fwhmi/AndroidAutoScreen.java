@@ -3,35 +3,73 @@ package de.audi.tghu.fwhmi;
 import de.audi.atip.hmi.HMIService;
 import de.audi.atip.hmi.event.JoystickEvent;
 import de.audi.atip.hmi.event.KeyEvent;
+import de.audi.atip.hmi.event.TimerSyncer;
 import de.audi.atip.hmi.event.WheelButtonEvent;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
+import de.audi.atip.hmi.view.IDisplayManager;
 import de.audi.atip.hmi.view.Screen;
+import de.audi.atip.timer.Timer;
+import de.audi.atip.timer.TimerListener;
 import de.audi.tghu.hmi.view.DisplayControllerWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 
-public class AndroidAutoScreen extends ScreenWidget {
+public class AndroidAutoScreen extends ScreenWidget implements TimerListener {
     public static final int ID = 37;
     private static volatile boolean pictured;
     private static AndroidAutoScreen shown;
     private final AndroidAutoWait waiting = new AndroidAutoWait();
+    private final Timer fadeTimer = new Timer("AndroidAutoFade", 460L, true, new TimerSyncer(this));
 
     public AndroidAutoScreen(AbstractScreenFactory abstractScreenFactory) {
         super(ID);
         this.setScreenFactory(abstractScreenFactory);
-        Video video = new Video();
-        video.setMaxOpacities(new int[][]{{25, 100}});
-        this.setDisplayController(video);
+        this.setScreenType(6);
+        this.setDisplayController(new Video());
         this.add(this.waiting);
+    }
+
+    static void prewarm() {
+        if (!pictured) {
+            return;
+        }
+        FwHMI fwHMI = FwHMI.getHMIServiceImpl();
+        if (fwHMI != null && fwHMI.getDisplayManager() != null) {
+            IDisplayManager dm = fwHMI.getDisplayManager();
+            dm.setOpacity(25, 0, 0);
+            dm.switchContext(HMIService.CONTEXT_HMI_DVD_VIDEO, 0);
+        }
     }
 
     public void connected(boolean bl) {
         this.waiting.show(!pictured);
         super.connected(bl);
         shown = this;
+        this.fadeTimer.cancel();
+        if (pictured) {
+            ((Video)this.getDisplayController()).fadingIn = true;
+            FwHMI fwHMI = FwHMI.getHMIServiceImpl();
+            if (fwHMI != null && fwHMI.getDisplayManager() != null) {
+                fwHMI.getDisplayManager().setOpacity(25, 0, 0);
+                this.fadeTimer.start();
+            }
+        }
         AndroidAutoLink.screenShown(true);
     }
 
+    public void fireTimer(Timer timer) {
+        if (shown == this) {
+            FwHMI fwHMI = FwHMI.getHMIServiceImpl();
+            if (fwHMI != null && fwHMI.getDisplayManager() != null) {
+                fwHMI.getDisplayManager().fadeToOpacity(25, 0, 100, 350);
+            }
+        }
+    }
+
+    public void cancelTimer(Timer timer) {
+    }
+
     public void disconnecting() {
+        this.fadeTimer.cancel();
         if (shown == this) {
             shown = null;
         }
@@ -104,9 +142,21 @@ public class AndroidAutoScreen extends ScreenWidget {
     }
 
     static class Video extends DisplayControllerWidget {
+        boolean fadingIn;
+
         public int getModelContextID() {
             FwHMI fwHMI = FwHMI.getHMIServiceImpl();
             return !pictured || fwHMI != null && !fwHMI.popins.isEmpty() ? HMIService.CONTEXT_HMI_DVD_VIDEO : HMIService.CONTEXT_DVD_VIDEO;
+        }
+
+        public void setOpacityOnBackgroundLayers(float f, boolean bl) {
+            if (this.fadingIn) {
+                if (!bl && f >= 1.0f) {
+                    this.fadingIn = false;
+                }
+                return;
+            }
+            super.setOpacityOnBackgroundLayers(f, bl);
         }
     }
 }
