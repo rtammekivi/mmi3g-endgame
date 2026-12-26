@@ -9,8 +9,11 @@ with firmware asm for what is not in C yet.
 - disputil, libgcc and slog (12f20-16260) are stock QNX code and stay in asm.
 - The copy in `ifs-emg` (`lib/dll/devg-fpga.so`) is the same file: only `p_paddr` of the two `PT_LOAD`s differs, which
   mkifs sets. The card build repacks `ifs-root` and `efs-system` only, so that copy stays with the stock image.
+- GCC 3.4.4 `-O2 -fPIC -fomit-frame-pointer -fno-regmove -ffast-math`, strict aliasing on, no `-g`.
 
 ## Parked functions
+
+`park <function>` in the layout splices the firmware body over the C one; a static function also gets its address and size.
 
 - `fpga_vcap_program` (vcap.c): 772 for 760 bytes. The C version gets `props->srcHeight` for the interlace test from
   global CSE (a pseudo live over the clamps), the original loads it again, which frees a register for `maxX` and `endY`.
@@ -39,3 +42,9 @@ with firmware asm for what is not in C yet.
 - `fpga_3d_set_tex_image` (texture.c): 748/748 bytes, same instructions: the original places the final `fpga_3d_imagecopy` call
   right after the tests of `image` and the level buffer and the return at the end, the C version the other way round.
   Combined, nested, inverted and `goto` forms of the tests and of the palette block were tried.
+- `clip_edge` (prim.c, static): 248/248 bytes, 14 halfwords: only the registers of the four coordinates. All load orders,
+  declaration orders and formula forms were tried.
+- `fpga_3d_draw_triangle` (prim.c): 1088 for 1160 bytes. Same steps; the original keeps `head`, `count`, `used`, `first` and
+  `plane` on the stack, the C version keeps `head` and `plane` in registers. Loop forms, test forms and types were tried.
+- `fpga_3d_draw_points` (prim.c): 320 for 312 bytes. The original leaves the converted `y` in `fpul` and converts it into a
+  register at each use. Loop forms, `float` locals and repeated conversions were tried.

@@ -259,6 +259,36 @@ typedef struct texture {
     void *palette;
 } texture_t;
 
+typedef struct vertex {
+    int reserved0[28];
+    union {
+        struct {
+            float x;
+            float y;
+            int reserved78;
+            int clip;
+        };
+        float position[4];
+    };
+} vertex_t;
+
+typedef struct span {
+    int reserved0;
+    int red;
+    int reserved8;
+    int green;
+    int reserved10;
+    int blue;
+    int reserved18;
+    int alpha;
+    int reserved20[5];
+    int coverage;
+    int mask;
+    int reserved3c[7];
+} span_t;
+
+typedef void (*span_func_t)(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+
 typedef struct target {
     int width;
     int height;
@@ -269,7 +299,7 @@ typedef struct target {
 } target_t;
 
 struct vertex_queue {
-    void *vertices[4];
+    float *vertices[4];
     char pad010[0x50];
     int components[4];
     char pad070[0x7c];
@@ -279,7 +309,8 @@ struct vertex_queue {
 typedef struct draw_ops {
     int reserved0;
     int positionType;
-    int reserved8[5];
+    int reserved8[4];
+    int colorSize;
     int colorType;
     int reserved20[5];
     int texCoordType;
@@ -297,7 +328,11 @@ typedef struct draw_ops {
 } draw_ops_t;
 
 struct draw3d_ctx {
-    char pad000[0x48c];
+    char pad000[0x19];
+    char lineSmooth;
+    char pad01a[0x6];
+    char blend;
+    char pad021[0x46b];
     float clearColor[4];
     float clearDepth;
     unsigned clearStencil;
@@ -317,15 +352,26 @@ struct rend_ctx {
     struct draw3d_ctx *draw;
     struct target *target;
     disp_surface_t *surface;
-    char pad014[0xc0];
-    struct vertex_queue *queue;
-    char pad0d8[0x2ac];
-    void (*spanFlat)();
-    void (*spanBasic)();
-    void (*spanTexFog)();
-    void (*spanAa)();
-    void (*spanComplex)();
-    int reserved398;
+    char pad014[0x7c];
+    float matrix[16];
+    int affine;
+    vertex_queue_t *queue;
+    float viewport[4];
+    int prim;
+    int vertexCount;
+    unsigned vertexFlags;
+    int flat;
+    vertex_t first;
+    vertex_t ring[4];
+    int current;
+    int last;
+    int beforeLast;
+    span_func_t spanFlat;
+    span_func_t spanBasic;
+    span_func_t spanTexFog;
+    span_func_t spanAa;
+    span_func_t spanComplex;
+    int discard;
 };
 
 typedef struct buffer_config {
@@ -499,22 +545,25 @@ void fpga_3d_flush(rend_ctx_t *rend);
 void fpga_3d_wait_idle(rend_ctx_t *rend);
 int fpga_3d_init(disp_adapter_t *adapter);
 void fpga_3d_fini(disp_adapter_t *adapter);
-void fpga_3d_draw_triangle_preclipped();
-void fpga_3d_draw_line();
-void fpga_3d_draw_points();
-void fpga_3d_prim_begin();
-void fpga_3d_prim_end();
-void fpga_3d_send_vertices();
-void fpga_3d_span_flat_x555();
-void fpga_3d_span_basic_x555();
-void fpga_3d_span_aa_x555();
-void fpga_3d_span_tex_fog_x555();
-void fpga_3d_span_complex_x555();
-void fpga_3d_span_flat_x888();
-void fpga_3d_span_basic_x888();
-void fpga_3d_span_aa_x888();
-void fpga_3d_span_tex_fog_x888();
-void fpga_3d_span_complex_x888();
+void fpga_3d_draw_triangle_preclipped(rend_ctx_t *rend, vertex_t *a, vertex_t *b, vertex_t *c);
+void fpga_3d_draw_triangle(rend_ctx_t *rend, vertex_t *a, vertex_t *b, vertex_t *c);
+void fpga_3d_draw_aa_line(rend_ctx_t *rend, vertex_t *a, vertex_t *b);
+void fpga_3d_draw_aa_line_preclipped(rend_ctx_t *rend, vertex_t *a, vertex_t *b);
+void fpga_3d_draw_line(rend_ctx_t *rend, vertex_t *a, vertex_t *b);
+void fpga_3d_draw_points(rend_ctx_t *rend, vertex_t *vertex, int count);
+void fpga_3d_prim_begin(rend_ctx_t *rend, int prim, int count, unsigned flags);
+void fpga_3d_prim_end(rend_ctx_t *rend);
+void fpga_3d_send_vertices(rend_ctx_t *rend, int count);
+void fpga_3d_span_flat_x555(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_basic_x555(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_aa_x555(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_tex_fog_x555(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_complex_x555(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_flat_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_basic_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_aa_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_tex_fog_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span);
+void fpga_3d_span_complex_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span);
 void fpga_3d_update_state();
 void fpga_3d_create_texture();
 void fpga_3d_destroy_texture(fpga_ctx_t *ctx, texture_t *texture);

@@ -13344,3 +13344,11 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Two copies of a loop behind one test of a parameter**, with the loop's entry test and induction values computed
   once ahead of it: `-funswitch-loops` on an `if (arg != -1) ... else ...` inside a single loop; the arm that
   comes first in the source is the first loop. Two loops written out give two entry tests (ndr `TList2::remove`).
+- GCC 3.4: a member of a union (also an anonymous one) has alias set 0, so a store through it makes later code reload
+  everything else (`rend->ring[i].x = v` followed by a second load of `i`).
+- GCC 3.4: two loads of the same field with only a store to a local in between mean the pointer parameter is assigned
+  somewhere in the function (even a dead swap `t = a; a = b; b = t;`); it then has no known base and may alias the local.
+- `for (;;) { if (done) break; if (reject) return; ... }` and `while (!done)` give different block orders, and
+  `a = p->x = v` differs from two statements. Try both when only the layout or the register order is off.
+- `-ffast-math` shows as `ftrc` moved above the branch of a float to unsigned conversion and `a / b` as `a * (1 / b)`.
+- An argument the firmware takes from `r7` while `r6` is never read means an unused parameter in between.

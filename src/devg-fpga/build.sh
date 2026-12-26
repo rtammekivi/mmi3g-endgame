@@ -29,7 +29,7 @@ for l in mnt/ifs-root/usr/lib/libffb.so.2 proc/boot/libc.so.2; do
 done
 
 objects=($(awk '$1=="object" {print $2}' "$root/layout/devg-fpga.link"))
-parks=($(awk '$1=="export" {size[$2]=$5; at[$2]=$3} $1=="park" {print $2, at[$2], size[$2]}' \
+parks=($(awk '$1=="export" {size[$2]=$5; at[$2]=$3} $1=="park" {print $2, (NF > 2 ? $3 : at[$2]), (NF > 2 ? $4 : size[$2])}' \
     "$root/layout/devg-fpga.link" | while read -r name at size; do
     printf -- '--park %s:%s:%x ' "$name" "$at" $((0x$at + size))
 done))

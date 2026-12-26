@@ -218,6 +218,7 @@ object layer .text 0000a280 0000aac0
 object memory .text 0000aac0 0000b120
 object misc .text 0000b120 0000b400 .rodata 00016780 0001679c
 object mode .text 0000b400 0000bfe0 .rodata 0001679c 0001683c
+object prim .text 0000bfe0 0000d300
 object queue .text 0000d300 0000d400
 object regmap .text 0000d400 0000d5a0
 object texture .text 000122e0 00012a60
@@ -235,3 +236,6 @@ park fpga_2dengine_init
 park fpga_2dengine_draw_aa_line
 park fpga_2dengine_update_color
 park fpga_3d_set_tex_image
+park clip_edge 0000c040 248
+park fpga_3d_draw_triangle
+park fpga_3d_draw_points
