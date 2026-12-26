@@ -176,7 +176,7 @@ verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a lar
 to C unit by unit, with a `research/<name>.md` for its notes.
 
 - The Basic's own build of a binary the High already has in source: `libhybrid.so` (`efs-system/lsd`).
-- Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
+- Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`).
 - `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 
 ## Out of scope
