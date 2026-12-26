@@ -9,10 +9,10 @@ object @LIBSM .text 0804358c 0804358c .rodata 0808ae70 0808ae70 .ctors 08099290 
 object @LIBE .text 0808a060 0808a840 .rodata 08098180 08098280 .ctors 08099310 08099310 .dtors 08099390 08099390 .data 0809a92c 0809a934 .bss 080a4220 080a4220
 object @LIBC .text 0808a840 0808ac80 .rodata 08098280 0809828c .ctors 08099310 08099310 .dtors 08099390 08099390 .data 0809a934 0809a940 .bss 080a4220 080a4220
 hashorder split
-namepos socket 0808791c 1
-namepos send 0808791c 2
-namepos recv 0808791c 3
-namepos htonl 0808791c 4
+namepos socket 0808782c 1
+namepos send 0808782c 2
+namepos recv 0808782c 3
+namepos htonl 0808782c 4
 namepos strcmp 08056e4c
 import free 08043040
 import dispatch_block 08043024

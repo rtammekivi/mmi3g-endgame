@@ -556,10 +556,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CValueQueue`: `write` (0x808782c, draft
   `CValueQueue_write.cc`): 75 of 118; the original copies `this` into r9 at the `put` call and reuses r10 for the
   `totalSize` address, ours keeps `this` in r10. One loop after the `if`, a loop per arm, an inline member and a
-  static inline helper for the position update tried. `read` (0x808791c, draft `CValueQueue_read.cc`): 19 of
-  134 with the non-`MSQ` return first; the original builds the clamped `n - 8` (branch-free) in n's register r12
-  and copies it to r0, ours ands straight into r0; a result variable, `n = ...`, `if` and unsigned forms move n
-  and `buf` to the other register.
+  static inline helper for the position update tried.
 - `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
   ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
   (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
