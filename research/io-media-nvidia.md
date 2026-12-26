@@ -1021,9 +1021,10 @@ they wait for a separate agent with a fresh approach.
   (`nv_ac3_hdr_parse.cc`) stores its last bitfield, `lfeon`, as a mask through an `unsigned *` cast of the word.
 - NV source G (vtable 0x82b02ac, `nv_src_g*.cc`, `nv_dmx_src_c.cc`): a `__attribute__((may_alias))` int field keeps a
   load outside a split 64-bit store where file-wide `-fno-strict-aliasing` breaks the NvPtr releases. **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10. `FUN_080fd3e0`
-  (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`): ~430 normalized lines; `this` in r14 with all pushes
-  first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
-  Swap and flip sweeps: `nv_src_g_seek.cc` 198 to 195.
+  (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`, asm-free, 107 halfwords, 31 normalized): the NvPtr
+  conversion operator in the wait loops and an inline `ms * 10000` helper give the original frame, spills and pairs.
+  Left: reload registers, one turn of the round-robin early from the first `this + 0x33c` reload (r0, the original
+  not r0). Loop shapes, inline wrappers, an index class and repeated conversions don't add the missing reload.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp30. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain

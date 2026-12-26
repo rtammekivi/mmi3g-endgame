@@ -13138,3 +13138,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   spill register in a late block changes the first one. Count `Using reg N` in the `.greg` dump of a good and a bad draft.
 - `ld`-style normalized compares hide operand roles: `mov #1,rX; and a,rX` against `mov #1,rX; and rX,a` is a different source
   (`h = (a & 8) ? 1 : 0;` against `(a >> 3) & 1`, `nv_ts_parser_input.cc`, 189 to 0).
+- **A 64-bit variable in `r5:r6` where the original has `r8:r9`, with 64-bit loads split differently**: a constant
+  multiplication written in place (`s->ms * 10000 + t`) keeps the loaded pair as one block-local pseudo in `r7:r8`;
+  the same product through an inline helper (`ms_to_100ns(s->ms) + t`) frees `r8:r9` for the variable
+  (`nv_src_g_seek.cc`, 232 to 107).

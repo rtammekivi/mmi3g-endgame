@@ -18,6 +18,7 @@ struct NvBuf {
 
 template <class T> struct NvPtr {
     T *m_pT;
+    operator T *() const { return m_pT; }
     void release()
     {
         T *p = m_pT;
@@ -57,49 +58,54 @@ int nv_g_seek(void *d, unsigned long long pos) __asm__("FUN_081176c0");
 int nv_g_process(void *d) __asm__("FUN_08117580");
 
 int nv_src_g_seek_time(NvG *s, long long t, long long *out) __asm__("FUN_080fd3e0");
+
+static inline long long ms_to_100ns(long long ms) { return ms * 10000; }
+
 int nv_src_g_seek_time(NvG *s, long long t, long long *out)
 {
     long long t2 = t * 1000 / 9;
     unsigned long long pos;
     if (s->x588 && s->x350) {
         unsigned idx;
-        int r = nv_g_index(s->index, s->x350, s->x338 * 10000 + t2, &idx);
+        int r = nv_g_index(s->index, s->x350, ms_to_100ns(s->x338) + t2, &idx);
         if (NV_FAILED(r))
-            { return r; }
-        pos = idx * s->x350 + s->x35c;
+            return r;
+        pos = s->x35c + idx * s->x350;
     } else {
         if (__builtin_expect(!s->x350 || !s->x330 || !s->x328, 0))
-            { return 0x8000000a; }
-        pos = t2 * s->x328 / s->x330 * s->x350 + s->x35c;
+            return 0x8000000a;
+        pos = s->x35c + t2 * s->x328 / s->x330 * s->x350;
     }
     int r = nv_g_seek(s->demux, pos);
     if (__builtin_expect(NV_FAILED(r), 0))
-        { return r; }
+        return r;
     NvBuf *b;
     if (s->x340) {
-        { register int c__ __asm__("r14") = 1; s->x348 = c__; }
+        s->x348 = 1;
         do {
             r = nv_g_process(s->demux);
             if (NV_FAILED(r))
-                { return r; }
-        } while (s->x348 || !(b = s->p2.m_pT));
+                return r;
+        } while (s->x348 || !s->p2);
+        b = s->p2;
+    } else if (s->x344) {
+        s->x34c = 1;
+        do {
+            r = nv_g_process(s->demux);
+            if (NV_FAILED(r))
+                return r;
+        } while (s->x34c || !s->p3);
+        b = s->p3;
     } else {
-        if (!s->x344)
-            { return 0x8000000a; }
-        { register int c__ __asm__("r3") = 1; s->x34c = c__; }
-        do {
-            r = nv_g_process(s->demux);
-            if (NV_FAILED(r))
-                { return r; }
-        } while (s->x34c || !(b = s->p3.m_pT));
+        return 0x8000000a;
     }
     *out = b->pts;
-    s->p2.release();
     s->p0.release();
     s->p1.release();
+    s->p2.release();
     s->p3.release();
     r = nv_g_seek(s->demux, pos);
     if (NV_FAILED(r))
-        { return r; }
+        return r;
     return 0;
 }
