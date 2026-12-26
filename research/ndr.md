@@ -521,8 +521,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CValue` (`CValue.cc`, 0x80469d0-0x80489c4): `doSet(type, sub, size, data)` (0x80470fc) stores a value through a
   realloc of the header and calls the virtual `update`, `touch` stamps `sub` with the time; every setter is
   `doSet` plus `touch`. Parked: `doSet` 126 of 136 (the original spills `type`, `sub` and `ret` to a 12-byte
-  frame and keeps a second copy of `size + 8` for the `m12` store; a separate `cap` local copy-propagates away),
-  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and the list constructor (0x80487c0) on
+  frame and keeps a second copy of `size + 8` for the `m12` store; a separate `cap` local copy-propagates away)
+  and the list constructor (0x80487c0) on
   first drafts (frame layout and case-body order). The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
 - `CIOSRoot::start` (0x8048b50): the original addresses `mStarted` (+0x210) as `@(r0,this)` at every use and
