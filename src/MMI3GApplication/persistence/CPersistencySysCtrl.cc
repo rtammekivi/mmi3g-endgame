@@ -41,6 +41,19 @@ extern const char sGetProfile[] __asm__("s_09549814");
 extern const char sGetProfileResponse[] __asm__("s_09549854");
 extern const char sGetProfileNoFeedback[] __asm__("s_095498b0");
 extern const char sGetProfilePending[] __asm__("s_095498e8");
+extern const char sEmpty[] __asm__("s_095496c8");
+extern const char sCtor[] __asm__("s_095496cc");
+extern const char sConfig[] __asm__("s_095496d4");
+extern const char sFile[] __asm__("s_095489c4");
+extern const char sSecondInstance[] __asm__("s_0954970c");
+void hbAssertMessage(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
+
+static inline bool isNullCtrl(CPersistencySysCtrl *p)
+{
+    if (!p)
+        return true;
+    return false;
+}
 
 enum { NO_HANDLE = -1, ALL_PROFILES = 0xff, ALL_SETS = 0xff };
 
@@ -300,6 +313,28 @@ void CPersistencyTransactionConsumer::processEvent(const CPersistencyNotifyEvent
         trace.warning(sUnhandledEvent);
         break;
     }
+}
+
+CPersistencySysCtrl::CPersistencySysCtrl(CPersistencySysCtrlConfig *config)
+    : m_transactionConsumer(this),
+      m_config(config),
+      m_registration(*config),
+      m_storeInProgress(0),
+      m_storeSession(-99),
+      m_exportMedium(sEmpty),
+      m_exportPending(0),
+      m_storeTimer(this),
+      m_profileResponses(0)
+{
+    persistencyProfileKnown = config->profileSetByClient() ^ 1;
+    CHBTrace trace(&tiGlobal);
+    trace.info(sCtor);
+    trace.info(sConfig, m_config->numberOfProfiles(), m_config->fileLocation().c_str());
+    if (!isNullCtrl(persistencySysCtrl))
+        hbAssertMessage(115, sFile, sSecondInstance);
+    persistencySysCtrl = this;
+    initialize();
+    m_transactionConsumer.subscribe();
 }
 
 CPersistencySysCtrl::~CPersistencySysCtrl()

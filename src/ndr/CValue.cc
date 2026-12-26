@@ -1034,6 +1034,26 @@ int CValue::setElement(const CValue *v, unsigned idx)
     return ret;
 }
 
+unsigned CValue::fill(unsigned n, char c)
+{
+    unsigned ret = 0;
+    if (type() == 10) {
+        unsigned m = size();
+        if (m > n)
+            m = n;
+        if (m != 0) {
+            char *p = (char *)payload();
+            if (p != 0) {
+                for (unsigned i = 0; i < m; i++)
+                    p[i] = c;
+                ret = m;
+                touch();
+            }
+        }
+    }
+    return ret;
+}
+
 void valueInit(CValue *v) __asm__("FUN_08048910");
 void valueExit(CValue *v) __asm__("FUN_08046a20");
 

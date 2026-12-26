@@ -6,6 +6,7 @@
 extern const CHBTraceInfo d_09d07494 __asm__("d_09d07494");
 extern const CHBTraceInfo d_09d07488 __asm__("d_09d07488");
 extern const CHBTraceInfo d_09d07470 __asm__("d_09d07470");
+extern const CHBTraceInfo d_09d07458 __asm__("d_09d07458");
 extern const CHBTraceInfo d_09d0744c __asm__("d_09d0744c");
 extern const CHBTraceInfo d_09d07374 __asm__("d_09d07374");
 extern const char s_097084f4[] __asm__("s_097084f4");
@@ -16,6 +17,10 @@ extern const char s_0970861c[] __asm__("s_0970861c");
 extern const char s_09708660[] __asm__("s_09708660");
 extern const char s_097086b0[] __asm__("s_097086b0");
 extern const char s_097086f0[] __asm__("s_097086f0");
+extern const char s_09708734[] __asm__("s_09708734");
+extern const char s_0970879c[] __asm__("s_0970879c");
+extern const char s_097087b8[] __asm__("s_097087b8");
+extern const char s_097087ec[] __asm__("s_097087ec");
 extern const char s_09708818[] __asm__("s_09708818");
 extern const char s_0970884c[] __asm__("s_0970884c");
 extern const char s_097088ac[] __asm__("s_097088ac");
@@ -84,6 +89,52 @@ void CTelephonyActionHandlerImpl::check_teldeviceActivationstate()
             m_phone->m_phoneFSM->switchState(EVENT_PHONE_ATTACHED);
             trace.info(s_097086f0);
             break;
+        }
+    }
+}
+
+void CTelephonyActionHandlerImpl::check_lockState()
+{
+    CHBTrace trace(&d_09d07458);
+    int attachValidity;
+    int attachState = m_phone->m_device->m_status->getAttachState(attachValidity);
+    if ((attachValidity == VALIDITY_VALID) & (attachState == AS_PHONE_NO_LOCK)) {
+        trace.info(s_09708734);
+        m_phone->m_phoneFSM->m_lockState = 2;
+        m_phone->m_phoneFSM->switchState(EVENT_LOCK_STATE_VALID);
+    } else {
+        int lockStateValidity;
+        int lockState = m_phone->m_device->m_status->getLockState(lockStateValidity);
+        if (lockStateValidity == VALIDITY_VALID) {
+            m_phone->m_phoneFSM->m_lockState = lockState;
+            trace.info(s_0970879c, lockState);
+            switch (lockState) {
+            case 2:
+                if (m_phone->m_lockCodeMode == 0)
+                    m_phone->m_atHandler->requestLockCode(1, 0);
+                else if (m_phone->m_lockCodeMode == 1)
+                    m_phone->m_atHandler->requestLockCode(1, 1);
+                else
+                    m_phone->m_atHandler->requestLockCode(1, 2);
+            case 1:
+            case 3:
+            case 4:
+            case 5:
+            case 7:
+            case 9:
+            case 10:
+            case 12:
+            case 13:
+            case 14:
+                m_phone->m_phoneFSM->switchState(EVENT_LOCK_STATE_VALID);
+                break;
+            default:
+                trace.info(s_097087b8);
+                break;
+            }
+        } else {
+            trace.info(s_097087ec);
+            return;
         }
     }
 }

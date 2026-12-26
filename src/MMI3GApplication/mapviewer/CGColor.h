@@ -5,8 +5,6 @@
 
 typedef unsigned char UInt8;
 
-class CGScaledColor;
-
 class CGColor {
 public:
     CGColor();
@@ -22,7 +20,7 @@ public:
     UInt8 getComponent(float value) const __asm__("FUN_08cf92ec");
     void set(float red, float green, float blue, float alpha) __asm__("FUN_08cf9324");
     void select() const __asm__("FUN_08cf93d0");
-    CGScaledColor scale(float factor) const __asm__("FUN_08cf9444");
+    CGColor scale(float factor) const __asm__("FUN_08cf9444");
 
     union {
         unsigned m_value;
@@ -33,11 +31,6 @@ public:
             UInt8 m_alpha;
         };
     };
-};
-
-class CGScaledColor : public CGColor {
-public:
-    CGScaledColor(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha) : CGColor(red, green, blue, alpha) {}
 };
 
 #endif

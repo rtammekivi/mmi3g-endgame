@@ -11,9 +11,9 @@ static inline int isAnyMissing(const void *first, const void *second)
 }
 
 template <class T>
-static inline const T *at(const SGMapStyleHeader *header, unsigned word)
+static inline const T *at(const void *base, unsigned word)
 {
-    return (const T *)((const unsigned *)header + word);
+    return (const T *)((const unsigned *)base + word);
 }
 
 CGMapStyleResourceParser::CGMapStyleResourceParser(const SGMapStyleHeader *header)
@@ -57,6 +57,47 @@ void CGMapStyleResourceParser::select(int group, int variant)
         m_variantTable = findTable(m_groupData, variant);
         m_variant = variant;
     }
+}
+
+const SGMapStyleGroup *CGMapStyleResourceParser::findGroup(unsigned group) const
+{
+    const SGMapStyleGroup *result = 0;
+    if (!m_header) {
+        hbAssertFailed(310, s_09831d90);
+    } else {
+        unsigned count = m_header->m_groupCount;
+        for (unsigned i = 0; i < count; i++) {
+            if (at<SGMapStyleHeader>(m_header, i)->m_groups[0] == group) {
+                unsigned offset = at<SGMapStyleHeader>(m_header, count)->m_groups[i];
+                if (offset) {
+                    result = at<SGMapStyleGroup>(m_header, offset);
+                    i = count;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+const SGMapStyleTable *CGMapStyleResourceParser::findTable(const SGMapStyleGroup *group, unsigned variant) const
+{
+    const SGMapStyleTable *result = 0;
+    if (!m_header) {
+        hbAssertFailed(350, s_09831d90);
+    } else if (variant != 1) {
+        if (group) {
+            unsigned count = group->m_tableCount;
+            for (unsigned i = 0; i < count; i++) {
+                const SGMapStyleGroup *cur = at<SGMapStyleGroup>(group, i);
+                if (cur->m_tables[0] == variant) {
+                    unsigned offset = at<SGMapStyleGroup>(cur, count)->m_tables[0];
+                    if (offset)
+                        result = at<SGMapStyleTable>(m_header, offset);
+                }
+            }
+        }
+    }
+    return result;
 }
 
 int CGMapStyleResourceParser::findIndex(const SGMapStyleTable *table, unsigned key) const

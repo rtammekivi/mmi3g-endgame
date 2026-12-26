@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c */
 extern "C" int atexit(void (*f)(void));
 extern "C" void *_Znaj(unsigned int n);
@@ -124,8 +124,8 @@ struct NvIpcSt {
     int client;
     int memory;
     int layer_on;
-    long h1;
-    long h2;
+    int h1;
+    int h2;
 };
 
 struct NvSurf {
@@ -155,8 +155,8 @@ struct NvIpcNtf {
 };
 
 struct NvLayerReq {
-    long h1;
-    long h2;
+    int h1;
+    int h2;
     int id;
 };
 
@@ -175,13 +175,13 @@ struct NvIpcCap {
     {
         NvIpcNtf *n = &ntf;
         if (n->obj && n->id != -1)
-            { n->obj->vt->notify(n->obj, n->id, what); }
+            n->obj->vt->notify(n->obj, n->id, what);
     }
 
     int LayerAcquire(void *in, int *res) __asm__("FUN_08110fe0");
 };
 
-int NvIpcCap:: LayerAcquire(void *in, int *res)
+int NvIpcCap::LayerAcquire(void *in, int *res)
 {
     NvLayerReq *req = (NvLayerReq *)in;
     Notify(9);
@@ -195,49 +195,48 @@ int NvIpcCap:: LayerAcquire(void *in, int *res)
         nv_trace_print(nv_trace_get(), 1, s_err_reacq);
         return 0;
     }
-    ps.id = req->id;
     st.h1 = req->h1;
     st.h2 = req->h2;
+    ps.id = req->id;
     NvSurfCfg c;
     NvDisp *d = nv_display_get();
-    c.x = 1;
     c.w = st.h1;
     c.h = st.h2;
     c.n = ps.id;
+    c.x = 1;
     d->vt->config(d, c);
     blk.layer->vt->attach(blk.layer, this);
     if (st.h2 > 0) {
         *res = shm_attach(st.h1, st.h2, &st.client, &st.memory, &st.off);
-        if (*res) {
-            nv_trace_print(nv_trace_get(), 1, s_fail_conn);
-            goto out;
-        }
-        { __typeof__(st.layer_on) *pbv0_ = &(st.layer_on); *pbv0_ = 1; }
-        nv_trace_nop(nv_trace_get(), 3, s_connected, st.client, st.memory, st.off);
-        blk.layer->vt->count(blk.layer, &ps.count);
-        for (unsigned i = 0; i < ps.count; i++) {
-            blk.layer->vt->buf(blk.layer, i, &buf[i]);
-            nv_trace_nop(nv_trace_get(), 3, s_buffer, i, buf[i].off, buf[i].pitch, buf[i].w, buf[i].h);
-        }
-        nv_trace_nop(nv_trace_get(), 3, s_acq_wh, buf[0].w, buf[0].h);
-        if (ps.count > 4)
-            { nv_trace_print(nv_trace_get(), 1, s_err_max); }
-        *res = shm_get(st.h1, st.h2, ps.id, ps.count, (void **)&ps.surf);
-        if (*res) {
-            nv_trace_print(nv_trace_get(), 1, s_fail_acq);
-            goto out;
-        }
-        for (unsigned j = 0; j < ps.count; j++) {
-            *res = shm_cmd(st.h1, st.h2, ps.id, j, buf[j].off, buf[0].w, buf[0].h, buf[j].pitch, 0, &ps.handle[j]);
-            if (__builtin_expect(*res, 0)) {
-                nv_trace_print(nv_trace_get(), 1, s_fail_set);
-                goto out;
+        if (!*res) {
+            st.layer_on = 1;
+            nv_trace_nop(nv_trace_get(), 3, s_connected, st.client, st.memory, st.off);
+            blk.layer->vt->count(blk.layer, &ps.count);
+            for (unsigned i = 0; i < ps.count; i++) {
+                blk.layer->vt->buf(blk.layer, i, &buf[i]);
+                nv_trace_nop(nv_trace_get(), 3, s_buffer, i, buf[i].off, buf[i].pitch, buf[i].w, buf[i].h);
             }
-            ps.surf[j].handle = ps.handle[j];
-            blk.layer->vt->set(blk.layer, j, st.client, st.memory, ps.surf[j].x8);
+            nv_trace_nop(nv_trace_get(), 3, s_acq_wh, buf[0].w, buf[0].h);
+            if (ps.count > 4)
+                nv_trace_print(nv_trace_get(), 1, s_err_max);
+            *res = shm_get(st.h1, st.h2, ps.id, ps.count, (void **)&ps.surf);
+            if (!*res) {
+                for (unsigned j = 0; j < ps.count; j++) {
+                    *res = shm_cmd(st.h1, st.h2, ps.id, j, buf[j].off, buf[0].w, buf[0].h, buf[j].pitch, 0, &ps.handle[j]);
+                    if (*res) {
+                        nv_trace_print(nv_trace_get(), 1, s_fail_set);
+                        break;
+                    }
+                    ps.surf[j].handle = ps.handle[j];
+                    blk.layer->vt->set(blk.layer, j, st.client, st.memory, ps.surf[j].x8);
+                }
+            } else {
+                nv_trace_print(nv_trace_get(), 1, s_fail_acq);
+            }
+        } else {
+            nv_trace_print(nv_trace_get(), 1, s_fail_conn);
         }
     }
-out:
     blk.acquired = 1;
     return 0;
 }
