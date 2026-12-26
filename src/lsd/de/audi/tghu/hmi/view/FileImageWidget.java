@@ -26,6 +26,15 @@ extends AbstractWidget {
         this.propagateConnected(hMITerminalImpl, abstractScreenFactory, bl);
     }
 
+    public void setVisible(boolean bl) {
+        super.setVisible(bl);
+        if (bl) {
+            this.setCompositeDirty(0);
+        } else if (this.composites[0] != null) {
+            this.composites[0].clearDrawables();
+        }
+    }
+
     public void disconnecting() {
         this.propagateDisconnecting();
         this.freeComposites();
