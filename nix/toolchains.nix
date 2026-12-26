@@ -143,6 +143,32 @@ rec {
   binutils-2_16_1 = binutils { ver = "2.16.1"; sha256 = "d78a6ff982ab2f73721706e7bfd3285ac647804664e7ea4786e66d01f91c56c5"; };
   binutils-2_17 = binutils { ver = "2.17"; sha256 = "b8b6363121a99aaf0309d0a6f63a18c203ddbb34f53683c9a56d568be2b6a549"; };
 
+  tic6x-binutils = pkgs.stdenv.mkDerivation {
+    pname = "tic6x-elf-binutils";
+    inherit (pkgs.binutils-unwrapped) version src;
+    nativeBuildInputs = [ pkgs.texinfo pkgs.bison pkgs.flex pkgs.perl ];
+    hardeningDisable = [ "all" ];
+    configureFlags = [ "--target=tic6x-elf" "--disable-nls" "--disable-werror" "--disable-gdb" "--disable-gdbserver" "--disable-sim" ];
+    enableParallelBuilding = true;
+  };
+  tic6x-gcc = pkgs.stdenv.mkDerivation {
+    pname = "tic6x-elf-gcc";
+    inherit (pkgs.gcc13.cc) version src;
+    nativeBuildInputs = [ pkgs.texinfo pkgs.bison pkgs.flex pkgs.perl tic6x-binutils ];
+    buildInputs = [ pkgs.gmp pkgs.mpfr pkgs.libmpc pkgs.zlib ];
+    hardeningDisable = [ "all" ];
+    enableParallelBuilding = true;
+    preConfigure = "mkdir ../b; cd ../b; configureScript=$NIX_BUILD_TOP/$sourceRoot/configure";
+    configureFlags = [
+      "--target=tic6x-elf" "--enable-languages=c" "--without-headers" "--disable-nls" "--disable-shared"
+      "--disable-threads" "--disable-libssp" "--with-as=${tic6x-binutils}/bin/tic6x-elf-as"
+      "--with-ld=${tic6x-binutils}/bin/tic6x-elf-ld"
+    ];
+    buildFlags = [ "all-gcc" ];
+    installTargets = [ "install-gcc" ];
+    dontStrip = true;
+  };
+
   gcc-2_95_3 = (gcc {
     ver = "2.95.3";
     srcs = [ gcc-2_95-qnx-src ];

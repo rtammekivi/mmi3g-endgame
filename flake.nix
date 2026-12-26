@@ -26,6 +26,8 @@
             BINUTILS_2_15 = tc.binutils-2_15;
             BINUTILS_2_16_1 = tc.binutils-2_16_1;
             BINUTILS_2_17 = tc.binutils-2_17;
+            BINUTILS_TIC6X = tc.tic6x-binutils;
+            GCC_TIC6X = tc.tic6x-gcc;
             GCC_2_95_3 = tc.gcc-2_95_3;
             GCC_2_95_3_QNX_NTO = tc.gcc-2_95_3-qnx-nto;
             GCC_2_95_QNX_SRC = tc.gcc-2_95-qnx-src;

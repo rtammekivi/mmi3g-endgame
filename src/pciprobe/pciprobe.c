@@ -11,6 +11,7 @@
 #include <sys/syspage.h>
 #include <hw/pci.h>
 #include "gf.h"
+#include "../NvDspCodecs/pcipic/pcipic.h"
 
 typedef struct _gf_context *gf_context_t;
 int gf_context_create(gf_context_t *pcontext);
@@ -58,6 +59,8 @@ int gf_draw_rect(gf_context_t context, int x1, int y1, int x2, int y2);
 #define SCHED_DEBUG_PTR 8416
 #define FREE_START 0x809eac00u
 #define FREE_END 0x80f00000u
+#define ROOM_END 0x80020000u
+#define PICTURE_WAIT_US 30e6
 
 struct sched_channel {
     uint8_t valid;
@@ -387,7 +390,8 @@ static int drawn_at(gf_context_t ctx, volatile uint32_t *p, int w, int h, uint32
     return !bad;
 }
 
-static int speed_vram(unsigned pictures)
+static int with_vram(int width, int height, unsigned need, int (*use)(volatile uint8_t *, uint32_t, unsigned, const char *),
+                     unsigned pictures, const char *path)
 {
     gf_dev_t gdev;
     gf_dev_info_t dinfo;
@@ -402,7 +406,7 @@ static int speed_vram(unsigned pictures)
         printf("gf_dev_attach failed\n");
         return -1;
     }
-    if (gf_surface_create(&surf, gdev, 512, 320, GF_FORMAT_BGRA8888, NULL,
+    if (gf_surface_create(&surf, gdev, width, height, GF_FORMAT_BGRA8888, NULL,
                           GF_SURFACE_CREATE_CPU_LINEAR_ACCESSIBLE | GF_SURFACE_CREATE_PHYS_CONTIG |
                           GF_SURFACE_CREATE_2D_ACCESSIBLE) != GF_ERR_OK) {
         printf("no graphics surface\n");
@@ -416,8 +420,8 @@ static int speed_vram(unsigned pictures)
     pci = (uint32_t)info.paddr;
     if (pci < vram_size)
         pci += vram_base;
-    if (info.paddr >> 32 || info.stride != info.w * 4 || info.stride * info.h < PICTURE + 4 || pci < vram_base ||
-        pci - vram_base > vram_size - DEST_SIZE || pci & 3) {
+    if (info.paddr >> 32 || info.stride != info.w * 4 || info.stride * info.h < need || pci < vram_base ||
+        pci - vram_base > vram_size - info.stride * info.h || pci & 3) {
         printf("surface is not where a transfer may go, skipped\n");
         goto out;
     }
@@ -434,13 +438,192 @@ static int speed_vram(unsigned pictures)
         goto out;
     }
     printf("graphics memory buffer at %08x\n", pci);
-    r = speed("graphics memory", p, pci, pictures);
+    r = use(p, pci, pictures, path);
 out:
     if (ctx)
         gf_context_free(ctx);
     gf_surface_free(surf);
     gf_dev_detach(gdev);
     return r;
+}
+
+static int speed_vram(volatile uint8_t *p, uint32_t pci, unsigned pictures, const char *path)
+{
+    return speed("graphics memory", p, pci, pictures);
+}
+
+static volatile void *dsp_ptr(uint32_t addr)
+{
+    return window + (addr - SDRAM);
+}
+
+static int window_ok(void)
+{
+    if ((host_regs[HOST_DSPP / 4] & 0x3ff) == SDRAM >> 22)
+        return 1;
+    printf("another program moved the DSP window\n");
+    return 0;
+}
+
+static uint32_t room_sum(unsigned *used)
+{
+    volatile uint32_t *p = dsp_ptr(PCIPIC_CTL);
+    unsigned i, n = (ROOM_END - PCIPIC_CTL) / 4;
+    uint32_t sum = 0;
+
+    *used = 0;
+    for (i = 0; i < n; i++) {
+        uint32_t v = p[i];
+
+        sum = (sum << 1 | sum >> 31) ^ v;
+        *used += v != 0;
+    }
+    return sum;
+}
+
+static void room(void)
+{
+    volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
+    unsigned used, again;
+    uint32_t sum;
+
+    if (!window_ok())
+        return;
+    if (state->magic == PCIPIC_MAGIC) {
+        printf("pcipic: %u pictures, %u sent, %u skipped, %u dropped, %u failed, longest %u ms\n", state->pictures,
+               state->sent, state->skipped, state->dropped, state->failed, state->longest_ms);
+        return;
+    }
+    sum = room_sum(&used);
+    delay(1000);
+    printf("no pcipic in this DSP image; %08x-%08x: %u words not zero, sum %08x, %s within a second\n", PCIPIC_CTL,
+           ROOM_END, used, sum, room_sum(&again) == sum ? "unchanged" : "CHANGED");
+}
+
+static int save_picture(volatile uint8_t *p, const char *path)
+{
+    unsigned at, len;
+    char buf[4096];
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+    if (fd < 0) {
+        printf("%s: %s\n", path, strerror(errno));
+        return -1;
+    }
+    for (at = 0; at < PCIPIC_BYTES; at += len) {
+        len = PCIPIC_BYTES - at < sizeof(buf) ? PCIPIC_BYTES - at : sizeof(buf);
+        memcpy(buf, (void *)(p + at), len);
+        if (write(fd, buf, len) != (int)len) {
+            printf("%s: %s\n", path, strerror(errno));
+            close(fd);
+            return -1;
+        }
+    }
+    close(fd);
+    return 0;
+}
+
+static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const char *path)
+{
+    volatile struct pcipic_ctl *ctl = dsp_ptr(PCIPIC_CTL);
+    volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
+    volatile struct pcipic_status *status = (volatile struct pcipic_status *)(p + PCIPIC_BUFFERS * PCIPIC_BYTES);
+    unsigned i, got = 0, missed = 0, unwritten = 0, seq = 0, index = 0, wait, wait_sum = 0, wait_max = 0;
+    unsigned failed = state->failed, dropped = state->dropped, skipped = state->skipped, t_last, first = 0;
+    double gap, gap_max = 0, total = 0;
+    int ok = 1;
+
+    memset((void *)p, 0xa5, PCIPIC_BUFFERS * PCIPIC_BYTES);
+    memset((void *)status, 0, sizeof(*status));
+    if (!window_ok())
+        return -1;
+    ctl->magic = 0;
+    for (i = 0; i < PCIPIC_BUFFERS; i++)
+        ctl->buffer[i] = pci + i * PCIPIC_BYTES;
+    ctl->status = pci + PCIPIC_BUFFERS * PCIPIC_BYTES;
+    ctl->beat++;
+    ctl->magic = PCIPIC_MAGIC;
+    t_last = now();
+    while (!stopped && got < pictures) {
+        uint32_t s;
+
+        if (!(ok = window_ok()))
+            break;
+        ctl->beat++;
+        delay(1);
+        gap = us_since(t_last);
+        s = status->seq;
+        if (s == seq) {
+            if (gap > PICTURE_WAIT_US) {
+                printf("no picture for %.0f s\n", PICTURE_WAIT_US / 1e6);
+                break;
+            }
+            continue;
+        }
+        t_last = now();
+        index = status->index;
+        wait = status->started_ms - status->decoded_ms;
+        if (index >= PCIPIC_BUFFERS) {
+            printf("picture %u names buffer %u\n", s, index);
+            ok = 0;
+            break;
+        }
+        if (got) {
+            missed += s - seq - 1;
+            total += gap;
+            gap_max = gap > gap_max ? gap : gap_max;
+        } else {
+            first = s;
+        }
+        seq = s;
+        wait_sum += wait;
+        wait_max = wait > wait_max ? wait : wait_max;
+        got++;
+    }
+    if (window_ok())
+        ctl->magic = 0;
+    else
+        ok = 0;
+    delay(300);
+    if (got && ok) {
+        volatile uint32_t *w;
+
+        index = status->index < PCIPIC_BUFFERS ? status->index : index;
+        w = (volatile uint32_t *)(p + index * PCIPIC_BYTES);
+        for (i = 0; i < PCIPIC_BYTES / 4; i++)
+            unwritten += w[i] == 0xa5a5a5a5;
+        printf("%u pictures from number %u, %u not seen, %.1f a second, longest gap %.1f ms\n", got, first, missed,
+               got > 1 ? (got - 1) / (total / 1e6) : 0, gap_max / 1000);
+        printf("decoded to start of transfer: %.1f ms average, %u longest; transfer: %u ms longest since the DSP started\n",
+               (double)wait_sum / got, wait_max, state->longest_ms);
+        printf("last picture in buffer %u, %u words never written\n", index, unwritten);
+    }
+    printf("skipped %u, dropped %u, failed %u\n", state->skipped - skipped, state->dropped - dropped,
+           state->failed - failed);
+    if (got && ok && path && save_picture(p + index * PCIPIC_BYTES, path))
+        ok = 0;
+    return got && ok && !unwritten && state->failed == failed ? 0 : -1;
+}
+
+static int receive_vram(unsigned pictures, const char *path)
+{
+    volatile struct pcipic_ctl *ctl = dsp_ptr(PCIPIC_CTL);
+    volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
+    uint32_t beat;
+
+    if (!window_ok())
+        return -1;
+    if (state->magic != PCIPIC_MAGIC) {
+        printf("this DSP image cannot send pictures\n");
+        return -1;
+    }
+    beat = ctl->beat;
+    delay(PCIPIC_LEASE_MS + 100);
+    if (ctl->beat != beat) {
+        printf("another program receives the pictures\n");
+        return -1;
+    }
+    return with_vram(1024, 424, PCIPIC_BUFFERS * PCIPIC_BYTES + sizeof(struct pcipic_status), receive, pictures, path);
 }
 
 static void print_range(uint32_t from, uint32_t to, int filled, uint32_t fill)
@@ -514,27 +697,31 @@ static int memory(const char *path)
 
 static void usage(void)
 {
-    printf("usage: pciprobe [-s] [-m] [-f] [-n pictures] [-o file]\n"
+    printf("usage: pciprobe [-s] [-m] [-r] [-f] [-n pictures] [-o file]\n"
            "  no option  list the PCI devices and the DSP's transfer state, writes nothing\n"
            "  -s         time the DSP writing pictures to main memory, then to graphics memory\n"
            "  -m         read the DSP memory that looks unused, -o saves it\n"
+           "  -r         receive decoded pictures from a DSP image with pcipic, -o saves the last one (I420)\n"
            "  -f         accept open DSP channels as long as they carry nothing\n"
-           "  -n         pictures for -s, 50 by default\n");
+           "  -n         pictures for -s and -r, 50 by default\n");
 }
 
 int main(int argc, char **argv)
 {
-    int c, do_speed = 0, do_memory = 0, pictures = 50, r = 0;
+    int c, do_speed = 0, do_memory = 0, do_receive = 0, pictures = 50, r = 0;
     const char *path = NULL;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
-    while ((c = getopt(argc, argv, "smfn:o:")) != -1) {
+    while ((c = getopt(argc, argv, "smrfn:o:")) != -1) {
         switch (c) {
         case 's':
             do_speed = 1;
             break;
         case 'm':
             do_memory = 1;
+            break;
+        case 'r':
+            do_receive = 1;
             break;
         case 'f':
             allow_open = 1;
@@ -550,7 +737,7 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    if (pictures < 1 || pictures > 5000 || optind != argc) {
+    if (pictures < 1 || pictures > 5000 || optind != argc || (do_receive && (do_speed || do_memory))) {
         usage();
         return 2;
     }
@@ -567,6 +754,10 @@ int main(int argc, char **argv)
     if (attach() || find_sched())
         return 1;
     report();
+    if (do_receive)
+        r = receive_vram(pictures, path);
+    else
+        room();
     if (do_memory || do_speed) {
         idle_count = channel_transfers();
         delay(1000);
@@ -576,8 +767,8 @@ int main(int argc, char **argv)
     if (do_speed && !r)
         r |= speed_host(pictures);
     if (do_speed && !r)
-        r |= speed_vram(pictures);
-    if (do_memory || do_speed)
+        r |= with_vram(512, 320, PICTURE + 4, speed_vram, pictures, NULL);
+    if (do_memory || do_speed || do_receive)
         report();
     return r ? 1 : 0;
 }
