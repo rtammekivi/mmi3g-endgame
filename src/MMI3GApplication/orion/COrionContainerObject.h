@@ -119,8 +119,10 @@ struct SOrionTableDescription {
 };
 
 struct SOrionContainerTable {
-    char m_0[8];
+    UInt32 m_objectAmount;
+    UInt32 m_totalObjectAmount;
     UInt32 m_index;
+    UInt16 m_tableIndex;
 };
 
 struct SOrionComposite {
