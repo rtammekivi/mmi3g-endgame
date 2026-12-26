@@ -174,14 +174,8 @@ functions go to C one file each (`research/videotest.md`).
 The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
 functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
 
-## Harman ifs-root binaries still copied from stock
+## Out of scope
 
-`make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
-verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
-to C unit by unit, with a `research/<name>.md` for its notes.
-
-- Harman resource managers and drivers: `eject-cd` (`usr/sbin`).
-
-Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
+NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
 `devf-generic`, `devf-ram`, `netstat`, `devc-sersci`; openQNX's `showmem`), IBM J9 and third-party libraries.
