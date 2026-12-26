@@ -184,8 +184,8 @@ arrive within one frame period.
 
 ## Picture over PCI instead of the video port
 
-Desk study of 2026-12-25; `src/pciprobe` measures it on the car (below), not run there yet. The way from a decoded picture to the last captured
-line takes about 67 ms through the video port (0-33 ms to the next field 1, 17 ms lead, 33 ms for two fields). The
+Desk study of 2026-12-25, measured on the car with `src/pciprobe` on 2026-12-26 (below). The way from a decoded
+picture to the last captured line takes about 67 ms through the video port (0-33 ms to the next field 1, 17 ms lead, 33 ms for two fields). The
 DSP could write the picture into graphics memory instead.
 
 What is there already:
@@ -198,7 +198,8 @@ What is there already:
   host to DSP, 1 DSP to host, dspwatch's "DSP Push") and a priority (+156, 1 first, up to 5). Audio shares it, so
   pictures belong on a lower priority. Writing the registers past the scheduler would break its transfers.
 - Transfers that follow each other without a timer: the MASTEROK interrupt handler (0x807967b4, registered in
-  0x807c6348) calls the scheduler itself.
+  0x807c6348) calls the scheduler itself. The submit routine enables the interrupt after the start and does not clear
+  PCIIS first, so whoever else uses the engine must clear bits 6, 2 and 1, or the next transfer looks finished at once.
 - The graphics chip, the DSP, the USB host and the FPGA are devices on one PCI bus. io-media has the whole graphics
   memory mapped linearly (`nvma_mem_alloc.cc`: address = `d->base` + offset), so a surface's PCI address is the
   chip's memory BAR plus that offset.
@@ -208,15 +209,16 @@ What is there already:
   repack each picture first.
 - The hook in the DSP: 0x807b1758, the H264BP wrapper's call that queues a finished picture (0x807b46c0).
 
-Speed: the USB host (ISP1561) is a 33 MHz part, so the bus most likely runs at 33 MHz. TI measured 133 MB/s for
-writes at that clock (SPRA965, idle bus, the DSP as target), which makes 4.4 ms the floor for 576 KB. With repacking
-and a shared bus 8-15 ms is an estimate. 30 pictures a second are 17 MB/s, at least 13% of the bus.
+Speed, on the car with Android Auto stopped: 500 pictures of 576000 bytes to graphics memory took 6.18 ms on average,
+5.87 at best and 9.50 at worst (93 MB/s), no wrong words in the last one; to main memory 6.14, 5.88 and 11.96 ms.
+Nine transfers per picture, gaps between them not counted. Only the graphics chip reports itself 66 MHz capable, so
+the bus runs at 33 MHz. 30 pictures a second are 17 MB/s, about a fifth of what the bus gave. Repacking comes on top.
 
 Not settled:
 
-- Room for the repacked picture (645 KB) and the code. The heaps are 0x80f00000 (2 MB) and 0x81100000 (15 MB); from
-  0x809eab24 to 0x80f00000 no load record and no constant address was found, which does not prove it unused.
-- Whether the graphics chip takes long bursts from another device.
+- Room for the repacked picture (645 KB) and the code. The heaps are 0x80f00000 (2 MB) and 0x81100000 (15 MB).
+  0x809eac00-0x80f00000 has no load record and no constant address, but it is not blank on the car after an Android
+  Auto session: long runs of values that look like picture samples. Who writes there, and whether still, is open.
 - Audio while pictures are being sent.
 - Telling io-media. A sequence word written after the picture, to the same memory, cannot arrive before it; io-media
   would poll it once a millisecond as it polls the VIP now.
@@ -251,5 +253,8 @@ nothing is flashed. `make out/build-hnav/pciprobe/pciprobe hnav` builds it; it i
 Tested in the emulator with a stand-in for the DSP (its DM642 runs no code), so its speeds mean nothing. Audio from the DSP
 during a transfer cannot be tested with it.
 
-Order of work: the three runs above; then a DSP image that sends real pictures with audio playing; the display path
-only if both are good, behind a switch with the video port as the way back.
+Android Auto: `touch /tmp/aad.hold; slay aad` closes its two channels (both unit to DSP); `rm /tmp/aad.hold` starts it
+again, and the phone then has to be replugged.
+
+Order of work: `-s` again with a moving map and the radio; then a DSP image that sends real pictures with audio playing; the display path
+only if that is good, behind a switch with the video port as the way back.

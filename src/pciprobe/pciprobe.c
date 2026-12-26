@@ -34,6 +34,7 @@ int gf_draw_rect(gf_context_t context, int x1, int y1, int x2, int y2);
 #define REG_PCIMA 0x14
 #define REG_PCIMC 0x18
 #define REG_CCNT 0x24
+#define IS_MASTER_DONE 0x46
 #define START_WRITE 1
 #define START_MASK 7
 
@@ -233,8 +234,8 @@ static void report(void)
            sched->last_run, sched->transfers, sched->errors, sched->watchdog, sched->active);
     for (i = 0; i < 32; i++)
         if (sched->channel[i].valid)
-            printf("channel %u open: DSP to %s, %u transfers, %u errors\n", i,
-                   sched->channel[i].bits & 4 ? "unit" : "DSP", sched->channel[i].transfers, sched->channel[i].errors);
+            printf("channel %u open: %s, %u transfers, %u errors\n", i,
+                   sched->channel[i].bits & 4 ? "DSP to unit" : "unit to DSP", sched->channel[i].transfers, sched->channel[i].errors);
 }
 
 static int engine_free(void)
@@ -258,6 +259,14 @@ static int engine_free(void)
     return 1;
 }
 
+static void clear_done(void)
+{
+    uint32_t done = reg(REG_PCIIS) & IS_MASTER_DONE;
+
+    if (done)
+        regs[REG_PCIIS / 4] = done;
+}
+
 static double transfer(uint32_t dsp, uint32_t pci, unsigned len)
 {
     unsigned t0, t;
@@ -265,6 +274,7 @@ static double transfer(uint32_t dsp, uint32_t pci, unsigned len)
 
     if (stopped || !engine_free())
         return -1;
+    clear_done();
     regs[REG_DSPMA / 4] = dsp;
     regs[REG_PCIMA / 4] = pci;
     t0 = now();
@@ -274,6 +284,7 @@ static double transfer(uint32_t dsp, uint32_t pci, unsigned len)
             printf("transfer %08x to %08x stuck: PCIMC %08x CCNT %08x PCIIS %08x, flushed\n", dsp, pci, reg(REG_PCIMC),
                    reg(REG_CCNT), reg(REG_PCIIS));
             regs[REG_PCIMC / 4] = 0;
+            clear_done();
             return -1;
         }
         for (t = now(); us_since(t) < 10;)
@@ -282,8 +293,10 @@ static double transfer(uint32_t dsp, uint32_t pci, unsigned len)
     us = us_since(t0);
     if (reg(REG_CCNT) & 0xffff) {
         printf("transfer %08x to %08x ended early: CCNT %08x PCIIS %08x\n", dsp, pci, reg(REG_CCNT), reg(REG_PCIIS));
+        clear_done();
         return -1;
     }
+    clear_done();
     return us;
 }
 
