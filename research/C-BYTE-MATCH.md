@@ -13134,3 +13134,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - Two registers swapped by a close global-allocation priority: put the block's condition in an inline predicate
   (`gt_is_field(s)`, `gt_is_frame(s)`) or the statement in an inline helper taking a pointer (`gt_adjust(&mvc, mode)`); both
   change block frequencies and reference counts, not the code (`nv_h264_direct_temporal.cc`, 87 to 0).
+- **All reload registers of a function shifted**: reload rotates through the registers spilled anywhere in it, so one extra
+  spill register in a late block changes the first one. Count `Using reg N` in the `.greg` dump of a good and a bad draft.
+- `ld`-style normalized compares hide operand roles: `mov #1,rX; and a,rX` against `mov #1,rX; and rX,a` is a different source
+  (`h = (a & 8) ? 1 : 0;` against `(a >> 3) & 1`, `nv_ts_parser_input.cc`, 189 to 0).

@@ -1859,12 +1859,11 @@ they wait for a separate agent with a fresh approach.
   `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
   slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`
   multiplier and the list offset into the original's r13/r4.
-  `CNvTransportParser` section handlers (0x81abf80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  `CNvTransportParser` section handlers (0x81acd60..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. The C2/C1 constructor is
   `nv_ts_parser_ctor.cc`: its member list (NIT/SDT/PAT/PMT infos, the two `new[]` tables as a `CNvArray<T>` whose
   `operator T *()` gives the `this + 0x5c` loads) is the full parser layout; an unused `char[4]` local supplies a
-  frame word below the function context that the allocator temporaries alone don't. Roles: 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
-  discontinuity traces) and 0x81acd60 PMT, with
+  frame word below the function context that the allocator temporaries alone don't. Roles: 0x81acd60 PMT, with
   the inline trace-logger init and a frame pointer for the stack-argument trace calls. NIT and SDT are
   `nv_ts_parser_nit.cc` and `nv_ts_parser_sdt.cc`: one `if (!current || (version == old && number == last))
   return 0`, the descriptor helper without the `Skip`, which the caller does with its own length, the entry's `-1`
@@ -1880,31 +1879,11 @@ they wait for a separate agent with a fresh approach.
   after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
   orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
   difference.
-  **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_ts_parser_input.cc` (packet loop, `FUN_081abf80`, 588 of 880 halfwords differ, same size): the frame
-  and block layout match. What fixed them: `pkt` declared at function scope (inside the loop its landing pad puts
-  the SjLj dispatch label in the loop and loop.c skips it; the original hoists `this + 0xbc` into slot 168), a
-  `while ((p = FindSync(p, &n)) != 0 && n > 187)` loop with an empty inline destructor on the packet for the
-  cleanup-only LSDA, the PTS/DTS flag tests as inline functions taking the payload (`&pts` then stays an
-  `ADDRESSOF` and gets the slot before `n`), `(p[7] & 0x80) != 0` for the `mov.b; shld #-31` flag,
-  `__builtin_expect(c & 1, 0)` for the out-of-line timestamp blocks, signed `long long` PCR fields, `int`
-  listener callbacks, and the bad-packet `continue` arm. Left: register and reload choices from the loop head on
-  (`FindSync` in r13, the `r15 + 64` bases), the trace init at the `pid == 2` site keeping the guard address in a
-  call-saved reload register across `_Znaj` (the original reloads it, as at the other two sites), and the DI zero
-  for `pts`/`dts` that loop.c hoists here (the original shares one pair). A `for` loop with the step in the
-  header, and `__builtin_expect` sweeps over the other conditions, were worse.
-  hp12 (ld.py 420/169 to 228/68): the section-filter call reads `m_pids` into a pointer local, `T **pids = m_pids; if
-  (pids[pkt.pid]) { T *f = pids[pkt.pid]; f->OnPacket(&pkt); }`, which gives the original's `pid * 4` in r0 and
-  `mov.l @(r0,r7)`; the bad-packet arm is now `goto next;` to a label before the shared `p += 188; n -= 188;` (the
-  original's `bt` goes straight to the tail; the copied arm crossjumped only partly); `nv_pes_ts` computes `b` from
-  `p[1..2]` before `c` from `p[3..4]` (the `mov.b @r2+` chain); `m_x3c = 0` after `m_started = 1`, `pts`/`dts`
-  declared after the flags, plain `pkt.pid == 2`. Left: the timestamp sums' registers and order (the original sets
-  `mov #1` for `& 1` after the adds) and the FindSync register (r13 against r9). `(a & 8) >> 3` for the high bit,
-  split `hi`/`lo` locals, `|` for the low sum and `unsigned char a` are worse.
   **Hard-parked.** Rounds h2, h4, h13, hp12, hp28. `park/nv_ts_parser_eit.cc` (`ParseEIT`, `FUN_081af060`, 815 of 1184 halfwords differ, first at +0x18; hp28: `NvTsSection *const s`, 800 to 794 over the whole span): frame,
   literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
   rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
   `len`/`br` locals, `int` vs `unsigned` for `len` and `k`, a 16-flag sweep and a shift-based BCD decode (876) don't
-  help. Swap and flip sweeps: `nv_ts_parser_input.cc` 588 to 570.
+  help.
   hp12: the generic move/type/expect/launder sweep found nothing (586 ld.py lines).
   h13: the original's `s` spill comes after the function-context personality store, so in its RTL the parameter copy
   sits after the SjLj setup. Moving the draft's `"+r"` launder from `f` to `s` is 801 (alignment-robust 579 against
