@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -ffunction-sections -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: _ZN7CHBListI7SGPointEixEi=0x08c8fbb0 _ZN30CGAtlasGetContainersInAreaTask7deliverEy=0x08c8fdfc _ZThn4_N30CGAtlasGetContainersInAreaTask7deliverEy=0x08c8fdf0 _ZN7CHBListI18SGContainerElementE6insertEiiPKS0_=0x08c8f5d4 .rodata=0x0980c9b8 */
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CGAtlasTasks.h"
