@@ -605,6 +605,7 @@
 0809352c src/SSSProcess/saip/SAIP_SetSSEParamCB.c
 08093638 src/SSSProcess/saip/SAIP_SetEventCB.c
 08093778 src/SSSProcess/saip/SAIP_StartDebugCB.c
+08093890 src/SSSProcess/saip/SAIP_GetVersionCB.c
 08093ba8 src/SSSProcess/saip/SAIP_GetSSEParamCB.c
 08093e28 src/SSSProcess/saip/SAIP_DeInit.c
 08093eec src/SSSProcess/saip/SAIP_Init.c
