@@ -888,6 +888,57 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv`, `opAbs` in `CDiagState.cc`) combine
   `self->value(-1)` over a `TList<CIOSObject *>` of operands; `CValue` slots 36/37/41/42/43 are `asBool`,
   `asFloat`, `isNumeric`, `equals`, `greater`. `CDiagState::check` (0x8088e94, draft in `src/ndr/park/CDiagState.cc`): 240 of 252 on a
-  first draft; `mFail.greater(v)` is a direct (devirtualised) call on the member. The table dispatch at 0x80883fc
-  starts mid-function in the bodies and is not written.
+  first draft; `mFail.greater(v)` is a direct (devirtualised) call on the member. `COperator::evaluate` (0x80883f8,
+  listed as 0x80883fc in `ndr.bodies`) matched 0/84 in `CDiagState.cc` with devirtualised
+  `CIOSErrorObject::value(-1)` on `default:`.
+
+### Parked retry notes (neon3)
+- `CIFFDataBlock::Next` (0x807a2b0): down to 70 of 112 (exact size 112, `out/CIFFDataBlock_Next.cc`) with
+  `GetSize()` as `unsigned short s = 4; if (mCur != 0) s += mCur->len; return s;` (88/112 with 3 early `if`s
+  and single `mCur = e;` after `if (a != 0)`). Ruled out: inline `isValid`/`hasNext`, `bool ok`, `-fno-web`,
+  `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`; remaining gap is why the original does not keep a callee-saved
+  zero (`r11`) and reloads `mDecBuf` after `mIndex >= mDecHdr->count`.
+- `GyroKalman::GpsPosition` (0x8076144): down from 174 to 133 of 884 (exact size 884, `out/GyroKalman_GpsPosition.cc`)
+  by replacing `goto second/check` with `if (m298 != 0 || m44c != 0) { if (m44c != 0) ... else ... }`; first 247
+  insns match byte-for-byte. Left: `regrename` shift starting at +248 (`r5` vs `r1` for `m298`) and `mov.w #0x444,r9`
+  before `sqrtf` at +828. Ruled out: flipping `m480`, `mScaleSum2`, `d2 > lim0`, `mPolarityOk`, `lim2`, `mGain`
+  direct/ternary/if-else, `int`/`short lim`, else-branch locals and store orders.
+- `CGpsCheck::Reset` (0x80796d8): down from 32 to 9 of 52 (`out/CGpsCheck_Reset.cc`) using `int zero = 0;` (no
+  `register __asm__`), `GpsResetSub *s = (GpsResetSub *)&mGps.m_x2c;`, `s->x2e = zero; s->x40 = zero;` ahead of
+  `m_resValid`. All 52 instructions and registers match; only `add #64,r7` (1 insn late) and `mov.l &senPhalanx,r3`
+  (6 insns late) scheduling in `sched2` remain. Ruled out: all 24 permutations of `x2e/gstValid/x2a/resValid`,
+  `s48` store positions, moving `resValid` after `x34..satValid`, `-fschedule-insns`, `-fno-web`,
+  `-frerun-cse-after-loop`, `-fregmove`. `CGpsCheck::Init` (0x80792b8): moving `long` stores before `short`s or
+  `int zero = 0;` worsens from 36/80 to 40-92/80.
+- `encodeId` (0x8081600): 34 of 44 default, 27 of 44 with `-fregmove` (exact size 44, `out/encodeId.cc`); remaining
+  diff is copying `r5 -> r2` in `bf.s` delay slot and two `and #63,r0` instead of `mov #63,r7; and r3,r7`. Ruled
+  out: `+` vs `|`, parenthesisation, `id >>= 6`, bitfields, `-O1`/`-Os`/`-O3`/`-fno-schedule-insns2`.
+- `CValue::CValue(unsigned, unsigned)` (0x80487c0, list ctor): down to 23 of 106 (exact size 106, `out/CValue_listCtor.cc`)
+  with `CValueHeader *h = mHdr; unsigned n = h ? h->size + 8 : 0; memcpy((char *)h + n, ...)` (39/106 with `unsigned
+  zero = 0;` at function top and a `for` loop). Loop body matches byte-for-byte; left are `mov.l r6,@(8,r14)` 2 insns
+  early and `mHdr->size = 4;` before `cmp/hs` instead of in `bt.s`'s delay slot. Ruled out: `static inline` helpers,
+  `while`/`do-while`, local copies of `count`/`elemSize`, `-frerun-cse-after-loop`, `-fno-web`, `-fno-unswitch-loops`,
+  `-fschedule-insns`, `-fno-schedule-insns2`, `-fstrict-aliasing`.
+- `CTextParser::parseList` (0x806bb28) and `parseIdList` (0x806bd70): down from 79/98 and 89/96 to 28 of 102 (with
+  `-fno-rerun-cse-after-loop`, `out/CTextParser_parseList.cc`) and 30 of 98 (default flags, `out/CTextParser_parseIdList.cc`)
+  using early `return -1;` guards and `int n = 0;` after the 3rd `token` call. Left: ours copies `&strtol` to `r12`
+  and puts `t` in `r13`, whereas the original puts `t` in `r11`/`r10`, clobbers `r9` (`&strtol`) with `n = 0`, and
+  reloads `&strtol` into `r13` at loop entry. Ruled out: `while` vs `do-while`, `t[4 + n]` vs `*++q`, `TokList`
+  struct, `-fweb`, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`.
+- `CInLVM::initializeLVM` (0x8055ac8): `snprintf` in the park draft was missing its first `%s` arg `tok[0]` (5 args:
+  `tok[0], tok[1], mVariant, tok[0], user`); fixing that + `-fno-rerun-cse-after-loop -fno-if-conversion
+  -fno-cse-skip-blocks` drops it from 212/304 to 41 of 304 (exact size 304, `out/CInLVM_initializeLVM.cc`). Left:
+  `regrename` after `sendCommand` (`r2/r1/r7/r9` vs `r9/r8/r11/r3`) and `e.type() != 10` calling `~CValue` inline
+  instead of crossjumping to `0x8055b6a`. Ruled out: nesting `if (e.type() == 10)` (306 hw), flipping
+  `if (list.type() != 9)`, duplicating `debugStd`, `sendCommand` return local.
+- `GyroKalman::InitNoise` (0x8074760): `bb-reorder` duplicates the 37-insn `mQ[0..5]` + `mMode == 1` body into the
+  `gGyroExternal == 0` arm (144 hw vs 112); `-fno-reorder-blocks` drops to 83 of 110 with `if/else` on `mQ[0]`,
+  leaving `&mQ[0..2]` CSE'd into `r6/r7/r3` instead of `@(r0,r4)`. Ruled out: ternary/`if`/`else`, `mQ[4]=mQ[5]=1.0f`,
+  `*=`, CSE/web/unswitch/if-conversion/crossjumping flags.
+- `CBinaryParser::init` (0x806b3e4), `CConfig::convertConfig` (0x806949c), `CCommandProcessor::processOperation`
+  (0x8069b80), `cfgTrim` (0x806d2c4), `CIOSRoot::start` (0x8048b50), `CInLVM::split` (0x8053e8c), `CDrLogCodec::Begin`
+  (0x8067250), `CDrFrame::convert` (0x8063f6c), `CBinaryParser::readStr2`/`readStr4` (0x806b530/0x806b59c),
+  `CTimerList::add` (0x8043b00), `CSensorPhalanx::Mode` (0x8072884), `mcCmdSetLevel` (0x806e22c), `CResMgr::devctl`
+  (0x8082d3c), `CValueQueue::write` (0x808782c): flag sweeps (`-fweb`, `-fno-rerun-cse-after-loop`,
+  `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, C vs C++) and minor structural variants did not close their gaps.
 

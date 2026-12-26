@@ -13237,3 +13237,27 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   multiplication written in place (`s->ms * 10000 + t`) keeps the loaded pair as one block-local pseudo in `r7:r8`;
   the same product through an inline helper (`ms_to_100ns(s->ms) + t`) frees `r8:r9` for the variable
   (`nv_src_g_seek.cc`, 232 to 107).
+- **Flipping `if (cond) A; else B;` to `if (!cond) B; else A;` when `bb-reorder` emits both arms in the same order**:
+  reversing the source arms changes `regrename`'s CFG traversal order and shifts its round-robin LRU register picks
+  across later blocks (`mcAddCommand`, `CWheelSensor::CheckAxes`, `CDirNode::insert`).
+- **Two branches (`cmp/gt; bt.s; tst; bt.s`) vs a folded `&` (`cmp/ge; movt; and`)**: an `int` local in `if (x < 100 && b)`
+  gets folded by `fold-const` into `(x <= 99) & b`; declaring `b` as `bool` blocks the fold (`CWheelSensor::CheckAxes`).
+- **Interleaved pointer increments (`r5 += 2`, `r7 += 2`) vs one bouncing pointer (`add #-30; add #32`)**: chained zero
+  stores `a = b = 0; c = d = 0;` keep two independent pointer pseudos (`CWheelSensor::CheckAxes`).
+- **`cmp/hi; subc; not; fcmp/gt; movt; and` vs `cmp/hs; movt; and`**: sequential updates `int ok = 1; if (c1) ok = 0;
+  if (c2) ok = 0;` trigger `ifcvt`'s `noce_try_store_flag_mask` (`CWScaleCalib::Set`).
+- **Evaluating a call into a local before storing to a member** (`short v = b->GetULong(); m = v != 0;`, or `char c = ...`
+  ahead of a variadic call): stops GCC from computing `&this->m` before the call and letting `reload_cse_move2add` derive
+  it from a caller-saved register (`GyroKalman::Load`, `mcCmdShowLevels`, `mcShowBuffers`).
+- **Direct `mHead = new T(...);` vs `T *n = new T(...); mHead = n;`**: direct assignment to the member inverts the `new`
+  null check (`bf.s` to ctor out-of-line) and duplicates `mHead = r; mCount++;` into both arms (`CIDNodeList::add`,
+  `CDirNode::insert`).
+- **Stacked `case A: case B:` labels vs separate identical `case` bodies in a `switch`**: stacked labels create one CFG
+  edge (`1/N`), while separate identical bodies that crossjump-merge sum their edge probabilities (`2/N`, `3/N`) and change
+  both `bb-reorder` block placement and which twin jumps to the other (`sensorMsgSize`, 96 to 0).
+- **C++ `||` chains emitting `extu.b` after `or` where firmware omits it**: wrapping the sub-expression in a
+  `static inline int` helper keeps the value in `SImode` instead of C++ `QImode` `bool` (`CDirNode::segment`).
+- **Single zero register shared across `mov.w` and `mov.l` stores**: `int zero = 0;` reuses one SImode zero across both
+  HImode and SImode stores without needing `register __asm__` (`CGpsCheck::Reset`, 45 to 9).
+- **Reordering an inline helper's parameters**: changes argument evaluation order and keeps an address local in a register
+  without reloading `r14 + K` (`ubxFrameOk` in `navsensors_ubx.cc`).
