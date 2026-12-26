@@ -104,10 +104,10 @@ void hd_wpred16(hd_gdc *g, unsigned char *d, const unsigned char *s, int logwd, 
                 int ht) __asm__("FUN_0828b060");
 void hd_wpred16_bi(hd_gdc *g, unsigned char *d, const unsigned char *s0, const unsigned char *s1, int logwd, int w0,
                    int w1, int o0, int o1, int x0, int y0, int wd, int ht) __asm__("FUN_0828b160");
-void hd_add4(hd_gdc *g, unsigned char *p, short *b, unsigned char *d, int stride) __asm__("FUN_08285cc0");
-void hd_copy4(hd_gdc *g, unsigned char *p, unsigned char *d, int stride) __asm__("FUN_08285f20");
-void hd_addc(hd_gdc *g, unsigned char *p, short *b, unsigned char *d, int stride) __asm__("FUN_08285fa0");
-void hd_copyc(hd_gdc *g, unsigned char *p, unsigned char *d, int stride) __asm__("FUN_08286200");
+void hd_add4(hd_gdc *g, unsigned char *p, short *b, unsigned char *d, int stride) __asm__("_ZN19CNvH264decTransform12ReconLuma4x4EPKhPKsPhi");
+void hd_copy4(hd_gdc *g, unsigned char *p, unsigned char *d, int stride) __asm__("_ZN19CNvH264decTransform11CopyLuma4x4EPKhPhi");
+void hd_addc(hd_gdc *g, unsigned char *p, short *b, unsigned char *d, int stride) __asm__("_ZN19CNvH264decTransform14ReconChroma4x4EPKhPKsPhi");
+void hd_copyc(hd_gdc *g, unsigned char *p, unsigned char *d, int stride) __asm__("_ZN19CNvH264decTransform13CopyChroma4x4EPKhPhi");
 void hd_frame_d(hd_gdc *g) __asm__("FUN_082541c0");
 
 static inline int hd_clip(int v)
