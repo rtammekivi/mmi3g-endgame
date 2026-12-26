@@ -20,7 +20,7 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 ### Tested head units
 
-| Head unit | Boots |
+| Head unit | Tested |
 | --- | :---: |
 | A5 B8 Coupé (MU9307) | ✅ |
 | 4E0 035 666 J | ✅ |
