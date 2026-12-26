@@ -3931,18 +3931,6 @@ Parked functions, with the best attempt and what was ruled out:
 ## TMC device controllers and data handling (0x80d2000-0x80fffff, `tmc/`)
 
 - Parked:
-  - `080d39e0` (`CGTmcShmDevCtrl::responseTmcMessages`): the first test of the inner line loop compares a separate zero
-    (`mov #0,r2`) with the count, ours compares the counter. The rest needs `else { while (0) {} if (debug enabled) ... }`.
-    Ruled out: loop forms, the counter's scope and type, inline helpers, single flags. `080d5f4c` has the same shape.
-    The separate zero is a variable of its own that holds 0 when the line loop starts and is referred to again further down:
-    cse then keeps it as the register of the copied entry test (`C-BYTE-MATCH.md`, "First loop test against a zero of its own").
-    In the firmware it has one set and one use left at allocation, so its `mov #0` is put next to the compare. With
-    `int once = 0;` in the loop body and `while (once) {}` in the `else` branch the first cse makes the substitution, but the cse
-    run after gcse undoes it (`once` and `j` are in one block path, and gcse has folded the later use). A preset `int isDebug`
-    assigned from the second `isEnabled` keeps the substitution but also keeps a register (`mov #0,r9` per pass). Still open:
-    a shape where the zero is not known in the second cse run (a label between its set and the loop). Ruled out as well: the
-    zero declared at function scope, before the outer `if` or before the outer loop; the line dump as the `else` branch (block
-    order turns over); a second empty `while (once)` before the constructor, before or after the dump.
   - `080de2bc` (`CGTmcDataHandler::requestTmcData_Details`): same shape and the same separate zero in the inner line loop; the `else`
     branch also forms the address of the trace object again, ours keeps it in `r13`. All but 11 lines match. Ruled out: counter
     scope and type, do-while wrappers, inline helpers, references to the trace, `max-cse-path-length`, single flags.
