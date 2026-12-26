@@ -13372,3 +13372,10 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   references also raise the variable's allocation priority, `floor_log2(refs) * freq / live_length`.
 - **Hundreds of registers change after a small edit, with equal dumps up to combine**: the set of spill registers
   changed. Compare which registers the `Reloads for insn #` lines of the `.greg` dump use with those the firmware uses.
+- **A block of a condition chain placed before its first test and reached by a backward `bt.s`, its exits further up behind another block**: a
+  `while (a && b && ...) { ...; break; }` that runs at most once. The loop notes change the block frequencies and `bbro` moves the body; the
+  same tests as an `if` stay in source order (`announceManeuvers`, `082ae2f4`, 139 to 65).
+- **Boolean built with `subc; not; and rN` where `rN` was loaded with 1**: `bool isLocal = true; if (kind > 3) isLocal = false;` (if-conversion
+  masks the 1), not `kind <= 3` (`082ae2f4`).
+- **Index and loaded value in the same register, `r0`, where ours loads into `r2`**: one variable for both, `int distance = index; if (distance
+  > 0) distance = chain[distance - 1].m_distance;` (`082ae2f4`).
