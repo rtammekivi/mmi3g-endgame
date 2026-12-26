@@ -1,29 +1,3 @@
-int CTextParser::init()
-{
-    int r = -1;
-    mBuf = (char *)malloc(mSize + 1);
-    mCur = mBuf;
-    if (mBuf == 0) {
-        debugErr("CTextParser::init: required memory(%ld bytes) not available\n", mSize);
-        close(mFd);
-        return -1;
-    }
-    unsigned start = getTimeMs();
-    int n = read(mFd, mBuf, mSize);
-    close(mFd);
-    if (mSize == n) {
-        mBuf[mSize] = 0;
-        r = mPre.process(mBuf, mBuf);
-        mEnd = mBuf + r;
-        unsigned t = getTimeMs() - start;
-        debugErr("CConfig::read and preprocess ConfigFile: required time %ld ms.\n", t);
-        CTrace::instance()->point(0x578, 14);
-        CTrace::log(5, "CTextParser::init: required time %ld ms\n", t);
-    } else
-        debugErr("CTextParser::init: could not read the required amount of bytes\n");
-    return r;
-}
-
 int CTextParser::parseList(int *t, char *s)
 {
     char *end;

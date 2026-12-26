@@ -13430,3 +13430,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   in r0 or callee-saved registers belongs to a call that returns a value (`int setBytes`, `#define CVALUE_IMPL` in ndr), even when the result
   is unused. Then build the case order front to back: a case's registers depend only on the cases before it, so at each step keep the case that
   compares equal (ndr's `CProcessGPS_hfs::value`, 26 cases, 345 compiles).
+- **A failure exit after a null test laid out inline, with the success path behind it**: `if (p != 0) goto ok; fail...; return -1; ok: ...`.
+  The null test of a pointer is predicted false either way, but regrename sees the blocks in source order, so the failure block takes its
+  registers before the success path (ndr's `CBinaryParser::init`, `CTextParser::init`). Swap the arms of the later `if`/`else` too.

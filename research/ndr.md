@@ -767,11 +767,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   case 82 and the join first, then 16, 22, 49, default, 52, 83, 50, 48, 80, 55, 53; ours 49 first with the default
   in `bt` reach), which the source order of the cases does not move. `readStr4` (0x806b59c) 24 of
   68 with `int n = t->len1;` read back after the first `memcpy` (as in `readStr2`); the loop forms are worse.
-- `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
-  `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
-  predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.
-- `CTextParser` (draft `src/ndr/park/CTextParser.cc`): `init` (0x806b9b0) 104 of 126, the `malloc` null test
-  laid out the other way round as in `CBinaryParser::init`; the list readers 0x806bb28/0x806bd70 (first drafts). The
+- `CTextParser` (draft `src/ndr/park/CTextParser.cc`): the list readers 0x806bb28/0x806bd70 (first drafts). The
   tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
   compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
   the flow matches but ours spills the token pointer to the frame where the original keeps it in r12.
@@ -874,10 +870,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `gGyroExternal == 0` arm (144 hw vs 112); `-fno-reorder-blocks` drops to 83 of 110 with `if/else` on `mQ[0]`,
   leaving `&mQ[0..2]` CSE'd into `r6/r7/r3` instead of `@(r0,r4)`. Ruled out: ternary/`if`/`else`, `mQ[4]=mQ[5]=1.0f`,
   `*=`, CSE/web/unswitch/if-conversion/crossjumping flags.
-- `CBinaryParser::init` (0x806b3e4), `CConfig::convertConfig` (0x806949c), `CCommandProcessor::processOperation`
+- `CConfig::convertConfig` (0x806949c), `CCommandProcessor::processOperation`
   (0x8069b80), `cfgTrim` (0x806d2c4), `CIOSRoot::start` (0x8048b50), `CInLVM::split` (0x8053e8c), `CDrLogCodec::Begin`
   (0x8067250), `CDrFrame::convert` (0x8063f6c), `CBinaryParser::readStr4` (0x806b59c),
-  `CTimerList::add` (0x8043b00), `CSensorPhalanx::Mode` (0x8072884), `mcCmdSetLevel` (0x806e22c), `CResMgr::devctl`
+  `CSensorPhalanx::Mode` (0x8072884), `mcCmdSetLevel` (0x806e22c), `CResMgr::devctl`
   (0x8082d3c), `CValueQueue::write` (0x808782c): flag sweeps (`-fweb`, `-fno-rerun-cse-after-loop`,
   `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, C vs C++) and minor structural variants did not close their gaps.
 
