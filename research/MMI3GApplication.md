@@ -3922,11 +3922,6 @@ Parked functions, with the best attempt and what was ruled out:
 ## Navigation MOST devices and proxies (0x81b0000-0x81dffff)
 
 - Parked:
-  - `081c9e88`, `081ca548` (`SSDevImpl::onExtAllocSR`, `onExtSrcConnSR`; the other two handlers are in
-    `most/CSSDevImpl_requests.cc`): same code with an `isAllocated(source) || prepare(source)` test, a device stream and a proxy
-    `connect`. Only `r8` and `r9` are swapped between the `writeByte` address and the stream (later the request temporary and the
-    handle copy). Ruled out: chained and inline stream writes, a stream reference, a named request, a source or fblock local,
-    the gcse, regmove, scheduling and cse flags.
   - `081bd544` (`CNavDeviceRouteGuidanceCtrl::updateTurnList`): copies the turn list at proxy + 376 and writes a 4-byte zero to an
     empty payload before `setTurns`. With a zero local the vptr load of the write comes one insn late; with the size variable passed
     itself only `bf` against `bf.s` is left. Ruled out: inline, reference and base class writes, const, unsigned and struct zeros.
