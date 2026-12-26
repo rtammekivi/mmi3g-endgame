@@ -707,6 +707,43 @@ double CValue::asDouble()
     return d;
 }
 
+void CValue::resize(unsigned n)
+{
+    unsigned need = n + 8;
+    int ok = 1;
+    unsigned old = size();
+    if ((unsigned)m12 == need)
+        return;
+    CValueHeader *p = 0;
+    if (mHdr != 0)
+        p = (CValueHeader *)realloc(mHdr, need);
+    if (p == 0) {
+        ok = 0;
+        CTrace::instance();
+        CTrace::point(0x578, 5);
+        CTrace::log(1, "CValue::resize realloc failed! Need %d bytes.\n", need);
+    } else {
+        m12 = need;
+        mHdr = p;
+    }
+    if (ok && mHdr != 0) {
+        mHdr->size = n;
+        if (n >= old) {
+            touch();
+            return;
+        }
+        mHdr->type = 10;
+        char *d = (char *)payload();
+        if (d != 0) {
+            for (unsigned i = 0; i < n; i++)
+                d[i] = 0;
+        }
+    } else {
+        setType(0);
+    }
+    touch();
+}
+
 void valueInit(CValue *v) __asm__("FUN_08048910");
 void valueExit(CValue *v) __asm__("FUN_08046a20");
 
