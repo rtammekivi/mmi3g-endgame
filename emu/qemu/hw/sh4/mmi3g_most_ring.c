@@ -69,6 +69,7 @@ struct MMI3GMostRing {
     MMI3GIOC *ioc;
     QEMUTimer *clock_timer;
     int minute;
+    time_t clock_offset;
     unsigned nodes;
     RingNode node[6];
 };
@@ -230,6 +231,26 @@ static void fb_notification(MMI3GMostRing *r, RingNode *n, RingFBlock *fb,
     }
 }
 
+static void ring_clock_set(MMI3GMostRing *r, const MMI3GMostTel *t)
+{
+    struct tm tm;
+
+    if (t->len < 3) {
+        return;
+    }
+    qemu_get_timedate(&tm, r->clock_offset);
+    if (t->fkt == KOMBI_DATUM) {
+        tm.tm_year = 100 + t->data[0];
+        tm.tm_mon = t->data[1] - 1;
+        tm.tm_mday = t->data[2];
+    } else {
+        tm.tm_hour = t->data[0];
+        tm.tm_min = t->data[1];
+        tm.tm_sec = t->data[2];
+    }
+    r->clock_offset = qemu_timedate_diff(&tm);
+}
+
 static void fb_telegram(MMI3GMostRing *r, RingNode *n, RingFBlock *fb,
                         const MMI3GMostTel *t)
 {
@@ -258,6 +279,10 @@ static void fb_telegram(MMI3GMostRing *r, RingNode *n, RingFBlock *fb,
         return;
     case OP_SET:
     case OP_SETGET:
+        if (fb->fblock == FB_KOMBI &&
+            (t->fkt == KOMBI_DATUM || t->fkt == KOMBI_ZEIT)) {
+            ring_clock_set(r, t);
+        }
         if (!fb->method[i] && t->len < fb->len[i]) {
             memcpy(fb->val[i], t->data, t->len);
             fb_status(r, n, fb, i);
@@ -372,7 +397,7 @@ static void ring_clock(void *opaque)
 
     timer_mod(r->clock_timer,
               qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 1000);
-    qemu_get_timedate(&tm, 0);
+    qemu_get_timedate(&tm, r->clock_offset);
     if (tm.tm_min == r->minute) {
         return;
     }

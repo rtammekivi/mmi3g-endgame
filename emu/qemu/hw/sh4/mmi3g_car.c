@@ -8,6 +8,7 @@
 #define RPC_CAR_MENU_OPERATION 0x40
 #define RPC_VEHICLE_MODEL_LINE 0x18
 #define DATASET_TEL_SETTINGS 3
+#define DATASET_CAR_MENU 7
 #define TEL_HFP 0x01
 #define TEL_BT 0x02
 
@@ -121,7 +122,7 @@ static const MMI3GMostFkt kombi_fkts[] = {
     { 0x513, 7, { 0x00 } },
     { 0x520, 3, { 26, 12, 20 } },
     { 0x521, 5, { 12, 0, 0, 0, 0 } },
-    { 0x522, 7, { 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00 } },
+    { 0x522, 7, { 0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00 } },
     { 0x530, 7, { 2, 0, 0x00, 0x97, 2, 0x01, 0x1f } },
     { 0x531, 4, { 0x00 } },
     { 0x540, 3, { 0x00 } },
@@ -167,6 +168,7 @@ static const uint8_t car_menu_operation[MENU_ENTRIES] = {
     [MENU_WIPER] = MENU_ON,
     [MENU_SIA] = MENU_ON,
     [MENU_CENTRAL_LOCK] = MENU_ON,
+    [MENU_CLOCK] = MENU_ON,
 };
 
 static uint16_t car_crc(const uint8_t *p, unsigned n)
@@ -226,6 +228,9 @@ void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n)
 {
     if (ds == DATASET_TEL_SETTINGS && n > 2) {
         p[2] = TEL_HFP | TEL_BT;
+    } else if (ds >= DATASET_CAR_MENU &&
+               ds < DATASET_CAR_MENU + MENU_MKE && n) {
+        p[0] = car_menu_operation[ds - DATASET_CAR_MENU];
     }
 }
 

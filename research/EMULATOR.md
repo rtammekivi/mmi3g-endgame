@@ -747,8 +747,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
       the model's 0xD19), one for all sinks: the model takes them as dB for a low shelf at 100 Hz and a high
       shelf at 10 kHz (RBJ biquads, slope 1); 0x402, 0x46B, 0xD12, 0xD13, 0xD15 are only echoed.
   - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
-    host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
-    (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
+    host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"; a Set of 0x520 or 0x521 moves the cluster's clock until QEMU exits), 0x510 board computer
+    (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7, byte 0 the source: 1 quartz), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
     0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
     driving and VIN, 0xC12 (15 fields), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. 0xD8's functions
     are records whose first field is a 5-byte stream (4 for 0x425 and 0x42C), then u8, u16 and enum fields: 0x41B
@@ -797,7 +797,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     conditioning, instrument cluster, RDK, wipers, SIA, seats, central locking, compass, charisma, oil level, VIN,
     clock, air suspension, HUD, central unit master, hybrid, board book, MKE. All zero (a fresh unit) is an empty
     menu. The model shows (7) interior light, parking, exterior light, windows, air conditioning, instrument
-    cluster, RDK, wipers, SIA and central locking; the menu lists the ones whose gateway functions answer.
+    cluster, RDK, wipers, SIA, central locking and the clock; the menu lists the ones whose gateway functions answer.
   - Vehicle coding: RpC ids 0x15-0x18 are persistence keys 0x100002 steering wheel, 0x100008 body (vehicle
     derivat), 0x100004 configuration line and 0x100006 vehicle model line (the write switch at 0x8910d9c sends
     them as 0x115-0x118; strings `*_SLIDER, value %d`). `CarCodingEEPROM.getEOLFlagVehicleType` turns the model
@@ -959,7 +959,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
-    2-3 s after SPHPersistence (the car: 1 s).
+    2-3 s after SPHPersistence (the car: 1 s). Datasets 7 to 32 code the same CAR menu entries one by one, in the order of RpC id 0x40; 27, the
+    clock, at 0 hides SETUP > Time.
   - `CIOCPresCtrlPersistence` maps each persistence key to an RpC id in one switch (0x8911f80, the id in r0,
     the key from the literal pool): 0x1d 0x100060, 0x1e 0x100062, 0x1f 0x110001, 0x21 0x120000, 0x22 0x120001,
     0x23 0x120002, 0x25 0x120004, 0x2e 0x130000, 0x2f 0x130001. 0x130001 is FLAG_LAST_ON (namespace 3):
