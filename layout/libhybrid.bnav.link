@@ -197,6 +197,18 @@ object fontkerning .text 000074cc 00007620
 object fontrender .text 00007620 000078e0
 object fontpurge .text 000078e0 00007934
 object jni .text 000093e0 0000e170 .rodata 0004eb00 0004eb1c
+object renderer .text 0000e170 0000eb60 .data 00056260 000562bc
+object imageload .text 0000eb60 0000f2b4 .rodata 0004eb1c 0004ec4c .data 000562bc 000562d4
+object gftargetage .text 0000f2b4 0000f360
+object gftarget .text 0000f360 0000f4ac
+object gfdevice .text 0000f4ac 0000f65c .rodata 0004ec4c 0004eca0
+object gfgetgl .text 0000f65c 0000f684
+object gfdestroy .text 0000f684 0000f6d8
+object gfdisplay .text 0000f6d8 0000f988
+object gftargetdestroy .text 0000f988 0000f9b4
+object gfswap .text 0000f9b4 0000fa9c
+object gfsize .text 0000fa9c 0000fab8
+object dirlist .text 0000fab8 0000fd98 .rodata 0004eca0 0004ecb8
 object sys .text 0000fd98 00010260 .rodata 0004ecb8 0004ecc0
 object @libm .text 00010260 00010260
 object gradientpaint .text 00010260 00010a30 .rodata 0004ecc0 0004ed1c
@@ -471,25 +483,6 @@ object hgsdev .text 0004e750 0004e990
 name hgFontGetFunctions 00007934
 name hgBitmapFontManagerCreate 00008e1c
 name hgBitmapFontGetFunctions 000093bc
-name hgiGetFunctions 0000eb60
-name hglGetNull 0000eb84
-name hgfCreate 0000f5e0
-name hgfGetGL 0000f65c
-name hgfDestroy 0000f684
-name hgfGetError 0000f6c8
-name hgfDisplayCreate 0000f6d8
-name hgfDisplayDestroy 0000f788
-name hgfContextCreate 0000f7cc
-name hgfContextDestroy 0000f848
-name hgfTargetCreate 0000f890
-name hgfTargetDestroy 0000f988
-name hgfMakeCurrent 0000f9b4
-name hgfSwap 0000fa18
-name hgfDisplayWidth 0000fa9c
-name hgfDisplayHeight 0000faaa
-name hgListCreate 0000fb0c
-name hgListScan 0000fb64
-name hgListDestroy 0000fd5c
 name vgDrawPath 0002990c
 name vgiRadialSpan 00035b64
 name vgiRasterCoverage 0003f774
