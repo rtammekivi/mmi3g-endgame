@@ -893,6 +893,7 @@
 080a7e88 src/SSSProcess/EncoderWbe11_1490.c
 080a7f40 src/SSSProcess/gdmres/GdmRes_GetString.c
 080a7f78 src/SSSProcess/EncoderWbe11_1493.c
+080a7fb4 src/SSSProcess/gdmres/GdmRes_GetInfo.c
 080a8014 src/SSSProcess/EncoderWbe11_Wrap.c
 080a8028 src/SSSProcess/EncoderWbe11_1497.c
 080a8040 src/SSSProcess/gdmres/GdmRes_GetResult.c
