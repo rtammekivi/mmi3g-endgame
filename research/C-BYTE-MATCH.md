@@ -13319,3 +13319,10 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   (`int index = i; index *= 6;`), so it is no induction variable (`080cd6bc`).
 - **Minimum of two `int` expressions whose result gets its own register before `extu.w`**: a macro (`((b) < (a) ? (b) : (a))`) assigned to an
   `unsigned short` local, not an inline function (`080cd6bc`).
+- **A block of a condition chain placed before its first test and reached by a backward `bt.s`, its exits further up behind another block**: a
+  `while (a && b && ...) { ...; break; }` that runs at most once. The loop notes change the block frequencies and `bbro` moves the body; the
+  same tests as an `if` stay in source order (`announceManeuvers`, `082ae2f4`, 139 to 65).
+- **Boolean built with `subc; not; and rN` where `rN` was loaded with 1**: `bool isLocal = true; if (kind > 3) isLocal = false;` (if-conversion
+  masks the 1), not `kind <= 3` (`082ae2f4`).
+- **Index and loaded value in the same register, `r0`, where ours loads into `r2`**: one variable for both, `int distance = index; if (distance
+  > 0) distance = chain[distance - 1].m_distance;` (`082ae2f4`).
