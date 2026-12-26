@@ -2503,7 +2503,28 @@ ignored. Under 300 m the distance becomes the bar graph, which also makes the cl
 mode 1), as the stock frame does near a maneuver; the stock threshold is not known.
 
 Types 43-50 (roundabout enter/exit with the traffic side, ferries with a side) are from the Car App Library's
-`Maneuver`, whose 0-42 are the same numbers; whether the phone sends them to a head unit is not known.
+`Maneuver`, whose 0-42 are the same numbers.
+
+What the apps send with 1.6 (laptop as head unit, 21 km of roundabouts and a motorway exit, 2026-12-26; Google Maps
+26.50, Waze 5.30, one step per message in both):
+
+| | Google Maps | Waze |
+|---|---|---|
+| roundabout | 35 with exit and angle (45, 90, 180, 270, 360) | 34 with exit, no angle; 45 without an exit |
+| leaving a roundabout | 46 | 46 |
+| motorway exit | 4 (keep right) | 24 |
+| merge | 29 | not seen |
+| start | 1, "towards <road>" | 0, "Proceed to highlighted route" |
+| lanes (step field 3, one per lane: `{1 {1 shape, 2 recommended}...}`) | yes, near the turn | no |
+| destination distance and ETA (0x8007) | yes | no |
+
+Exit number and angle are only valid for 32-35: both apps leave the previous roundabout's values in later steps.
+Lane shapes seen: 1 straight, 2 slight left, 3 slight right, 5 right (the Car App Library's `LaneDirection`).
+
+To repeat it: `aa-host -c 127.0.0.1:5277 -n 6`, the app open on the car screen (it ignores the head unit's position,
+`-g`/`-r`), and Android's test GPS: `appops set com.android.shell android:mock_location allow`, then
+`cmd location providers add-test-provider gps`, `set-test-provider-enabled gps true` and
+`set-test-provider-location gps --location <lat>,<lon> --accuracy 4` once a second; the same for `network`.
 
 The arrow is the RGI stream (`combiNavRGIData`, header `{220, len}` added by `ClusterService`): one byte per
 short, `[symbol, direction, arms...]`, decoded from the native navigation's `CRGWgtAudiManeuverDescriptor`
@@ -2522,7 +2543,7 @@ does for the matching stock element type:
 | ferry or car train on the left / right (47-50) | none | `[13, 40/c0]` |
 | roundabout enter (30, 43, 45) | DEMNAECHSTKREISV | `[29, 00]` |
 | roundabout enter and exit, CCW / CW | KREISVERKEHR | `[21/22, exit, 80, arms...]` |
-| roundabout exit (already inside; 31, 44, 46) | IMKREISVERKEHR | `[21/22, exit, arms...]` |
+| roundabout exit (already inside; 31, 44, 46), CCW / CW | none | `[13, e0/20]` |
 | destination (any side), over 50 m away or distance unknown | none | `[04, 00]` |
 | destination (any side), within 50 m | type 31/32 | `[3]` |
 | depart, name change, merge, ferry, unknown | NORMAL | `[11, ff]` |

@@ -25,10 +25,10 @@ static int put2(uint8_t *out, int sym, int dir)
 
 static int has_angle(int angle)
 {
-	return angle > 0 && angle < 360;
+	return angle > 0 && angle <= 360;
 }
 
-static int roundabout(uint8_t *out, int exit, int angle, int rht, int entry)
+static int roundabout(uint8_t *out, int exit, int angle, int rht)
 {
 	int n = 0, k, a, i, j, pos;
 	uint8_t d, exit_dir;
@@ -42,8 +42,7 @@ static int roundabout(uint8_t *out, int exit, int angle, int rht, int entry)
 	exit_dir = rgi_roundabout_dir(rht ? pos : 100 - pos);
 	out[n++] = rht ? RGI_ROUNDABOUT_RHT : RGI_ROUNDABOUT_LHT;
 	out[n++] = exit_dir;
-	if (entry)
-		out[n++] = 0x80;
+	out[n++] = 0x80;
 	for (i = 1; i < exit && n < RGI_MAX; i++) {
 		k = rht ? i : exit - i;
 		a = angle * k / exit;
@@ -65,12 +64,6 @@ int rgi_recalc(uint8_t *out)
 	return put2(out, RGI_RECALC_ROUTE, 0x00);
 }
 
-static int is_roundabout(int maneuver)
-{
-	return (maneuver >= AA_MAN_ROUNDABOUT_ENTER && maneuver <= AA_MAN_ROUNDABOUT_CCW_ANGLE) ||
-	       (maneuver >= AA_MAN_ROUNDABOUT_ENTER_CW && maneuver <= AA_MAN_ROUNDABOUT_EXIT_CCW);
-}
-
 int rgi_is_destination(int maneuver)
 {
 	return maneuver >= AA_MAN_DESTINATION && maneuver <= AA_MAN_DESTINATION_RIGHT;
@@ -78,7 +71,7 @@ int rgi_is_destination(int maneuver)
 
 void rgi_road(int maneuver, int exit, int angle, const char *road, char *dst, size_t cap)
 {
-	if (is_roundabout(maneuver) && exit > 0 && !has_angle(angle))
+	if (maneuver >= AA_MAN_ROUNDABOUT_CW && maneuver <= AA_MAN_ROUNDABOUT_CCW_ANGLE && exit > 0 && !has_angle(angle))
 		snprintf(dst, cap, *road ? "Exit %d: %s" : "Exit %d", exit, road);
 	else
 		snprintf(dst, cap, "%s", road);
@@ -150,25 +143,19 @@ int rgi_maneuver(int maneuver, int exit, int angle, int dist, int *rht, uint8_t 
 	case AA_MAN_ROUNDABOUT_CW:
 	case AA_MAN_ROUNDABOUT_CW_ANGLE:
 		*rht = 0;
-		n = roundabout(out, exit, angle, 0, 1);
+		n = roundabout(out, exit, angle, 0);
 		return n ? n : put2(out, RGI_PREPARE_ROUNDABOUT, 0x00);
 	case AA_MAN_ROUNDABOUT_CCW:
 	case AA_MAN_ROUNDABOUT_CCW_ANGLE:
 		*rht = 1;
-		n = roundabout(out, exit, angle, 1, 1);
+		n = roundabout(out, exit, angle, 1);
 		return n ? n : put2(out, RGI_PREPARE_ROUNDABOUT, 0x00);
 	case AA_MAN_ROUNDABOUT_EXIT_CW:
 	case AA_MAN_ROUNDABOUT_EXIT_CCW:
 		*rht = maneuver == AA_MAN_ROUNDABOUT_EXIT_CCW;
-		n = roundabout(out, exit, angle, *rht, 0);
-		if (n)
-			return n;
-		break;
+		return put2(out, RGI_TURN, *rht ? 0xe0 : 0x20);
 	case AA_MAN_ROUNDABOUT_EXIT:
-		n = roundabout(out, exit, angle, *rht, 0);
-		if (n)
-			return n;
-		break;
+		return put2(out, RGI_TURN, *rht ? 0xe0 : 0x20);
 	case AA_MAN_STRAIGHT:
 		return put2(out, RGI_TURN, 0x00);
 	case AA_MAN_DESTINATION:
