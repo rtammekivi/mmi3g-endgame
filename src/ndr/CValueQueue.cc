@@ -1,5 +1,5 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb */
-/* asmtree-syms: _ZTV11CValueQueue=0x0809764c _ZN11CValueQueueC1EiPKcS1_i=0x08087b6c _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -fweb */
+/* asmtree-syms: _ZTV11CValueQueue=0x0809764c _ZN11CValueQueueC1EiPKcS1_i=0x08087b6c _ZN11CValueQueueD1Ev=0x08087aec _ZN11CValueQueueD0Ev=0x08087a64 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 */
 /* asmtree-syms: _ZN6CMutexC1EPKc=0x08081f10 _ZN6CMutexD1Ev=0x08081ffc _ZN6CValueC1Ev=0x08048910 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x08055f98 _ZN5TListIP10CIOSObjectED1Ev=0x08054f70 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080552e8 _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08056322 _ZN5TListIP10CIOSObjectE5objAtEi=0x08054448 */
 #include <string.h>
 #include "CValueQueue.h"
@@ -71,6 +71,12 @@ CValueQueue::CValueQueue(int id, const char *name, const char *b, int size)
     }
     memset(mF8, 0, sizeof(mF8));
     memset(m14c, 0, sizeof(m14c));
+}
+
+CValueQueue::~CValueQueue()
+{
+    for (int i = 0; i < mSize; i++)
+        delete (CValue *)mValues.objOfKey(i);
 }
 
 CIOSObject *CValueQueue::readValue(int handle)

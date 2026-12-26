@@ -553,9 +553,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIDNodeList` (`CHfsNodes.cc`, a singleton list of `CIDNode`s linked through +20): `add` (0x8085ab0) tests the
   `new` result (`_Znwj`) and lays the constructor call out of line, which a plain `new` does not give (a `throw()`
   class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66).
-- `CValueQueue`: its destructors (0x8087aec,
-  0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
-  `createReadHandle` (0x808742c): 108 of 116; the original keeps the handle in a stack slot. `write` (0x808782c, draft
+- `CValueQueue`: `createReadHandle` (0x808742c): 108 of 116; the original keeps the handle in a stack slot. `write` (0x808782c, draft
   `CValueQueue_write.cc`): 75 of 118; the original copies `this` into r9 at the `put` call and reuses r10 for the
   `totalSize` address, ours keeps `this` in r10. One loop after the `if`, a loop per arm, an inline member and a
   static inline helper for the position update tried. `read` (0x808791c, draft `CValueQueue_read.cc`): 19 of
