@@ -39,7 +39,7 @@ int getRouteVector(SRouteTable *table, int index, unsigned int *id, const char *
 int getRouteChunk(SRouteTable *table, int index, short *chunk, short *layer) __asm__("FUN_08ebf310");
 unsigned int getViaFlags(SRouteTable *table) __asm__("FUN_08ebf3e0");
 void closeRouteTable(SRouteTable *table) __asm__("FUN_08ebf440");
-int getRouteNumber(const SRouteTable *table, int chunk) __asm__("FUN_08ebf4bc");
+short getRouteNumber(const SRouteTable *table, int chunk) __asm__("FUN_08ebf4bc");
 int storeRouteTables(SRouteTable *table) __asm__("FUN_08ebf784");
 int isRouteBlock(const SRouteTable *table, int block) __asm__("FUN_08ebf864");
 int getRouteBlockLayer(const SRouteTable *table, int block) __asm__("FUN_08ebf8ec");

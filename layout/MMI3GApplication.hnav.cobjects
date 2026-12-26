@@ -5972,6 +5972,7 @@ split src/MMI3GApplication/nav/cdmPathTypes.cc
 split src/MMI3GApplication/nav/xacTextFormat.cc
 split src/MMI3GApplication/nav/dbmDumpStatus.cc
 split src/MMI3GApplication/nav/dbmCorridorMemory.cc
+split src/MMI3GApplication/nav/dbmCorridor.cc
 split src/MMI3GApplication/nav/dbmCorridorLoading.cc
 split src/MMI3GApplication/nav/dbmJobExecution.cc
 split src/MMI3GApplication/nav/dbmDiscReading.cc
