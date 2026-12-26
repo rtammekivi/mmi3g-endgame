@@ -98,11 +98,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   slot and `d` in r12 where the original spills `d` and keeps `ret` in r11. Ruled out for the step: an inlined helper
   with pointer parameters for all eight outputs (the `ret = 2` stores sit before the `r` test in the original, which
   needs one function), every position of `d`, `ret` and `r` among the locals, and `default:`/`case 5:` arms.
-- `SAIPDevCBData_OpenPAL` (`080f9120`, fills the 40-byte `StarRec_PAL_AudioIn_Open_Device` parameter block from the
-  device data, mode 0/1 from `flags`, else 6): the original stores the mode-0 value from r9, a register set to 0 in
-  the entry block and live across the `memset`, and so keeps `ret`, `cb` and `out` in r10-r12; the draft stores the
-  zero-tested `flags` register and has `ret`, `cb`, `out` in r9-r11 (77 of 90 halfwords). Not moved by: a `mode = 0`
-  local (before or after `ret`, or as the `memset` value), a `switch`, `p.mode = d->flags` in both arms.
 - `SAIPDevCBData_AMXPacketCapturedCB` (`080f88ec`, AMX capture callback: switch on the message type, case 0 dumps,
   demultiplexes and stores samples, cases 4/5 walk the source list, case 2/3 set the capture state): the structure
   matches (the PAL twin `SAIPDevCBData_PALPacketCapturedCB` shows the shape); only `ret`, `size` and `msg` sit in

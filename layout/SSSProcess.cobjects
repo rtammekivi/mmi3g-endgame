@@ -1580,6 +1580,7 @@
 080f9098 src/SSSProcess/SAIPDevCBData_SetSampleRate.c
 080f90b2 src/SSSProcess/SAIPDevCBData_GetSampleRate.c
 080f90d0 src/SSSProcess/SAIPDevCBData_InitPaCo.c
+080f9120 src/SSSProcess/SAIPDevCBData_OpenPAL.c
 080f91d8 src/SSSProcess/SAIPDevCBData_AddAmxChannel.c
 080f9248 src/SSSProcess/SAIPDevCBData_Trace.c
 080f9278 src/SSSProcess/SAIPDevCBData_AddSrc.c
