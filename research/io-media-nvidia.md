@@ -2606,8 +2606,9 @@ they wait for a separate agent with a fresh approach.
   bases; its ctor binds to `FUN_08232120`.
 - `nv_netdir_ctor.cc` (`CNvNetDirectory` C2/C1): `conn(0), shared(0)` as plain members share one zero register
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
-  virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
-  D1/D0 store the main vptr before the virtual base's (the original the other way round).
+  virtual base `INvDirectory`'s own vptr (0x82bef78). `nv_netdir_dtor.cc` (`CNvNetDirectory` D2/D1/D0,
+  0x82323c0..0x82329e0) matched by passing `m_dev` to `m_cache->v1(m_dev)` (returning `int`, as in
+  `CNvFileHandleNet::~CNvFileHandleNet`), keeping `r5` live into the branch and aligning the vptr stores and regrename.
 - Parked in `park/`: **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9. `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it; m4: Ghidra's arm order, refill first, is 75). `unsigned char *p` member + `int b = bits - n` + inline `refill` reaches 8 of 80 cleanly (`out/nv_bits_get.cc`; remaining 8 halfwords are `cur` vs mask schedule and `r2`/`r3` swap). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
@@ -2731,15 +2732,7 @@ they wait for a separate agent with a fresh approach.
   changes the regrename chains at the end) and `-nopad` for its unaligned LSDA.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
-  `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_netdir_dtor.cc` (`CNvNetDirectory : INvRefCountImpl, virtual INvDirectory` D2/D1/D0 0x82323c0..0x82329e0,
-  226 of 784 with plain `conn`/`shared`, `int Close()`, and `INvRefCountImpl, virtual INvDirectory` — fixes D1/D0 vptr store order `@(44,r0)` before `@r0` and drops D2/D1/D0 to 67/78/81, though swaps D2 vbase offsets -28/-24 and `int Close()` uses r8 instead of r5; size and flow match: the function-context literals load in another order and every rename is one register off;
-  intermediate bases, `INvDirectory : virtual INvRefCount`, virtual dtors on bases, `shared` types/expects, one file with `nv_netdir_ctor.cc`, `-fno-*`, member structs, and an empty virtual base don't fix it; nor does a code-free
-  occupy block of any of r1-r14 at the top or end of the body). The one-off shift starts at
-  the `shared` test: replaying block 0 (`tools/rnreplay.py ... last:0:72`) with that load-and-test chain renamed
-  after the others reproduces every other pick of the block and the next one, and the original gives the test r5,
-  so its chain was renamed later or with r2-r4 busy; the dtor body spellings (expect, locals, `goto`) don't move
-  it.
+  `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs.
 
 ## ATS lookup, file stream and MP4 atoms (0x8216000 on)
 
