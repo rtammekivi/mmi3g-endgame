@@ -162,7 +162,7 @@ void CGMapViewImpl::requestTest(const unsigned &test, const unsigned &value, con
             CNavRoutePoint point;
             CNavLocation start;
             CNavLocation destination;
-            start.set(StartPosition, CNavGeoPos(138682207, 574496543));
+            start.set(StartPosition, CNavGeoPos(0x8441F5F, 0x223E1F1F));
             m_navInfo->requestLI_SetStartPosition(start);
             m_navInfo->setDemoMode(1, 0);
             CNavRouteOption routeOption(1);
