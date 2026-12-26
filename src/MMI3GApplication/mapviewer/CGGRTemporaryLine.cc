@@ -33,6 +33,46 @@ void CGGRTemporaryLine::setPriority(int priority, const CGGRTransform &transform
     }
 }
 
+void CGGRTemporaryLine::setPosition(const SGGRPosition &position, int index, const CGGRTransform &transform, CGGRInvalidArea *area)
+{
+    CGGRLine *line = m_line;
+    if (!line)
+        return;
+    int next = index + 1;
+    int previous = m_position + 1;
+    if (next < 0 || next >= (int)line->count()) {
+        hbAssertFailed(231, fileCGGRTemporaryLineContainer);
+        return;
+    }
+    SGGRLinePoint *points = line->points();
+    SGGRLineBounds bounds;
+    SGGRLinePoint &old = points[m_position];
+    if (next != previous || !(position == points[next])) {
+        if (previous > 0 && previous < (int)line->count() - 1)
+            bounds.include(transform * points[previous]);
+        if (next > 0 && next < (int)line->count() - 1)
+            bounds.include(transform * position);
+    }
+    if (next > previous) {
+        for (int i = previous + 1; i <= next; i++) {
+            if (i < 0 || i - 1 >= (int)line->count())
+                hbAssertFailed(257, fileCGGRTemporaryLineContainer);
+            points[i - 1] = points[i];
+            bounds.include(transform * points[i]);
+        }
+    } else if (next < previous) {
+        for (int i = previous - 1; i >= next; i--) {
+            if (i < 0 || i + 1 >= (int)line->count())
+                hbAssertFailed(268, fileCGGRTemporaryLineContainer);
+            points[i + 1] = points[i];
+            bounds.include(transform * points[i]);
+        }
+    }
+    points[next].set(position);
+    m_position = index;
+    area->add(bounds, border());
+}
+
 void CGGRTemporaryLine::setPassedStyle(CGGRLineStyle *style, const CGGRTransform &transform, CGGRInvalidArea *area)
 {
     CGGRLine *line = m_line;

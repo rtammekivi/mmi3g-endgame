@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -62,7 +62,7 @@ struct nvma_surf {
     nvma_dev *dev;
     unsigned short width;
     unsigned short height;
-    volatile int pitch;
+    int pitch;
     nvma_plane planes[2];
     unsigned char bound;
     char pad7d[3];
@@ -78,6 +78,7 @@ void nvma_dev_unref(void *d) __asm__("FUN_0814bd40");
 void nvma_dev_copy(nvma_dev *d, unsigned char id, char *dst, int dpitch, unsigned short w, unsigned short h, const char *src, int spitch, int flag) __asm__("FUN_0814aac0");
 void nvma_dev_read(nvma_dev *d, unsigned char id, const char *src, int spitch, unsigned short w, unsigned short h, char *dst, int dpitch) __asm__("FUN_0814ada0");
 
+
 int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourcc, const char *src, int pitch)
     __asm__("FUN_0814c280");
 int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourcc, const char *src, int pitch)
@@ -86,21 +87,19 @@ int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourc
     nvma_dev *dev = s->dev;
     void *fifo = dev->fifo;
     int ret = 1;
-    __asm__ ("" : "+r" (fifo));
-    __asm__ ("" : "+r" (fifo));
     nvma_rect r;
     if (rect) {
         memcpy(&r, rect, 8);
         if (r.x0 < 0)
-            { r.x0 = 0; }
+            r.x0 = 0;
         if (r.x1 > s->width)
-            { r.x1 = s->width; }
+            r.x1 = s->width;
         if (r.y0 < 0)
-            { r.y0 = 0; }
+            r.y0 = 0;
         if (r.y1 > s->height)
-            { r.y1 = s->height; }
+            r.y1 = s->height;
         if (r.x0 >= r.x1 || r.y0 >= r.y1)
-            { return 1; }
+            return 1;
     } else {
         rect = &r;
         r.x0 = 0;
@@ -113,25 +112,17 @@ int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourc
         bound = 1;
         st = dev->unbind(fifo, &s->hw);
     }
-    switch (fourcc) {
-    case 0x41524742: {
-        unsigned short y0 = r.y0;
-        __asm__ ("" : "+r" (src));
-        src += (y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
-        __asm__ volatile ("" : : "r" (rect));
-        __asm__ volatile ("" : : "r" (pitch));
-        __asm__ volatile ("" : : "r" (rect));
-        nvma_dev_copy(dev, s->mem.id, s->mem.addr + y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
-                      r.y1 - y0, src, pitch, 1);
-        break;
-    }
-    default:
-        ret = 0;
+    if (fourcc == 0x41524742) {
+        int off = r.y0 * s->pitch + (r.x0 << 2);
+        src += (r.y0 - rect->y0) * pitch;
+        src += (r.x0 - rect->x0) << 2;
+        nvma_dev_copy(dev, s->mem.id, s->mem.addr + off, s->pitch, (r.x1 - r.x0) << 2, r.y1 - r.y0, src, pitch, 1);
+    } else {
         nvma_error = 0x12d;
-        break;
+        ret = 0;
     }
-    if (__builtin_expect(bound, 0))
-        { dev->unbind_done(fifo, &s->hw, st); }
+    if (bound)
+        dev->unbind_done(fifo, &s->hw, st);
     return ret;
 }
 
@@ -142,21 +133,19 @@ int nvma_rgb_surf_download(nvma_surf *s, const nvma_rect *rect, unsigned int fou
     int st = 0;
     nvma_dev *dev = s->dev;
     void *fifo = dev->fifo;
-    __asm__ ("" : "+r" (fifo));
-    __asm__ ("" : "+r" (fifo));
     nvma_rect r;
     if (rect) {
         memcpy(&r, rect, 8);
         if (r.x0 < 0)
-            { r.x0 = 0; }
+            r.x0 = 0;
         if (r.x1 > s->width)
-            { r.x1 = s->width; }
+            r.x1 = s->width;
         if (r.y0 < 0)
-            { r.y0 = 0; }
+            r.y0 = 0;
         if (r.y1 > s->height)
-            { r.y1 = s->height; }
+            r.y1 = s->height;
         if (r.x0 >= r.x1 || r.y0 >= r.y1)
-            { return 1; }
+            return 1;
     } else {
         rect = &r;
         r.x0 = 0;
@@ -169,17 +158,14 @@ int nvma_rgb_surf_download(nvma_surf *s, const nvma_rect *rect, unsigned int fou
         bound = 1;
         st = dev->unbind(fifo, &s->hw);
     }
-    if (fourcc == 0x41524742) { __typeof__(s) s__c = s;
-        unsigned short y0 = r.y0;
-        __asm__ volatile ("" : : "r" (y0));
-        __asm__ volatile ("" : : "r" (y0));
-        __asm__ ("" : "+r" (dst));
-        dst += (y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
-        nvma_dev_read(dev, s__c->mem.id, s__c->mem.addr + y0 * s__c->pitch + r.x0 * 4, s__c->pitch, (r.x1 - r.x0) * 4,
-                      r.y1 - y0, dst, pitch);
+    if (fourcc == 0x41524742) {
+        int off = r.y0 * s->pitch + (r.x0 << 2);
+        dst += (r.y0 - rect->y0) * pitch;
+        dst += (r.x0 - rect->x0) << 2;
+        nvma_dev_read(dev, s->mem.id, s->mem.addr + off, s->pitch, (r.x1 - r.x0) << 2, r.y1 - r.y0, dst, pitch);
     } else
-        { nvma_error = 0x12e; }
+        nvma_error = 0x12e;
     if (bound)
-        { dev->unbind_done(fifo, &s->hw, st); }
+        dev->unbind_done(fifo, &s->hw, st);
     return 1;
 }

@@ -463,12 +463,23 @@ private:
     int m_4[6];
 };
 
+class CG3DGLModel;
+struct SGCarsorLight;
+
+struct SGCarsorModel {
+    int m_0[4];
+    const SGCarsorLight *m_light;
+    int m_20;
+    CG3DGLModel *m_model;
+};
+
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
     const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
     int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
     int carsorCount() __asm__("FUN_0926d930");
     CGImage *carsorIcon(unsigned index, CScreenPoint &anchor) __asm__("FUN_0926d990");
+    const SGCarsorModel &carsorModel() const { return m_carsorModel; }
 
     int m_0[13];
     int m_kind;
@@ -491,7 +502,9 @@ struct SGGlobeStyle {
     int m_2100[13];
     float m_highlightWidth;
     CGGlobeScaleLevels m_modelScales;
-    int m_2184[23];
+    int m_2184[7];
+    SGCarsorModel m_carsorModel;
+    int m_2240[9];
     int m_isCarsorVisible;
     int m_2280[13];
     unsigned m_smallestScale;
@@ -538,6 +551,7 @@ public:
     const double *viewMatrix() const __asm__("FUN_09334d26");
 
     float angle() const __asm__("FUN_09334eea");
+    double pixelSize() const __asm__("FUN_0933575c");
     using CGGlobeProjection::toMap;
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
@@ -653,6 +667,11 @@ struct SGGlobeLayers;
 
 struct SGLightVector {
     SGLightVector() { memset(m_values, 0, sizeof m_values); }
+    explicit SGLightVector(float value)
+    {
+        for (int i = 0; i < 4; i++)
+            m_values[i] = value;
+    }
     SGLightVector &operator=(const SGLightVector &other)
     {
         (*this)[0] = other[0];
@@ -711,6 +730,9 @@ public:
     virtual int hasPendingTiles();
     virtual int hasMissingTiles();
 };
+
+class CGTexturedFace;
+struct SGTextureSize;
 
 class CGGlobeRendererBase {
 public:
@@ -790,9 +812,9 @@ public:
     virtual void unused72();
     virtual void unused73();
     virtual void unused74();
-    virtual void unused75();
-    virtual void unused76();
-    virtual void unused77();
+    virtual void begin3DCarsor(SGGlobeStyle *style);
+    virtual void end3DCarsor();
+    virtual int allocateTexture(const SGTextureSize &size, SGMapStyleTexture &texture);
     virtual CScreenRect viewArea() const;
     virtual void renderGroup(CGGRImageInstanceGroup *group, const CScreenRect &area);
     void clipPolygon(SGPolygonVertex *&polygon, const SGPolygonTile *tile) const __asm__("FUN_0931d0e8");
@@ -835,9 +857,10 @@ protected:
     float m_tintGreen;
     float m_tintBlue;
     float m_tintStrength;
-    int m_640;
+    int m_carsorImage;
     SGMapStyleTexture m_texture;
-    int m_656[14];
+    CGTexturedFace *m_carsorFace;
+    int m_660[13];
     SGGlobeStyles *m_styles;
     CGGlobeLight m_light;
     CGMapPainter *m_painter;
@@ -958,6 +981,46 @@ public:
     }
 };
 
+struct SGFacePosition;
+
+struct SG25DMatrix {
+    SG25DMatrix();
+    SG25DMatrix(const SG25DMatrix &other);
+    SG25DMatrix &operator=(const SG25DMatrix &other) __asm__("FUN_093c63da");
+    SG25DMatrix operator*(const SG25DMatrix &other) const __asm__("FUN_093c6660");
+    SGFacePosition operator*(const SGFacePosition &position) const __asm__("FUN_093c69d4");
+    void setRotationX(float angle) __asm__("FUN_093c65bc");
+    void setTranslation(const SGFacePosition &offset) __asm__("FUN_093c6734");
+    void setFrustum(float left, float right, float bottom, float top, float near, float far) __asm__("FUN_093c67ac");
+    float at(int index) const { return m_values[index]; }
+    operator const float *() const { return m_values; }
+
+    float m_values[16];
+};
+
+struct SG25DPoint {
+    SG25DPoint() : m_x(0), m_y(0) {}
+    SG25DPoint(float x, float y) : m_x(x), m_y(y) {}
+    SG25DPoint(const SG25DPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SG25DPoint &operator=(const SG25DPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+
+    float m_x;
+    float m_y;
+};
+
+struct SG25DCorner : SG25DPoint {
+    SG25DCorner() {}
+    ~SG25DCorner() {}
+    using SG25DPoint::operator=;
+};
+
 struct SGGlobeLayer {
     ~SGGlobeLayer() {}
 
@@ -1025,7 +1088,7 @@ public:
     void setLight() __asm__("FUN_092e1c38");
     void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
     float switchRenderToScreen() __asm__("FUN_092e3efc");
-    void triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
+    int triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
     void doTriangulation(float scale, const CHBList<SGGlobeTile *> &tiles, int isForced) __asm__("FUN_092e775c");
     void bindBuffer();
     void unbindBuffer();

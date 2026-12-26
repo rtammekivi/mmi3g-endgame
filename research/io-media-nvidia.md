@@ -1400,22 +1400,12 @@ they wait for a separate agent with a fresh approach.
   `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence. The mixer render at 0x8148a40
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
-- Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
+- Left in asm: `FUN_081490a0` (large). Parked in `park/`:
   **Hard-parked.** Rounds h1, h2, h3, h4, h5, h6, h7, h8, h10, hp25, hp28, hp34. `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
   each arm give the original's frame and pitch/`ret` registers; left, `fourcc`/`rect`/`s` sit in r10/r8/r9 where
   the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328; h5, 100: the entry picks now match; launders
   of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
-  don't move the arms' scheduling; hp25: the dejunk drop-all pass is ld -n 43 against 48, the arms still scheduled apart; hp28: the default arm is the first block that differs: the original builds `nvma_error` in r13/r14 (`ret`'s and `pitch`'s registers, dead there), ours in r10/r8 (regrename's least-recently-used pick). Dropping every subset of the five asm lines (97 at best, none dropped), `const` masks and a virtual base on each struct are no better); hp34, 72 (ld -n 28): the `default` arm last in the switch with the `upload32`-less case reaching it by `goto bad`, which gives the original's `nvma_error` registers (r13/r14) without the `"=z"` dummy; each `src +=` split into its `y * pitch` and `x` terms with no launders; the YUV arm's `s->mem.addr + off` offset in an `int off` before the `src` updates. Left: `r.y0`/`rect->y0` in each other's r3/r4 in the 8-bit arm, and the YUV arm's scheduling; locals for either subtrahend, `dy`, the term order, `pitch * (...)` and the 729 launder/form combinations are no better), **Hard-parked.** Rounds h1, h2, h4, h8, hp12, hp28, hp34. `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
-  draft, frame 68 vs 52; hp28: `const unsigned int flags` and no `*const` on `spts`, 337 to 328 over the
-  whole span; the closest twin, `FUN_0814a5e0` (0.77), is still asm and too large to match jointly; hp34, 323
-  (ld -n 170 to 113): the original calls `memcpy` for each 4-byte point move of the rotation loop, which ours
-  inlined; `-fno-builtin` keeps the calls (a `memcpy` declared with another size type does the same), and `p[4]`
-  declared before `k[4]` puts the points at sp+8 and the keys at sp+24 as in the original. Left: the prologue's
-  loads and spills (`dst`/`src`/`dev` slots) and the key rotation's registers; dropping the asm lines, the
-  expects or `const` on `flags` is no better),
-  `nvma_dma_download.cc` **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m12. `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation).
-  Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
-  hp12: `FUN_0814a2e0` with two expected-true tests and `k[4]` declared first, 248 to 235 ld.py lines.
+  don't move the arms' scheduling; hp25: the dejunk drop-all pass is ld -n 43 against 48, the arms still scheduled apart; hp28: the default arm is the first block that differs: the original builds `nvma_error` in r13/r14 (`ret`'s and `pitch`'s registers, dead there), ours in r10/r8 (regrename's least-recently-used pick). Dropping every subset of the five asm lines (97 at best, none dropped), `const` masks and a virtual base on each struct are no better); hp34, 72 (ld -n 28): the `default` arm last in the switch with the `upload32`-less case reaching it by `goto bad`, which gives the original's `nvma_error` registers (r13/r14) without the `"=z"` dummy; each `src +=` split into its `y * pitch` and `x` terms with no launders; the YUV arm's `s->mem.addr + off` offset in an `int off` before the `src` updates. Left: `r.y0`/`rect->y0` in each other's r3/r4 in the 8-bit arm, and the YUV arm's scheduling; locals for either subtrahend, `dy`, the term order, `pitch * (...)` and the 729 launder/form combinations are no better), 
 
 ## NVMA device, errors and objects (0x8150160 on)
 
@@ -1453,22 +1443,8 @@ they wait for a separate agent with a fresh approach.
   written as inline asm with `.short 0x0163`/`.short 0x0173` because build.sh assembles for plain SH-4. Ops pointers
   whose result is ignored return `void`; `b | (a << 16)` operand order matters.
 - Parked in `park/`:
-  **Hard-parked.** Rounds h4, h5, h8, h10, hp14, hp19, hp22, hp27. hp22: the draft without its launders and `volatile` is 96/94 (and 92 for the download under `-fno-strict-aliasing`); `nvma_dev` in alias set 0 (an `NvVB` member in its first pad) takes the pair to 115 in sum (from 117), the flag sweep nothing. hp19: the upload's copy arm written in the original's evaluation order, `int off = r.y0 * s->pitch + r.x0 * 4; src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;` with `s->mem.addr + off` in the call, no launders and a plain `int pitch`, already has the original's 20-byte frame and `y0` spilled as a short at @16 (68; `short y0`/`int y0`/`dst` locals, `src +=` split or in the argument and source-first orders are 78-93); a greedy launder sweep over it gives 54 (`+r` of `s` and `rect` at the arm's top, of `src` after the clamp), but the plain `pitch` puts the download at 64, so the pair stays at 56/61. hp14: the copy arm written in matched `nvma_bsurf_upload.cc`'s shape (no launders, `p` or `y0` locals, plain or `volatile` `pitch`) is 94-99: every callee-saved pick moves one register. The original reads `s->pitch` once (r7, used for the multiply and the argument), while the draft's `volatile` reads it twice. `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 101/92: `rect = &r` before the default rect's stores (as
-  in `nvma_bsurf_upload.cc`), a `short y0` local in the copy arm and `src += ...`/`dst += ...` before the call
-  (the bound flag then spills as in the original); left, every value crossing the calls is one callee-saved register
-  off (original fifo r9, `s` r10, `rect` r11, `dev` r12, `st` r14; ours `s` r9 .. `st` r12, fifo r14) and the upload
-  frame is 4 bytes short; declaration orders, the `bound` type, `int y0` and the address operand orders don't move it;
-  h4, 87/78: a `"+m"` launder of `y0` spills it as the original does, but at @8 with the bound flag at @12, the
-  original's slots swapped; h5, 67/64: every callee-saved pick and the bound flag's slot match with no
-  `src`/`dst` launder at entry, one just before the `src +=`/`dst +=` in the copy arm, `fifo` laundered twice and
-  `ret` declared after `fifo`; left, the original's `y0` is a reload spill (stored through `@(r0,r15)` after the
-  bound flag's slot), ours keeps it in a register: a `"+m"` launder or `volatile` gives the slot before the flag's,
-  and `y0` types, declaration places and operand orders don't spill it; h10, 56/61 (the h8 counts): the replay,
-  now per function, finds only 8/4 differing chains of the 48/39 it can map, the rest is the copy arm's address
-  maths, which reload schedules around the `y0` spill; `short`/`unsigned short`/`int`/`volatile short` `y0` times
-  three statement orders, with and without the launders, are 56-109), **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9, m10, m11. `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
+  **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9, m10, m11. `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
   `__typeof__` pointer stores 58-60).
-  hp27: strict aliasing alone is 56/61; virtual bases on `nvma_plane`/`nvma_surf` stay 117 in sum (`nvma_dev`, hp22's, 115).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
 
@@ -1478,10 +1454,6 @@ they wait for a separate agent with a fresh approach.
 - `nvma_heap_alloc.cc`: the `id == 1` arm out of line at 0x814f020 with its own caps compare is the plain test
   in `if (id == 1)`, the other arm `id = 1; unsigned int c = d->caps;` before the same test; `d->handle` is an `int`
   (as `long` its load no longer waits for the `int` store `m[0] = d->client`).
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
-  `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
-  register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
-  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help).
 
 ## NV graphics pushbuffer emits (0x81520c0 on)
 
@@ -1887,34 +1859,7 @@ they wait for a separate agent with a fresh approach.
   `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
   slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`
   multiplier and the list offset into the original's r13/r4.
-  **Hard-parked.** Rounds h2, h4, h12, hp9, hp24, hp25, hp28, hp34. hp24, 123 (was 180, ld -n 34): two `"+r"` launders of `af_len` after its read (launder sweep). `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
-  through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
-  layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it
-  there). Left: cse follows the scrambling test's jump around the pid test (skip-block) and reuses the `afc` load in
-  the `afc == 2 || afc == 3` test, where the original reloads it; the `afc == 0` test reuses it in both. Separate
-  `return 0`s with `(afc != 1 && pid == 0x1fff) || afc == 0` give exactly that cse (the `&&` false label has two
-  uses, so the path stops), but their return blocks then get different reload registers for the `-1` call-site and
-  the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
-  `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
-  prologue (rename ticks). hp9: `-fno-cse-skip-blocks` (a flag other files of this binary use) with the test nested
-  as `if (afc != 1) { if (pid == 0x1fff) break; if (afc == 0) break; }` gives the original's tests without the
-  clobber: `afc == 1` jumps past the `afc == 0` test, `afc` is reloaded for `afc == 2 || afc == 3` and `this` is
-  reloaded r0-indexed (now the park draft, ld -n 56 against 58 for the old draft without its clobber). Left: the
-  payload sum, where ours adds 188 into `buf - len` (r0) and the original adds `buf - len` into the 188 constant in r0
-  (`buf + (188 - len)`, `&buf[188 - len]`, `buf - len + 188` and `(buf + 188) - len` fold to the same RTL), and
-  scheduling in the PCR block. The pool words differing in `sbs.py` are relocations, not a different pool.
-  h12, 97 (119 over the whole span; was 232): the `goto bad` tests as `do { ... break; ... } while (0); return 0;`,
-  `__asm__ ("" ::: "memory")` before the scrambling test (cse then reloads `this` and `afc` in the `len` block
-  as the original does) and the PCR block without the sweep's `"+r"` launders of `base`/`ext`, with `ext =
-  (unsigned long long)br.Read(1) << 8` (each launder added a stack round trip of the SjLj-resident 64-bit local).
-  Left: the prologue's parameter spill order (`buf`, `n`, `this` in the original), the payload block reloading
-  `this` through an `sp + 64` base where the original keeps the test block's `r3` (so `buf` loses its r0 fold),
-  and renames. A `volatile` read, `"+m"` on `afc` or the clobber at any other place add 32 bytes in the PCR
-  block; payload spellings (`&buf[188 - len]`, `buf + (188 - len)`, ...) are the same RTL; `const` on `n` or none
-  on `buf` 236-283. hp25: `const unsigned char *buf` (no `* const`) on the current draft gives the original's
-  prologue spill order (raw 175 to 163, ld -n 56 unchanged); left, the pid and constant `-1` chains renamed one
-  step off (rnreg "orig reg busy" in bb17) and the PCR block's scheduling; pid-test spellings don't help. hp28: with hp24's two `"+r"` launders of `af_len` on top of hp25's draft it is 129 over the whole span (ld -n 31; without them 192/56, one launder 146/28); the launders store `af_len` two extra times, so they are priority hacks, not the source. The return blocks differ: the original sets the final `return 1`'s value (`mov #1,r13`) before the Unregister call and stores it to the result slot in that block, ours sets it after the call and crossjumps the slot store with the `return 0` block. A local for `af_len`, an assignment in the test, `int r` return shapes and 14 single `-fno-*` flags are no better; `* const buf` is 123 raw but ld -n 34. hp34: g++ 3.3 expands a constant `return 1` under the reader's cleanup as the destructor call first and the result set after it; a non-constant return expression is computed into a pseudo before the call and copied after, which is the original's shape (`mov #1,r13` live across the call), so its value was not a constant cse could fold. Every spelling cse can fold stays 129 (`int ret` set early, at `len = 184`, in the block, `true`, a `bool` flag of the payload test and `!pl`/`pl ^ 1`/`pl | 1`/`1 - pl` of it); `ret = 0` before the loop with `ret = 1` at its end and `return ret` after it, `afc == 2`, `afc >> 1`, `afc != 3` and the like put a real pseudo there but move the blocks (154-375).
-  `CNvTransportParser` section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  `CNvTransportParser` section handlers (0x81abf80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. The C2/C1 constructor is
   `nv_ts_parser_ctor.cc`: its member list (NIT/SDT/PAT/PMT infos, the two `new[]` tables as a `CNvArray<T>` whose
   `operator T *()` gives the `this + 0x5c` loads) is the full parser layout; an unused `char[4]` local supplies a
@@ -2056,28 +2001,6 @@ they wait for a separate agent with a fresh approach.
   x = 1; else x = 0;` with the 8x8 types (35, 86) taking the sub-macroblock path; `za == 1`, not `za`. The
   mvd one needs `__builtin_abs` (branchless `shll`/`subc`), `if (base == 40) v = 0; else v = 1;` for the
   `movt`/`xor #1`, and one predFlag variable shared by A and B (separate ones swap r5/r6).
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h9, h10, hp24, hp30. hp24, 111 (was 118): `void` `fs_ev_pair`/`fs_mb_nbrs` (results unused) with all `"=z"` dummies dropped; a void/int sweep over every callee and the launder sweep find nothing else. `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 173 of 608): flow, calls,
-  pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
-  `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
-  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4. Replaying
-  the `.rnreg` dump with r4 unavailable in block 0 gives the original's `pps` r6 and `sh` r7: the incoming r4
-  stays live through the prologue block in the original (ours copies it to r11 at entry and frees it).
-  h9 replay: after block 0 the first differing chain is in the skip-run block (the `uses 228-1247` chain): the
-  original's r7 is busy in ours from a chain allocated to r7 before regrename, so local-alloc differs there too;
-  moving any single block changes at most 23 of the 51 differing chains.
-  Prologue statement and `qp` operand permutations, a `pps` local, `*const p`, `#define c` and the `-f` sweep
-  don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
-  for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
-  down-counter), `(mb & 1) == 0` (not `!`), `skip = 0` before `field = 0`, `prev = 0; start = ...; pend = 0`, and
-  `int` returns for `fs_mb_nbrs` and `fs_cabac_mb` (184 to 173). The `pps` chain is r7 before renaming (local-alloc,
-  order r1 r2 r3 r7 r6 r5 r4); the original's r6 fits `pps` having been in r4 already, which needs three more
-  values live over its range at local-alloc time. The `skip`/`field`/`qp` statement orders, `qp` operand orders
-  and `*const c` don't give that.
-  hp30 (ld 143/47 to 141/44: `start`, then the `sh.mb` product, then `more`/`prev`/`pend`): the prologue and the
-  CABAC/CAVLC init now match up to the `fs_ev_slice` call; rno.py's first difference is the block after it, where
-  the original's `c + off` base for the `mbaff` load takes r7 ("orig reg busy": ours has the product there). The
-  matched callers' `void` for `fs_mb_nbrs`/`fs_cabac_mb` with every `"=z"` dummy dropped is 228/46, single dummies
-  kept 185-232; all 120 orders of the five loop initialisers are 141-150.
 - Parked **Hard-parked.** Rounds b24, h2, h4, hp12. `park/nv_h264p_residual_block.cc` (`FUN_081d2ee0`, CAVLC residual_block: coeff_token, levels,
   total_zeros, run_before, 382 of 496): flow and calls match, frame is 156 bytes against 164. The original keeps
   `p` in r14, spills `total`, `total - 1`, the `ctx` base, the run table offset and a level pointer to their own
@@ -2087,27 +2010,6 @@ they wait for a separate agent with a fresh approach.
   hp12 (ld.py 282/162 to 251/117 by three `__builtin_expect`s): a walking `int *lp = level` for the trailing ones
   (stepped in the `for` header or at the end of the body) gives the same object; loop.c folds it into the `level[i]`
   giv. `15 > prefix ?` for the clamp is the same code.
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp7, hp9, hp24, hp30. hp24: the call argument accumulated in `cat` (`cat = (cat * 2 + b) * 2 + a + 85`, as the original's r11 sum) keeps `cat` in r11 but spills `flag` (234), because the `112` constant is one pseudo across the `y == 0` arm's inner test (r13 in ours; the original reloads it there and gives r13 to `B`); `-fno-cse-follow-jumps`/`-fno-cse-skip-blocks`, expects and a 106-variant flag sweep keep it. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
-  241 of 448, needs `-fno-gcse -fno-force-mem`): function-scope `ia`/`ib` shared by the MBAFF and plain paths
-  and the 4x4 block table as a `#define` cast of 0x082baf2c place the flow; in the A-neighbour block the `112`
-  constant and the `y * 2` temporaries land in other registers, which shifts the rest.
-  Swap and flip sweeps: `nv_h264_cabac_cbf_luma.cc` 213 to 208. hp9 (hp7's 146, ld -n 24): the first difference
-  is the prologue, the original keeps `cat` in r11 and spills only `p`; ours spills both, because `a` takes r11:
-  the call-argument sum is a local pseudo given r5 by local-alloc while `a` is live, so `a` cannot have the
-  original's r5. `cat` modified in place (`cat = cat * 2 + b`, `cat *= 2` chains) gives it a register but spills
-  `flag` instead (24-46), an r11 pin on `cat` likewise (37); `A` gets r4 for the same reason as in the chroma AC twin
-  (`cur` of the `y == 0` arm takes r7 first).
-  hp7 (177, ld.py -n 24): the original keeps `cat` in r11 for the whole function and spills only `p`; ours spills
-  both, because `a` (r5 in the original) gets r11: the call-argument sum's local pseudo takes r5 in local-alloc
-  while `a` is live, so `a` conflicts with r5. An r11 pin on `cat` spills `flag` instead (235); the argument sum's
-  operand orders, `cat` without `const` and a flag sweep are the same or worse.
-  hp30 (144, ld -n 20, the draft): the chroma AC twin's matched A-neighbour form `(ga_mb *)(A * 112 + (int)m0)`.
-  The original's tail is `cat = (cat * 2 + b) * 2 + a + 85` in cat's r11 (`out/wip/unpark-hp30/cbf_luma_catacc.cc`,
-  192/37), and its callee-saved set is `c` r8, `n` r9, `ia` r10, `cat` r11, `x`/`ib` r12, `B` r13, `flag` r14 with
-  the `y == 0` arm's shared `112` (a REG_EQUIV pseudo) spilled and rematerialised (`mov #112,r13`, later
-  `mov #112,r1`). In that draft greg ranks the `112` (~543) above `flag` (~459), so `112` takes r13, `B` r14 and
-  `flag` spills; one asm use of `flag` ranks it above `B` (r13, `B` spills); r14/r13 pins on `flag`/`B` (167) and a
-  greedy single-asm sweep over `flag`, `cat`, `A`, `B`, `ia`, `ib`, `x`, `y` (159) don't reach the twin's order.
 - `nv_h264_cabac_cbf_cac.cc` (0x81da840, chroma AC coded_block_flag): the A neighbour is
   `(ga_mb *)(A * 112 + (int)m0)` with `m0 = c->nb.mbs` read first, the B one `&c->nb.mbs[B]`; `A` and `ia` get
   their greg priority from three `"+r" (A), "+r" (ia)` and three `"+r" (ia)` asms, few enough that the first
@@ -2115,11 +2017,7 @@ they wait for a separate agent with a fresh approach.
 - `nv_h264p_pps.cc` (0x81cf4a0) has two function-scope counters: `i` for the slice-group-id and scaling-list loops,
   `j` for the run-length and rectangle loops; with its own counter the run-length loop swaps `i` and the hoisted
   `0x7e0c` in r9/r10.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
-  neighbours: 640 bytes against 672; the original cross-jumps the `*blkb = blk + 10` tails of the x-only and
-  corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
-  `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
-  after the first store, fixed the rest of the shape),
+- Parked in `park/`:
   **Hard-parked.** Rounds h3, h10, m3, m5, m6, m8, m9, m10, m11. `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register),
   **Hard-parked.** Rounds b24, h2, h4. `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
@@ -2309,15 +2207,6 @@ they wait for a separate agent with a fresh approach.
   free register (tick 15); the original's r7 (tick 26) needs r2, r3, r6, r8 and r9 all unavailable, and no
   block walk order replays that, so the original's address load overlaps more of the block (computing `h`
   before the `mbaff` store or from `slice->field` breaks the rest, 225+).
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
-  of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
-  r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
-  `bra` to the shared `extu.b`). No `s` local, a `const` or pinned `s`/`c`, extra uses and `__builtin_expect` don't
-  move it.
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_nbr_b.cc` has the twin (top neighbour, `a` unsigned for the `shlr2`): the flow and size match, but
-  the original moves `c` to r8 and `y` to r4 at entry where ours keeps `c` in r4 and `y` in r9, so every register
-  after differs. `const int x` (142 of 151 lines left), `*const` parameters and locals, index operand orders and the
-  single `-fno-*` flags don't move `c`.
 - **Hard-parked.** Rounds h2, h4, h13, hp24. hp24, 455 (was 522): launder sweep, `xn` x2, `mc` x1, `l` x3. Parked `park/nv_h264_nbr_abc.cc` (`FUN_081e3be0`, the A/B/C neighbours of a partition in one function, C falling
   back to D; the caller is `nv_h264_mv_nbrs.cc`): 538 of 1200 halfwords, size, flow and block layout match.
   What placed it: the partition tables as structs (`blk[4][4]` gives the `ym & 12` row first), the zero stores in
@@ -2662,31 +2551,18 @@ they wait for a separate agent with a fresh approach.
   (37..63 fall through to `default: break;`, matching the jump table and placing `default:` after `case 34:`);
   writing `c->p.ref` before `register unsigned m __asm__("r11") = 0xffff0000; unsigned v = sp->shape & m; __asm__("" : "+r" (v));`
   matches `v` in `r2`, the `mov #1,r1` crossjump hoist, and `r10..r14` (`#3`, `0xffff0000`, `0x08080000`, `104`, `0x5c0`) without `__builtin_expect`.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 94 of 704 halfwords after a statement-order sweep). Levers: the luma
-  `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
-  declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
-  right after `d = p`. Left: the luma header's `c[1]`/`c[2]` and `w`/`h` store schedule, and in the chroma header
-  the original writes all header bytes before the `ring[3]` loads; moving the updates after the header gets that
-  order but drops two instructions and shifts everything after it (271). No `int`/`void` mix of the nine called
-  virtuals moves it.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
-  halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
-  before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result
-  needs `if (get(...) < 0) {}` to flush the argument pop, and `dequant8` runs on both paths (`memset` otherwise).
-  Left: the luma header issues the `c[1]` chain before `y`; the second header's `0` is set before the second `get()`
-  in r12; the chroma `i` (r11 in the original) and the `dc` giv (r12) are swapped, the giv outranking `i` (7 uses
-  over 186 insns). Ruled out: a shared `k`, `"+r"` on `i`, x/y order and types, statement and ring orders, `z = 0`
-  locals, `unsigned k`, `unsigned x`, an `int o` for `put8`, `b4` at the top, the chroma `i` declared at the top,
-  any `int`/`void` mix of the ten called virtuals.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
-  residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
-  call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
-  regmove walks it with `add #88` etc.; one set carries a REG_EQUAL and blocks it), one `int k` declared at the top
-  for both descriptor loops (a `k = 0` first set doubles a per-loop counter's live length and sinks its priority),
-  `d0`/`q0` kept and `d++`, `if (ac)` with `memset` in the `else`. Left: sched2 orders around the calls of the
-  residual loops and the `k` compare in the first loop. Ruled out: the tail through a byte pointer, locals or
-  `&slc->ent[k]`, `e` as a reference, `const`, a helper or `"+r"`, `"+r"` on `k`.
-  Swap and flip sweeps: `nv_vp1_dec_x.cc` 316 to 293.
+- Parked `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 22 of 608 halfwords, no asm).
+  Levers: the chroma header reuses `c` instead of a second pointer, `fl` and the first header byte go through a struct
+  (their stores then don't order each other). Left: in the 8x8 loop the `k >> 1` temporary and the
+  `<< 3` count swap r1 and r2 (the count's reload register would have to be the temporary's), which also moves its last
+  shift; in the chroma loop `i` and the `dc` giv swap r11 and r12 (priorities 657 against 699). Ruled out: every order and
+  split of `x`, `y` and the header bytes, `x`/`y`/`k` shared by both loops, forms of the chroma index expressions.
+- Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the residual
+  blocks; 81 of 1360 halfwords, no asm). Levers: `int w`, `h` and `f92` (their loads must not conflict with the `short`
+  stores), `dec_b`'s flat `dc[8]`, `qp[3]` and its `if (mb->dc[i])` arm order, `put4` offsets as their own local, `q->fl = 3`
+  between the two steps of `e`. Left: the start of the second descriptor loop (the `e` loads against the `fl` store), and
+  in the 4x4 loop the registers of `j`, `y` and the `j * 32` giv: `d0` prefers r8, which keeps `y` and `j` off it.
+  Ruled out: `d0`/`d`/`q0`/`q` declarations and types, load and mask orders of `x` and `y`, loop bounds, a `slot` member.
 - `nv_vp1_dxva2_open.cc` (`FUN_0824e180`, fills packed `DXVA_PicParams_H264`): matched by keeping the `r0` `"=z"` tie
   on a fresh `hp_src *s_ = src;` copy *after* the `r2`-pinned `vt_ = *(void ***)src;` load inside the non-field
   `top_poc` call, so `mov.l @r10,r1` is not blocked and `mov r7,r5` has no asm between `and r5,r7` and `jsr` and
@@ -2986,7 +2862,6 @@ they wait for a separate agent with a fresh approach.
   `Flag() >= 0`, returning `Locate2(...)` directly at each failure site instead of a shared `goto`, branching
   `if (go_stream_mode(...) != 0)` first, and writing `*lbn = base + ...; return 1;` in each arm instead of
   mutating `base`.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_ats_error.cc` (0x8214f20: retry loop and jump table, register allocation).
 
 ## Video player (0x8206000 on)
 

@@ -15,6 +15,22 @@ template <class T> void hbListCopy(T *to, const T *from, int n)
         to[n] = from[n];
 }
 
+SGGdbRouteConversion::SGGdbRouteConversion()
+{
+    m_0 = 0;
+    m_4 = 0;
+    m_8 = 0;
+    m_rawRouteId = 0;
+    m_startTime = 0;
+    m_level = -1;
+    m_64 = -1;
+    m_firstRawPoint = 0;
+    m_lastRawPoint = 0;
+    m_firstPoint = 0;
+    m_lastPoint = 0;
+    m_rawOffset = 0;
+}
+
 void SGGdbRouteConversion::resetReusedRoute()
 {
     m_reusedRoute = CGGdbConvertedRouteReference();

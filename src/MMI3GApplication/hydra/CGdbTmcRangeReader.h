@@ -29,6 +29,9 @@ public:
     void open(const char *data) __asm__("FUN_09252434");
     void setData(const char *data) __asm__("FUN_09252440");
     void next() __asm__("FUN_09252490");
+    void readNextSegment();
+    void readElement();
+    void readElements();
     CGdbTmcLocation get(int index) const __asm__("FUN_092526a0");
 
     enum { MaxElements = 30, ValueMask = 0x3fffffff };

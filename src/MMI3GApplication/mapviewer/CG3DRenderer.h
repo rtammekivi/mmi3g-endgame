@@ -364,7 +364,7 @@ private:
 };
 
 struct SG3DHint {
-    long long value() const { return *(const long long *)this; }
+    const long long &value() const { return *(const long long *)this; }
 
     float m_height;
     short m_tile;
@@ -469,6 +469,7 @@ public:
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092f950c");
     float cameraDistance(const CG3DCamera &camera) const __asm__("FUN_092f50a4");
     int tileIndex(const SG3DCell &cell) const __asm__("FUN_092f5dfc");
+    const SG3DTile &tileAt(const SG3DCell &cell) const { return m_tiles[tileIndex(cell)]; }
     void loadedTiles(CG3DMeshIndexList &indices) const __asm__("FUN_09300200");
     void clear() __asm__("FUN_092f64cc");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092f6630");

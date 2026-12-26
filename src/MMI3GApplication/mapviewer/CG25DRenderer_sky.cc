@@ -6,10 +6,10 @@ void CG25DRenderer::drawSky()
 {
     if (m_styles && m_styles->m_style->m_skyStyle) {
         float heading = m_projection.pose().heading() / 360.0f;
-        const SG25DUpdateArea &area = m_area;
-        float top = area.m_position.m_y;
-        float right = area.m_position.m_x + area.m_size.m_width;
-        float left = area.m_position.m_x;
+        const CScreenRect &area = m_area;
+        float top = area.y();
+        float right = area.right();
+        float left = area.x();
         m_sky->draw(m_styles->m_style->m_skyStyle, left, right, top, m_skyScale, heading, m_projection.height() * 2 * 3.1415927f);
     }
 }

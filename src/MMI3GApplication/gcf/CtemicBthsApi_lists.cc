@@ -9,6 +9,7 @@ extern const CHBTraceInfo traceRespAddressBookResolve __asm__("d_09d78450");
 extern const CHBTraceInfo traceRespAddressBookProfiles __asm__("d_09d78498");
 extern const CHBTraceInfo traceRespAddressBookReadDetails __asm__("d_09d7851c");
 extern const CHBTraceInfo traceEventSmsDeleted __asm__("d_09d7899c");
+extern const CHBTraceInfo traceEventSmsPush __asm__("d_09d789a8");
 extern const CHBTraceInfo traceRespSmsReadList __asm__("d_09d789b4");
 extern const CHBTraceInfo traceOnEventVersion __asm__("d_09d78bdc");
 extern const CHBTraceInfo traceOnRespVersion __asm__("d_09d78be8");
@@ -18,9 +19,20 @@ extern const char sResult[] __asm__("s_099627d4");
 extern const char sNameList[] __asm__("s_099639f0");
 extern const char sNumberList[] __asm__("s_0996436c");
 extern const char sIndexList[] __asm__("s_09964c50");
+extern const char sTextList[] __asm__("s_09964c5c");
+extern const char sServiceCenterList[] __asm__("s_09964c68");
+extern const char sTimestampList[] __asm__("s_09964c78");
+extern const char sZoneList[] __asm__("s_09964c88");
 extern const char sStatusList[] __asm__("s_09964c94");
+extern const char sRespSMSReadDetails3ErrorCannotCreateList[] __asm__("s_09964ca0");
+extern const char sRespSMSReadDetails3ErrorAppendingValueToList[] __asm__("s_09964ce0");
 extern const char sStorage[] __asm__("s_09964d28");
+extern const char sRespSMSReadDetails3NotAbleToAppendFv[] __asm__("s_09964d30");
 extern const char sEventSmsPush[] __asm__("s_09964ec8");
+extern const char sEventSMSPUSH4NotAbleToAddStorage[] __asm__("s_09964edc");
+extern const char sEventSMSPUSH4ErrorCannotCreateList[] __asm__("s_09964f14");
+extern const char sEventSMSPUSH4ErrorAppendingValueToList[] __asm__("s_09964f50");
+extern const char sEventSMSPUSH4NotAbleToAppendFv[] __asm__("s_09964f90");
 extern const char sTypeList[] __asm__("s_09965b98");
 extern const char sData[] __asm__("s_0996627c");
 extern const char sPhonebook[] __asm__("s_09966428");
@@ -649,4 +661,114 @@ void CtemicBthsApi::startConnecting(const char *connection, CBthsListenerList &l
     }
     trace.info(sStartConnectingRegisterToSSS);
     start();
+}
+
+int CtemicBthsApi::respSmsRead(int storage, unsigned count, const int *indexList, const SApiSms *messages, int result,
+                               CtemicGcfRef *ref)
+{
+    GCFStruct *gcf = 0;
+    GCFFV *indices = 0;
+    GCFFV *texts = 0;
+    GCFFV *serviceCenters = 0;
+    GCFFV *names = 0;
+    GCFFV *numbers = 0;
+    GCFFV *timestamps = 0;
+    GCFFV *zones = 0;
+    GCFFV *states = 0;
+    CHBString text;
+    CHBTrace trace(&traceRespSmsReadList);
+    gcf = getGCFfromObj(ref);
+    if (gcf) {
+        int ok = 1;
+        if (GCFStruct_InitListFV(&indices, sIndexList) || GCFStruct_InitListFV(&texts, sTextList)
+            || GCFStruct_InitListFV(&serviceCenters, sServiceCenterList) || GCFStruct_InitListFV(&names, sNameList)
+            || GCFStruct_InitListFV(&numbers, sNumberList) || GCFStruct_InitListFV(&timestamps, sTimestampList)
+            || GCFStruct_InitListFV(&zones, sZoneList) || GCFStruct_InitListFV(&states, sStatusList)) {
+            trace.error(sRespSMSReadDetails3ErrorCannotCreateList);
+            ok = 0;
+        } else {
+            for (unsigned i = 0; i < count; i++) {
+                const int *index = indexList;
+                index += i;
+                if (GCFStruct_AppendIntListFV(indices, *index)
+                    || GCFStruct_AppendStringListFV(timestamps, messages[i].timestamp.c_str())
+                    || GCFStruct_AppendIntListFV(zones, messages[i].timezone)
+                    || GCFStruct_AppendStringListFV(texts, messages[i].text.c_str())
+                    || GCFStruct_AppendStringListFV(serviceCenters, messages[i].serviceCenter.c_str())
+                    || GCFStruct_AppendStringListFV(names, messages[i].name.c_str())
+                    || GCFStruct_AppendStringListFV(numbers, messages[i].number.c_str())
+                    || GCFStruct_AppendIdentListFV(states, bthsEnumName(bthsSmsStatusNames, messages[i].status))) {
+                    trace.error(sRespSMSReadDetails3ErrorAppendingValueToList);
+                    ok = 0;
+                    break;
+                }
+            }
+        }
+        if (!ok || GCFStruct_AppendIdentFV(gcf, sStorage, bthsEnumName(bthsSmsStorageNames, storage))
+            || GCFStruct_AppendFV(gcf, indices) || GCFStruct_AppendFV(gcf, texts)
+            || GCFStruct_AppendFV(gcf, serviceCenters) || GCFStruct_AppendFV(gcf, names)
+            || GCFStruct_AppendFV(gcf, numbers) || GCFStruct_AppendFV(gcf, timestamps)
+            || GCFStruct_AppendFV(gcf, zones) || GCFStruct_AppendFV(gcf, states))
+            trace.error(sRespSMSReadDetails3NotAbleToAppendFv);
+        else
+            return sendResultResp(result, &gcf);
+    }
+    freeGCF(&gcf);
+    return 0;
+}
+
+int CtemicBthsApi::eventSmsPush(int storage, unsigned count, const int *indexList, const SApiSms *messages)
+{
+    CHBTrace trace(&traceEventSmsPush);
+    GCFStruct *gcf = 0;
+    int ok = 1;
+    GCFFV *indices = 0;
+    GCFFV *texts = 0;
+    GCFFV *serviceCenters = 0;
+    GCFFV *names = 0;
+    GCFFV *numbers = 0;
+    GCFFV *timestamps = 0;
+    GCFFV *zones = 0;
+    GCFFV *states = 0;
+    CHBString text;
+    gcf = createEvent(m_service.c_str(), sEventSmsPush);
+    if (gcf) {
+        if (GCFStruct_AppendIdentFV(gcf, sStorage, bthsEnumName(bthsSmsStorageNames, storage))) {
+            trace.error(sEventSMSPUSH4NotAbleToAddStorage);
+            ok = 0;
+        }
+        if (GCFStruct_InitListFV(&indices, sIndexList) || GCFStruct_InitListFV(&texts, sTextList)
+            || GCFStruct_InitListFV(&serviceCenters, sServiceCenterList) || GCFStruct_InitListFV(&names, sNameList)
+            || GCFStruct_InitListFV(&numbers, sNumberList) || GCFStruct_InitListFV(&timestamps, sTimestampList)
+            || GCFStruct_InitListFV(&zones, sZoneList) || GCFStruct_InitListFV(&states, sStatusList)) {
+            trace.error(sEventSMSPUSH4ErrorCannotCreateList);
+            ok = 0;
+        } else {
+            for (unsigned i = 0; i < count; i++) {
+                const int *index = indexList;
+                index += i;
+                if (GCFStruct_AppendIntListFV(indices, *index)
+                    || GCFStruct_AppendStringListFV(timestamps, messages[i].timestamp.c_str())
+                    || GCFStruct_AppendIntListFV(zones, messages[i].timezone)
+                    || GCFStruct_AppendStringListFV(texts, messages[i].text.c_str())
+                    || GCFStruct_AppendStringListFV(serviceCenters, messages[i].serviceCenter.c_str())
+                    || GCFStruct_AppendStringListFV(names, messages[i].name.c_str())
+                    || GCFStruct_AppendStringListFV(numbers, messages[i].number.c_str())
+                    || GCFStruct_AppendIdentListFV(states, bthsEnumName(bthsSmsStatusNames, messages[i].status))) {
+                    trace.error(sEventSMSPUSH4ErrorAppendingValueToList);
+                    ok = 0;
+                    break;
+                }
+            }
+        }
+        if (!ok || GCFStruct_AppendFV(gcf, indices) || GCFStruct_AppendFV(gcf, texts)
+            || GCFStruct_AppendFV(gcf, serviceCenters) || GCFStruct_AppendFV(gcf, names)
+            || GCFStruct_AppendFV(gcf, numbers) || GCFStruct_AppendFV(gcf, timestamps)
+            || GCFStruct_AppendFV(gcf, zones) || GCFStruct_AppendFV(gcf, states))
+            trace.error(sEventSMSPUSH4NotAbleToAppendFv);
+        else
+            return sendGCF(&gcf);
+    }
+    freeGCF(&gcf);
+    return 0;
 }

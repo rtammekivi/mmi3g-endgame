@@ -22,8 +22,8 @@ public:
     CGGdbRouteAdministrator();
     static void copyKey(SGRouteKey &to, const SGRouteKey &from)
     {
-        unsigned *words = &to.m_0;
-        const unsigned *others = &from.m_0;
+        unsigned *words = to.m_words;
+        const unsigned *others = from.m_words;
         words[0] = others[0];
         words[1] = others[1];
         words[2] = others[2];

@@ -312,7 +312,7 @@ done
     printf 'EXTERN('
     printf '%s\n' units/unit*.s | xargs sed -n 's/^\(__unit[0-9]*_[a-z]*\):$/\1/p'
     for o in c/*.o; do
-        sh4-unknown-linux-gnu-nm -g --defined-only "$o" | awk '$2=="T" {print $3}'
+        sh4-unknown-linux-gnu-nm -g --defined-only "$o" | awk '$2 ~ /^[TW]$/ {print $3}'
     done
     awk '{print "FUN_" $3}' splits.txt
     echo ')'

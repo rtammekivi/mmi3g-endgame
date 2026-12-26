@@ -57,7 +57,7 @@ int CG25DRenderer::render(CGGRTile *const *tiles, unsigned count, const CGGlobeC
             changes |= MoveChange;
         if (m_textureScale > scale * 1.01f || m_textureScale < scale * 0.99f) {
             m_textureScale = scale;
-            m_bufferedRect = SGGlobePixelRect();
+            m_naming.m_bufferedRect = SGGlobePixelRect();
             int size = (int)(m_tiles.tileSize() / m_textureScale);
             tileSize.m_x = size;
             tileSize.m_y = size;
@@ -89,9 +89,9 @@ int CG25DRenderer::render(CGGRTile *const *tiles, unsigned count, const CGGlobeC
         renderTextures();
         m_isAreaChanged = 0;
     }
-    m_hasMissingTiles = m_hasMissingTiles || isMissing;
-    m_changes |= changes;
-    m_isRedrawNeeded = m_isRedrawNeeded || isMissing;
+    m_naming.m_hasMissingTiles = m_naming.m_hasMissingTiles || isMissing;
+    m_naming.m_changes |= changes;
+    m_naming.m_isRedrawNeeded = m_naming.m_isRedrawNeeded || isMissing;
     if (!m_tileCount) {
         if (tiles && !((rendererFlags & NoTiles) > 0))
             doNaming(tiles, count, offset);

@@ -55,15 +55,15 @@ struct fs_parser {
 };
 
 int fs_aligned(fs_bits *b) __asm__("FUN_081db240");
-int fs_expect(fs_bits *b, unsigned char n, unsigned int v) __asm__("FUN_081db000");
+void fs_expect(fs_bits *b, unsigned char n, unsigned int v) __asm__("FUN_081db000");
 int fs_u1(fs_bits *b) __asm__("FUN_081dada0");
 int fs_ue(fs_bits *b) __asm__("FUN_081db060");
 void fs_cabac_init(fs_parser *p, int first, int type, int qp, int idc) __asm__("FUN_081d7780");
 void fs_cavlc_init(fs_parser *p, int first) __asm__("FUN_081d5a00");
 int fs_ev_slice(fs_parser *p, const fs_slice *slice) __asm__("FUN_081d40a0");
-int fs_ev_pair(fs_parser *p, int a, int b) __asm__("FUN_081d4100");
-int fs_mb_nbrs(fs_parser *p) __asm__("FUN_081d0e40");
-int fs_cabac_mb(fs_parser *p, int mb) __asm__("FUN_081d7840");
+void fs_ev_pair(fs_parser *p, int a, int b) __asm__("FUN_081d4100");
+void fs_mb_nbrs(fs_parser *p) __asm__("FUN_081d0e40");
+void fs_cabac_mb(fs_parser *p, int mb) __asm__("FUN_081d7840");
 void fs_mb_init(fs_parser *p) __asm__("FUN_081d1b80");
 int fs_next_mb(fs_parser *p, int mb) __asm__("FUN_081d3340");
 int fs_more_rbsp(fs_parser *p) __asm__("FUN_081d3360");
@@ -77,32 +77,29 @@ void fs_slice_data(fs_parser *p)
 {
     fs_ctx *c = &p->ctx;
     int skip, prev, pend, start, more;
-    skip = 0;
     c->sh.field = 0;
+    skip = 0;
     int qp = c->pps->qp + c->slice->qp_delta + 26;
     c->sh.qp = qp;
-    if (!(c->pps->cabac)) { fs_cavlc_init(p, c->slice->first_mb); } else {
-        for (;;) {
-            if (fs_aligned(&p->bits))
-                { break; }
+    if (!c->pps->cabac) {
+        fs_cavlc_init(p, c->slice->first_mb);
+    } else {
+        while (!fs_aligned(&p->bits))
             fs_expect(&p->bits, 1, 1);
-        }
         fs_cabac_init(p, c->slice->first_mb, c->slice->type, qp, c->slice->x68);
     }
     fs_ev_slice(p, c->slice);
-    start = c->cnt.n;
     c->sh.mb = c->slice->first_mb * (1 + c->mbaff);
+    start = c->cnt.n;
     more = 1;
     prev = 0;
     pend = 0;
     do {
         if ((unsigned)(c->cnt.n - start) > 99) {
-            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
             fs_ev_pair(p, start, c->cnt.n);
             start = c->cnt.n;
         }
         if (c->pps->cabac) {
-            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
             fs_mb_nbrs(p);
             fs_cabac_mb(p, c->sh.mb);
         }
@@ -117,12 +114,11 @@ void fs_slice_data(fs_parser *p)
                         fs_mb_init(p);
                         c->sh.mb++;
                         pend = 0;
-                        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
                     }
                     if (c->mbaff && (c->sh.mb & 1) == 0)
-                        { pend = 1; }
+                        pend = 1;
                     else
-                        { fs_mb_init(p); }
+                        fs_mb_init(p);
                     c->sh.mb = fs_next_mb(p, c->sh.mb);
                 }
                 more = fs_more_rbsp(p);
@@ -133,14 +129,13 @@ void fs_slice_data(fs_parser *p)
                         c->sh.mb--;
                         c->sh.field = -1;
                         fs_mb_init(p);
-                        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
                         c->sh.mb++;
                         pend = 0;
                     }
                     if (c->mbaff && (c->sh.mb & 1) == 0)
-                        { pend = 1; }
+                        pend = 1;
                     else
-                        { fs_mb_init(p); }
+                        fs_mb_init(p);
                 }
                 more = !skip;
             }
@@ -157,15 +152,15 @@ void fs_slice_data(fs_parser *p)
             }
             fs_mb_start(p);
         }
-        if (!c->pps->cabac)
-            { more = fs_more_rbsp(p); }
-        else {
+        if (!c->pps->cabac) {
+            more = fs_more_rbsp(p);
+        } else {
             if (c->slice->type != 2 && c->slice->type != 4)
-                { prev = skip; }
+                prev = skip;
             if (c->mbaff && (c->sh.mb & 1) == 0)
-                { more = 1; }
+                more = 1;
             else
-                { more = !fs_end_of_slice(p); }
+                more = !fs_end_of_slice(p);
         }
         c->sh.mb = fs_next_mb(p, c->sh.mb);
     } while (more);

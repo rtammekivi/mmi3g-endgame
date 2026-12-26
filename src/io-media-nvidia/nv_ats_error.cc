@@ -75,6 +75,21 @@ void *go_cell_list(void *info) __asm__("FUN_08202d80");
 int go_cell_skip(void *c, int dir, int n) __asm__("FUN_0826dbe0");
 int go_cell_base(void *c) __asm__("FUN_0826da80");
 
+static inline bool Failed(int s)
+{
+    return s < 0;
+}
+
+static inline bool Succeeded(int s)
+{
+    return s >= 0;
+}
+
+static inline unsigned skip_tab_addr()
+{
+    return (unsigned)go_skip_tab;
+}
+
 struct go_ats : go_b0, go_base {
     char pad12[84 - 12];
     int x84;
@@ -95,7 +110,6 @@ struct go_ats : go_b0, go_base {
 
 int go_ats::Error(unsigned int r)
 {
-    __typeof__(&go_cell_base) pf_go_cell_base = &go_cell_base;
     int hard = 0;
     switch (r) {
     case 0x8000001d:
@@ -115,7 +129,7 @@ int go_ats::Error(unsigned int r)
         for (;;) {
             Stop();
             int s = dvd()->sub()->check();
-            if ((unsigned int)s >> 31)
+            if (Failed(s))
                 return s;
             x120 = 1;
             int n;
@@ -123,61 +137,56 @@ int go_ats::Error(unsigned int r)
                 n = NextFwd();
             else
                 n = NextBack();
-            if (n >= 0)
+            if (!Failed(n))
                 return n;
             void *c = go_cell_list(dvd()->info());
-            register __typeof__(20) k_20 __asm__("r7") = 20;
-            __asm__ volatile ("" : : "r" (c));
-            int k = go_cell_skip(c, Flag(), k_20);
-            __asm__ volatile ("" : : "r" (k));
+            int k = go_cell_skip(c, Flag(), 20);
             if (k == 0)
                 continue;
-            int lbn = pf_go_cell_base(c) + k;
-            __asm__ volatile ("" : : "r" (k));
+            int lbn = go_cell_base(c) + k;
             Stop();
             s = dvd()->sub()->check();
-            unsigned int neg = (unsigned int)s >> 31;
-            if (neg)
+            if (Failed(s))
                 return s;
             n = Seek(lbn);
-            if (!((unsigned int)~n >> 31))
+            if (!Succeeded(n))
                 continue;
-            x92 = neg;
+            x92 = 0;
             return n;
         }
     }
-    if (__builtin_expect(x84 != 0, 1)) {
-        x116++;
-        switch (r) {
-        case 0x80000040:
-            if (__builtin_expect(x116 == 0, 1))
-                x116 = 1;
-            break;
-        case 0x80000041:
-            if (x116 < 3)
-                x116 = 3;
-            break;
-        case 0x8000001d:
-        case 0x80000042:
-            if (x116 < 6)
-                x116 = 6;
-            break;
-        default:
-            return Started(r);
-        }
-        if (x116 > 9) {
-            Stop();
-        } else {
-            int d = go_skip_tab[x116];
-            void *c = go_cell_list(dvd()->info());
-            __asm__ ("" : "+r" (c));
-            int k = go_cell_skip(c, Flag(), d);
-            __asm__ ("" : "+r" (k));
-            if (k != 0)
-                return Seek(pf_go_cell_base(c) + k);
-            Stop();
-        }
+    if (!x84) {
+        if (Flag() >= 0)
+            return NextFwd();
+        return NextBack();
     }
+    x116++;
+    switch (r) {
+    case 0x80000040:
+        x116 = x116 >= 1 ? x116 : 1;
+        break;
+    case 0x80000041:
+        x116 = x116 >= 3 ? x116 : 3;
+        break;
+    case 0x8000001d:
+    case 0x80000042:
+        x116 = x116 >= 6 ? x116 : 6;
+        break;
+    default:
+        return Started(r);
+    }
+    if (x116 > 9) {
+        Stop();
+        if (Flag() >= 0)
+            return NextFwd();
+        return NextBack();
+    }
+    int d = ((const int *)skip_tab_addr())[x116];
+    void *c = go_cell_list(dvd()->info());
+    int k = go_cell_skip(c, Flag(), d);
+    if (k != 0)
+        return Seek(go_cell_base(c) + k);
+    Stop();
     if (Flag() >= 0)
         return NextFwd();
     return NextBack();

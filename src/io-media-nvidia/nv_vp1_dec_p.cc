@@ -38,7 +38,7 @@ struct hd_slice {
     int qpc;
     char padf2c[0xf38 - 0xf2c];
     int w;
-    short h;
+    int h;
 };
 
 struct hd_ring {
@@ -95,6 +95,11 @@ static inline int hd_failed(int r)
     return r < 0;
 }
 
+struct hd_hdr {
+    unsigned char fl, a, b, qp;
+    short w, h;
+};
+
 void CNvH264PredVP1::dec_p()
 {
     unsigned char *p;
@@ -103,27 +108,28 @@ void CNvH264PredVP1::dec_p()
     if (hd_failed(get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 2, &p, &n)))
         return;
     unsigned char *c = p;
-    c[0] = 0;
+    hd_hdr *h = (hd_hdr *)c;
+    h->fl = 0;
     if (hist[0])
-        c[0] = 8;
-    c[1] = 2;
-    c[2] = 0;
-    c[3] = slc->qpy + 1;
-    *(short *)(c + 4) = slc->w;
-    *(short *)(c + 6) = slc->h;
+        h->fl = 8;
+    h->a = 2;
+    h->b = 0;
+    h->qp = slc->qpy + 1;
+    h->w = slc->w;
+    h->h = slc->h;
     if (m184) {
         if (slc->flags & 1) {
-            c[0] |= 32;
+            h->fl |= 32;
             if (hist[1] && hist[2])
-                c[0] |= 64;
+                h->fl |= 64;
         } else if (hist[0] && hist[1])
-            c[0] |= 64;
+            h->fl |= 64;
         if (pps->f6)
-            c[0] |= 16;
+            h->fl |= 16;
         if (hist[4])
-            c[0] |= 0x80;
+            h->fl |= 0x80;
     }
-    unsigned char fl = c[0];
+    unsigned char fl = h->fl;
     ring[2].cnt++;
     ring[2].wr += 8;
     ring[2].pos += 0x100;
@@ -154,23 +160,21 @@ void CNvH264PredVP1::dec_p()
     }
     if (hd_failed(get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 3, &p, &n)))
         return;
+    c = p;
+    *c++ = fl | 2;
+    *c++ = 2;
+    *c++ = 0;
+    *c++ = slc->qpc + 1;
+    *(short *)c = slc->w;
+    c += 2;
+    *(short *)c = slc->h;
     ring[3].cnt++;
-    unsigned char *d = p;
     ring[3].wr += 8;
     ring[3].pos += 0x80;
-    *d++ = 2;
-    *d++ = 0;
-    *d++ = fl | 2;
-    *d++ = slc->qpc + 1;
-    *(short *)d = slc->w;
-    d += 2;
-    *(short *)d = slc->h;
-    __asm__ volatile ("" : : "r" (d));
     for (int c = 0; c < 2; c++) {
         if (mb->dc[c]) {
             xf->idct_dc(&slc->dc[c * 4]);
             xf->dequant_dc(&slc->dc[c * 4], pps->qp[1 + c], slc->scale4[1 + c][0]);
-            { int z_; __asm__ volatile ("" : "=z" (z_)); }
         } else {
             hd_s *z = (hd_s *)&slc->dc[c * 4];
             z[0].s = 0;
