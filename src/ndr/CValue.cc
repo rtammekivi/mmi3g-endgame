@@ -737,6 +737,31 @@ CValue CValue::member(int key)
     return ret;
 }
 
+CValue CValue::at(unsigned idx)
+{
+    if (type() == 9) {
+        unsigned count = 0;
+        memcpy(&count, payload(), 4);
+        if (idx < count) {
+            short t = 0;
+            unsigned short sub = 0;
+            unsigned sz = 0;
+            unsigned off = 4;
+            for (unsigned i = 0; i <= idx; i++) {
+                memcpy(&sz, (char *)payload() + off + 4, 4);
+                off += sz + 8;
+            }
+            memcpy(&t, (char *)payload() + off - sz - 8, 2);
+            memcpy(&sub, (char *)payload() + off - sz - 6, 2);
+            void *p = (char *)payload() + off - sz;
+            return CValue(t, sub, sz, p);
+        }
+    } else if (idx == 0) {
+        return *this;
+    }
+    return invalidValue;
+}
+
 void CValue::resize(unsigned n)
 {
     unsigned need = n + 8;
