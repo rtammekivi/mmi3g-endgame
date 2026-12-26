@@ -901,6 +901,8 @@ private:
 class CGMapTileListener;
 class CGMapAreaListener;
 
+class CGMapViewTestWrapper;
+
 class CGMapView {
 public:
     enum {
@@ -1053,6 +1055,7 @@ public:
     void traceSelection() __asm__("FUN_08d370c4");
     void frameComplete(const CGMapFrameEvent &event) __asm__("FUN_08d3bce4");
     void notifyZoomState() { m_client->zoomStateChanged(m_options.m_zoomState); }
+    CGMapViewTestWrapper &tests() { return reinterpret_cast<CGMapViewTestWrapper &>(m_tests); }
     void showWindow()
     {
         m_scrolling.showWindow(m_window);
@@ -1066,8 +1069,8 @@ private:
 
     char m_reserved[36];
     CGMapScrollControl m_scrolling;
-    char m_reservedCache[168 - 76];
-    char m_cache[236 - 168];
+    char m_reservedTests[168 - 76];
+    char m_tests[236 - 168];
     int m_frameCount;
     char m_reservedClient[308 - 240];
     CGMapViewClient *m_client;
