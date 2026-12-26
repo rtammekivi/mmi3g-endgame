@@ -23,7 +23,8 @@ of `CHBTraceScopeManager.cpp`'s unnamed namespace in `.debug_info` (`_258E388B_F
   address; its output line says what is still from the firmware. It fails nothing by itself: read its `... is not in the
   executable` messages.
 - Harman's objects come from the GCC 3.4.4 with the 4-byte `bool` (`$GCC_3_4_4_SJLJ`, `-fno-exceptions`) at `-Os
-  -finline-limit=20`; unit-at-a-time then gives the original function order.
+  -finline-limit=47`; unit-at-a-time then gives the original function order.
+- `-fno-zero-initialized-in-bss`: `gi32VerboseLevel` and other zero pointers with an initializer are in `.data`.
 - `dev-irc.h`'s wire structures are under `#pragma pack(2)`; `pack(push)` is not supported by this compiler.
 - `HB_CHEAP_ASSERT` passes `__LINE__` and the source's file name (`HB_SOURCE_FILE`, also inside headers). Headers whose
   asserts are used have `#line` so that the numbers in the code are the original ones.

@@ -72,8 +72,8 @@ for so in libsocket.so.2 libecpp-ne.so.4 libc.so.2; do
     "$ld" -EL -m shlelf_nto -shared -soname "$so" -o "$so" "$so.o"
 done
 
-flags=(-Os -finline-limit=20 -ffunction-sections -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new
-       -fno-strict-aliasing -fno-rerun-cse-after-loop)
+flags=(-Os -finline-limit=47 -ffunction-sections -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new
+       -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-zero-initialized-in-bss)
 unit() {
     local name=$1 base=${1%.cpp} path compiled=()
     path=$(find "$src" -name "$name")

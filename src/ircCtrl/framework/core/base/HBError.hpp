@@ -3,10 +3,10 @@
 
 #include "framework/core/base/HBTypes.h"
 
-extern void doAssert(UInt32 lineNr, char const* fileName, char const* pMsg);
-extern void doFatalError(UInt32 lineNr, char const* fileName, char const* pMsg);
-extern void doCheapAssert(UInt32 lineNr, char const* fileName);
-extern void doCheapFatalError(UInt32 lineNr, char const* fileName);
+extern "C" void doAssert(UInt32 lineNr, char const* fileName, char const* pMsg);
+extern "C" void doFatalError(UInt32 lineNr, char const* fileName, char const* pMsg);
+extern "C" void doCheapAssert(UInt32 lineNr, char const* fileName);
+extern "C" void doCheapFatalError(UInt32 lineNr, char const* fileName);
 
 #define HB_CHEAP_ASSERT(condition) \
     if (!(condition)) \

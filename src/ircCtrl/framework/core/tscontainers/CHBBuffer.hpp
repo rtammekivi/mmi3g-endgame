@@ -26,4 +26,9 @@ private:
     void reserve(UInt32, bool);
 };
 
+inline void const* CHBBuffer::getBuffer() const
+{
+    return mBuffer.getBuffer();
+}
+
 #endif

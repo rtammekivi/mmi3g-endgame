@@ -212,9 +212,12 @@ def items_of(text):
     pending = []
     cur = None
     for l in text.splitlines():
+        if l.startswith("\t.set\t."):
+            out.append(["set", "", l, [], b""])
+            continue
         if re.match(r"\t\.(section|text|data|bss)\b", l):
             sec = l
-            pending = []
+            pending = [p for p in pending if re.match(r"\t\.(global|weak)\b", p)]
             cur = None
             if re.match(r"\t\.section\t\.[cd]tors", l):
                 owner = next(i for i in reversed(out) if i[0] == "func")
@@ -265,9 +268,9 @@ def merge(unit, text):
     items = items_of(text)
     here = {}
     for i in items:
-        if i[0] != "lit":
+        if i[0] in ("func", "obj"):
             here.setdefault(i[1], i)
-    place = []
+    place = [(0, [i[2]]) for i in items if i[0] == "set"]
     for f in unit.funcs:
         i = here.get(f[2])
         place.append((f[0], [i[2]] + i[3] if i else unit.function(f)))

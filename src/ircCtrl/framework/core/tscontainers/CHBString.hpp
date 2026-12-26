@@ -136,7 +136,7 @@ inline CHBString& CHBString::operator=(CHBString const& rhs)
     {
         removeReference();
         mStrObj = rhs.mStrObj;
-        addReference(false, mStrObj->capacity);
+        addReference(false, rhs.mStrObj->capacity);
     }
     return *this;
 }
