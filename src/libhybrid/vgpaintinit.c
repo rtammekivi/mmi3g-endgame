@@ -29,7 +29,7 @@ typedef struct VGIPaintBody {
     int f70;
 } VGIPaintBody;
 
-extern void vgiColorPremultiply(unsigned short *c) __asm__("FUN_0002a3c8");
+extern void vgiColorPremultiply(unsigned short *c);
 
 void vgiPaintInit(VGIPaintBody *p)
 {

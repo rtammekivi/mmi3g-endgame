@@ -39,7 +39,7 @@ typedef struct VGIRaster {
     unsigned mask[64];
 } VGIRaster;
 
-extern int vgiRasterCoverage(VGIRaster *r, VGIRasterJob *j, unsigned *cover, int n, int y) __asm__("FUN_0003eb24") __attribute__((visibility("hidden")));
+extern int vgiRasterCoverage(VGIRaster *r, VGIRasterJob *j, unsigned *cover, int n, int y) __attribute__((visibility("hidden")));
 extern void vgiCoverCell(unsigned *d0, unsigned *d1, const VGIEdge *e, int cellX, int cellY, int sample);
 
 static HG_INLINE int vgiMax(int a, int b)

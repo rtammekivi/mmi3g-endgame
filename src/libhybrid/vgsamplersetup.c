@@ -86,7 +86,7 @@ typedef struct VGISamplerState {
     void *ops;
 } VGISamplerState;
 
-extern const char vgiSamplerTable[] __asm__("d_0004994c") __attribute__((visibility("hidden")));
+extern const char vgiSamplerTable[] __attribute__((visibility("hidden")));
 extern int hgBitsToFixed(int x, int shift);
 extern int hgFloor(int x);
 extern double hgFabs(double x) __asm__("fabs");

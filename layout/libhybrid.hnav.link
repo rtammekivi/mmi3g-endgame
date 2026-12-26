@@ -460,6 +460,58 @@ object hgscmd .text 00046e04 000474ec
 object hgsfd .text 000474ec 00047570
 object hgssend .text 00047570 00047644 .rodata 0004a820 0004a830
 object hgsdev .text 00047644 00047884
+name vgDrawPath 00028cbc
+name vgiRadialSpan 00034f14
+name vgiRasterCoverage 0003eb24
+name hgFontItalic 00047948
+name hgFontBold 00047956
+name hgeglColorConfigs 00048b3c
+name hgeglDepthTable 00048c2c
+name hgeglStencilTable 00048c30
+name hgeglMaskTable 00048c34
+name hgeglDefaultAttrs 00048c38
+name hgeglConfigRows 00048cac
+name vgiFormats 00048d24
+name vgiConfigs 00048d2c
+name vgiFormatConversions 00048e38
+name vgiToGammaSlope 00048e78
+name vgiToGammaBase 00049078
+name vgiToLinearSlope 00049278
+name vgiToLinearBase 00049478
+name vgiRecipTable 00049678
+name vgiNormTable 000496d8
+name vgiInvLengthTable 000497f8
+name vgiSegmentCoords 00049918
+name vgiSamplerTable 0004994c
+name vgiConvertFlags 00049a4c
+name vgiConvertFlagsOpaque 00049a8c
+name vgiPathDataSegments 00049acc
+name vgiPathDataCoords 00049ad0
+name vgiStrokeCoords 00049af0
+name vguLineSegments 00049b24
+name vguRectSegments 00049b28
+name vguRoundRectSegments 00049b30
+name vguEllipseSegments 00049b3c
+name vgiCoverTable 00049b40
+name hgPoolBins 00049bc0
+name hgReciprocalTable 00049c80
+name hgSqrtTable 00049d80
+name hgRsqrtTable 0004a080
+name hgByteOrder 0004a680
+name vgiReciprocals 0004a684
+name vgiDither 0004a784
+name hgFieldBits 0004a790
+name vgiTable 0004a7c4
+name hgOperandCounts 0004a7c8
+name hgsPath 0004a804
+name hgsDevPath 0004a830
+name hwgFontStyle 0004b944
+name hgeglThread0 0004ba34
+name hgeglState 0004ba98
+name hgsInit 0004bad8
+name hgsMutex 0004badc
+name hgsDevFd 0004bae4
+name hgsKey 0004be24
 textalign 2
 gotwalk single
 cflags hgsfree -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop

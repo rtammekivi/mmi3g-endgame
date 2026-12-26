@@ -1,7 +1,7 @@
 #define hgMulHigh(hi, a, b) __asm__("dmulu.l %1,%2\n\tsts mach,%0" : "=r" (hi) : "r" (a), "r" (b))
 #define hgMul(lo, a, b) __asm__("mul.l %1,%2\n\tsts macl,%0" : "=r" (lo) : "r" (a), "r" (b))
 
-extern const unsigned char hgReciprocalTable[] __asm__("d_00049c80") __attribute__((visibility("hidden")));
+extern const unsigned char hgReciprocalTable[] __attribute__((visibility("hidden")));
 
 unsigned hgFloatDiv(unsigned a, unsigned b)
 {

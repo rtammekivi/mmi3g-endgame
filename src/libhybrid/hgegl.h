@@ -35,26 +35,22 @@ typedef void *EGLContext;
 #define EGL_IMAGE_SHIFT_B_HG 0x4102
 #define EGL_IMAGE_SHIFT_A_HG 0x4103
 
-extern int eglGetError(void) __asm__("FUN_0001e774");
-extern int eglInitialize(EGLDisplay dpy, int *major, int *minor) __asm__("FUN_0001e7f0");
-extern int eglGetConfigs(EGLDisplay dpy, EGLConfig *configs, int size, int *num) __asm__("FUN_0001e97c");
-extern int eglGetConfigAttrib(EGLDisplay dpy, EGLConfig config, int attribute, int *value) __asm__("FUN_0001eab4");
-extern int eglChooseConfig(EGLDisplay dpy, const int *attribs, EGLConfig *configs, int size, int *num)
-    __asm__("FUN_0001ecac");
-extern EGLSurface eglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *attribs)
-    __asm__("FUN_0001f194");
-extern int eglDestroySurface(EGLDisplay dpy, EGLSurface surface) __asm__("FUN_0001fb20");
-extern int eglBindAPI(int api) __asm__("FUN_0001fc70");
-extern EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const int *attribs)
-    __asm__("FUN_0001fd6c");
-extern EGLDisplay eglGetDisplay(void *native) __asm__("FUN_000202e0");
-extern int eglDestroyContext(EGLDisplay dpy, EGLContext ctx) __asm__("FUN_00020354");
-extern int eglTerminate(EGLDisplay dpy) __asm__("FUN_0002049c");
-extern int eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx) __asm__("FUN_000207ec");
-extern int eglWaitNative(int engine) __asm__("FUN_00021464");
-extern int eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) __asm__("FUN_000214d8");
-extern int eglReleaseThread(void) __asm__("FUN_00021750");
-extern EGLSurface eglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig config, const int *attribs)
-    __asm__("FUN_00021b50");
+extern int hgEglGetError(void);
+extern int hgEglInitialize(EGLDisplay dpy, int *major, int *minor);
+extern int hgEglGetConfigs(EGLDisplay dpy, EGLConfig *configs, int size, int *num);
+extern int hgEglGetConfigAttrib(EGLDisplay dpy, EGLConfig config, int attribute, int *value);
+extern int hgEglChooseConfig(EGLDisplay dpy, const int *attribs, EGLConfig *configs, int size, int *num);
+extern EGLSurface hgEglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *attribs);
+extern int hgEglDestroySurface(EGLDisplay dpy, EGLSurface surface);
+extern int hgEglBindAPI(int api);
+extern EGLContext hgEglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const int *attribs);
+extern EGLDisplay hgEglGetDisplay(void *native);
+extern int hgEglDestroyContext(EGLDisplay dpy, EGLContext ctx);
+extern int hgEglTerminate(EGLDisplay dpy);
+extern int hgEglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
+extern int hgEglWaitNative(int engine);
+extern int hgEglSwapBuffers(EGLDisplay dpy, EGLSurface surface);
+extern int hgEglReleaseThread(void);
+extern EGLSurface hgEglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig config, const int *attribs);
 
 #endif
