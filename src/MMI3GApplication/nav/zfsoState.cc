@@ -15,6 +15,9 @@ extern const char s_wayState[] __asm__("s_0945e290");
 extern const char s_navCdEjected[] __asm__("s_0945e2f4");
 extern const char s_navCdInserted[] __asm__("s_0945e310");
 extern const char s_navCdInactive[] __asm__("s_0945e32c");
+extern const char s_scoutCaller1[] __asm__("s_0945e3f0");
+extern const char s_scoutCaller2[] __asm__("s_0945e40c");
+extern const char s_scoutCaller3[] __asm__("s_0945e41c");
 extern const char s_phase[] __asm__("s_09461e84");
 extern const char s_noComment[] __asm__("s_09461e88");
 extern const char s_phaseChange[] __asm__("s_09461e8c");
@@ -28,9 +31,15 @@ void setRouteListState(CRGRouteList *list, int state) __asm__("FUN_082973ec");
 int readNavCdState() __asm__("FUN_082ad094");
 int reloadRoute(CRGRouteList *list) __asm__("FUN_082976f8");
 int restoreRoute(int loaded) __asm__("FUN_082b31bc");
+int isScoutRunning() __asm__("FUN_082a2f58");
+int lookForScout(const char *caller) __asm__("FUN_082a3464");
+int isScoutBusy() __asm__("FUN_082a2f18");
+int optimizerState() __asm__("FUN_0829d5f4");
+int activeScout() __asm__("FUN_082a1ea0");
 
 void setOptimizerState(const char *cause, int state) __asm__("FUN_0829e0e0");
 void checkNavCd() __asm__("FUN_0829e244");
+void checkScout() __asm__("FUN_0829e4ac");
 void setPhase(const char *caller, unsigned int newPhase, const char *comment) __asm__("FUN_082ada00");
 
 void setOptimizerState(const char *cause, int state)
@@ -59,6 +68,19 @@ void checkNavCd()
     if (available && navCdRejected == 3) {
         rgTrace(&traceInfo, s_navCdInactive);
         navCdRejected = 0;
+    }
+}
+
+void checkScout()
+{
+    if (isScoutRunning() > 0 && lookForScout(s_scoutCaller1) < 0 && !isScoutBusy() && !isScoutRunning())
+        setOptimizerState(s_scoutCaller2, 0);
+    if (optimizerState() == 1) {
+        int scout = activeScout();
+        if (scout == 23)
+            return;
+        if (scout == 24)
+            setOptimizerState(s_scoutCaller3, 3);
     }
 }
 
