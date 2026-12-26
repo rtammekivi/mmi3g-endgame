@@ -59,6 +59,24 @@ static inline int rds(char *&p)
     return v;
 }
 
+static inline void rds(char *&p, short &v)
+{
+    v = *(short *)p;
+    p += 2;
+}
+
+struct TokStr4 {
+    int type;
+    int a;
+    int b;
+    int c;
+    short s[4];
+    short len1;
+    short len2;
+    char buf1[0x100];
+    char buf2[0x100];
+};
+
 class CBinaryParser : public CParser {
 public:
     CBinaryParser(int fd, int size);
@@ -70,6 +88,7 @@ public:
     int readSeven(int *t, int *d) __asm__("FUN_0806b4c2");
     int readList2(TokList2 *t, int *d) __asm__("FUN_0806b4f6");
     int readStr2(TokStr2 *t, char *d) __asm__("FUN_0806b530");
+    int readStr4(TokStr4 *t, char *d) __asm__("FUN_0806b59c");
 
     int mFd;
     int mSize;
@@ -174,4 +193,24 @@ loaded:
         r = 0;
     }
     return r;
+}
+
+int CBinaryParser::readStr4(TokStr4 *t, char *d)
+{
+    if (d == 0)
+        return -1;
+    t->a = rdl(d);
+    t->b = rdl(d);
+    rds(d, t->s[0]);
+    rds(d, t->s[1]);
+    rds(d, t->s[2]);
+    rds(d, t->s[3]);
+    t->c = rdl(d);
+    rds(d, t->len1);
+    int n = t->len1;
+    rds(d, t->len2);
+    memcpy(t->buf1, d, n);
+    int m = t->len1;
+    memcpy(t->buf2, d + m, t->len2);
+    return 0;
 }

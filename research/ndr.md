@@ -175,11 +175,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
   registers only. `initializeLVM` (0x8055ac8, mounts each entry of value 0x203bb, waits for `mf64` (+0xf64)
   between them): 212 of 304; same frame and flow, the hoisted `this + offset` pointers sit in other spill slots.
-  `notify` (0x8054034, the LVM commands of values 0x203b6/0x203b7/0x2066f; `CInLVM_notify.cc`): 256 of 518 with
-  the `switch` cases in the order 0x2066f, 0x203b6, 0x203b7 (the other orders shift every register); left is the
-  order of the cold blocks: the original places the merged "unsupported action" block before the unmount block
-  and the init/connect blocks before activate, so its `n == 1`/`n == 2` branches reach them as `bt`; the connect
-  call as `n == 1 && ... == 0`, `goto` labels for the error block and inverted tests change nothing. `addFiledefs`
+  `addFiledefs`
   (0x80547e8, `CInLVM_addFiledefs.cc`): 463 of 538, same
   flow; the original keeps the 0x400 constant out of the pending-list loop and spills four address pointers
   to a 0x990 frame, where loop.c hoists the 0x400 in ours (0x99c frame); block-scope and function-scope
@@ -765,8 +761,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   with `return r` for the early exits, `len` read straight from `*(short *)mPos`, `char *p = mPos` declared ahead of
   the `len > 0 && p + len <= mEnd` test and the data as `d = p + 2`; left is the case layout (the original puts
   case 82 and the join first, then 16, 22, 49, default, 52, 83, 50, 48, 80, 55, 53; ours 49 first with the default
-  in `bt` reach), which the source order of the cases does not move. `readStr4` (0x806b59c) 24 of
-  68 with `int n = t->len1;` read back after the first `memcpy` (as in `readStr2`); the loop forms are worse.
+  in `bt` reach), which the source order of the cases does not move.
 - `CTextParser` (draft `src/ndr/park/CTextParser.cc`): the list readers 0x806bb28/0x806bd70 (first drafts). The
   tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
   compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
@@ -872,7 +867,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `*=`, CSE/web/unswitch/if-conversion/crossjumping flags.
 - `CConfig::convertConfig` (0x806949c), `CCommandProcessor::processOperation`
   (0x8069b80), `cfgTrim` (0x806d2c4), `CIOSRoot::start` (0x8048b50), `CInLVM::split` (0x8053e8c), `CDrLogCodec::Begin`
-  (0x8067250), `CDrFrame::convert` (0x8063f6c), `CBinaryParser::readStr4` (0x806b59c),
+  (0x8067250), `CDrFrame::convert` (0x8063f6c),
   `CSensorPhalanx::Mode` (0x8072884), `mcCmdSetLevel` (0x806e22c), `CResMgr::devctl`
   (0x8082d3c), `CValueQueue::write` (0x808782c): flag sweeps (`-fweb`, `-fno-rerun-cse-after-loop`,
   `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, C vs C++) and minor structural variants did not close their gaps.

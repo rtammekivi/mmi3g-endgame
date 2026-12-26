@@ -1,15 +1,3 @@
-struct TokStr4 {
-    int type;
-    int a;
-    int b;
-    int c;
-    short s[4];
-    short len1;
-    short len2;
-    char buf1[0x100];
-    char buf2[0x100];
-};
-
     int readPair(int *t, int *d)
     {
         if (d == 0)
@@ -27,26 +15,6 @@ struct TokStr4 {
         t[3] = d[1];
         return 0;
     }
-
-int CBinaryParser::readStr4(TokStr4 *t, char *d)
-{
-    if (d == 0)
-        return -1;
-    t->a = rdl(d);
-    t->b = rdl(d);
-    short *s = t->s;
-    *s++ = rds(d);
-    *s++ = rds(d);
-    *s++ = rds(d);
-    *s = rds(d);
-    t->c = rdl(d);
-    t->len1 = rds(d);
-    t->len2 = rds(d);
-    memcpy(t->buf1, d, t->len1);
-    int n = t->len1;
-    memcpy(t->buf2, d + n, t->len2);
-    return 0;
-}
 
 int CBinaryParser::next(int *t)
 {
