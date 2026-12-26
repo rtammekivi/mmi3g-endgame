@@ -301,7 +301,6 @@ template <class T> struct Zeroed {
 };
 
 struct BitWriter {
-    BitWriter() : buf(0), pos(0), size(0), ok(0), acc(0), nbits(0) {}
     char *buf;
     int pos;
     int size;
@@ -330,6 +329,11 @@ public:
     int mPeriod;
     int mStart;
 };
+
+CDrLogCodec::CDrLogCodec(int period)
+    : mOut(0), mSize(0), mBits(), mPrev(), mPrevLen(0), mCount(0), mPeriod(period & 0x7f), mStart(0)
+{
+}
 
 struct SenRec {
     unsigned short a0;
@@ -693,6 +697,35 @@ void CDrAdapter::SetGpsData(GpsData *g)
     CValue v(sizeof(GpsData), &mGps.d, 0);
     rootObject()->member(0x205c5)->update(v, -1);
     rootObject()->member(0x205c5)->notifyListeners();
+}
+
+void CDrAdapter::Send(SenCmd *c)
+{
+    switch (c->type) {
+    case 1:
+        LogOdo((const SenRec *)&c->odo);
+        break;
+    case 2:
+        SetGpsData(&c->gps);
+        break;
+    case 3:
+        m10d0 = c->i;
+        break;
+    case 4:
+        return;
+    case 5:
+        return;
+    case 6:
+        return;
+    case 7:
+        return;
+    case 8:
+        return;
+    case 9:
+        return;
+    case 10:
+        return;
+    }
 }
 
 void CDrAdapter::Log(int kind, const char *fmt, va_list ap)

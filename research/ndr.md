@@ -794,11 +794,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CSenProxy::SetDirection`
   (0x8064f88) 25 of 28; the original spills both incoming arguments to their home slots and
   copies them as a block, ours spills only the first (`*(SenPair *)&a`, a local struct, an array and struct
-  parameters tried). `CDrLogCodec`'s constructor, `Begin`
-  and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
-  three registers in the original, `Begin` keeps `&mBits` apart for the first call. `Send`
-  (slot 30, 0x8065a74) 39 of 42: the original dispatches types 1-10 through a jump table, ours compares (empty
-  cases, separate `break`s, a `default` and inline no-op bodies all fold away). `CDrLog::Encode` (0x8065180, the
+  parameters tried). `CDrLogCodec`'s `Begin`
+  and `Finish` (0x8067250, 0x80672cc) are drafted there too: `Begin` keeps `&mBits` apart for the first call. `CDrLog::Encode` (0x8065180, the
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
   (0x8066588, draft `src/ndr/park/CDrAdapter_init.cc`): 22 root values (0x205c6-0x205db, type 6 int or 8 float, with
   defaults) handed to `setParamI`/`setParamF` (0x8071c04/0x8071a0c) as parameters 100-404; 1586 of 1642 with inline
