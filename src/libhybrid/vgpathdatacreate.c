@@ -11,10 +11,10 @@ typedef struct VGIPathData {
     int block[8];
 } VGIPathData;
 
-extern const unsigned char vgiPathDataSegments[] __asm__("d_00049acc") __attribute__((visibility("hidden")));
-extern const float vgiPathDataCoords[] __asm__("d_00049ad0") __attribute__((visibility("hidden")));
+extern const unsigned char vgiPathDataSegments[] __attribute__((visibility("hidden")));
+extern const float vgiPathDataCoords[] __attribute__((visibility("hidden")));
 
-extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
+extern void *vgiAllocTagged(unsigned tag, int size);
 extern void vgiClearBlock(VGIPathData *d);
 extern void *vgiChainListCreate(void);
 extern void *vgiScratchCreate(void);

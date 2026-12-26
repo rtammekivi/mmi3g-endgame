@@ -6,7 +6,7 @@ typedef struct VGIRecip {
     int e;
 } VGIRecip;
 
-extern const int vgiRecipTable[][3] __asm__("d_00049678") __attribute__((visibility("hidden")));
+extern const int vgiRecipTable[][3] __attribute__((visibility("hidden")));
 
 VGIRecip vgiRecip(unsigned x)
 {

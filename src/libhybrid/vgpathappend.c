@@ -19,8 +19,8 @@ typedef union HGFloatBits {
 extern int vgiPathCoordCount(const char *segs, int n);
 extern unsigned hgFloatClean(unsigned x);
 extern void vgiPathReset(VGIPathObject *o);
-extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
-extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
+extern void vgiFreeTagged(unsigned tag, void *p);
+extern void *vgiAllocTagged(unsigned tag, int size);
 
 #define VGI_TAG 0xdefa110c
 

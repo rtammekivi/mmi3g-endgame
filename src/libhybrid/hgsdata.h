@@ -16,12 +16,12 @@ extern int close(int fd);
 extern int devctl(int fd, int cmd, void *msg, unsigned n, int *info);
 extern int *__get_errno_ptr(void);
 
-extern int hgsKey __asm__("d_0004be24");
-extern int hgsInit __asm__("d_0004bad8");
-extern char hgsMutex[] __asm__("d_0004badc");
-extern const char hgsPath[] __asm__("d_0004a804");
-extern int hgsDevFd __asm__("d_0004bae4");
-extern const char hgsDevPath[] __asm__("d_0004a830");
+extern int hgsKey;
+extern int hgsInit;
+extern char hgsMutex[];
+extern const char hgsPath[];
+extern int hgsDevFd;
+extern const char hgsDevPath[];
 
 extern void hgsFree(void *p);
 extern int hgsOpen(const char *path);

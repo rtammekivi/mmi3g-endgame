@@ -1,7 +1,7 @@
 #include <string.h>
 #include "vgi.h"
 
-extern const int vgiDither[16] __asm__("d_0004a784") __attribute__((visibility("hidden")));
+extern const int vgiDither[16] __attribute__((visibility("hidden")));
 extern void vgiPixelRead(char *base, const VGIFormat *f, int x, int y, int stride, int xoff, unsigned short *c);
 extern void vgiPixelWrite(char *base, const VGIFormat *f, int x, int y, int stride, int xoff, const unsigned short *c);
 

@@ -2454,7 +2454,8 @@ to its start address up to 32 bytes, so a unit at an 8-byte boundary raises the 
 it off the original's start; `textalign 2` in the link description caps it. A unit built with other flags (a non-PIC tail, say) takes a
 `cflags <object> <flags>` line, which build.sh appends to the default `-fPIC`; a later flag overrides an earlier one, and
 `-gcc=3.4` there builds the object with GCC 3.4.4 (libhybrid's non-PIC client tail). A GOT symbol of a real
-object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
+object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. A `name <symbol> <address>` line gives the
+address of a symbol still in asm, so one source serves two firmwares (libhybrid). `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
 libc's static slog (`$QNX_SLOG/slog.s`, an `object` line linked behind `libc.so.2`). The units also carry empty

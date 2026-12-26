@@ -1,0 +1,566 @@
+# libhybrid.so link: output section ranges not owned by crt objects, real objects in link order, exports.
+section .text 0000679c 0004e990
+section .rodata 0004ea18 0005510c
+section .data 00056204 00056400
+section .bss 00056644 000566a4
+export Java_fi_hybrid_a2dg_GradientPaint_setStopList 000093e0 function 140
+export Java_fi_hybrid_a2dg_GradientPaint_getNumStops 0000946c function 100
+export Java_fi_hybrid_a2dg_GradientPaint_adjustStop 000094d0 function 104
+export Java_fi_hybrid_a2dg_GradientPaint_getStopOffset 00009538 function 108
+export Java_fi_hybrid_a2dg_GradientPaint_getStopColor 000095a4 function 108
+export Java_fi_hybrid_a2dg_GradientPaint_setSpreadMethod 00009610 function 92
+export Java_fi_hybrid_a2dg_GradientPaint_getSpreadMethod 0000966c function 100
+export Java_fi_hybrid_a2dg_GradientPaint_setGradientTransform 000096d0 function 104
+export Java_fi_hybrid_a2dg_GradientPaint_getGradientTransform 00009738 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_create 0000979c function 84
+export Java_fi_hybrid_a2dg_Graphics2D_getIntProperties 000097f0 function 112
+export Java_fi_hybrid_a2dg_Graphics2D_bindTarget 00009860 function 104
+export Java_fi_hybrid_a2dg_Graphics2D_releaseTarget 000098c8 function 84
+export Java_fi_hybrid_a2dg_Graphics2D_setPaint 0000991c function 108
+export Java_fi_hybrid_a2dg_Graphics2D_setFillRule 00009988 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getFillRule 000099e4 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_setStrokeWidth 00009a48 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeWidth 00009aa4 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_setStrokeCapStyle 00009b08 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeCapStyle 00009b64 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_setStrokeLineJoinStyle 00009bc8 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeLineJoinStyle 00009c24 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_setStrokeMiterLimit 00009c88 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeMiterLimit 00009ce4 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_getPaint 00009d48 function 108
+export Java_fi_hybrid_a2dg_Graphics2D_setStrokeDashArray 00009db4 function 112
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeDashArray 00009e24 function 112
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeDashArrayLength 00009e94 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_setStrokeDashPhase 00009ef8 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getStrokeDashPhase 00009f54 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_setRenderingQuality 00009fb8 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_getRenderingQuality 0000a014 function 100
+export Java_fi_hybrid_a2dg_Graphics2D_drawPath 0000a078 function 108
+export Java_fi_hybrid_a2dg_Graphics2D_drawRect 0000a0e4 function 108
+export Java_fi_hybrid_a2dg_Graphics2D_clear 0000a150 function 92
+export Java_fi_hybrid_a2dg_Graphics2D_clearRect 0000a1ac function 108
+export Java_fi_hybrid_a2dg_Graphics2D_setClip 0000a218 function 104
+export Java_fi_hybrid_a2dg_Graphics2D_getClip 0000a280 function 112
+export Java_fi_hybrid_a2dg_Graphics2D_resetClip 0000a2f0 function 84
+export Java_fi_hybrid_a2dg_Graphics2D_setTransform 0000a344 function 104
+export Java_fi_hybrid_a2dg_Graphics2D_getTransform 0000a3ac function 100
+export Java_fi_hybrid_a2dg_LinearGradientPaint_setGradientVector 0000a410 function 116
+export Java_fi_hybrid_a2dg_LinearGradientPaint_getGradientVector 0000a484 function 112
+export Java_fi_hybrid_a2dg_Paint_create 0000a4f4 function 92
+export Java_fi_hybrid_a2dg_Paint_getType 0000a550 function 100
+export Java_fi_hybrid_a2dg_Path_create 0000a5b4 function 100
+export Java_fi_hybrid_a2dg_Path_clear 0000a618 function 84
+export Java_fi_hybrid_a2dg_Path_getNumSegments 0000a66c function 100
+export Java_fi_hybrid_a2dg_Path_getNumCoordinates 0000a6d0 function 100
+export Java_fi_hybrid_a2dg_Path_modifyData 0000a734 function 132
+export Java_fi_hybrid_a2dg_Path_appendData 0000a7b8 function 140
+export Java_fi_hybrid_a2dg_Path_getBoundingBox 0000a844 function 112
+export Java_fi_hybrid_a2dg_Path_setImmutable 0000a8b4 function 84
+export Java_fi_hybrid_a2dg_Path_isMutable 0000a908 function 92
+export Java_fi_hybrid_a2dg_Path_getLength 0000a964 function 100
+export Java_fi_hybrid_a2dg_Path_getPointAndTangentOnPath 0000a9c8 function 148
+export Java_fi_hybrid_a2dg_Path_appendRectangle 0000aa5c function 116
+export Java_fi_hybrid_a2dg_Path_appendRoundedRectangle 0000aad0 function 140
+export Java_fi_hybrid_a2dg_Path_appendEllipse 0000ab5c function 116
+export Java_fi_hybrid_a2dg_Path_appendLine 0000abd0 function 116
+export Java_fi_hybrid_a2dg_Path_appendPolygon 0000ac44 function 124
+export Java_fi_hybrid_a2dg_RadialGradientPaint_setCenterPoint 0000acc0 function 100
+export Java_fi_hybrid_a2dg_RadialGradientPaint_setFocalPoint 0000ad24 function 100
+export Java_fi_hybrid_a2dg_RadialGradientPaint_setRadius 0000ad88 function 92
+export Java_fi_hybrid_a2dg_RadialGradientPaint_getRadialParams 0000ade4 function 112
+export Java_fi_hybrid_a2dg_RadialGradientPaint_setRadialParams 0000ae54 function 112
+export Java_fi_hybrid_a2dg_SolidPaint_setColor 0000aec4 function 92
+export Java_fi_hybrid_a2dg_SolidPaint_getColor 0000af20 function 100
+export Java_fi_hybrid_a2dg_Transform_create 0000af84 function 84
+export Java_fi_hybrid_a2dg_Transform_set 0000afd8 function 112
+export Java_fi_hybrid_a2dg_Transform_getMatrix 0000b048 function 112
+export Java_fi_hybrid_a2dg_Transform_setIdentity 0000b0b8 function 84
+export Java_fi_hybrid_a2dg_Transform_isIdentity 0000b10c function 92
+export Java_fi_hybrid_a2dg_Transform_preMultiply 0000b168 function 104
+export Java_fi_hybrid_a2dg_Transform_postMultiply 0000b1d0 function 104
+export Java_fi_hybrid_a2dg_Transform_multiply 0000b238 function 120
+export Java_fi_hybrid_a2dg_Transform_postTranslate 0000b2b0 function 100
+export Java_fi_hybrid_a2dg_Transform_postRotate 0000b314 function 92
+export Java_fi_hybrid_a2dg_Transform_postScale 0000b370 function 100
+export Java_fi_hybrid_hwg_Bitmap_isMutable 0000b3d4 function 88
+export Java_fi_hybrid_hwg_Bitmap_getFormat 0000b42c function 84
+export Java_fi_hybrid_hwg_Bitmap_getWidth 0000b480 function 80
+export Java_fi_hybrid_hwg_Bitmap_getHeight 0000b4d0 function 80
+export Java_fi_hybrid_hwg_Bitmap_setModulateColor 0000b520 function 92
+export Java_fi_hybrid_hwg_Bitmap_getModulateColor 0000b57c function 80
+export Java_fi_hybrid_hwg_Bitmap_processImageStream 0000b5cc function 120
+export Java_fi_hybrid_hwg_Bitmap_setTextureBuffer 0000b644 function 120
+export Java_fi_hybrid_hwg_Bitmap_getTextureBuffer 0000b6bc function 120
+export Java_fi_hybrid_hwg_Composite_getWidth 0000b734 function 80
+export Java_fi_hybrid_hwg_Composite_getHeight 0000b784 function 80
+export Java_fi_hybrid_hwg_Composite_addDrawable 0000b7d4 function 112
+export Java_fi_hybrid_hwg_Composite_removeDrawable 0000b844 function 112
+export Java_fi_hybrid_hwg_Composite_clearDrawables 0000b8b4 function 84
+export Java_fi_hybrid_hwg_Composite_getNumDrawables 0000b908 function 100
+export Java_fi_hybrid_hwg_Composite_getDrawableHandles 0000b96c function 112
+export Java_fi_hybrid_hwg_Composite_setMask 0000b9dc function 104
+export Java_fi_hybrid_hwg_Composite_setGroupOpacityModeEnabled 0000ba44 function 116
+export Java_fi_hybrid_hwg_Composite_isGroupOpacityModeEnabled 0000bab8 function 88
+export Java_fi_hybrid_hwg_ContextImpl_initBitmapPool 0000bb10 function 108
+export Java_fi_hybrid_hwg_ContextImpl_printPoolStats 0000bb7c function 84
+export Java_fi_hybrid_hwg_ContextImpl_createComposite 0000bbd0 function 108
+export Java_fi_hybrid_hwg_ContextImpl_createEmptyBitmap 0000bc3c function 112
+export Java_fi_hybrid_hwg_ContextImpl_createBitmapFromFile 0000bcac function 148
+export Java_fi_hybrid_hwg_ContextImpl_createBitmapFromResource 0000bd40 function 120
+export Java_fi_hybrid_hwg_ContextImpl_createBitmapFromStream 0000bdb8 function 116
+export Java_fi_hybrid_hwg_ContextImpl_createUninitializedBitmap 0000be2c function 116
+export Java_fi_hybrid_hwg_ContextImpl_createTextElementString 0000bea0 function 152
+export Java_fi_hybrid_hwg_ContextImpl_createTextElementArray 0000bf38 function 168
+export Java_fi_hybrid_hwg_ContextImpl_createFont 0000bfe0 function 148
+export Java_fi_hybrid_hwg_ContextImpl_clear 0000c074 function 92
+export Java_fi_hybrid_hwg_ContextImpl_draw 0000c0d0 function 104
+export Java_fi_hybrid_hwg_ContextImpl_readPixels 0000c138 function 112
+export Java_fi_hybrid_hwg_ContextImpl_checkIsCurrent 0000c1a8 function 92
+export Java_fi_hybrid_hwg_ContextImpl_allocatedVidMem 0000c204 function 100
+export Java_fi_hybrid_hwg_Drawable_setPosition 0000c268 function 96
+export Java_fi_hybrid_hwg_Drawable_getPosition 0000c2c8 function 112
+export Java_fi_hybrid_hwg_Drawable_setScale 0000c338 function 100
+export Java_fi_hybrid_hwg_Drawable_getScale 0000c39c function 112
+export Java_fi_hybrid_hwg_Drawable_setRotation 0000c40c function 104
+export Java_fi_hybrid_hwg_Drawable_getRotationParams 0000c474 function 128
+export Java_fi_hybrid_hwg_Drawable_setOpacity 0000c4f4 function 92
+export Java_fi_hybrid_hwg_Drawable_getOpacity 0000c550 function 100
+export Java_fi_hybrid_hwg_Drawable_setShadowIntensity 0000c5b4 function 92
+export Java_fi_hybrid_hwg_Drawable_getShadowIntensity 0000c610 function 100
+export Java_fi_hybrid_hwg_Drawable_setShadowColor 0000c674 function 92
+export Java_fi_hybrid_hwg_Drawable_getShadowColor 0000c6d0 function 100
+export Java_fi_hybrid_hwg_Drawable_enableShadow 0000c734 function 92
+export Java_fi_hybrid_hwg_Drawable_setShadowOffset 0000c790 function 100
+export Java_fi_hybrid_hwg_Drawable_setFadeOutRamp 0000c7f4 function 96
+export Java_fi_hybrid_hwg_Drawable_enableFade 0000c854 function 92
+export Java_fi_hybrid_hwg_Font_getSize 0000c8b0 function 100
+export Java_fi_hybrid_hwg_Font_getFamilyName 0000c914 function 128
+export Java_fi_hybrid_hwg_Font_getStyle 0000c994 function 100
+export Java_fi_hybrid_hwg_Font_charWidth 0000c9f8 function 108
+export Java_fi_hybrid_hwg_Font_charsWidth 0000ca64 function 132
+export Java_fi_hybrid_hwg_Font_stringWidth 0000cae8 function 128
+export Java_fi_hybrid_hwg_Font_getAscent 0000cb68 function 100
+export Java_fi_hybrid_hwg_Font_getDescent 0000cbcc function 100
+export Java_fi_hybrid_hwg_Font_getHeight 0000cc30 function 100
+export Java_fi_hybrid_hwg_Font_getLeading 0000cc94 function 100
+export Java_fi_hybrid_hwg_Font_getMaxAscent 0000ccf8 function 100
+export Java_fi_hybrid_hwg_Font_getMaxDescent 0000cd5c function 100
+export Java_fi_hybrid_hwg_Font_getMaxAdvance 0000cdc0 function 100
+export Java_fi_hybrid_hwg_LoadQueue_createBatch 0000ce24 function 108
+export Java_fi_hybrid_hwg_LoadQueue_destroyBatch 0000ce90 function 104
+export Java_fi_hybrid_hwg_LoadQueue_enqueueBatch 0000cef8 function 104
+export Java_fi_hybrid_hwg_LoadQueue_00024Batch_acquireAllBitmaps 0000cf60 function 84
+export Java_fi_hybrid_hwg_LoadQueue_00024Batch_acquireBitmap 0000cfb4 function 92
+export Java_fi_hybrid_hwg_LoadQueue_00024Batch_isAllCompleted 0000d010 function 92
+export Java_fi_hybrid_hwg_LoadQueue_00024Batch_isCompleted 0000d06c function 100
+export Java_fi_hybrid_hwg_LoadQueue_00024Batch_push 0000d0d0 function 132
+export Java_fi_hybrid_hwg_Platform_addFontPath 0000d154 function 116
+export Java_fi_hybrid_hwg_Platform_checkLibraryVersion 0000d1c8 function 108
+export Java_fi_hybrid_hwg_Platform_createPathList 0000d234 function 84
+export Java_fi_hybrid_hwg_Platform_create 0000d288 function 92
+export Java_fi_hybrid_hwg_Platform_getLoadQueue 0000d2e4 function 100
+export Java_fi_hybrid_hwg_Platform_getDisplay 0000d348 function 108
+export Java_fi_hybrid_hwg_Platform_deinitDisplays 0000d3b4 function 84
+export Java_fi_hybrid_hwg_Platform_createContext 0000d408 function 120
+export Java_fi_hybrid_hwg_Platform_createWindowSurface 0000d480 function 120
+export Java_fi_hybrid_hwg_Platform_makeCurrent 0000d4f8 function 112
+export Java_fi_hybrid_hwg_Platform_swapBuffers 0000d568 function 104
+export Java_fi_hybrid_hwg_Platform_00024SurfaceImpl_getWidth 0000d5d0 function 100
+export Java_fi_hybrid_hwg_Platform_00024SurfaceImpl_getHeight 0000d634 function 100
+export Java_fi_hybrid_hwg_Resource_dispose 0000d698 function 120
+export Java_fi_hybrid_hwg_TextElement_setFont 0000d710 function 104
+export Java_fi_hybrid_hwg_TextElement_getFont 0000d778 function 100
+export Java_fi_hybrid_hwg_TextElement_setStringFromString 0000d7dc function 116
+export Java_fi_hybrid_hwg_TextElement_setStringFromArray 0000d850 function 116
+export Java_fi_hybrid_hwg_TextElement_setColor 0000d8c4 function 92
+export Java_fi_hybrid_hwg_TextElement_getColor 0000d920 function 100
+export Java_fi_hybrid_hwg_TextElement_setBaselinePos 0000d984 function 96
+export Java_fi_hybrid_hwg_TextElement_getWidth 0000d9e4 function 100
+export Java_fi_hybrid_commons_HGContext_getVersion 0000df30 function 120
+export Java_fi_hybrid_commons_HGContext_create 0000dfa8 function 40
+export Java_fi_hybrid_commons_HGContext_setMallocFailPattern 0000dfd0 function 64
+export Java_fi_hybrid_commons_HGContext_fetchCmds 0000e010 function 104
+export Java_fi_hybrid_commons_HGContext_getExceptionType 0000e078 function 44
+export Java_fi_hybrid_commons_HGContext_getExceptionMessageSize 0000e0a4 function 44
+export Java_fi_hybrid_commons_HGContext_getExceptionMessage 0000e0d0 function 64
+export Java_fi_hybrid_commons_HGContext_getExceptionDetails 0000e110 function 44
+export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000e13c function 52
+object fontname .text 0000679c 000068d4
+object fontnamecontains .text 000068d4 000069d0
+object fontfileread .text 000069d0 00006acc .rodata 0004ea18 0004ea1c
+object fontstreamread .text 00006acc 00006be0 .rodata 0004ea1c 0004ea40
+object fontfacedestroy .text 00006be0 00006cec
+object fontfaceinit .text 00006cec 00006fb4
+object fontmanagerinit .text 00006fb4 0000717c .rodata 0004ea40 0004ea48
+object fontface .text 0000717c 000074cc
+object fontkerning .text 000074cc 00007620
+object fontrender .text 00007620 000078e0
+object fontpurge .text 000078e0 00007934
+object fontfunctions .text 00007934 00007958 .data 00056204 00056230
+object bitmapfont .text 00007958 000093e0 .rodata 0004ea60 0004eb00 .data 00056230 0005625c
+object jni .text 000093e0 0000e170 .rodata 0004eb00 0004eb1c
+object renderer .text 0000e170 0000eb60 .data 00056260 000562bc
+object imageload .text 0000eb60 0000f2b4 .rodata 0004eb1c 0004ec4c .data 000562bc 000562d4
+object gftargetage .text 0000f2b4 0000f360
+object gftarget .text 0000f360 0000f4ac
+object gfdevice .text 0000f4ac 0000f65c .rodata 0004ec4c 0004eca0
+object gfgetgl .text 0000f65c 0000f684
+object gfdestroy .text 0000f684 0000f6d8
+object gfdisplay .text 0000f6d8 0000f988
+object gftargetdestroy .text 0000f988 0000f9b4
+object gfswap .text 0000f9b4 0000fa9c
+object gfsize .text 0000fa9c 0000fab8
+object dirlist .text 0000fab8 0000fd98 .rodata 0004eca0 0004ecb8
+object sys .text 0000fd98 00010260 .rodata 0004ecb8 0004ecc0
+object @libm .text 00010260 00010260
+object gradientpaint .text 00010260 00010a30 .rodata 0004ecc0 0004ed1c
+object graphics2d .text 00010a30 00011aa0 .rodata 0004ed1c 0004ee68 .data 000562d4 000562f8 .bss 00056644 00056654
+object lineargradientpaint .text 00011aa0 00011bb4 .rodata 0004ee68 0004ee84 .bss 00056654 00056664
+object paint .text 00011bb4 00011d30
+object path .text 00011d30 00012bd4 .rodata 0004ee84 0004efc8
+object radialgradientpaint .text 00012bd4 00012e1c .bss 00056664 000566a0
+object solidpaint .text 00012e1c 00012e88
+object targetmanager .text 00012e88 00013ee4 .data 000562f8 0005630c
+object transform .text 00013ee4 000147ec .rodata 0004efc8 0004efec
+object loadqueuebatch .text 000147ec 00014f84 .rodata 0004efec 0004f00c
+object bitmap .text 00014f84 00015b64 .rodata 0004f00c 0004f24c
+object composite .text 00015b64 000165a8 .rodata 0004f24c 0004f2c4
+object context .text 000165a8 00016868 .rodata 0004f2c4 0004f354
+object contextfonts .text 00016868 00016894
+object contextapi .text 00016894 000170cc .rodata 0004f354 0004f3ec .data 0005630c 00056310
+object drawable .text 000170cc 00019090 .rodata 0004f3ec 0004f4cc
+object fontcreate .text 00019090 00019430 .rodata 0004f4cc 0004f52c
+object font .text 00019430 00019a94 .rodata 0004f52c 0004f538
+object glyphcache .text 00019a94 0001a224 .rodata 0004f538 0004f61c
+object hash .text 0001a224 0001a718 .rodata 0004f61c 0004f630
+object error .text 0001a718 0001a7b4
+object loadqueue .text 0001a7b4 0001ad04 .rodata 0004f630 0004f64c
+object hwgversion .text 0001ad04 0001ae20 .rodata 0004f64c 0004f720
+object hwgpathlist .text 0001ae20 0001afc0
+object hwgplatformcreate .text 0001afc0 0001b1e4 .rodata 0004f720 0004f7e4
+object hwgplatformdeinit .text 0001b1e4 0001b254
+object hwgplatformdestroy .text 0001b254 0001b2f0
+object hwgplatform .text 0001b2f0 0001b508 .rodata 0004f7e4 0004f868
+object hwgswap .text 0001b508 0001b61c .rodata 0004f868 0004f8ac
+object hwgdisplay .text 0001b61c 0001b790 .rodata 0004f8ac 0004f8c8
+object surfacecreate .text 0001b790 0001b870 .rodata 0004f8c8 0004f8e8
+object surface .text 0001b870 0001b92c
+object textelement .text 0001b92c 0001c5f0 .rodata 0004f8e8 0004f9e8
+object texturemanager .text 0001c5f0 0001cee8 .rodata 0004f9e8 0004faf0
+object string .text 0001cee8 0001d350 .rodata 0004faf0 0004fafc
+object bytefloat .text 0001d350 0001d404
+object hgjcontext .text 0001d404 0001e158 .rodata 0004fafc 0004fb50
+object hgjmemory .text 0001e158 0001e554 .rodata 0004fb50 0004fbbc
+object hgjobject .text 0001e554 0001e8ac .rodata 0004fbbc 0004fbd4
+object hgjstring .text 0001e8ac 0001f3c4
+object hgegl .text 0001f3c4 00024364 .rodata 0004fbd4 0004fc48
+object hgeglmatch .text 00024364 000245bc
+object hgeglbuffers .text 000245bc 00024a80
+object hgeglbindgl .text 00024a80 00024bc4
+object hgeglbindvg .text 00024bc4 00024c9c
+object hgeglpost .text 00024c9c 00024d74
+object hgegl2 .text 00024d74 00024fc0
+object hgegltable .text 00024fc0 000252d8
+object vgilock .text 000252d8 0002546c
+object hgegldisplay .text 0002546c 000255f4
+object hgeglcaveat .text 000255f4 00025632
+object hgeglconformant .text 00025632 00025838
+object hgeglpick .text 00025838 0002594c
+object hgeglsort .text 0002594c 000259d0
+object hgeglplat .text 000259d0 0002604c
+object vgparamwrite .text 0002604c 0002673c
+object vgparamget .text 0002673c 00027060
+object vgpaintparamset .text 00027060 00027664
+object vgimageparam .text 00027664 00027758
+object vgpathparam .text 00027758 000278f8
+object vgpaintparam .text 000278f8 00027ca4
+object vgparamquery .text 00027ca4 00027dd8
+object vgparamstore .text 00027dd8 00027f30
+object vgmatrixmode .text 00027f30 00027f78
+object vgfinish .text 00027f78 000280d0
+object vgerror .text 000280d0 0002811c
+object vgset .text 0002811c 00028244
+object vgsetv .text 00028244 0002839c
+object vgget .text 0002839c 000284e0
+object vggetv .text 000284e0 00028620
+object vgvectorsize .text 00028620 0002871c
+object vgparam .text 0002871c 00028964
+object vgparamset .text 00028964 00028a60
+object vgparamsize .text 00028a60 00028bd4
+object vgmatrix .text 00028bd4 00028c50
+object vgloadmatrix .text 00028c50 00028e08
+object vgmultmatrix .text 00028e08 00028fe0
+object vgcleararea .text 00028fe0 00029268
+object vgcreatepath .text 00029268 000293dc
+object vgclearpath .text 000293dc 00029480
+object vgdestroypath .text 00029480 00029514
+object vgremovecaps .text 00029514 000295b4
+object vgpathdata .text 000295b4 0002990c
+object vgpathquery .text 0002a1f8 0002a774
+object vgpaintapi .text 0002a774 0002ada0
+object vgformat .text 0002ada0 0002b33c
+object vgcontext .text 0002b33c 0002bba8
+object vgcontextcreate .text 0002bba8 0002c074
+object vgapicontext .text 0002c074 0002c9f0
+object vgbackend .text 0002c9f0 0002d370
+object vgimage .text 0002d370 0002d7b0
+object vgmipmap .text 0002d7b0 0002dc84 .rodata 0004ff38 0004ff44
+object vgmath .text 0002dc84 0002de48
+object vgrecip .text 0002de48 0002df40
+object vgpointmid .text 0002df40 0002e164
+object vgbisect .text 0002e164 0002e260
+object vgfixed .text 0002e260 0002e29c
+object vgmatrixmul .text 0002e29c 0002e410
+object vgmatrixinvert .text 0002e410 0002e5a8
+object vgmatrixapply .text 0002e5a8 0002e644
+object vgarcsetup .text 0002e644 0002ec6c
+object vgarctocubics .text 0002ec6c 0002f434
+object vgscalevec .text 0002f434 0002f600
+object vgnormalize .text 0002f600 0002f740
+object vglinesplit .text 0002f740 0002fefc
+object vgpaintobj .text 0002fefc 0002ffcc
+object vgpaintcopy .text 0002ffcc 000300f4
+object vgpaintinit .text 000300f4 000301d0
+object vgpaintopaque .text 000301d0 000302a0
+object vgpaintramp .text 000302a0 00030908
+object vgobject .text 00030908 00030a0c
+object vgcubictangent .text 00030a0c 00030ac4
+object vgcubicparameter .text 00030ac4 00031214
+object vgcubicpoint .text 00031214 00031704
+object vglineadvance .text 00031704 00031804
+object vgcubiclength .text 00031804 00031d94
+object vgcubicarc .text 00031d94 00031f78
+object vgpathcreate .text 00031f78 000320c0
+object vgarray .text 000320c0 000321e8
+object vgbounds .text 000321e8 0003233c
+object vgboundsquad .text 0003233c 000324dc
+object vgquadroots .text 000324dc 000325b4
+object vgboundscubic .text 000325b4 00032924
+object vgboundsarc .text 00032924 00032ab8
+object vgpathupdatebounds .text 00032ab8 00033568
+object vgpathbounds .text 00033568 00033840
+object vgpathreserve .text 00033840 000339a8
+object vgpathcache .text 000339a8 00033a30
+object vgpathcachebuild .text 00033a30 00034b8c
+object vgpathlength .text 00034b8c 00034c24
+object vgpathpoint .text 00034c24 00034f5c
+object vgpathappend .text 00034f5c 000350f0
+object vgpathmodify .text 000350f0 000351c4
+object vgpathinit .text 000351c4 000351fc
+object vgpathfitsrange .text 000351fc 00035330
+object vgrepeatsetup .text 00035330 00035798
+object vgspansetup .text 00035798 00035b64
+object vgcopy .text 00036734 00036768
+object vgrampbase .text 00036768 000369c0
+object vglinearsetup .text 000369c0 00036b80
+object vgsamplersetup .text 00036b80 000375dc
+object vgfillspans .text 000375dc 00037e38
+object vgrowbytes .text 00037e38 00037e50
+object vgstatesetup .text 00037e50 000381f4
+object vgstatecolor .text 000381f4 00038378
+object vgfield .text 00038378 0003838c
+object vgstateopaque .text 0003838c 000384a8
+object vgtablecreate .text 000384a8 00038614
+object vgtable .text 00038614 0003876c
+object vgrenderstatecreate .text 0003876c 00038900
+object vgrelease .text 00038900 00038950
+object vgstateequal .text 00038950 00038b48
+object vgpathdatacreate .text 00038b48 00038ca4
+object vgpathfree .text 00038ca4 00038d14
+object vgpendingflush .text 00038d14 00038e54
+object vgstatefind .text 00038e54 00039104
+object vgpathapply .text 00039104 00039258
+object vgpathidentity .text 00039258 000392fc
+object vgclear .text 000392fc 00039324
+object vgclipbounds .text 00039324 000394c8
+object vgsegmentdraw .text 000394c8 00039630
+object vgfence .text 00039630 00039674
+object vgvec3make .text 00039674 0003970c
+object vgstatecreate .text 0003970c 0003979c
+object vgfree .text 0003979c 000397cc
+object vgstrokesetup .text 000397cc 0003a30c
+object vgchecked .text 0003a30c 0003a36c
+object vgslotnext .text 0003a36c 0003a3e0
+object vgpathstroke .text 0003a3e0 0003ab6c
+object vgstrokelevels .text 0003ab6c 0003ace0
+object vgstrokeflush .text 0003ace0 0003aef8
+object vgstrokestart .text 0003aef8 0003b00c
+object vgstrokeend .text 0003b00c 0003b1e8
+object vgstrokedegenerate .text 0003b1e8 0003b5d0
+object vgstrokequad .text 0003b5d0 0003b8a0
+object vgstrokecubic .text 0003b8a0 0003bb4c
+object vgstrokearc .text 0003bb4c 0003bfd4
+object vgstrokebegin .text 0003bfd4 0003c1e8
+object vgstrokecurve .text 0003c1e8 0003ca48
+object vgstrokeedge .text 0003ca48 0003cbd8
+object vgcubicwalk .text 0003cbd8 0003d03c
+object vgquadwalk .text 0003d03c 0003d328
+object vgstrokeline .text 0003d328 0003d4f0
+object vgstrokemove .text 0003d4f0 0003d668
+object vgstrokecap .text 0003d668 0003d8d4
+object vgmappoint .text 0003d8d4 0003d940
+object vgstrokesegment .text 0003d940 0003dac0
+object vgstrokestep .text 0003dac0 0003e1a0
+object vgstrokejoin .text 0003e1a0 0003e554
+object vgstrokejoinend .text 0003e554 0003ea18
+object vgstrokeround .text 0003ea18 0003eb50
+object vgtargetcall .text 0003eb50 0003eb90
+object vguappendf .text 0003eb90 0003edc8
+object vgu .text 0003edc8 0003ee70
+object vgupolygon .text 0003ee70 0003ef84
+object vgurect .text 0003ef84 0003f07c
+object vguroundrect .text 0003f07c 0003f254
+object vguellipse .text 0003f254 0003f38c
+object vgcovercell .text 0003f38c 0003f774
+object vgrasterrow .text 0003fac8 00040540
+object vgrasterflush .text 00040540 000407c4
+object vgedgecut .text 000407c4 00040aac
+object vgrasteredge .text 00040aac 00040f74
+object vgrasterclip .text 00040f74 000410b8
+object vgrasterbegin .text 000410b8 0004120c
+object vgtargetcheck .text 0004120c 00041268
+object vgrasterend .text 00041268 00041698
+object vgraster .text 00041698 00041818
+object hgjheap .text 00041818 000419ec
+object hgjheaprun .text 000419ec 00041a10
+object hgjheapinit .text 00041a10 00041b14
+object vgheapcall .text 00041b14 00041b34
+object hgjheapfind .text 00041b34 00041bfc
+object hgheapadd .text 00041bfc 00041eb8
+object hgjheapalloc .text 00041eb8 00042700
+object hgjheaprealloc .text 00042700 000427e8
+object hgjpool .text 000427e8 00042900
+object vgfill .text 00042900 00042964
+object hgfloatadd .text 00042964 00042aa4
+object hgfloatmul .text 00042aa4 00042b20
+object hgfloatmuladd .text 00042b20 00042cc4
+object hgfloatsquare .text 00042cc4 00042de0
+object hgwidetofloat .text 00042de0 00042eec
+object hgunittobyte .text 00042eec 00042f48
+object hgfloattofixed .text 00042f48 00042fa8
+object hgfloattowide .text 00042fa8 00043090
+object hgfloat .text 00043090 000431e8
+object hgfloatdiv .text 000431e8 000432ec
+object hgfloatsqrt .text 000432ec 00043420
+object hgtrigcore .text 00043420 0004363c
+object hgtrigreduce .text 0004363c 000436dc
+object hgtrig .text 000436dc 0004380c
+object hgacos .text 0004380c 00043af8
+object hgfloatclean .text 00043af8 00043b70
+object hgfrac .text 00043b70 00043cbc
+object hgfloor .text 00043cbc 00043d14
+object gzio .text 00043d14 00044ddc .rodata 0005178c 000517c4
+object inflate .text 00044ddc 00046300 .rodata 000517c4 0005222c
+object inftrees .text 00046300 00046770 .rodata 0005222c 00052358
+object zutil .text 00046770 000467e0 .rodata 00052358 0005240c
+object hgprogramrun .text 000467e0 000468f0
+object vgfont .text 000468f0 000469ac
+object vgpixelcolor .text 000469ac 00046a18
+object vgtexelpoint .text 00046a18 00046c28
+object vgtexellinear .text 00046c28 0004720c
+object vgtexelwrap .text 0004720c 00047348
+object vgtexelmip .text 00047348 00047408
+object vgrowcopy .text 00047408 0004781c
+object vgtexelspan .text 0004781c 00047fec
+object texelrow .text 00047fec 000480b8
+object vggradienttexels .text 000480b8 0004828c
+object vgdrawspans .text 0004828c 00049274
+object vgfreeobj .text 00049274 000492a4
+object vgchainops .text 000492a4 00049340
+object vgchain .text 00049340 0004945c
+object vgchainreset .text 0004945c 000494ac
+object vgchainadd .text 000494ac 00049768
+object objflag .text 00049768 00049788
+object vgchaintake .text 00049788 00049834
+object wordbits .text 00049834 00049900
+object hgeval .text 00049900 000499ec
+object pairfind .text 000499ec 00049a20
+object hgpatchfield .text 00049a20 00049b3c
+object fontexec .text 00049b3c 0004a238
+object fontrun .text 0004a238 0004a2d8
+object crc32 .text 0004a2d8 0004a8b4 .rodata 00052590 00054590
+object deflate .text 0004a8b4 0004c030 .rodata 00054590 00054648
+object inffast .text 0004c030 0004c3d8 .rodata 00054648 0005469c
+object trees .text 0004c3d8 0004daec .rodata 0005469c 000550cc .data 000563b4 000563f0
+object compress .text 0004daec 0004dbac .rodata 000550cc 000550d4
+object adler32 .text 0004dbac 0004dcc8
+object @libimg .text 0004dcc8 0004dcc8
+object hgsfree .text 0004dcc8 0004dcfc
+object hgsconnect .text 0004dcfc 0004de48
+object hgsentry .text 0004de48 0004df10
+object hgscmd .text 0004df10 0004e5f8
+object hgsfd .text 0004e5f8 0004e67c
+object hgssend .text 0004e67c 0004e750 .rodata 000550f0 00055100
+object hgsdev .text 0004e750 0004e990
+textalign 2
+gotwalk single
+cflags hgsfree -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsentry -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgscmd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsfd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgssend -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsdev -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags gzio -Os -fno-function-sections
+cflags inflate -Os -fno-function-sections
+cflags inftrees -Os -fno-function-sections
+cflags zutil -Os -fno-function-sections
+cflags crc32 -Os -fno-function-sections
+cflags deflate -Os -fno-function-sections
+cflags inffast -Os -fno-function-sections
+cflags trees -Os -fno-function-sections
+cflags compress -Os -fno-function-sections
+cflags adler32 -Os -fno-function-sections
+park hgBitmapScan 0000819c 00008404 bitmapfont
+name vgDrawPath 0002990c
+name vgiRadialSpan 00035b64
+name vgiRasterCoverage 0003f774
+name hgFontItalic 0004ea48
+name hgFontBold 0004ea56
+name hgeglColorConfigs 0004fc48
+name hgeglDepthTable 0004fd38
+name hgeglStencilTable 0004fd3c
+name hgeglMaskTable 0004fd40
+name hgeglDefaultAttrs 0004fd44
+name hgeglConfigRows 0004fdb8
+name vgiFormats 0004fe30
+name vgiConfigs 0004fe38
+name vgiFormatConversions 0004ff44
+name vgiToGammaSlope 0004ff84
+name vgiToGammaBase 00050184
+name vgiToLinearSlope 00050384
+name vgiToLinearBase 00050584
+name vgiRecipTable 00050784
+name vgiNormTable 000507e4
+name vgiInvLengthTable 00050904
+name vgiSegmentCoords 00050a24
+name vgiSamplerTable 00050a58
+name vgiConvertFlags 00050b58
+name vgiConvertFlagsOpaque 00050b98
+name vgiPathDataSegments 00050bd8
+name vgiPathDataCoords 00050bdc
+name vgiStrokeCoords 00050bfc
+name vguLineSegments 00050c30
+name vguRectSegments 00050c34
+name vguRoundRectSegments 00050c3c
+name vguEllipseSegments 00050c48
+name vgiCoverTable 00050c4c
+name hgPoolBins 00050ccc
+name hgReciprocalTable 00050d8c
+name hgSqrtTable 00050e8c
+name hgRsqrtTable 0005118c
+name hgByteOrder 0005240c
+name vgiReciprocals 00052410
+name vgiDither 00052510
+name hgFieldBits 0005251c
+name vgiTable 00052550
+name hgOperandCounts 00052554
+name hgsPath 000550d4
+name hgsDevPath 00055100
+name hwgFontStyle 0005625c
+name hgeglThread0 00056310
+name hgeglState 00056374
+name hgsInit 000563f0
+name hgsMutex 000563f4
+name hgsDevFd 000563fc
+name hgsKey 000566a0

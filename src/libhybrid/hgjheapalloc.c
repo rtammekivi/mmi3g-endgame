@@ -44,7 +44,7 @@ typedef struct HGPool {
     unsigned char age[32];
 } HGPool;
 
-extern const unsigned char hgPoolBins[192] __asm__("d_00049bc0") __attribute__((visibility("hidden")));
+extern const unsigned char hgPoolBins[192] __attribute__((visibility("hidden")));
 
 void *hgHeapAlloc(HGPool *h, int size);
 void hgHeapFree(HGPool *h, void *p);

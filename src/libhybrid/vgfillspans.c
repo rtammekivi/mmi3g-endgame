@@ -116,8 +116,8 @@ struct VGISpanState {
     void *programs[5];
 };
 
-extern const int vgiConvertFlags[] __asm__("d_00049a4c") __attribute__((visibility("hidden")));
-extern const int vgiConvertFlagsOpaque[] __asm__("d_00049a8c") __attribute__((visibility("hidden")));
+extern const int vgiConvertFlags[] __attribute__((visibility("hidden")));
+extern const int vgiConvertFlagsOpaque[] __attribute__((visibility("hidden")));
 extern int vgiPaintIsOpaque(VGISpanPaint *p);
 extern int vgiStateIsOpaque(VGISpanState *st);
 extern int vgiLinearSetup(VGISpanState *st, const float *p0, const float *p1, const VGIColor16 *ramp, int mode, const float *m);
@@ -126,7 +126,7 @@ extern void vgiSamplerSetup(VGISpanState *st, int *sampler, int *span, VGISpanIm
 extern void *hgProgramRun(void *cache, int id, const void *key, int n, void *out, void *buf, int size);
 extern void vgiRampTexelBase(VGISpanState *st, VGIColor16 *out, int x, int count, float dx, float dy, float offset, int y);
 extern int vgiRadialSpan(VGISpanState *st, VGIColor16 *out, int x, int count, int y, const float *center, const float *focus,
-    const VGIColor16 *ramp, const float *m, float radius) __asm__("FUN_00034f14");
+    const VGIColor16 *ramp, const float *m, float radius);
 extern void vgiTexelRepeatSetup(VGISpanState *st, void *program, int *sampler, int *span, VGIColor16 *out, int x, int count, int y,
     VGISpanImage *image, const float *m) __asm__("vgiRepeatSpanSetup");
 extern void vgiTexelSpanSetup(VGISpanState *st, void *program, int *sampler, int *span, VGIColor16 *out, int x, int count, int y,

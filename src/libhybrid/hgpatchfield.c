@@ -1,7 +1,7 @@
 extern unsigned hgGetLE32(const unsigned char *p);
 extern void hgPutLE32(unsigned char *p, unsigned v);
 extern unsigned hgPutBits(unsigned w, int pos, int n, unsigned v);
-extern const unsigned char hgFieldBits[] __asm__("d_0004a790") __attribute__((visibility("hidden")));
+extern const unsigned char hgFieldBits[] __attribute__((visibility("hidden")));
 
 void hgPatchField(int op, int off, unsigned char *base, int unused, int *tab, int v)
 {

@@ -35,8 +35,8 @@ typedef struct VGIPathData {
     int block[8];
 } VGIPathData;
 
-extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
-extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
+extern void *vgiAllocTagged(unsigned tag, int size);
+extern void vgiFreeTagged(unsigned tag, void *p);
 extern void *vgiPathStroke(void *buf, void *list, VGIStrokeKey *key, VGIClipKey *clip, int *block);
 extern int vgiChainSize(void *chain);
 

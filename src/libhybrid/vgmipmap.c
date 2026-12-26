@@ -6,7 +6,7 @@ extern void vgiPixelRead(char *base, const VGIFormat *f, int x, int y, int strid
 extern void vgiPixelWrite(char *base, const VGIFormat *f, int x, int y, int stride, int xoff,
     const unsigned short *c);
 extern int vgiFtoiCeil(int bits);
-extern const int vgiFormatConversions[16] __asm__("d_00048e38") __attribute__((visibility("hidden")));
+extern const int vgiFormatConversions[16] __attribute__((visibility("hidden")));
 
 typedef union VGIBits {
     float f;
