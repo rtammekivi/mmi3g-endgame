@@ -13344,3 +13344,31 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Two copies of a loop behind one test of a parameter**, with the loop's entry test and induction values computed
   once ahead of it: `-funswitch-loops` on an `if (arg != -1) ... else ...` inside a single loop; the arm that
   comes first in the source is the first loop. Two loops written out give two entry tests (ndr `TList2::remove`).
+- **Reload registers as a trace of the source order**: reload hands out spill registers round-robin (`last_spill_reg`) in
+  insn order, which is the source order: `bbro` moves the blocks later. List the reloads per source line
+  (`Reloads for insn #` in the `.greg` dump) next to the firmware's registers. The first line where they part has a
+  statement, branch or `case` in another place, or one hidden reload more or less ahead of it; bases that postreload
+  folds into the address do not show in the code but take a turn. A register skipped without a reason is live there.
+  This orders the `case`s of a `switch` whose blocks `bbro` has shuffled (pci-sh7785 `io_msg.c`).
+- **One zero register live from the top of a function across branches and loops**: a single early `*err = 0;` that store
+  motion sinks, not one store per branch (`io_msg.c`).
+- **A second zero register that only a search loop's entry test uses**: `found = 0;` ahead of a loop with `found = 1;
+  break;` and `if (!found)` behind it, jump-threaded away (`io_msg.c`).
+- **The order of the stores into a reply or message buffer**: accesses through a union member have alias set 0 and keep
+  their order, plain members may pass each other, and `long` and `int` members are different alias sets. Try the header
+  as a union, then `long` for single members (`io_msg.c`).
+- **`movua.l` that is a plain `mov.l`**: with the `sign_extract` pattern of `gcc-3.4.4-sh4a-movua.patch` a read of a packed
+  field is folded in two places. During expand, an address-taken `char` or `short` scalar declared behind the read goes
+  to the stack at once (promoted modes cannot use `ADDRESSOF`), and `fixup_var_refs` runs `optimize_bit_field` over every
+  insn so far. In combine, an address set in the same block (a parameter's copy too) or a single use of the value folds
+  it. The read survives as a variable with more than one use, read through a pointer set in an earlier block, when no
+  such scalar follows; or as a volatile packed read, which cannot fill a delay slot.
+- **The order of zero stores to globals**: read it from the round-robin reload registers of their addresses. A chain
+  `a = b = 0;` stores `b` first (pci-sh7785 `main`).
+- **A zero register of its own at a loop's entry test**: the loop variable was also set in an earlier chained assignment
+  (`mode = i = 0;`) (pci-sh7785 `main`).
+- **A field extracted with `and` and `shlr16` that combine turns into one `extu.b`**: copy the word into the result
+  variable first and compute all fields from it (`sub = v; pri = sub & 0xff; sub = (sub & 0xff0000) >> 16;`). The extra
+  references also raise the variable's allocation priority, `floor_log2(refs) * freq / live_length`.
+- **Hundreds of registers change after a small edit, with equal dumps up to combine**: the set of spill registers
+  changed. Compare which registers the `Reloads for insn #` lines of the `.greg` dump use with those the firmware uses.
