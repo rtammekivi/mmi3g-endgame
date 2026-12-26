@@ -99,7 +99,6 @@ int fpga_layer_set_alpha_map();
 int fpga_i2c_read();
 int fpga_i2c_write();
 int fpga_i2c_writeread();
-int fpga_snapshot();
 
 int fpga_get_modeinfo(disp_adapter_t *adapter, int display, unsigned short index, mode_info_t *info);
 int fpga_set_mode(disp_adapter_t *adapter, int display, unsigned short index, mode_settings_t *settings);

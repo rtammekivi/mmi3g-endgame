@@ -48,3 +48,5 @@ with firmware asm for what is not in C yet.
   `plane` on the stack, the C version keeps `head` and `plane` in registers. Loop forms, test forms and types were tried.
 - `fpga_3d_draw_points` (prim.c): 320 for 312 bytes. The original leaves the converted `y` in `fpul` and converts it into a
   register at each use. Loop forms, `float` locals and repeated conversions were tried.
+- `fpga_snapshot` (snapshot.c): 1272/1272 bytes: same instructions, but the initialisation of `draw` is scheduled in another
+  order and the reload registers rotate from there to the end. About 130 orders of these assignments were tried.

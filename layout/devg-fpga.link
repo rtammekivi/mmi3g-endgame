@@ -221,6 +221,7 @@ object mode .text 0000b400 0000bfe0 .rodata 0001679c 0001683c
 object prim .text 0000bfe0 0000d300
 object queue .text 0000d300 0000d400
 object regmap .text 0000d400 0000d5a0
+object snapshot .text 0000d5a0 0000daa0
 object texture .text 000122e0 00012a60
 object util .text 00012a60 00012f20 .rodata 0001683c 0001684c .bss 000180d8 000181d8
 object @ffb .text 00012f20 00012f20 .rodata 0001684c 0001684c .data 00017d64 00017d64 .bss 000181d8 000181d8
@@ -239,3 +240,4 @@ park fpga_3d_set_tex_image
 park clip_edge 0000c040 248
 park fpga_3d_draw_triangle
 park fpga_3d_draw_points
+park fpga_snapshot

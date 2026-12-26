@@ -33,7 +33,7 @@ typedef struct rend_ctx rend_ctx_t;
 typedef struct vertex_queue vertex_queue_t;
 
 typedef struct disp_surface {
-    disp_adapter_t *adapter;
+    int size;
     unsigned format;
     unsigned offset;
     char *vidptr;
@@ -42,7 +42,9 @@ typedef struct disp_surface {
     unsigned flags;
     int width;
     int height;
-    int reserved28[12];
+    int reserved28[2];
+    disp_adapter_t *adapter;
+    int reserved34[9];
 } disp_surface_t;
 
 typedef struct module_info {
@@ -225,10 +227,14 @@ struct draw_ctx {
     int size;
     disp_adapter_t *adapter;
     fpga_ctx_t *ctx;
-    char pad00c[0x4];
+    void *funcs;
     unsigned flags;
     unsigned fgColor;
-    char pad018[0x28];
+    char pad018[0x4];
+    void *pattern;
+    char pad020[0xe];
+    unsigned short rop;
+    char pad030[0x10];
     unsigned alphaMode;
     unsigned alphaM1;
     char pad048[0x4];
@@ -238,7 +244,11 @@ struct draw_ctx {
     disp_surface_t *surface;
     char pad05c[0x8];
     unsigned planemask;
-    char pad068[0x60];
+    int clipX1;
+    int clipY1;
+    int clipX2;
+    int clipY2;
+    char pad078[0x50];
     disp_surface_t *dstAlpha;
     int dstAlphaX;
     int dstAlphaY;
@@ -447,6 +457,7 @@ struct fpga {
 };
 
 int clamp(int value, int min, int max);
+int fpga_snapshot(disp_adapter_t *adapter, int display, int layer, int x1, int y1, int x2, int y2, disp_surface_t *dst);
 void fpga_printf(fpga_t *fpga, int level, const char *format, ...);
 void fpga_module_info(disp_adapter_t *adapter, module_info_t *info);
 int fpga_dmac_get_reg_offset(int channel);
