@@ -13296,3 +13296,9 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Stack parameters copied to frame slots** are references (`int &width`); pointers stay in their incoming slot.
 - **A ternary ends the cse path at its join** (`h = line ? a + h : h;` against `if (line) h += a;`): use it when the original recomputes
   addresses after the block.
+- **A known zero reloaded from the stack for a loop's first test where the original compares the counter**: the counter was set in one chain
+  with the others, `start = end = i = 0;`, which makes it the canonical register of the zero class
+  (`CHBFunctionPropArrayOfRecord::readSETMessage`, `080aa05c`).
+- **One scratch register off for a value that initialises a loop counter** (`mov r4,r10` against `mov r1,r10`): whether the counter is set
+  directly before the loop, `for (i = y - 1; ...)`, or further up decides if the value inherits the counter's argument-register preference.
+- **`if (ok) { check } else if (cond) ok = 1; if (ok)` tested twice**: `if (ok) { check } if (ok || cond)` threads the first arm past the test.

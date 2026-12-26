@@ -1314,6 +1314,7 @@ split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord_set.cc
 split src/MMI3GApplication/hb/CHBFunctionMethod.cc
 split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord.cc
+split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord_set.cc
 split src/MMI3GApplication/hb/CGHydraContainerServer.cc
 split src/MMI3GApplication/hb/CHBEventQueue.cc
 split src/MMI3GApplication/hb/HBMutexAccessQNX.cc
