@@ -12,6 +12,7 @@ struct CMapPerspective {
     float m_range;
     float m_scale;
 
+    CMapPerspective();
     CMapPerspective(float angle, float distance, float nearPlane, float farPlane, float range);
 };
 
@@ -62,6 +63,26 @@ class CGMapCarFollower {
 public:
     void start(int isVisible, int isAnimated) __asm__("FUN_0933fa3c");
     void stop() __asm__("FUN_0933e7a8");
+    void setTestMode(int mode) __asm__("FUN_0926277c");
+};
+
+class CGMapTmcLayer {
+public:
+    int isEnabled() const __asm__("FUN_093496e0");
+    void setEnabled(int isEnabled) __asm__("FUN_0934dadc");
+    void readMessages(CHBString name) __asm__("FUN_0934fa04");
+    void writeMessages(CHBString name) const __asm__("FUN_0934b43c");
+    void setMessages(const CHBList<int> &ids) __asm__("FUN_0934da60");
+};
+
+class CGMapPerformanceDisplay {
+public:
+    void setVisible(int isVisible) __asm__("FUN_08d182b0");
+};
+
+class CGMapTestParameters {
+public:
+    const CHBList<int> &values() const __asm__("FUN_08d31848");
 };
 
 class CGMapRouteDemo {
@@ -198,6 +219,7 @@ public:
     void requestInsertCircle(const CGMapPoint &center, const int &y, const int &diameter, const int &color, const int &style) __asm__("FUN_08d3ee04");
     void requestInsertArea(const CGMapArea &area, const int &color, const int &style) __asm__("FUN_08d3eed0");
     void viewPropertyChanged(const unsigned &properties) __asm__("FUN_08d3f5c0");
+    void requestTestFeature(const int &feature, const CGMapTestParameters &parameters) __asm__("FUN_08d4746c");
 
 private:
     CGMapShapeListener &shapeListener() { return reinterpret_cast<CGMapShapeListener &>(m_marker); }
@@ -205,10 +227,10 @@ private:
     int m_marker;
     char m_reservedView[8];
     CGMapView *m_view;
-    int m_reservedPosition;
+    CGMapTmcLayer *m_tmcLayer;
     CGMapSubject *m_carPosition;
     CGMapCarFollower *m_follower;
-    int m_reservedScroller;
+    CGMapPerformanceDisplay *m_performanceDisplay;
     CGMapAutoScroller *m_scroller;
     CGMapCurveScroller *m_curveScroller;
     CGMapAutoRotator *m_rotator;
@@ -217,7 +239,9 @@ private:
     int m_viewMode;
     char m_reservedState[736 - 716];
     CGNavInfoSource *m_navInfo;
-    char m_reservedMode[780 - 740];
+    char m_reservedMode[772 - 740];
+    int m_isShown;
+    int m_reservedShown;
     int m_isMapAvailable;
     CGMapNameItem m_names[10];
     unsigned m_nameCount;
