@@ -5513,11 +5513,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   Draft `out/drafts/093adc30.cc` (the whole file, needs `-Isrc/MMI3GApplication/diag`). Ours has one pseudo for both zeros after cse1; the firmware's
   second zero is set in the prologue. Also ruled out: chained assignments in both orders, one local initialised from the other, `0u`, `false`.
 - `093a0b68`: 10 lines (`out/ms4_x3_v_eq_0.c`, `out/ms2_v1_eq_0.c`): the 0 of the last entry is made with `clrt; movt` and stored through a pointer (`r2 = r0 + 12`, `@(8,r2)`). Writing `result->m_values[0] = 4; result->m_values[1] = 3;` before `int *v = result->m_values;` matches `@(4..16,r0)`, and `result->m_values[1] == 0` emits `clrt; movt r1` but `combine` folds `v[2]` to `@(20,r0)`. Also ruled out: `!result`, `v == 0`, `result->m_values[0] == 0`, `m_amount`/`m_type` compares, sub-struct, cast `(char *)result + 12`.
-- `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
-  register, ours into the width's (`bit += from + width` gives the add but swaps the mask and the start). Ruled out: order
-  of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope. With `bit += from + width` the start ranks 4242 (7 uses over 33) against 4166 for the mask (10 over 72): one `__asm__ volatile ("");` behind the width gives every register, and as a barrier keeps `mask = 0` and the delay slot store in place (6 lines). Behind the mask loop both grow; the first `mask = 0` moved to its loop changes the code. Draft `out/drafts/093b599c.cc`.
-- `093b6040` (`CRBDiagFormat::reformat`): 8 of 356 lines: `format / 100` ends in `shld #-5; extu.w`, ours is combined into
-  `shld #11; shlr16`. Ruled out: inline helpers, casts, unsigned and int quotients, types of the group, no local.
 - `093b2860` (`CRBDiagIOSub::Impl::readFile`): 27 of 306 lines: the four stacked locals behind the 500 byte buffer go through one
   base register, ours index each one. Ruled out: the buffer and the parameters at function scope, the state declared first.
 - `093b4b78` (`CRBDiagIOSub::Impl::notify`): 31 of 208 lines: the index gets a saved register and the scope the stack, ours the
