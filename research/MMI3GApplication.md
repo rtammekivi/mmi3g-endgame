@@ -5597,3 +5597,14 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   In the draft cse goes on (`--param max-cse-path-length=7` brings the count to 436), and the frame is 20 bytes too big.
   Ruled out: `?:`, `switch` and `else` for the speed, helpers for the position, the result forms of `loadDestination`
   (`< 0` gives 367 lines, but the firmware tests for zero), one to three more conditions before the call.
+- `08291f00` `SRoadChange::readCrossing` (draft `out/drafts/08291f00_readCrossing.cc` in the worktree of
+  `t3/match-mmi3g-application-batch-b`): blocks, calls, frame size (1128) and spill slots agree, 7012 against 7020 bytes and
+  161 changed lines, all in five places. (1) `m_angle` is loaded as a short, stored to `m_offset` and sign-extended into
+  `offset`; the draft extends in the load. (2) The resets before the loop over the roads take their zeros from other registers.
+  (3) In the block after `nearest != 180` the firmware does not know that `isNearestLeft` and `isNearestExit` are 0 or 1
+  (`tst`/`negc`, `cmp/pl`/`negc`); the draft gets `xor`. (4) The second `m_joinedSide = joined` in each branch stores the
+  register of the compare. (5) The registers of the block for one opposite road.
+  Ruled out: `short`/`int` for `distance`, `offset` and `turn` with five orders of the assignments; `bool`, `signed char` and
+  `short` for the two flags; `<= 0`, `< 1`, `!` and an inline `>` helper for the tests; five orders for the reset of
+  `isNearestLeft`. What helped: `flags & bit` in an inline helper, all scalars declared at the top in slot order, a
+  `const SRoadPart *` in the loop only for the direction and the copy of the attributes.

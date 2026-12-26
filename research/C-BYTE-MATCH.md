@@ -13379,3 +13379,22 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   masks the 1), not `kind <= 3` (`082ae2f4`).
 - **Index and loaded value in the same register, `r0`, where ours loads into `r2`**: one variable for both, `int distance = index; if (distance
   > 0) distance = chain[distance - 1].m_distance;` (`082ae2f4`).
+- **One result variable for the whole function (GCC 3.4)**: a pseudo that takes a higher callee-saved register than
+  the free lowest one conflicts with another pseudo there. A function-scope `int error` that every early call assigns
+  (`error = f(); if (error) ...`), even where the original only tests `r0`, adds that conflict; one variable per block
+  leaves the lower register free (MMI3GApplication `nav/updateRoute.cc`).
+- **Destination address computed before the right side's stores**: `mov.w #188,r8; add r11,r8; mov.l r9,@r11; mov
+  #-1,r9; mov.l r9,@(44,r8)` is `s.m_kind = stop();` with an inline `stop()` that stores the other member and returns
+  -1. Two plain statements build the address after the first store and share its register.
+- **Loop counter used after a copy of it**: after `end = i;` cse replaces `i` by the copy when the copy is used later
+  in the function. Reusing `i` for the next loop keeps `i` in the calls that follow.
+- **A member object addressed as frame + offset (`mov.w #176,r1; add r14,r1`) where ours goes through the register that already holds the
+  enclosing object**: the "member" is a second base class. A derived-to-base conversion adds the offset to the frame constant, a member
+  access adds it to the object's address (`searchScoutPath`, `0823dba4`, 93 to 22).
+- **`mov #4,r6; add r14,r6; add #28,r6` for `&local.member`, or `mov #2,r0; mov.w r1,@(r0,r14)` for a local short**: a pointer variable or
+  inline-function parameter holding the local's address that got no register and is rebuilt from its frame constant at every use. Pass the
+  local by pointer and use it through the pointer everywhere, also in the loop conditions (`0823dba4`).
+- **A 0/1 flag that gets the lowest callee-saved register before the busier addresses around it**: one function-scope flag reused by several
+  blocks and set with `flag = 0; if (a && b) flag = 1;`. `flag = a && b` leaves the flag in a separate temporary per block (`0823dba4`).
+- **A counting loop entered with `bra` to its test although the counter starts at a constant**: the condition contains a call, e.g. an inline
+  `checkCount(i)` that calls `longjmp` past the limit, so the test is not copied to the loop entry (`0823dba4`).
