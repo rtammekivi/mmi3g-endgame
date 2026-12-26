@@ -11,9 +11,9 @@ same sources with another graphics backend. Files both compile are in `src/libhy
 
 | Functions | Count | Basic bytes |
 |---|---|---|
-| identical apart from addresses | 1146 | 251106 |
-| changed | 48 | 9826 |
-| only on the Basic | 175 | 34338 |
+| identical apart from addresses | 1143 | 251064 |
+| changed | 51 | 9862 |
+| only on the Basic | 175 | 34344 |
 | only on the High | 20 | 0 (6112 on the High) |
 
 - The Basic has 1369 functions, the High 1214. It links no `libGLES_CM.so.1` and `libEGL.so.6`: the renderer

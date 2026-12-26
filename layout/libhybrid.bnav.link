@@ -185,7 +185,421 @@ export Java_fi_hybrid_commons_HGContext_getExceptionMessageSize 0000e0a4 functio
 export Java_fi_hybrid_commons_HGContext_getExceptionMessage 0000e0d0 function 64
 export Java_fi_hybrid_commons_HGContext_getExceptionDetails 0000e110 function 44
 export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000e13c function 52
+object fontname .text 0000679c 000068d4
+object fontnamecontains .text 000068d4 000069d0
+object fontfileread .text 000069d0 00006acc .rodata 0004ea18 0004ea1c
+object fontstreamread .text 00006acc 00006be0 .rodata 0004ea1c 0004ea40
+object fontfacedestroy .text 00006be0 00006cec
+object fontfaceinit .text 00006cec 00006fb4
+object fontmanagerinit .text 00006fb4 0000717c .rodata 0004ea40 0004ea48
+object fontface .text 0000717c 000074cc
+object fontkerning .text 000074cc 00007620
+object fontrender .text 00007620 000078e0
+object fontpurge .text 000078e0 00007934
+object jni .text 000093e0 0000e170 .rodata 0004eb00 0004eb1c
+object sys .text 0000fd98 00010260 .rodata 0004ecb8 0004ecc0
 object @libm .text 00010260 00010260
+object gradientpaint .text 00010260 00010a30 .rodata 0004ecc0 0004ed1c
+object paint .text 00011bb4 00011d30
+object path .text 00011d30 00012bd4 .rodata 0004ee84 0004efc8
+object solidpaint .text 00012e1c 00012e88
+object transform .text 00013ee4 000147ec .rodata 0004efc8 0004efec
+object loadqueuebatch .text 000147ec 00014f84 .rodata 0004efec 0004f00c
+object bitmap .text 00014f84 00015b64 .rodata 0004f00c 0004f24c
+object composite .text 00015b64 000165a8 .rodata 0004f24c 0004f2c4
+object drawable .text 000170cc 00019090 .rodata 0004f3ec 0004f4cc
+object hash .text 0001a224 0001a718 .rodata 0004f61c 0004f630
+object error .text 0001a718 0001a7b4
+object loadqueue .text 0001a7b4 0001ad04 .rodata 0004f630 0004f64c
+object texturemanager .text 0001c5f0 0001cee8 .rodata 0004f9e8 0004faf0
+object string .text 0001cee8 0001d350 .rodata 0004faf0 0004fafc
+object bytefloat .text 0001d350 0001d404
+object hgjcontext .text 0001d404 0001e158 .rodata 0004fafc 0004fb50
+object hgjmemory .text 0001e158 0001e554 .rodata 0004fb50 0004fbbc
+object hgjobject .text 0001e554 0001e8ac .rodata 0004fbbc 0004fbd4
+object hgjstring .text 0001e8ac 0001f3c4
+object hgegl .text 0001f3c4 00024364 .rodata 0004fbd4 0004fc48
+object hgeglmatch .text 00024364 000245bc
+object hgeglbuffers .text 000245bc 00024a80
+object hgeglbindgl .text 00024a80 00024bc4
+object hgeglbindvg .text 00024bc4 00024c9c
+object hgeglpost .text 00024c9c 00024d74
+object hgegl2 .text 00024d74 00024fc0
+object hgegltable .text 00024fc0 000252d8
+object vgilock .text 000252d8 0002546c
+object hgegldisplay .text 0002546c 000255f4
+object hgeglcaveat .text 000255f4 00025632
+object hgeglconformant .text 00025632 00025838
+object hgeglpick .text 00025838 0002594c
+object hgeglsort .text 0002594c 000259d0
+object hgeglplat .text 000259d0 0002604c
+object vgparamwrite .text 0002604c 0002673c
+object vgparamget .text 0002673c 00027060
+object vgpaintparamset .text 00027060 00027664
+object vgimageparam .text 00027664 00027758
+object vgpathparam .text 00027758 000278f8
+object vgpaintparam .text 000278f8 00027ca4
+object vgparamquery .text 00027ca4 00027dd8
+object vgparamstore .text 00027dd8 00027f30
+object vgmatrixmode .text 00027f30 00027f78
+object vgfinish .text 00027f78 000280d0
+object vgerror .text 000280d0 0002811c
+object vgset .text 0002811c 00028244
+object vgsetv .text 00028244 0002839c
+object vgget .text 0002839c 000284e0
+object vggetv .text 000284e0 00028620
+object vgvectorsize .text 00028620 0002871c
+object vgparam .text 0002871c 00028964
+object vgparamset .text 00028964 00028a60
+object vgparamsize .text 00028a60 00028bd4
+object vgmatrix .text 00028bd4 00028c50
+object vgloadmatrix .text 00028c50 00028e08
+object vgmultmatrix .text 00028e08 00028fe0
+object vgcleararea .text 00028fe0 00029268
+object vgcreatepath .text 00029268 000293dc
+object vgclearpath .text 000293dc 00029480
+object vgdestroypath .text 00029480 00029514
+object vgremovecaps .text 00029514 000295b4
+object vgpathdata .text 000295b4 0002990c
+object vgpathquery .text 0002a1f8 0002a774
+object vgpaintapi .text 0002a774 0002ada0
+object vgformat .text 0002ada0 0002b33c
+object vgcontext .text 0002b33c 0002bba8
+object vgcontextcreate .text 0002bba8 0002c074
+object vgapicontext .text 0002c074 0002c9f0
+object vgbackend .text 0002c9f0 0002d370
+object vgimage .text 0002d370 0002d7b0
+object vgmipmap .text 0002d7b0 0002dc84 .rodata 0004ff38 0004ff44
+object vgmath .text 0002dc84 0002de48
+object vgrecip .text 0002de48 0002df40
+object vgpointmid .text 0002df40 0002e164
+object vgbisect .text 0002e164 0002e260
+object vgfixed .text 0002e260 0002e29c
+object vgmatrixmul .text 0002e29c 0002e410
+object vgmatrixinvert .text 0002e410 0002e5a8
+object vgmatrixapply .text 0002e5a8 0002e644
+object vgarcsetup .text 0002e644 0002ec6c
+object vgarctocubics .text 0002ec6c 0002f434
+object vgscalevec .text 0002f434 0002f600
+object vgnormalize .text 0002f600 0002f740
+object vglinesplit .text 0002f740 0002fefc
+object vgpaintobj .text 0002fefc 0002ffcc
+object vgpaintcopy .text 0002ffcc 000300f4
+object vgpaintinit .text 000300f4 000301d0
+object vgpaintopaque .text 000301d0 000302a0
+object vgpaintramp .text 000302a0 00030908
+object vgobject .text 00030908 00030a0c
+object vgcubictangent .text 00030a0c 00030ac4
+object vgcubicparameter .text 00030ac4 00031214
+object vgcubicpoint .text 00031214 00031704
+object vglineadvance .text 00031704 00031804
+object vgcubiclength .text 00031804 00031d94
+object vgcubicarc .text 00031d94 00031f78
+object vgpathcreate .text 00031f78 000320c0
+object vgarray .text 000320c0 000321e8
+object vgbounds .text 000321e8 0003233c
+object vgboundsquad .text 0003233c 000324dc
+object vgquadroots .text 000324dc 000325b4
+object vgboundscubic .text 000325b4 00032924
+object vgboundsarc .text 00032924 00032ab8
+object vgpathupdatebounds .text 00032ab8 00033568
+object vgpathbounds .text 00033568 00033840
+object vgpathreserve .text 00033840 000339a8
+object vgpathcache .text 000339a8 00033a30
+object vgpathcachebuild .text 00033a30 00034b8c
+object vgpathlength .text 00034b8c 00034c24
+object vgpathpoint .text 00034c24 00034f5c
+object vgpathappend .text 00034f5c 000350f0
+object vgpathmodify .text 000350f0 000351c4
+object vgpathinit .text 000351c4 000351fc
+object vgpathfitsrange .text 000351fc 00035330
+object vgrepeatsetup .text 00035330 00035798
+object vgspansetup .text 00035798 00035b64
+object vgcopy .text 00036734 00036768
+object vgrampbase .text 00036768 000369c0
+object vglinearsetup .text 000369c0 00036b80
+object vgsamplersetup .text 00036b80 000375dc
+object vgfillspans .text 000375dc 00037e38
+object vgrowbytes .text 00037e38 00037e50
+object vgstatesetup .text 00037e50 000381f4
+object vgstatecolor .text 000381f4 00038378
+object vgfield .text 00038378 0003838c
+object vgstateopaque .text 0003838c 000384a8
+object vgtablecreate .text 000384a8 00038614
+object vgtable .text 00038614 0003876c
+object vgrenderstatecreate .text 0003876c 00038900
+object vgrelease .text 00038900 00038950
+object vgstateequal .text 00038950 00038b48
+object vgpathdatacreate .text 00038b48 00038ca4
+object vgpathfree .text 00038ca4 00038d14
+object vgpendingflush .text 00038d14 00038e54
+object vgstatefind .text 00038e54 00039104
+object vgpathapply .text 00039104 00039258
+object vgpathidentity .text 00039258 000392fc
+object vgclear .text 000392fc 00039324
+object vgclipbounds .text 00039324 000394c8
+object vgsegmentdraw .text 000394c8 00039630
+object vgfence .text 00039630 00039674
+object vgvec3make .text 00039674 0003970c
+object vgstatecreate .text 0003970c 0003979c
+object vgfree .text 0003979c 000397cc
+object vgstrokesetup .text 000397cc 0003a30c
+object vgchecked .text 0003a30c 0003a36c
+object vgslotnext .text 0003a36c 0003a3e0
+object vgpathstroke .text 0003a3e0 0003ab6c
+object vgstrokelevels .text 0003ab6c 0003ace0
+object vgstrokeflush .text 0003ace0 0003aef8
+object vgstrokestart .text 0003aef8 0003b00c
+object vgstrokeend .text 0003b00c 0003b1e8
+object vgstrokedegenerate .text 0003b1e8 0003b5d0
+object vgstrokequad .text 0003b5d0 0003b8a0
+object vgstrokecubic .text 0003b8a0 0003bb4c
+object vgstrokearc .text 0003bb4c 0003bfd4
+object vgstrokebegin .text 0003bfd4 0003c1e8
+object vgstrokecurve .text 0003c1e8 0003ca48
+object vgstrokeedge .text 0003ca48 0003cbd8
+object vgcubicwalk .text 0003cbd8 0003d03c
+object vgquadwalk .text 0003d03c 0003d328
+object vgstrokeline .text 0003d328 0003d4f0
+object vgstrokemove .text 0003d4f0 0003d668
+object vgstrokecap .text 0003d668 0003d8d4
+object vgmappoint .text 0003d8d4 0003d940
+object vgstrokesegment .text 0003d940 0003dac0
+object vgstrokestep .text 0003dac0 0003e1a0
+object vgstrokejoin .text 0003e1a0 0003e554
+object vgstrokejoinend .text 0003e554 0003ea18
+object vgstrokeround .text 0003ea18 0003eb50
+object vgtargetcall .text 0003eb50 0003eb90
+object vguappendf .text 0003eb90 0003edc8
+object vgu .text 0003edc8 0003ee70
+object vgupolygon .text 0003ee70 0003ef84
+object vgurect .text 0003ef84 0003f07c
+object vguroundrect .text 0003f07c 0003f254
+object vguellipse .text 0003f254 0003f38c
+object vgcovercell .text 0003f38c 0003f774
+object vgrasterrow .text 0003fac8 00040540
+object vgrasterflush .text 00040540 000407c4
+object vgedgecut .text 000407c4 00040aac
+object vgrasteredge .text 00040aac 00040f74
+object vgrasterclip .text 00040f74 000410b8
+object vgrasterbegin .text 000410b8 0004120c
+object vgtargetcheck .text 0004120c 00041268
+object vgrasterend .text 00041268 00041698
+object vgraster .text 00041698 00041818
+object hgjheap .text 00041818 000419ec
+object hgjheaprun .text 000419ec 00041a10
+object hgjheapinit .text 00041a10 00041b14
+object vgheapcall .text 00041b14 00041b34
+object hgjheapfind .text 00041b34 00041bfc
+object hgheapadd .text 00041bfc 00041eb8
+object hgjheapalloc .text 00041eb8 00042700
+object hgjheaprealloc .text 00042700 000427e8
+object hgjpool .text 000427e8 00042900
+object vgfill .text 00042900 00042964
+object hgfloatadd .text 00042964 00042aa4
+object hgfloatmul .text 00042aa4 00042b20
+object hgfloatmuladd .text 00042b20 00042cc4
+object hgfloatsquare .text 00042cc4 00042de0
+object hgwidetofloat .text 00042de0 00042eec
+object hgunittobyte .text 00042eec 00042f48
+object hgfloattofixed .text 00042f48 00042fa8
+object hgfloattowide .text 00042fa8 00043090
+object hgfloat .text 00043090 000431e8
+object hgfloatdiv .text 000431e8 000432ec
+object hgfloatsqrt .text 000432ec 00043420
+object hgtrigcore .text 00043420 0004363c
+object hgtrigreduce .text 0004363c 000436dc
+object hgtrig .text 000436dc 0004380c
+object hgacos .text 0004380c 00043af8
+object hgfloatclean .text 00043af8 00043b70
+object hgfrac .text 00043b70 00043cbc
+object hgfloor .text 00043cbc 00043d14
+object hgprogramrun .text 000467e0 000468f0
+object vgfont .text 000468f0 000469ac
+object vgpixelcolor .text 000469ac 00046a18
+object vgtexelpoint .text 00046a18 00046c28
+object vgtexellinear .text 00046c28 0004720c
+object vgtexelwrap .text 0004720c 00047348
+object vgtexelmip .text 00047348 00047408
+object vgrowcopy .text 00047408 0004781c
+object vgtexelspan .text 0004781c 00047fec
+object texelrow .text 00047fec 000480b8
+object vggradienttexels .text 000480b8 0004828c
+object vgdrawspans .text 0004828c 00049274
+object vgfreeobj .text 00049274 000492a4
+object vgchainops .text 000492a4 00049340
+object vgchain .text 00049340 0004945c
+object vgchainreset .text 0004945c 000494ac
+object vgchainadd .text 000494ac 00049768
+object objflag .text 00049768 00049788
+object vgchaintake .text 00049788 00049834
+object wordbits .text 00049834 00049900
+object hgeval .text 00049900 000499ec
+object pairfind .text 000499ec 00049a20
+object hgpatchfield .text 00049a20 00049b3c
+object fontexec .text 00049b3c 0004a238
+object fontrun .text 0004a238 0004a2d8
 object @libimg .text 0004dcc8 0004dcc8
+object hgsfree .text 0004dcc8 0004dcfc
+object hgsconnect .text 0004dcfc 0004de48
+object hgsentry .text 0004de48 0004df10
+object hgscmd .text 0004df10 0004e5f8
+object hgsfd .text 0004e5f8 0004e67c
+object hgssend .text 0004e67c 0004e750 .rodata 000550f0 00055100
+object hgsdev .text 0004e750 0004e990
+name hgListCreate 0000fb0c
+name hgListScan 0000fb64
+name hgListDestroy 0000fd5c
+name A2DGGraphics2D_create 00010bcc
+name A2DGGraphics2D_getIntProperties 00010ec0
+name A2DGGraphics2D_drawPath 00010f2c
+name A2DGGraphics2D_drawRect 00010f70
+name A2DGGraphics2D_clear 00011014
+name A2DGGraphics2D_clearRect 0001104c
+name A2DGGraphics2D_resetClip 00011170
+name A2DGGraphics2D_setClip 000111a0
+name A2DGGraphics2D_getClip 000111f4
+name A2DGGraphics2D_setPaint 000112ec
+name A2DGGraphics2D_getPaint 000113c8
+name A2DGGraphics2D_setFillRule 00011418
+name A2DGGraphics2D_getFillRule 00011470
+name A2DGGraphics2D_setStrokeWidth 0001149c
+name A2DGGraphics2D_getStrokeWidth 00011510
+name A2DGGraphics2D_setStrokeMiterLimit 0001153c
+name A2DGGraphics2D_getStrokeMiterLimit 000115b0
+name A2DGGraphics2D_setStrokeCapStyle 000115dc
+name A2DGGraphics2D_getStrokeCapStyle 00011634
+name A2DGGraphics2D_setStrokeLineJoinStyle 00011660
+name A2DGGraphics2D_getStrokeLineJoinStyle 000116b8
+name A2DGGraphics2D_setStrokeDashArray 000116e4
+name A2DGGraphics2D_getStrokeDashArray 000117ac
+name A2DGGraphics2D_getStrokeDashArrayLength 0001187c
+name A2DGGraphics2D_setStrokeDashPhase 000118a8
+name A2DGGraphics2D_getStrokeDashPhase 000118d4
+name A2DGGraphics2D_setRenderingQuality 00011900
+name A2DGGraphics2D_getRenderingQuality 00011958
+name A2DGGraphics2D_setTransform 00011984
+name A2DGGraphics2D_getTransform 000119dc
+name A2DGGraphics2D_bindTarget 000119ec
+name A2DGGraphics2D_releaseTarget 00011a74
+name A2DGLinearGradientPaint_setGradientVector 00011aa0
+name A2DGLinearGradientPaint_getGradientVector 00011af0
+name A2DGRadialGradientPaint_setCenterPoint 00012bd4
+name A2DGRadialGradientPaint_setFocalPoint 00012c48
+name A2DGRadialGradientPaint_setRadius 00012cc0
+name A2DGRadialGradientPaint_getRadialParams 00012d2c
+name A2DGRadialGradientPaint_setRadialParams 00012da4
+name HWGContextImpl_checkIsCurrent 000165a8
+name HWGContextImpl_printPoolStats 000167b8
+name HWGContextImpl_initBitmapPool 000167e4
+name HWGContextImpl_getRenderer 000168e8
+name HWGContextImpl_createFont 00016944
+name HWGContextImpl_createEmptyBitmap 00016a1c
+name HWGContextImpl_createBitmapFromFile 00016a9c
+name HWGContextImpl_createBitmapFromResource 00016b5c
+name HWGContextImpl_createBitmapFromStream 00016bdc
+name HWGContextImpl_createUninitializedBitmap 00016c54
+name HWGContextImpl_createComposite 00016cb0
+name HWGContextImpl_createTextElementString 00016d00
+name HWGContextImpl_createTextElementArray 00016dac
+name HWGContextImpl_clear 00016e5c
+name HWGContextImpl_draw 00016e98
+name HWGContextImpl_readPixels 00016fa0
+name HWGContextImpl_allocatedVidMem 00017080
+name HWGFont_getSize 00019594
+name HWGFont_getFamilyName 000195a4
+name HWGFont_getStyle 00019654
+name HWGFont_charWidth 00019674
+name HWGFont_charsWidth 0001970c
+name HWGFont_stringWidth 000198c0
+name HWGFont_getAscent 00019a30
+name HWGFont_getDescent 00019a3e
+name HWGFont_getHeight 00019a4c
+name HWGFont_getLeading 00019a5a
+name HWGFont_getMaxAscent 00019a68
+name HWGFont_getMaxDescent 00019a76
+name HWGFont_getMaxAdvance 00019a84
+name HWGPlatform_checkLibraryVersion 0001ad04
+name HWGPlatform_createPathList 0001ae20
+name HWGPlatform_addFontPath 0001aed4
+name HWGPlatform_create 0001afc0
+name HWGPlatform_deinitDisplays 0001b1e4
+name HWGPlatform_getDisplay 0001b30c
+name HWGPlatform_createContext 0001b3a0
+name HWGPlatform_createWindowSurface 0001b3cc
+name HWGPlatform_makeCurrent 0001b3f8
+name HWGPlatform_swapBuffers 0001b508
+name hwgPlatformCodec 0001b764
+name hwgPlatformImageLib 0001b774
+name HWGPlatform_getLoadQueue 0001b782
+name HWGPlatformSurfaceImpl_getWidth 0001b8cc
+name HWGPlatformSurfaceImpl_getHeight 0001b8fc
+name HWGTextElement_setStringFromString 0001bc24
+name HWGTextElement_setStringFromArray 0001bdb8
+name HWGTextElement_setColor 0001bf74
+name HWGTextElement_getColor 0001bf8c
+name HWGTextElement_setFont 0001bf9c
+name HWGTextElement_getFont 0001c0d0
+name HWGTextElement_setBaselinePos 0001c0e0
+name HWGTextElement_getWidth 0001c104
+name HWGTextElement_validate 0001c584
+name vgiRadialSpan 00035b64
+name vgiRasterCoverage 0003f774
+name hgFontItalic 0004ea48
+name hgFontBold 0004ea56
+name hgeglColorConfigs 0004fc48
+name hgeglDepthTable 0004fd38
+name hgeglStencilTable 0004fd3c
+name hgeglMaskTable 0004fd40
+name hgeglDefaultAttrs 0004fd44
+name hgeglConfigRows 0004fdb8
+name vgiFormats 0004fe30
+name vgiConfigs 0004fe38
+name vgiFormatConversions 0004ff44
+name vgiToGammaSlope 0004ff84
+name vgiToGammaBase 00050184
+name vgiToLinearSlope 00050384
+name vgiToLinearBase 00050584
+name vgiRecipTable 00050784
+name vgiNormTable 000507e4
+name vgiInvLengthTable 00050904
+name vgiSegmentCoords 00050a24
+name vgiSamplerTable 00050a58
+name vgiConvertFlags 00050b58
+name vgiConvertFlagsOpaque 00050b98
+name vgiPathDataSegments 00050bd8
+name vgiPathDataCoords 00050bdc
+name vgiStrokeCoords 00050bfc
+name vguLineSegments 00050c30
+name vguRectSegments 00050c34
+name vguRoundRectSegments 00050c3c
+name vguEllipseSegments 00050c48
+name vgiCoverTable 00050c4c
+name hgPoolBins 00050ccc
+name hgReciprocalTable 00050d8c
+name hgSqrtTable 00050e8c
+name hgRsqrtTable 0005118c
+name hgByteOrder 0005240c
+name vgiReciprocals 00052410
+name vgiDither 00052510
+name hgFieldBits 0005251c
+name vgiTable 00052550
+name hgOperandCounts 00052554
+name hgsPath 000550d4
+name hgsDevPath 00055100
+name hwgFontStyle 0005625c
+name hgeglThread0 00056310
+name hgeglState 00056374
+name hgsInit 000563f0
+name hgsMutex 000563f4
+name hgsDevFd 000563fc
+name hgsKey 000566a0
 textalign 2
 gotwalk single
+cflags hgsfree -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsentry -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgscmd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsfd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgssend -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags hgsdev -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
