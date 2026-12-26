@@ -762,6 +762,60 @@ CValue CValue::at(unsigned idx)
     return invalidValue;
 }
 
+int CValue::add(int delta, unsigned idx)
+{
+    int ret = 0;
+    switch (type()) {
+    case 1:
+        assignChar(asChar() + delta);
+        ret = 1;
+        break;
+    case 2: {
+        unsigned char c = asUChar();
+        c += delta;
+        assign(c);
+        ret = 1;
+        break;
+    }
+    case 4:
+        assign((short)(asShort() + delta));
+        ret = 1;
+        break;
+    case 5: {
+        unsigned short s = asUShort();
+        s += delta;
+        assign(s);
+        ret = 1;
+        break;
+    }
+    case 6:
+        assignInt(asInt() + delta);
+        ret = 1;
+        break;
+    case 7:
+        assignUInt(asUInt() + delta);
+        ret = 1;
+        break;
+    case 8: {
+        float f = asFloat();
+        assignFloat((float)delta + f);
+        ret = 1;
+        break;
+    }
+    case 9: {
+        CValue e = at(idx);
+        int t = e.mHdr ? e.mHdr->type : 0;
+        if (t != 9) {
+            ret = e.add(delta, 0);
+            if (ret != 0)
+                ret = setElement(&e, idx);
+        }
+        break;
+    }
+    }
+    return ret;
+}
+
 void CValue::resize(unsigned n)
 {
     unsigned need = n + 8;
