@@ -185,6 +185,16 @@ CIDNode *CIDNodeList::find(int id)
     return n;
 }
 
+CIDNode *CIDNodeList::add(int id, const NodeInfo &info, int b)
+{
+    CIDNode *n = find(id);
+    if (n != 0)
+        return n;
+    mHead = new CIDNode(id, mHead, info, b);
+    mCount++;
+    return mHead;
+}
+
 CIDNode *CIDNodeList::at(int i)
 {
     if (i < 0 || i > mCount)
