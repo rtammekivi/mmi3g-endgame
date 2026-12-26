@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb */
 /* asmtree-syms: _ZTV11CValueQueue=0x0809764c _ZN11CValueQueueC1EiPKcS1_i=0x08087b6c _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 */
 /* asmtree-syms: _ZN6CMutexC1EPKc=0x08081f10 _ZN6CMutexD1Ev=0x08081ffc _ZN6CValueC1Ev=0x08048910 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x08055f98 _ZN5TListIP10CIOSObjectED1Ev=0x08054f70 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080552e8 _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08056322 _ZN5TListIP10CIOSObjectE5objAtEi=0x08054448 */
 #include <string.h>
@@ -32,6 +33,18 @@ int CValueQueue::size(int handle)
     if (mRead[handle] != -1)
         r = mPos[handle];
     return r;
+}
+
+int CValueQueue::calcQueueSize()
+{
+    int sum = 0;
+    int n = mWrite + 1;
+    if (n >= mSize)
+        n = 0;
+    for (int i = 0; i < n; i++)
+        sum += ((CValue *)mValues.objAt(i))->totalSize();
+    debugErr("CValueQueue::calcQueueSize: %ld\n", sum);
+    return sum;
 }
 
 void CValueQueue::lock()
