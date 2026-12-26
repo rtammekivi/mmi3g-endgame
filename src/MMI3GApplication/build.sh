@@ -168,8 +168,11 @@ cp "$layout.placement" placement.txt
 : > splits.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 compile_source() {
-    local dir=cs/$1 addr=$2 src=$3 rest=$4 name sections= flags= redef sets cc cflags asflags base imp f
+    local dir=cs/$1 addr=$2 src=$3 rest=$4 path name sections= flags= redef sets cc cflags asflags base imp f
     mkdir -p "$dir"
+    src=${src//\$GCC_3_4_4_SRC/$GCC_3_4_4_SRC}
+    src=${src//\$OPENQNX/$OPENQNX}
+    case $src in /*) path=$src ;; *) path=$root/$src ;; esac
     name=c_$addr
     for f in $rest; do
         case $f in
@@ -177,10 +180,10 @@ compile_source() {
             *) flags+=" $f" ;;
         esac
     done
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$root/$src" | head -1)
-    redef=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' |
+    [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$path" | head -1)
+    redef=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$path" | tr ' ' '\n' |
         awk -F= '$1 !~ /^(FUN|d|s)_[0-9a-f]{8}$/ && $2 != "" {a=sprintf("%08x", strtonum($2)); t=(strtonum($2) < 0x093caf60 ? "FUN" : "d") "_" a; if (!(t in seen)) printf " --redefine-sym=%s=%s", $1, t; seen[t]=1}')
-    sets=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' |
+    sets=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$path" | tr ' ' '\n' |
         awk -F= '$1 !~ /^(FUN|d|s)_[0-9a-f]{8}$/ && $2 != "" {a=sprintf("%08x", strtonum($2)); t=(strtonum($2) < 0x093caf60 ? "FUN" : "d") "_" a; if (t in first) printf "\t.set %s, %s\n", $1, first[t]; else first[t]=$1}')
     cc=$GCC_3_4_4/gcc
     cflags=()
@@ -193,6 +196,9 @@ compile_source() {
             -gcc=3.4) cc=$GCC_3_4_4/gcc ;;
             -nopad) asflags=(--no-pad-sections) ;;
             -qnx) cflags+=(-nostdinc -I"$QNX_INCLUDE" "${qnxdefs[@]}") ;;
+            -libgcc) cflags+=(-nostdinc -I"$root/src/ndr/libgcc" -I"$GCC_3_4_4_SRC/gcc" -I"$GCC_3_4_4_SRC/gcc/config"
+                              -I"$GCC_3_4_4_SRC/include" -isystem "$GCC_3_4_4/gcc/ginclude" -I"$QNX_INCLUDE" "${qnxdefs[@]}"
+                              -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -w) ;;
             -include=*) cflags+=(-include "$root/${f#-include=}") ;;
             -redefine-sym=*) redef+=" --redefine-sym=${f#-redefine-sym=}" ;;
             -I/*) cflags+=("$f") ;;
@@ -202,15 +208,15 @@ compile_source() {
     done
     if [ "$addr" = split ]; then
         base=$(basename "$src")
-        "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
-            -ffunction-sections -S -o "$dir/${base%.*}.s" "$root/$src"
-        sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' | tr '=' ' ' |
+        "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$path")" "${cflags[@]}" \
+            -ffunction-sections -S -o "$dir/${base%.*}.s" "$path"
+        sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$path" | tr ' ' '\n' | tr '=' ' ' |
             awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "$dir/${base%.*}.syms"
         python3 -I "$root/tools/splitfuncs.py" "$dir/${base%.*}.s" "$dir" exports.txt "$link" "$dir/${base%.*}.syms" > "$dir/splits.txt"
         return
     fi
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
-        -S -o "c/$name.s" "$root/$src"
+    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$path")" "${cflags[@]}" \
+        -S -o "c/$name.s" "$path"
     [ -z "$sets" ] || printf '%s\n' "$sets" >> "c/$name.s"
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     [ -z "$redef" ] || sh4-unknown-linux-gnu-objcopy $redef "c/$name.o"
