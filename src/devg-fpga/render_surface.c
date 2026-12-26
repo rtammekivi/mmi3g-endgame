@@ -1,8 +1,5 @@
 #include "fpga.h"
 
-#define FORMAT_TEX_ARGB1555 0x10000012
-#define FORMAT_TEX_ARGB8888 0x20000017
-
 void fpga_3d_set_draw_surface(rend_ctx_t *rend, disp_surface_t *surface)
 {
     rend->surface = surface;

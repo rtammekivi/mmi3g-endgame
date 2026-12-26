@@ -14,6 +14,8 @@
 #define FORMAT_PAL8 0x08000000
 #define FORMAT_ARGB1555 0x10000002
 #define FORMAT_ARGB8888 0x20000005
+#define FORMAT_TEX_ARGB1555 0x10000012
+#define FORMAT_TEX_ARGB8888 0x20000017
 #define FORMAT_BPP(format) (((format) + 0x7000000) >> 27)
 
 #define NOT_SET (-1)
@@ -243,6 +245,19 @@ struct draw_ctx {
     char pad0d4[0x10];
     int reservede4;
 };
+
+#define TEXTURE_LEVELS 12
+
+typedef struct texture {
+    int reserved0;
+    unsigned formats[TEXTURE_LEVELS];
+    int reserved34[2];
+    char *levels[TEXTURE_LEVELS];
+    int widths[TEXTURE_LEVELS];
+    int heights[TEXTURE_LEVELS];
+    int strides[TEXTURE_LEVELS];
+    void *palette;
+} texture_t;
 
 typedef struct target {
     int width;
@@ -500,13 +515,17 @@ void fpga_3d_span_basic_x888();
 void fpga_3d_span_aa_x888();
 void fpga_3d_span_tex_fog_x888();
 void fpga_3d_span_complex_x888();
-void fpga_3d_create_texture();
-void fpga_3d_destroy_texture();
-void fpga_3d_set_tex_image();
-void fpga_3d_set_tex_image_copy();
-void fpga_3d_update_tex_image();
-void fpga_3d_update_tex_image_copy();
 void fpga_3d_update_state();
+void fpga_3d_create_texture();
+void fpga_3d_destroy_texture(fpga_ctx_t *ctx, texture_t *texture);
+void fpga_3d_set_tex_image(fpga_ctx_t *ctx, texture_t *texture, int width, int height, int level, unsigned srcFormat,
+                           unsigned format, int srcStride, const char *image, const void *palette);
+void fpga_3d_set_tex_image_copy(fpga_ctx_t *ctx, texture_t *texture, disp_surface_t *surface, int x, int y, int width,
+                                int height, int level, unsigned format);
+void fpga_3d_update_tex_image(fpga_ctx_t *ctx, texture_t *texture, int x, int y, int width, int height, int level,
+                              unsigned srcFormat, int srcStride, const char *image);
+void fpga_3d_update_tex_image_copy(fpga_ctx_t *ctx, texture_t *texture, disp_surface_t *surface, int sx, int sy, int dx,
+                                   int dy, int width, int height, int level);
 void fpga_3d_imagecopy(unsigned srcFormat, unsigned dstFormat, int width, int height, int bpp, int srcStride, int dstStride,
                        const char *src, char *dst);
 

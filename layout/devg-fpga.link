@@ -220,6 +220,7 @@ object misc .text 0000b120 0000b400 .rodata 00016780 0001679c
 object mode .text 0000b400 0000bfe0 .rodata 0001679c 0001683c
 object queue .text 0000d300 0000d400
 object regmap .text 0000d400 0000d5a0
+object texture .text 000122e0 00012a60
 object util .text 00012a60 00012f20 .rodata 0001683c 0001684c .bss 000180d8 000181d8
 object @ffb .text 00012f20 00012f20 .rodata 0001684c 0001684c .data 00017d64 00017d64 .bss 000181d8 000181d8
 object @libc .text 00015dc0 00015dc0 .rodata 00016c2c 00016c2c .data 00017d68 00017d68 .bss 000181d8 000181d8
@@ -233,3 +234,4 @@ park fpga_core_draw_solid_rect
 park fpga_2dengine_init
 park fpga_2dengine_draw_aa_line
 park fpga_2dengine_update_color
+park fpga_3d_set_tex_image
