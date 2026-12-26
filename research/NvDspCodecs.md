@@ -184,8 +184,8 @@ arrive within one frame period.
 
 ## Picture over PCI instead of the video port
 
-Desk study of 2026-12-25: nothing built, nothing run on the car. The way from a decoded picture to the last captured
-line takes about 67 ms through the video port (0-33 ms to the next field 1, 17 ms lead, 33 ms for two fields). The
+Desk study of 2026-12-25, measured on the car with `src/pciprobe` on 2026-12-26 (below). The way from a decoded
+picture to the last captured line takes about 67 ms through the video port (0-33 ms to the next field 1, 17 ms lead, 33 ms for two fields). The
 DSP could write the picture into graphics memory instead.
 
 What is there already:
@@ -197,31 +197,99 @@ What is there already:
 - One master engine, owned by the scheduler (0x8079694c), one transfer at a time. Channels have a direction (+84: 0
   host to DSP, 1 DSP to host, dspwatch's "DSP Push") and a priority (+156, 1 first, up to 5). Audio shares it, so
   pictures belong on a lower priority. Writing the registers past the scheduler would break its transfers.
+- Transfers that follow each other without a timer: the MASTEROK interrupt handler (0x807967b4, registered in
+  0x807c6348) calls the scheduler itself. The submit routine writes the registers, enables events 6 and 2 (0x807c3e24)
+  and only then starts (0x807d8ea0), but does not clear PCIIS first, so whoever else uses the engine must clear bits 6, 2 and 1, or the next transfer looks finished at once.
 - The graphics chip, the DSP, the USB host and the FPGA are devices on one PCI bus. io-media has the whole graphics
   memory mapped linearly (`nvma_mem_alloc.cc`: address = `d->base` + offset), so a surface's PCI address is the
   chip's memory BAR plus that offset.
 - A place to hand the picture over: `nvma_vip_blit` takes a buffer offset and a pitch, and `nvma_vip_read` already
   branches to our own `aa_vip_read`. NV12 surfaces (`nvma_yuv_surf_create`) have a pitch rounded up to 128 (896 for
-  800 columns) and interleaved chroma. The decoder's planes are 800 and 400 wide and separate, so the DSP has to
-  repack each picture first.
+  800 columns) and interleaved chroma. The decoder's planes are 800 and 400 wide and separate. The DSP need
+  not repack them: io-media has a memory copy object of the graphics chip (0x39, `nvma_dev_init.cc`) that copies with
+  a line pitch and could interleave the chroma with an output step of 2. Not tried.
 - The hook in the DSP: 0x807b1758, the H264BP wrapper's call that queues a finished picture (0x807b46c0).
 
-Speed: the USB host (ISP1561) is a 33 MHz part, so the bus most likely runs at 33 MHz. TI measured 133 MB/s for
-writes at that clock (SPRA965, idle bus, the DSP as target), which makes 4.4 ms the floor for 576 KB. With repacking
-and a shared bus 8-15 ms is an estimate. 30 pictures a second are 17 MB/s, at least 13% of the bus.
+Speed, on the car with Android Auto stopped: 500 pictures of 576000 bytes to graphics memory took 6.18 ms on average,
+5.87 at best and 9.50 at worst (93 MB/s), no wrong words in the last one; to main memory 6.14, 5.88 and 11.96 ms.
+Nine transfers per picture, gaps between them not counted. Only the graphics chip reports itself 66 MHz capable, so
+the bus runs at 33 MHz. 30 pictures a second are 17 MB/s, about a fifth of what the bus gave.
 
 Not settled:
 
-- Whether a finished transfer starts the next one at once or waits for the scheduler's timer. If it waits, ten
-  transfers per picture eat the gain.
-- Room for the repacked picture (645 KB) and the code. The heaps are 0x80f00000 (2 MB) and 0x81100000 (15 MB); from
-  0x809eab24 to 0x80f00000 no load record and no constant address was found, which does not prove it unused.
-- Whether the graphics chip takes long bursts from another device.
+- Whether 0x8001be00-0x80020000, where the added code sits, is unused on the car. In the image it lies between the
+  last load record there and the heap at 0x80020000, and no aligned data word or code constant points into it.
+  `pciprobe` without options on the present image shows whether anything wrote there.
+- 0x809eac00-0x80f00000 has no load record and no constant address, but it is not blank on the car after an Android
+  Auto session: long runs of values that look like picture samples. Who writes there, and whether still, is open.
 - Audio while pictures are being sent.
 - Telling io-media. A sequence word written after the picture, to the same memory, cannot arrive before it; io-media
-  would poll it once a millisecond as it polls the VIP now.
+  would poll it once a millisecond as it polls the VIP now. `pciprobe -r` does it this way.
 
-Order of work: read the PCI configuration, 0x809eab24-0x80f00000 and the scheduler's longest completed transfer
-(scheduler object +8280, clock ticks) on the car, which changes nothing; then a DSP image that writes a test block to
-unused graphics memory and logs the time, with audio playing; the display path only if both are good, behind a switch
-with the video port as the way back.
+A BMW CIC project (github.com/wdijahah/bmw-cic-mmi, `com/c64avc/shim`, GPL-3.0) sends decoded pictures this way from
+a DM642 to a Fujitsu graphics chip. It starts each piece from the MASTEROK interrupt, gives the engine to a waiting
+transfer between pieces, and writes a sequence number after the picture to a page in host memory. A comment there
+expects 40 MB/s, which would be 14 ms for our picture.
+
+### pcipic
+
+`src/NvDspCodecs/pcipic` is C code added to the DSP image (built with GCC for the C64x) that sends each finished
+H264BP picture over PCI. Not run on the car yet. It does nothing until a program on the host asks for pictures, and
+every picture still goes to the video port, so the display path is as before.
+
+- `build.sh` appends it as one more load record at 0x8001be00. `patches.txt` sends the four calls of the transfer
+  scheduler and the two calls that queue a finished picture through it.
+- The host writes `struct pcipic_ctl` (`pcipic.h`) at 0x8001be00 through the DSP's first BAR: PCI addresses of three
+  buffers and a status block, a beat, and the magic last. The beat has to change at least every 200 ms, or the DSP
+  stops sending. The buffers may be freed 200 ms after the magic is cleared, or 300 ms after the last beat.
+- Pictures are 800x480 I420, 576000 bytes, in pieces of 57600. The status block follows with the picture's number,
+  buffer and times. Counters are in `struct pcipic_state` at 0x8001be80.
+- A piece starts only when the stock scheduler has nothing to send, so audio and the H.264 input go first and wait for
+  one piece (0.6 ms) at most. A newer picture replaces one that waits; one older than 40 ms is dropped, because the
+  decoder may reuse its memory. A piece that takes 20 ms is flushed and its picture given up.
+- The kick (0x807968a4) looks at the scheduler's active word and then calls the scheduler with interrupts on. A piece
+  that ends in between lets a stock transfer start there, and a second one would start on top. pcipic looks again with
+  interrupts off.
+- It takes any H264BP picture for 800x480. Do not ask for pictures while something else than Android Auto plays H.264.
+
+`tools/dspsim/pcipic_test.py <image> <tic6x-elf-objdump> [seed]` runs the built image's scheduler, interrupt handlers
+and pcipic in a C64x interpreter with a cache, a PCI engine, stock transfers between the pieces, lost interrupts,
+stuck and aborted transfers, and a host that dies. It compares every picture that arrives and stops when the engine's
+registers are written during a transfer. 64 seeds pass; the longest picture took 9 ms, 7 without other transfers. The
+timing is a model and says nothing about audio.
+
+### pciprobe
+
+The host can write DSPMA, PCIMA and PCIMC through the DSP's second BAR (SPRU581), so the test needs no DSP image and
+nothing is flashed. `make out/build-hnav/pciprobe/pciprobe hnav` builds it; it is not on the card.
+
+    tools/mmi.sh push out/build-hnav/pciprobe/pciprobe /fs/tmpfs/pciprobe
+    tools/mmi.sh run '/fs/tmpfs/pciprobe'
+    tools/mmi.sh run '/fs/tmpfs/pciprobe -m'
+    tools/mmi.sh run '/fs/tmpfs/pciprobe -s'
+    tools/mmi.sh run '/fs/tmpfs/pciprobe -r -n 300 -o /fs/tmpfs/p.yuv'
+
+- No option: PCI devices, status bits and latency timers, the DSP's PCI registers, the scheduler's counters and open
+  channels. It starts no transfer. Then pcipic's counters, or, with an image without it, whether its memory is blank.
+- `-m`: the DSP copies its own memory into a buffer of the tool. Shows the scheduler's longest transfer in ms and
+  which parts of 0x809eac00-0x80f00000 hold one value (`-o` saves them). Data still in the DSP's cache is not seen.
+- `-s`: the DSP sends 50 (`-n`) pictures of 576000 bytes from its code at 0x80008f00, first to main memory, then to an
+  invisible graphics surface, and the tool compares the last one. Times cover the transfers only, not the checks between.
+- `-r`: with Android Auto on screen and an image with pcipic, receives `-n` pictures in an invisible graphics surface
+  and shows rate, gaps, waiting time and losses; `-o` saves the last one
+  (`ffplay -f rawvideo -pixel_format yuv420p -video_size 800x480 p.yuv`). The display does not change. It gives up after
+  30 s without a picture; Android Auto only sends pictures when something moves.
+- `-s` and `-m` refuse while a DSP channel is open, so stop media and Android Auto first and play the radio. `-f` accepts open
+  channels whose counters stand still. The check and the start are not atomic: a channel that opens in between can
+  collide with the test.
+- It writes to graphics memory only after two colours drawn into the surface showed up at that address. A transfer that
+  takes 50 ms is flushed and ends the run.
+
+Tested in the emulator (`-r` too) with a stand-in for the DSP (its DM642 runs no code), so its speeds mean nothing. Audio from the DSP
+during a transfer cannot be tested with it.
+
+Android Auto: `touch /tmp/aad.hold; slay aad` closes its two channels (both unit to DSP); `rm /tmp/aad.hold` starts it
+again, and the phone then has to be replugged.
+
+Order of work: no option on the present DSP image; then the image with pcipic, first without `-r`, then `-r` with a
+moving map and music; the display path only if that is good, behind a switch with the video port as the way back.

@@ -75,3 +75,17 @@
 807b37c0 0201682a 0201902a display frame pool clear, luma line: mvk .S2 720,b4 -> 800
 807b37cc 0200b42a 0200c82a chroma line: mvk .S2 360,b4 -> 400
 8085c990 000002d0 00000320 H264BP dynamic params displayWidth (output pitch) 720 -> 800
+80796794 00003990 003a9410 transfer scheduler, timer: b .S1 0x8079694c -> 0x807b3c20
+8079680c 00002990 003a8410 transfer done interrupt: same
+80796884 00001990 003a7410 transfer aborted interrupt: same
+80796918 00000990 003a6410 channel has data: same
+807b1758 0005f013 00049e13 H264BP picture finished, path 1: b .S2 0x807b46c0 -> 0x807b3c30
+807b1bfc 00055c13 00040a13 H264BP picture finished, path 2: same
+807b3c20 00000000 01df8028 mvk .S1 -16640,a3
+807b3c24 023ca286 01c000e8 mvkh .S1 0x80010000,a3
+807b3c28 00002000 000c1362 b .S2X a3: pcipic_sched through 0x8001bf00
+807b3c2c 018da264 00008000 nop 5
+807b3c30 0281682a 01df9028 mvk .S1 -16608,a3
+807b3c34 02148e82 01c000e8 mvkh .S1 0x80010000,a3
+807b3c38 00000000 000c1362 b .S2X a3: pcipic_queue through 0x8001bf20
+807b3c3c 027e9852 00008000 nop 5
