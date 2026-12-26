@@ -4,6 +4,8 @@
 
 extern "C" int strncmp(const char *first, const char *second, unsigned size);
 
+extern const char g_tooLong[] __asm__("s_09a1ea80");
+extern const char g_noLength[] __asm__("s_09a1eab4");
 extern const char g_noChecksumSpace[] __asm__("s_09a1eae0");
 extern const char g_noChecksum[] __asm__("s_09a1eb20");
 extern const char g_emptyName[] __asm__("s_09a1eb54");
@@ -16,6 +18,30 @@ extern const char g_directoryRouteTag[] __asm__("s_09a1ebf0");
 extern const char g_twidTag[] __asm__("s_09a1ebfc");
 extern const char g_positionTag[] __asm__("s_09a1ec08");
 extern const char g_viaTag[] __asm__("s_09a1ec14");
+
+int CTaggedBlock::read(CStreamData *stream, int tagSize)
+{
+    const char *tag = stream->getPosition();
+    int isKnown = tagSize == CFileBlock::TagSize || tagSize == CDirectoryBlock::TagSize;
+    if (isKnown) {
+        m_tag = tag;
+        if (stream->setPosition(tag + tagSize)) {
+            unsigned size;
+            if (stream->readInteger(&size)) {
+                if (size <= stream->getAvailable()) {
+                    stream->setPosition(stream->getPosition() + size);
+                    m_stream = *stream;
+                    return m_stream.init(tag, stream->getPosition());
+                } else {
+                    warnStream(&g_streamWarning, g_tooLong, size, stream->getAvailable());
+                }
+            } else {
+                warnStream(&g_streamWarning, g_noLength);
+            }
+        }
+    }
+    return 0;
+}
 
 int CFileBlock::read(CStreamData *stream)
 {

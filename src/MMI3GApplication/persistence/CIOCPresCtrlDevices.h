@@ -315,11 +315,9 @@ private:
     CIOCRequestQueue m_queue;
     int m_busy;
     int m_connected;
-    int m_e4[4];
-    int m_fblockOffset;
-    int m_f8[3];
-    int m_languagesOffset;
-    int m_108[3];
+    CPersistenceData m_deviceData;
+    CPersistenceData m_fblockData;
+    CPersistenceData m_languageData;
     unsigned char m_telSettings[5];
     unsigned char m_amiAux[3];
     int m_11c[3];

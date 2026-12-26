@@ -285,7 +285,8 @@ template <class Key> bool CTmcKeyedStorage<Key>::erase(int position)
 {
     if (!m_source)
         return false;
-    Key *key = m_keys.at(position);
+    CTmcOrderedKeyList<Key> &keys = m_keys;
+    Key *key = keys.at(position);
     m_source->erased(key->storageId(), key->toString());
     if (m_indexList && m_storageIds && m_free) {
         CTmcIndexEntry &entry = m_indexList->at(key->index());

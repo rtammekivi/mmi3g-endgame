@@ -112,23 +112,23 @@ void CIOCPresCtrlPersistence::processReadBuffer(const long long &key, int queued
     }
     case 0x140026: {
         trace.info(textFblockVehicle);
-        bytes[1] = m_fblockOffset / 256;
-        bytes[2] = m_fblockOffset % 256;
-        if (132u - m_fblockOffset > 40)
+        bytes[1] = m_fblockData.m_count / 256;
+        bytes[2] = m_fblockData.m_count % 256;
+        if (132u - m_fblockData.m_count > 40)
             bytes[4] = 40;
         else
-            bytes[4] = 132 - m_fblockOffset;
+            bytes[4] = 132 - m_fblockData.m_count;
         break;
     }
     case 0x14002b:
     case 0x14002f: {
         trace.info(textVisibleLanguages);
-        bytes[1] = m_languagesOffset / 256;
-        bytes[2] = m_languagesOffset % 256;
-        if (325u - m_languagesOffset > 40)
+        bytes[1] = m_languageData.m_count / 256;
+        bytes[2] = m_languageData.m_count % 256;
+        if (325u - m_languageData.m_count > 40)
             bytes[4] = 40;
         else
-            bytes[4] = 325 - m_languagesOffset;
+            bytes[4] = 325 - m_languageData.m_count;
         if (key == 0x14002b)
             m_languageRequests |= 2;
         else

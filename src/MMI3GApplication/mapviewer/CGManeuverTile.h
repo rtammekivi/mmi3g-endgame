@@ -151,6 +151,7 @@ struct CGManeuverTile {
         }
         return street;
     }
+    int isStreet(int index) const { return index >= 0 && index < (int)m_streetAmount; }
     const CGManeuverStreet &street(int index) const { return m_streets ? m_streets[index] : noStreet; }
     int isRamp(int index) const
     {

@@ -30,7 +30,12 @@ struct CGMapPoint {
 };
 
 struct CGMapArea {
+#ifdef CGMAPAREA_FLAT_ORIGIN
+    int m_x;
+    int m_y;
+#else
     CGMapPoint m_origin;
+#endif
     int m_width;
     int m_height;
 
@@ -39,10 +44,20 @@ struct CGMapArea {
     CGMapArea(const CGMapPoint &first, const CGMapPoint &second);
     int operator!=(const CGMapArea &other) const __asm__("FUN_08d664a0");
     CGMapArea &operator=(const CGMapArea &other) __asm__("FUN_080bbd40");
+#ifdef CGMAPAREA_FLAT_ORIGIN
+    const CGMapPoint &origin() const { return *reinterpret_cast<const CGMapPoint *>(&m_x); }
+    void setOrigin(const CGMapPoint &origin)
+    {
+        m_x = origin.m_x;
+        m_y = origin.m_y;
+    }
+    void setOrigin(int x, int y) { setOrigin(CGMapPoint(x, y)); }
+#else
     const CGMapPoint &origin() const { return m_origin; }
     void setOrigin(const CGMapPoint &origin) { m_origin = origin; }
-    const CGMapPoint &extent() const { return *reinterpret_cast<const CGMapPoint *>(&m_width); }
     void setOrigin(int x, int y) { m_origin = CGMapPoint(x, y); }
+#endif
+    const CGMapPoint &extent() const { return *reinterpret_cast<const CGMapPoint *>(&m_width); }
     const int &width() const { return m_width; }
     const int &height() const { return m_height; }
     int right() const __asm__("FUN_081232cc");
