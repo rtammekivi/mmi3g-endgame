@@ -799,22 +799,12 @@ they wait for a separate agent with a fresh approach.
   `out/nv_ipc_switch_source.cc`, zero `__asm__`; all remaining diffs are one `rnreg` tick shift at `c.pal` `movt r0`
   vs `r7`). The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
-  functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
-  asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
-  (`nv_video_ipc_thread_dtor.cc`) give the class layout.
-  **Hard-parked.** Rounds h2, h4, h13, hp12. Parked draft `park/nv_video_ipc_thread_ctor.cc` (same size and call sequence; config copy at 0x78 with its
-  buffer, video format at 0xbc, profiler names via `m_trace`): the original spills `this + 0x78` twice (one copy for
-  the buffer swap, one for the `memcpy`), ours once, which shifts every later stack slot; it also re-reads
-  `m_trace.tracer` after the 0x120-0x138 zero stores where ours keeps the call result. Inline `Alloc`/`CopyData`
-  helpers and `operator=` don't give the second copy. Swap and flip sweeps: `nv_video_ipc_thread_ctor.cc` 487 to 442.
-  h13/neon5: stripped `__asm__` on `m_if2` (442/784 each C2/C1, was 444/784). An inline `void Copy(const NvVideoIpcCfg &o) { buf.set(new char[o.size]); memcpy(buf.p, o.buf.p, size); }`
-  called from the copy constructor's `if (o.size)` gives the original's four slots (60 `this+0x78`, 64 Copy's own
-  `this`, 68 `&o`, 72 the `new[]` result) and the `memcpy` operand loads, but scores 470 against 442: the field copy
-  above it schedules differently (the original copies `e` first) and the later slots still differ; body copy (446) and `*this = o` with `operator=` (474) ruled out. A `volatile` read
-  of `tracer` or a memory clobber before `m_trace.Init()` (to get the original's reload after the 0x120 zero stores)
-  is 499-508. `self`/`NvBuf &` locals, `new char[size]`, `memcpy(..., o.size)` and the field copies as assignments
-  don't help (`out/wip/unpark-iom-h13/ipc_copy.cc`).
-  hp12: a `"+r"` launder of `m_if2`, 428 to 422 ld.py lines for both constructors.
+  functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`).
+  `nv_video_ipc_thread_ctor.cc` (`CNvVideoIpcThread` C2/C1 0x810f420/0x810fa40) matched with `NvVideoIpcCfg::Copy(o)`
+  assigning all fields then `buf.p = 0; if (size) { ... }`, `__builtin_memset` on `m_rect`/`m_pos` (which yields the
+  `0x120`/`0x134` literals and reloads `m_trace.tracer`), inline `m_trace` setup in the ctor body, and a
+  `CNvWorkerThread::StartThread()` helper keeping `Start(0)` virtual; its D2/D1/D0 (`nv_video_ipc_thread_dtor.cc`)
+  give the class layout.
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in

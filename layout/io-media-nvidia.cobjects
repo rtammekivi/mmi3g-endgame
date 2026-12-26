@@ -939,6 +939,7 @@
 0810efa0 src/io-media-nvidia/nv_video_ipc_create.cc .gcc_except_table=0837c2b0
 0810f140 src/io-media-nvidia/nv_render_mgr_ipc.cc
 0810f300 src/io-media-nvidia/nv_render_mgr_zoom.cc
+0810f420 src/io-media-nvidia/nv_video_ipc_thread_ctor.cc
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
 081109c0 src/io-media-nvidia/nv_ipc_capture_init.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
