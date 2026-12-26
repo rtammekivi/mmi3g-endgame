@@ -13326,3 +13326,12 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   masks the 1), not `kind <= 3` (`082ae2f4`).
 - **Index and loaded value in the same register, `r0`, where ours loads into `r2`**: one variable for both, `int distance = index; if (distance
   > 0) distance = chain[distance - 1].m_distance;` (`082ae2f4`).
+- **One result variable for the whole function (GCC 3.4)**: a pseudo that takes a higher callee-saved register than
+  the free lowest one conflicts with another pseudo there. A function-scope `int error` that every early call assigns
+  (`error = f(); if (error) ...`), even where the original only tests `r0`, adds that conflict; one variable per block
+  leaves the lower register free (MMI3GApplication `nav/updateRoute.cc`).
+- **Destination address computed before the right side's stores**: `mov.w #188,r8; add r11,r8; mov.l r9,@r11; mov
+  #-1,r9; mov.l r9,@(44,r8)` is `s.m_kind = stop();` with an inline `stop()` that stores the other member and returns
+  -1. Two plain statements build the address after the first store and share its register.
+- **Loop counter used after a copy of it**: after `end = i;` cse replaces `i` by the copy when the copy is used later
+  in the function. Reusing `i` for the next loop keeps `i` in the calls that follow.
