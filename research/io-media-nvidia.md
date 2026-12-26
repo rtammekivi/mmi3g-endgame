@@ -2462,20 +2462,6 @@ they wait for a separate agent with a fresh approach.
   and remove by port on that vector) and `conn_cache_thunks.cc` (`_GLOBAL__I`/`_GLOBAL__D` and the class's virtual
   thunks, 0x8275320..0x8275480). The vector's `erase` calls are nothrow (no call-site store): call them through
   `throw()` functions bound to the `FUN_` names, as a `throw()` on the explicit specialization is ignored.
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp12. `park/nv_error_log.cc` (`FUN_08275ce0`, appends `<time> - <msg> File: <file> Line: <line>` to
-  `errors.log` in the media directory, SjLj, LSDA 0x837f948): size, layout and call sites match; needs the
-  `NvPtr` declared before `c_str()` (its zero store is reloaded for the `&f` assert),
-  `__builtin_expect(NV_SUCCEEDED(Open(...)), 0)` (the success arm out of line and `not; cmp/pz`), the
-  destructor as `if (T *p = m_pT)`, and the two timestamp tests as separate `if (ts[0])`. Left (34 lines, then
-  regrename cascades): ours takes `&f` for `Open` into a pseudo before the `nel_fs_get()` call (spilled, rematerialised
-  into r5) and stores it before the 0; the original computes it after the call into r0 and stores the 0 (r1) first.
-  Ruled out: the assert as its own statement with `&f.m_pT`, `pf`/`fs` locals, `Open` parameter types, pure
-  virtual, `(*fs).Open`, the operator assert spellings.
-  `throw()` on `Open` drops it from 206 to 145 lines with the same `&f` order; on the other calls it is worse.
-  hp12: dropping the first `"=z"` dummy (before the `Open` test) gives the original's order of the `f.m_pT` assert
-  load and the `c_str()` slot store, then the destructor block renames (159 to 296 ld.py lines); the volatile asm is
-  a sched barrier between them. With it dropped, an `fs` local, a `pf = &f` local, an `r` local for the `Open`
-  result, a `long`/`void *` parameter for the last two arguments are 295-431.
 
 ## File read cache, queues, CRC (0x824a000 on)
 

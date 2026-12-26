@@ -102,22 +102,22 @@ void nel_log(const char *msg, const char *file, int line)
     nel_get_path(dir, path);
     path += s_errors_log;
     NvPtr<nel_file> f;
-    const char *name = path.c_str();
-    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
-    if (__builtin_expect(NV_SUCCEEDED(nel_fs_get()->Open(name, 1, 3, &f, 0)), 0)) {
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+    if (__builtin_expect(NV_SUCCEEDED(nel_fs_get()->Open(path.c_str(), 1, 3, &f, 0)), 0)) {
         char ts[256];
         char out[4096];
         time_t t = time(0);
         struct tm *tm = localtime(&t);
-        if (!(!(!(tm)))) { ts[0] = 0; } else { strcpy(ts, asctime(tm)); }
-        if (ts[0])
-            { ts[strlen(ts) - 1] = 0; }
-        if (ts[0])
-            { strcat(ts, s_dash); }
+        if (tm) {
+            strcpy(ts, asctime(tm));
+            if (ts[0])
+                ts[strlen(ts) - 1] = 0;
+            if (ts[0])
+                strcat(ts, s_dash);
+        } else {
+            ts[0] = 0;
+        }
         sprintf(out, s_fmt, ts, msg, file, line);
         f->Write(out);
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         f->Close();
     }
 }
