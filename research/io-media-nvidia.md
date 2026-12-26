@@ -908,6 +908,14 @@ they wait for a separate agent with a fresh approach.
   `r0` form without it.
   b26: a clean rewrite in the matched Video handler's shape is 443; `x0f0`, `x0fc` and `en` as named fields
   instead of arrays stay at 5 (103 without the `k` offset). b35: `nothrow` on each callee, or on all, stays at 5.
+  neon4 (320/896 with asm+pbv0 -> 306/896 clean, zero asms): separating call-result `r` from return-value `rc`
+  (`int rc; int r = Pes(0); if (NV_FAILED(r)) { rc = r; goto out; }`) puts `rc` in `r2` across every exit and the
+  epilogue (`mov r0, r2; mov r2, r0`), matching the entire first 50 halfwords and the subtitle block (`0x8128000`).
+  Moving `hsz = 4` into `case 0x80/0x88/0x90` fixes the jump-table alignment (`first at +0x16`), but spills `hsz` to
+  `@(28,r15)` (40B frame vs 44B, 361/896). `r = Peek16(hdrlen + 2, &w); if (r < 0)` + `if (!x128 && x0fc[1]) goto skip;`
+  matches the `cmp/pz r1` join at `0x8127c1e` and the `!x128`/`x0fc[1]` tests, but doesn't reload `this + 0xfc` and
+  `x128` at `0x8127c34`, shifting later blocks by 32B (640/880). Ruled out: `NvChk` on `Peek8`/`Peek16`/`LpcmInfo`,
+  direct returns without `goto out`, `PayloadPkt`, `long x0f0`/`x0fc`, `volatile x128`, `may_alias x0fc`, `-fno-gcse`.
   b36 (`-dn`): the block's initial ticks are r5 52, r2 53, r13 20 older still; the original's picks need the
   `@8/@16` zero renamed first (pre-rename r2, so r5), the `@4/@12` zero next (r2) and the clear last (r13), so the
   clear's store must close before the second DI store. The memset split 8+8 or 12+4/8 around the clear (`memset

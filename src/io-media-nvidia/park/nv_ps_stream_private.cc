@@ -179,15 +179,13 @@ int NvMpegPsStreamParser:: Private()
     const char *name;
     short w;
     int slot = 1;
-    int r;
-    int rc = Pes(0);
-    if (NV_FAILED(rc))
-        goto out;
+    int rc;
+    int r = Pes(0);
+    if (NV_FAILED(r)) { rc = r; goto out; }
     sub = 0;
     if (hdrlen) {
-        rc = Peek8(hdrlen, &sub);
-        if (rc < 0)
-            goto out;
+        r = Peek8(hdrlen, &sub);
+        if (r < 0) { rc = r; goto out; }
     }
     if ((sub & 0xe0) == 0x40) {
         x140 = sub & 0x1f;
@@ -207,9 +205,8 @@ int NvMpegPsStreamParser:: Private()
                 { rc = 0x8000000a; goto out; }
             { rc = 3; goto out; }
         }
-        rc = Payload(2, pkt, len, hdrlen, 0);
-        if (rc != 0 && rc != (int)0x80000013)
-            goto out;
+        r = Payload(2, pkt, len, hdrlen, 0);
+        if (r != 0 && r != (int)0x80000013) { rc = r; goto out; }
         { rc = 3; goto out; }
     }
     if (x0f0[1])
@@ -233,9 +230,8 @@ int NvMpegPsStreamParser:: Private()
         hsz = 7;
         name = s_lpcm;
         if (x0f0[1]) {
-            rc = LpcmInfo(&info);
-            if (__builtin_expect(rc < 0, 1))
-                goto out;
+            r = LpcmInfo(&info);
+            if (__builtin_expect(r < 0, 1)) { rc = r; goto out; }
         }
         break;
     default:
@@ -254,7 +250,7 @@ int NvMpegPsStreamParser:: Private()
         id2[1] = sub;
         x16 = kind;
     } else if ((id1[1] == 0xff || id2[1] == 0xff) && id0[1] == (sub & 7)) {
-        { __typeof__(id1[1]) *pbv0_ = &(id1[1]); *pbv0_ = code; }
+        id1[1] = code;
         id2[1] = sub;
         x16 = kind;
     }
@@ -265,9 +261,8 @@ int NvMpegPsStreamParser:: Private()
     if (__builtin_expect(x128 || !x0fc[1], 1)) {
         x0fc[1] = 0;
         if (x128 && (!en[0] || x0fc[0] == 1)) {
-            rc = SetPosition(Time());
-            if (rc)
-                goto out;
+            r = SetPosition(Time());
+            if (r) { rc = r; goto out; }
         }
     } else
         goto skip;
@@ -278,17 +273,18 @@ int NvMpegPsStreamParser:: Private()
             Ac3Info(&info);
         else if (kind == 3)
             DtsInfo(&info);
-        rc = owner->vt->audio(owner, x140, kind, &info);
-        if (NV_FAILED(rc))
+        r = owner->vt->audio(owner, x140, kind, &info);
+        if (NV_FAILED(r))
             { rc = 0x8000000a; goto out; }
     } else {
         nv_trace_nop(nv_trace_get(), 4, s_private, name, x140, x52, len - hdrlen - hsz, x56,
                      x128 ? (int)(Time() / 1000) : 0);
-        rc = Payload(1, pkt, len, hdrlen + hsz, 0);
+        r = Payload(1, pkt, len, hdrlen + hsz, 0);
     }
-    if (rc == 0 || rc == (int)0x80000013)
+    if (r == 0 || r == (int)0x80000013)
         rc = 3;
-        __asm__ ("" : "+r" (rc));
+    else
+        rc = r;
     goto out;
 skip:
     rc = Skip();
