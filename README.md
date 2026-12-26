@@ -22,7 +22,7 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 | Head unit | Boots |
 | --- | :---: |
-| 8R0 906 961 | ✅ |
+| A5 B8 Coupé (MU9307) | ✅ |
 | 4E0 035 666 J | ✅ |
 | 8T2 035 666 | ✅ |
 | 8T2 035 666 E | ✅ |
