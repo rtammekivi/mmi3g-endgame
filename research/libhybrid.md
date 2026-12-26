@@ -4,6 +4,26 @@ Hybrid Graphics' Java binding library (`lsd/libhybrid.so`): the `fi.hybrid.a2dg`
 the 2D/OpenGL ES engine behind them. `make libhybrid hnav` is byte identical; the JNI wrappers are C, the rest is asm
 generated from the firmware file.
 
+## The Basic's build
+
+The Basic's file (`make libhybrid bnav`, `layout/libhybrid.bnav.*`) is a later build (20081127 against 20080626) of the
+same sources with another graphics backend. Files both compile are in `src/libhybrid/`, the others in `hnav/` and `bnav/`.
+
+| Functions | Count | Basic bytes |
+|---|---|---|
+| identical apart from addresses | 1146 | 251106 |
+| changed | 48 | 9826 |
+| only on the Basic | 175 | 34338 |
+| only on the High | 20 | 0 (6112 on the High) |
+
+- The Basic has 1369 functions, the High 1214. It links no `libGLES_CM.so.1` and `libEGL.so.6`: the renderer
+  (`0x7934`-`0xf360`) draws through `libgf.so.1` (`gf_draw_rect`, `gf_draw_blit2`), without the High's OpenGL ES one.
+- About 26 KB of the Basic-only code is zlib 1.2.2, linked statically and not PIC: `0x43d14`-`0x467e0` and
+  `0x4a2d8`-`0x4dcc8`.
+- `.comment` opens with a `GCC: (GNU) 3.3.5 (qnx-nto)` entry ahead of the three 3.4.4 ones.
+
+## The High's build
+
 - Link: `crti crtbegin <units/objects> libGLES_CM.so.1 libEGL.so.6 libgf.so.1 libc.so.2 crtend crtn`, ld 2.16.1
   `-shared -s -z now`, version script exporting `Java_*`. `libm.so.2` links after the units before `0xf7e0`, and
   `libFF-T2K.so.2 libimg.so.1` before `0x46bbc` (`.dynstr` order). The GLES stub is built from `libGLES_CM.so.6`
