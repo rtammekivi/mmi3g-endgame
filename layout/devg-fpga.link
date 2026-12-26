@@ -203,11 +203,14 @@ export slogf 000161e0 function 112
 export _QNX_info_devg_fpga 000165ec object 256
 export __clz_tab 00016b2c object 256
 export _slogfd 00017d68 object 4
+object render .text 00004320 00004f00
+object render_surface .text 00005ae0 00005ca0
 object blitter .text 00005ca0 00005f40
 object vcap .text 00005f40 00006540
 object config .text 00006540 00006ca0 .rodata 0001634c 00016514 .data 00017d2c 00017d64
 object context .text 00006ca0 00007840
 object core .text 000082a0 00008c20 .rodata 00016514 000165bc
+object engine2d .text 000091a0 00009a00
 object i2c .text 00009a00 00009a60
 object init .text 00009a60 0000a1c0 .rodata 000166ec 00016768
 object isr .text 0000a1c0 0000a280 .rodata 00016768 00016780
@@ -227,3 +230,6 @@ park fpga_layer_set_chromakey
 park fpga_read_pnp_config
 park fpga_ctx_blit
 park fpga_core_draw_solid_rect
+park fpga_2dengine_init
+park fpga_2dengine_draw_aa_line
+park fpga_2dengine_update_color

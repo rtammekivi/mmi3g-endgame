@@ -26,6 +26,9 @@ typedef struct disp_adapter disp_adapter_t;
 typedef struct fpga_ctx fpga_ctx_t;
 typedef struct fpga fpga_t;
 typedef struct draw_ctx draw_ctx_t;
+typedef struct draw3d_ctx draw3d_ctx_t;
+typedef struct rend_ctx rend_ctx_t;
+typedef struct vertex_queue vertex_queue_t;
 
 typedef struct disp_surface {
     disp_adapter_t *adapter;
@@ -237,7 +240,92 @@ struct draw_ctx {
     disp_surface_t *dstAlpha;
     int dstAlphaX;
     int dstAlphaY;
+    char pad0d4[0x10];
+    int reservede4;
 };
+
+typedef struct target {
+    int width;
+    int height;
+    unsigned short *depth;
+    int depthStride;
+    unsigned short *stencil;
+    int stencilStride;
+} target_t;
+
+struct vertex_queue {
+    void *vertices[4];
+    char pad010[0x50];
+    int components[4];
+    char pad070[0x7c];
+    int reservedec;
+};
+
+typedef struct draw_ops {
+    int reserved0;
+    int positionType;
+    int reserved8[5];
+    int colorType;
+    int reserved20[5];
+    int texCoordType;
+    int reserved38[4];
+    void (*primBegin)();
+    void (*primEnd)();
+    void (*sendVertices)();
+    int reserved54;
+    void (*drawTriangle)();
+    void (*drawLine)();
+    void (*drawPoints)();
+    int reserved64;
+    vertex_queue_t *vertexQueue;
+    int vertexQueueSize;
+} draw_ops_t;
+
+struct draw3d_ctx {
+    char pad000[0x48c];
+    float clearColor[4];
+    float clearDepth;
+    unsigned clearStencil;
+    int clearX1;
+    int clearX2;
+    int clearY1;
+    int clearY2;
+    char pad4b4[0x3c];
+    float color[4];
+    char pad500[0x830];
+    draw_ops_t ops;
+};
+
+struct rend_ctx {
+    fpga_ctx_t *ctx;
+    fpga_t *fpga;
+    struct draw3d_ctx *draw;
+    struct target *target;
+    disp_surface_t *surface;
+    char pad014[0xc0];
+    struct vertex_queue *queue;
+    char pad0d8[0x2ac];
+    void (*spanFlat)();
+    void (*spanBasic)();
+    void (*spanTexFog)();
+    void (*spanAa)();
+    void (*spanComplex)();
+    int reserved398;
+};
+
+typedef struct buffer_config {
+    int bytesPerPixel;
+    unsigned format;
+    int redBits;
+    int greenBits;
+    int blueBits;
+    int alphaBits;
+    int depthBits;
+    int stencilBits;
+    int maxWidth;
+    int maxHeight;
+    int slow;
+} buffer_config_t;
 
 struct fpga {
     struct disp_adapter *adapter;
@@ -341,6 +429,10 @@ void fpga_blitter_blend(fpga_ctx_t *ctx, unsigned sx, unsigned sy, unsigned widt
                         unsigned flags);
 void fpga_2dengine_set_dst_surface(fpga_ctx_t *ctx, unsigned addr, int stride, int height);
 void fpga_2dengine_set_color(fpga_ctx_t *ctx, unsigned color);
+void fpga_2dengine_set_clipping(fpga_ctx_t *ctx, int x1, int y1, int x2, int y2);
+void fpga_2dengine_draw_triangle(fpga_ctx_t *ctx, float x1, float y1, float x2, float y2, float x3, float y3);
+void fpga_2dengine_draw_aa_line(fpga_ctx_t *ctx, float x1, float y1, float x2, float y2);
+void fpga_2dengine_update_color(rend_ctx_t *rend);
 
 void fpga_queue_gen_interrupt(fpga_ctx_t *ctx);
 void fpga_update_draw_surface(draw_ctx_t *draw);
@@ -375,5 +467,47 @@ int fpga_regmap_init(regmap_t *map);
 void fpga_regmap_set_pointers(regptrs_t *regs, regmap_t *map, char *base, char *vram);
 void fpga_layer_program(fpga_t *fpga);
 void fpga_vcap_program(fpga_t *fpga);
+
+int fpga_3d_query_caps(fpga_ctx_t *ctx, int *caps);
+int fpga_3d_query_buffer_config(fpga_ctx_t *ctx, int index, buffer_config_t *config);
+target_t *fpga_3d_create_target(fpga_ctx_t *ctx, int type, int width, int height);
+void fpga_3d_destroy_target(fpga_ctx_t *ctx, target_t *target);
+rend_ctx_t *fpga_3d_create_context(fpga_ctx_t *ctx, draw3d_ctx_t *draw);
+void fpga_3d_destroy_context(rend_ctx_t *rend);
+void fpga_3d_make_current(rend_ctx_t *rend, target_t *target);
+int fpga_3d_span_prepare(rend_ctx_t *rend);
+unsigned fpga_3d_clear(rend_ctx_t *rend, unsigned mask);
+void fpga_3d_set_draw_surface(rend_ctx_t *rend, disp_surface_t *surface);
+void fpga_3d_read_image(fpga_ctx_t *ctx, int x, int y, int width, int height, unsigned format, int stride,
+                        disp_surface_t *surface, char *image, int flip);
+void fpga_3d_flush(rend_ctx_t *rend);
+void fpga_3d_wait_idle(rend_ctx_t *rend);
+int fpga_3d_init(disp_adapter_t *adapter);
+void fpga_3d_fini(disp_adapter_t *adapter);
+void fpga_3d_draw_triangle_preclipped();
+void fpga_3d_draw_line();
+void fpga_3d_draw_points();
+void fpga_3d_prim_begin();
+void fpga_3d_prim_end();
+void fpga_3d_send_vertices();
+void fpga_3d_span_flat_x555();
+void fpga_3d_span_basic_x555();
+void fpga_3d_span_aa_x555();
+void fpga_3d_span_tex_fog_x555();
+void fpga_3d_span_complex_x555();
+void fpga_3d_span_flat_x888();
+void fpga_3d_span_basic_x888();
+void fpga_3d_span_aa_x888();
+void fpga_3d_span_tex_fog_x888();
+void fpga_3d_span_complex_x888();
+void fpga_3d_create_texture();
+void fpga_3d_destroy_texture();
+void fpga_3d_set_tex_image();
+void fpga_3d_set_tex_image_copy();
+void fpga_3d_update_tex_image();
+void fpga_3d_update_tex_image_copy();
+void fpga_3d_update_state();
+void fpga_3d_imagecopy(unsigned srcFormat, unsigned dstFormat, int width, int height, int bpp, int srcStride, int dstStride,
+                       const char *src, char *dst);
 
 #endif

@@ -30,3 +30,9 @@ with firmware asm for what is not in C yet.
 - `fpga_core_draw_solid_rect` (core.c): 188/188 bytes, 23 halfwords: the original loads `draw->surface` and its format before the
   width and height are computed, and `ctx`, `width`, `height` get other registers. Declaration orders and switch/if forms
   were tried.
+- `fpga_2dengine_init` (engine2d.c): 48/48 bytes, 4 halfwords: the store to `engineColor[0]` comes after the address of
+  `engineColor[1]` is computed. Pointer, index and increment forms and the place of the `engine` load were tried.
+- `fpga_2dengine_draw_aa_line` (engine2d.c): 752/752 bytes, 8 halfwords in the steep branch: place of the 0x8000 load before
+  the direction test. Statement orders and separate variables for the offset were tried.
+- `fpga_2dengine_update_color` (engine2d.c): 292/292 bytes, 9 halfwords: only the stack slots of the three spilled
+  `engineColor` addresses. Pointer/index forms and compare and store orders were tried.
