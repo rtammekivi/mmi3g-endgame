@@ -2348,6 +2348,10 @@ units' share of the original's `.comment` with `tools/comment_unit.py` minus the
 `qnx_usemsg.py --psp3` is that release's usemsg: only `PT_PHDR` loses its `p_paddr`, the non-alloc sections start
 right at the end of the loaded data, the QNX sections are 1-aligned and the section headers 4-aligned.
 
+`splitfuncs.py` keeps only functions named `FUN_<addr>` and drops the others without a message: the unit stays asm and the
+verify is identical all the same. Declare `main` with its address (`int main(int argc, char **argv) __asm__("FUN_080471a0");`,
+the `export` line gives the name back) and check that the address is in `out/build-hnav/<name>/cplace.txt`.
+
 A `split` C++ source whose functions read string literals (ndr) runs `splitfuncs.py --lits=FILE`: the `.rodata`
 blocks go to FILE as global `__lit_` labels, `.gnu.linkonce.r`/`.d` blocks (template vtables) are dropped, and
 `tools/litresolve.py <firmware> FILE.o <split objects>` renames each `__lit_` reference to the `s_` address the
