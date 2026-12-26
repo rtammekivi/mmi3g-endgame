@@ -1149,6 +1149,7 @@
 080cd378 src/SSSProcess/TtsUtil_1799.c
 080cd38c src/SSSProcess/TtsUtil_Return04.c
 080cd39c src/SSSProcess/starrec/TtsBuffers_FreeUnits.c
+080cd3f4 src/SSSProcess/spellm/Spellm_SortUnits.c
 080cd5c0 src/SSSProcess/TtsUtil_1803.c
 080cd5e4 src/SSSProcess/starrec/Tts_Fill.c
 080cd604 src/SSSProcess/starrec/Tts_ReadInt.c
