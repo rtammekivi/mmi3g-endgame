@@ -5145,9 +5145,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   reload registers that follow. A named point and size, a rectangle helper and the operand orders of the sums were tried.
 - 09288680 (`CGMapNameManager::isLandmarkAllowed(x, y)`): 16 of 87 lines, register choice only. The range test loads the spacing
   into r1 and r2 the other way round. Operand orders, a helper with four bounds, points and local orders were tried.
-- 09281c9c (`CGMapNameCollection` constructor): 9 of 240 lines, order only. The store of the member at 4 comes before the spill of
-  the handler parameter, and in the last loop the store through the 16-byte step comes earlier. A base at offset 4, a base with
-  an argument and all single moves of the loop's nine statements were tried.
 - `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
   after `update`, the firmware keeps it. Untried beyond a first go: the `isSet(const int &)`
   helper that solved the same thing in `CG3DBrunnel::addRoute`; inside `&&` it leaves the flag materialised. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
