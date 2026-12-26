@@ -1,5 +1,6 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 /* asmtree-syms: _ZN8CNmeaOutC1Ev=0x0807c62c */
+#include <stdio.h>
 #include <string.h>
 #include "tokenizer.h"
 
@@ -15,6 +16,20 @@ struct BitReader {
 
 void bitReaderInit(BitReader *r, const char *buf) __asm__("FUN_08081568");
 int bitGet(BitReader *r, int n, int sign) __asm__("FUN_0808158c");
+char *rleEncode(char *s) __asm__("FUN_08080d54");
+
+struct BitWriter {
+    char *buf;
+    int pos;
+    int size;
+    int ok;
+    int acc;
+    int nbits;
+};
+
+void bitWriterInit(BitWriter *w, char *buf, int size) __asm__("FUN_08080b18");
+void bitPut(BitWriter *w, int v, int n) __asm__("FUN_08080b4c");
+char *bitFinish(BitWriter *w) __asm__("FUN_08080bf8");
 
 struct SensorMsg {
     int type;
@@ -146,4 +161,60 @@ unsigned sensorMsgSize(const int *m, int n)
     if (size > 0x1b4)
         size = 0;
     return size;
+}
+
+class CSenLog {
+public:
+    virtual void Log(const char *fmt, ...);
+    void Send(const SensorMsg *msg, int n) __asm__("FUN_0807ceb8");
+};
+
+static inline SensorMsg *pointer(SensorMsg *const &m)
+{
+    return m;
+}
+
+void CSenLog::Send(const SensorMsg *msg, int n)
+{
+    SensorMsg m;
+    char buf[0x1fc];
+    BitWriter w;
+    char out[0x1fc];
+    unsigned char *d;
+    char *s;
+    int cnt;
+    int i;
+    SensorMsg *p;
+    if (n != 0) {
+        s = 0;
+    } else {
+        n = sensorMsgSize((const int *)msg, sizeof(m));
+        if (n == 0)
+            return;
+    }
+    p = pointer(&m);
+    memcpy(p, msg, n);
+    sensorMsgSwap(p);
+    bitWriterInit(&w, buf, sizeof(buf));
+    bitPut(&w, p->type, 7);
+    cnt = p->type == 4 ? 2 : p->type == 5 ? 0 : n - 4;
+    d = (unsigned char *)p->text;
+    for (i = 0; i < cnt; i++)
+        bitPut(&w, d[i], 8);
+    s = bitFinish(&w);
+    if (s != 0) {
+        switch (p->type) {
+        default:
+            snprintf(out, sizeof(out), "%s", s);
+            rleEncode(out);
+            Log("M %s", out);
+            break;
+        case 4:
+            Log("M %s %s", s, p->nmea.text);
+            break;
+        case 5:
+            Log("M %s %s", s, p->text);
+            break;
+        }
+    }
 }

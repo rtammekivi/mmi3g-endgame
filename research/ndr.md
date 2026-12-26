@@ -833,22 +833,13 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   slots 0x378/0x380 in that order). Left: both `unknown` `debugErr` calls reload the value and share one block in
   the original; ours passes the switch register whenever the default comes first and the shared copy lands on the
   other side otherwise. All case orders of both inner switches and of the outer one tried.
-- NavLibs sensor message codec (0x807c63c-0x807d040; `CNmeaOut::Read` 0x807cba4 is in `SensorMsg.cc`, drafts of
-  the converter and writer in `src/ndr/park/SensorMsg.cc`, `sensorMsgSize` in `src/ndr/park/sensormsg.c`).
-  `sensorMsgSize` (0x807cd34, `COutBase` calls it) 96 of 194: needs `size = len + 4` for types 21/31 (falling into
-  the `+8` of 2/7/20); the case bodies come out in another order because crossjumping sends case 28 into case 23's
-  tail where the original sends 23 into 28's. Source orders of the cases, a `?:` clamp and `int` forms tried.
+- NavLibs sensor message codec (0x807c63c-0x807d040, `SensorMsg.cc`; draft of the converter in
+  `src/ndr/park/SensorMsg.cc`).
   The byte-order converter 0x807c63c (`swap16`/`swap32` on each field per type, cases in reverse source order)
   matches its jump table and most case bodies (538 of 682 in order); left are register choices: the original keeps
   `swap16`/`swap32` in r11/r12 in case 28 with the constants `0x98` and 16 in r8/r9 that sched2 hoists to the case
   top, ours takes r8/r11 for the calls, and some sibcall tails jump through r3 where the original always uses r1, so
   crossjumping merges case 21/31 into the shared tail instead of 22/32. Pointer and `while (i--)` loop forms tried.
-  The writer 0x807ceb8 (`CSenGps`' base: `this` with its `Log(fmt, ...)` slot 0, `CSenGps::Nmea` calls it) 102 of
-  174: the byte loop needs a pointer set twice (`q = d; q += i;`) to stay unreduced; left are the out-of-line
-  `sensorMsgSize` call for `n == 0` (ours keeps it inline: both successors of the test hold calls, so the call
-  heuristic cancels to 50%) and the message pointer the original keeps in r13 apart from the frame pointer, with
-  `this` spilled to the frame. Size-test shapes (`?:`, `&&`, a separate length, `<= 0`), a pointer local and an
-  inline helper tried.
 - `CDrCore` (0x8081658-0x8081b04, C++; draft `src/ndr/park/drcore.cc`): a table of 256 channel pointers (`prev`
   buffer, length, counter, period) that delta-codes each log stream against the previous one. `drCoreRun`
   (0x8081658, `LogStream` from `logstream.c`) 168 of 256: the header length is set as `n = 2; if (nbits == 7) n =

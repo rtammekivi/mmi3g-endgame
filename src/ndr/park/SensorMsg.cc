@@ -1,23 +1,6 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
-#include <stdio.h>
-#include <string.h>
-
 void swap16(void *p) __asm__("FUN_08080846");
 void swap32(void *p) __asm__("FUN_0808086a");
-char *rleEncode(char *s) __asm__("FUN_08080d54");
-
-struct BitWriter {
-    char *buf;
-    int pos;
-    int size;
-    int ok;
-    int acc;
-    int nbits;
-};
-
-void bitWriterInit(BitWriter *w, char *buf, int size) __asm__("FUN_08080b18");
-void bitPut(BitWriter *w, int v, int n) __asm__("FUN_08080b4c");
-char *bitFinish(BitWriter *w) __asm__("FUN_08080bf8");
 
 struct SensorMsg {
     int type;
@@ -28,14 +11,6 @@ struct SensorMsg {
         } nmea;
         char text[0x1b0];
     };
-};
-
-unsigned sensorMsgSize(const SensorMsg *m, int n) __asm__("FUN_0807cd34");
-
-class CSenLog {
-public:
-    virtual void Log(const char *fmt, ...);
-    void Send(const SensorMsg *msg, int n) __asm__("FUN_0807ceb8");
 };
 
 #define S(o) swap16(p + (o))
@@ -121,50 +96,5 @@ void sensorMsgSwap(SensorMsg *m)
             S(8 + 2 * i); S(28 + 2 * i); S(48 + 2 * i); S(68 + 2 * i);
         }
         break;
-    }
-}
-
-void CSenLog::Send(const SensorMsg *msg, int n)
-{
-    SensorMsg m;
-    char buf[0x1fc];
-    BitWriter w;
-    char out[0x1fc];
-    SensorMsg *p = &m;
-    unsigned char *d;
-    char *s;
-    int cnt;
-    int i;
-    if (n == 0)
-        n = sensorMsgSize(msg, sizeof(m));
-    if (n == 0)
-        return;
-    memcpy(p, msg, n);
-    sensorMsgSwap(p);
-    bitWriterInit(&w, buf, sizeof(buf));
-    bitPut(&w, p->type, 7);
-    if (p->type == 4)
-        cnt = 2;
-    else if (p->type == 5)
-        cnt = 0;
-    else
-        cnt = n - 4;
-    d = (unsigned char *)p->text;
-    for (i = 0; i < cnt; i++) {
-        unsigned char *q = d;
-        q += i;
-        bitPut(&w, *q, 8);
-    }
-    s = bitFinish(&w);
-    if (s == 0)
-        return;
-    if (p->type == 4)
-        Log("M %s %s", s, p->nmea.text);
-    else if (p->type == 5)
-        Log("M %s %s", s, p->text);
-    else {
-        snprintf(out, sizeof(out), "%s", s);
-        rleEncode(out);
-        Log("M %s", out);
     }
 }
