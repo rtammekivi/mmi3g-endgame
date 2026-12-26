@@ -4470,10 +4470,6 @@ Differences are the number of instructions of the best draft that differ.
   `find(const Entry &)`, `(areas - i) << 1` as the distance and the image bounds taken from the map entry. Tried: the shift in
   its own variable (moves registers), const variables, an inline colour helper, `margin - 1`.
 
-- `CGMapStyleResourceParser::findGroup` (08d1d698) and `findTable` (08d1d704), loop addressing: the offsets follow the ids in one word
-  array. The firmware keeps the index and adds `count * 4` per hit, GCC makes a second pointer for the offsets. The rest is the
-  same with the assert as `if`, the search in the `else` and one return. Reading the count through an accessor each time brings
-  `findGroup` to 17 lines. Tried: ids and offsets as struct fields, word pointers, entry pointers, references, offsets first.
 - `copyRgba8888` (08d1e4e4) and `copyRgba4444` (08d1e708) of the map style images. The first differs only in registers: the opacity,
   the output pointer and the image sit in r9/r10/r11, ours in r11/r9/r10. The opacity keeps the last pixel's value when the alpha is
   negative and starts at 0, which is also the zero of the line constructors. The second (66 lines) keeps `(color >> 8) & 240` where
