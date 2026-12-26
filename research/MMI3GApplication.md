@@ -4217,7 +4217,7 @@ Lines that differ in the best draft are in brackets.
 Parked functions, each complete in logic; the differences are what is left after the tries named.
 
 - `0829df80`: which of two globals sits in `r13`. `08298c68`: `bt L` against `bt.s L; cmp/eq r10,r8`. 32 flag combinations on both.
-- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count: the original loads
+- `0829d470`: load and copy order of a short count: the original loads
   the count, sign extends it and copies it to `r6`, the mask result is in `r3`. A `volatile` count gives the extension but not the
   copy; count and index types, an inline `size()`, mask forms, parameter types and loop forms (450 combinations) stay at 19 lines.
 - `082b5e74` (`r3` and a reload against `r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082b3f74`: register allocation only.
@@ -4399,8 +4399,6 @@ Differences are the number of instructions of the best draft that differ.
 ## Map graphics (0x8cf6300-0x8cfff00, `mapviewer/`)
 
 - Parked:
-  - `08cf9444` (`CGColor::scale`, declared in `CGColor.h`): only the epilogue differs, the firmware pops the returned colour with
-    `mov.l @r14+,r0`. Ruled out: a named result, a copy of it.
   - `08cf950c` (cosine, next to `getSine` in `GMapFloatTools.cc`): `index = angle % 360; index -= 270; while (index < 0) index += 360;`
     matches but for the copies of the argument before the division. Ruled out: `int`, `short` and `const` locals, a separate
     remainder, `angle - angle / 360 * 360`.
