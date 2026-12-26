@@ -4907,7 +4907,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   `and`.
 - `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
 - `08f141e8` (`CLwtTBMRankingList::containsLocation`), 118 instructions against 117: the default case of the switch jumps to the test of the result in the firmware, straight to the return in ours. Ruled out: `do`/`while` loops, result in the loop condition, explicit default.
-- `CLwtPoiResultList::add` (08f2bbd0): 38 lines differ, only the last branch: the firmware reads both `m_index` values as `@(r0,r3)` with 524 in r3, ours reuses the entry + 508 base left by the `find` arguments. Local, reference, helper and accessor forms and inverted branches were tried.
 
   - `08eef930` (`CSensorAdapter`: address and size of a part of the shared navigation memory): `*data = 0` is stored before the arguments are set
     up in the firmware, here after them. Ruled out: every order of the four initialisations.
