@@ -63,10 +63,15 @@ def main():
             return m.group(0) if not ADDR.match(m.group(0)) else "unmapped_" + m.group(0)
         return ("FUN_" if int(a, 16) < data else "d_") + a
 
+    source_text = open(src).read()
+    alias = dict(re.findall(r"^\t\.set\t(\.LTHUNK\d+),(\S+)$", source_text, re.M))
+    if alias:
+        source_text = re.sub(r"^\t\.set\t\.LTHUNK\d+,\S+\n", "", source_text, flags=re.M)
+        source_text = re.sub(r"\.LTHUNK\d+\b", lambda m: alias[m.group(0)], source_text)
     token = re.compile(r"(?<![\w$.])[A-Za-z_$][\w$]*(?:\.\d+)?")
     text = []
     keep, literal, missing = True, False, set(defines)
-    for line in open(src).read().split("\n"):
+    for line in source_text.split("\n"):
         m = SECTION.match(line)
         if m:
             name = m.group(2) or "." + m.group(1)
