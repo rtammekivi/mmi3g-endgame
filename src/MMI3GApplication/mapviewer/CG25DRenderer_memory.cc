@@ -50,6 +50,6 @@ void CG25DRenderer::allocateGraphicMemory()
     m_tiles.allocate();
     m_context.graphics()->activate();
     m_isAreaChanged = 1;
-    m_bufferedRect = SGGlobePixelRect();
+    m_naming.m_bufferedRect = SGGlobePixelRect();
     cycleFade(1);
 }

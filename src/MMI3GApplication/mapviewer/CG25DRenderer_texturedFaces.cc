@@ -60,7 +60,7 @@ void CG25DRenderer::drawTexturedFaces()
             float distance = x * position.x() + y * position.y() - reference;
             if (nearest > distance || faces(m_context)[i]->m_isKept) {
                 faces(m_context)[i]->setDepth(distance / nearest);
-                faces(m_context)[i]->drawOn(m_faceRenderer);
+                faces(m_context)[i]->drawOn(m_faceRenderer.m_renderer);
             }
         }
         glEnable(GL_DEPTH_TEST);
@@ -75,8 +75,8 @@ void CG25DRenderer::drawTexturedFaces()
         setTextureEnvironment(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         glEnableClientState(GL_COLOR_ARRAY);
-        m_faceRenderer->drawFaces();
-        m_faceRenderer->drawScreenFaces(screenFaceDepth * 0.001f);
+        m_faceRenderer.m_renderer->drawFaces();
+        m_faceRenderer.m_renderer->drawScreenFaces(screenFaceDepth * 0.001f);
         glDisable(GL_LINE_SMOOTH);
         glDisableClientState(GL_COLOR_ARRAY);
         glDisableClientState(GL_TEXTURE_COORD_ARRAY);

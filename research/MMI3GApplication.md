@@ -5558,10 +5558,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.
 - 0931cda8 (`CGGlobeRendererBase::invertCorners`): 35 of 166 lines: r8 and r9 swapped for the addresses of the point and of
   the result, all else equal. Ruled out: float, reference and body constructors of the point, result locals, single flags.
-- `093124fc` (`CG25DRenderer::CG25DRenderer`): 4 of 304 lines, all ahead of the base constructor's call: the firmware makes the
-  zero of the later members in the prologue and loads the images argument in the call's delay slot, ours the other way
-  round. It needs the light vector set by a loop, the corners as float points and the face renderer in a wrapper with a
-  constructor. Ruled out: pointer and int types of the third argument, the zero member inside its neighbours, single flags.
 - `092e3c98` (`CGGlobeRenderer::updateVisibleArea`): reduced from 89 to 11 of 306 lines (`out/gva_a7_margin_double.cc`, exact 612 bytes): `const float` on `distance`/`bottom`/`far` prevents `combine` from reusing `far` for `far - distance` (keeping `0.0f` in `fr13`, `far` on stack, and `lowerWidth` in `fr13`), and `double margin` (or inline `offset`) fixes the bottom `offset` math; only `r9` (`&rotation`, 6 refs / 70 insns) and `r10` (`&operator*`, 4 refs / 62 insns) remain swapped in `local-alloc`. Also ruled out: `rotationX` helper, `m_values[16]`, `m_v[3]`, empty dtors, `-fno-regmove`, `-fschedule-insns`, `-fno-gcse`.
 
 ## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)

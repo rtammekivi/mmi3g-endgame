@@ -27,6 +27,11 @@ struct SG25DUpdateArea {
 struct SG25DOffset {
     SG25DOffset() : m_x(0), m_y(0) {}
     SG25DOffset(int x, int y) : m_x(x), m_y(y) {}
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
     SG25DOffset &operator=(const SG25DOffset &other)
     {
         m_x = other.m_x;
@@ -62,6 +67,7 @@ class CGFaceRenderer;
 
 class CG25DProjection : public CGGlobeProjection {
 public:
+    CG25DProjection(const SGGlobePoint &size, float scale);
     ~CG25DProjection();
     const double *matrix() const __asm__("FUN_09334d26");
     float distance() const __asm__("FUN_09334eda");
@@ -77,6 +83,7 @@ private:
 
 class CG25DBuffers {
 public:
+    CG25DBuffers(CGSurfaceQnx *surface, CGGlobeSurfaces *surfaces, CGAGLQnx *graphics);
     ~CG25DBuffers();
 
     int m_0[2];
@@ -84,22 +91,39 @@ public:
     int m_12;
     float m_highlightWidth;
     CHBList<int> m_tiles;
-    int m_36[29];
+    int m_36[28];
 };
 
 typedef CHBList<SG25DInstanceGroup> CG25DInstanceGroups;
 
+template <> CG25DInstanceGroups::CHBList();
 template <> CG25DInstanceGroups::~CHBList();
 template <> SG25DInstanceGroup &CG25DInstanceGroups::operator[](int index);
 template <> void CG25DInstanceGroups::resize(int count, const SG25DInstanceGroup &fill);
+template <> CHBList<int>::CHBList();
 template <> CHBList<int>::~CHBList();
 
 struct CGTextureTile;
 struct CGTileArea;
 struct CGTilePoint;
 
+struct CG25DTileList : public CHBList<int> {
+    CG25DTileList() { m_default = 0; }
+};
+
+struct SG25DNamingState {
+    SG25DNamingState();
+
+    unsigned m_changes;
+    int m_4;
+    int m_hasMissingTiles;
+    int m_isRedrawNeeded;
+    CGGlobeBufferedRect m_bufferedRect;
+};
+
 class CG25DTileCache {
 public:
+    CG25DTileCache(CGAGLQnx *graphics, CGSurfaceQnx *target, CGSurfaceQnx *surface);
     ~CG25DTileCache();
     void setArea(const SG25DUpdateArea &area) __asm__("FUN_09324304");
     void setArea(const CScreenRect &area) __asm__("FUN_09324304");
@@ -111,7 +135,7 @@ public:
     const CGTextureTile &tile(const CGTilePoint &tile) const __asm__("FUN_093244f0");
     void setTileSize(const CScreenPoint &size) __asm__("FUN_093232cc");
     void invalidate() __asm__("FUN_09323f20");
-    int update(CG25DBuffers *buffers, float zoom, const CScreenPoint *corners, const CScreenPoint *textureCorners, const CScreenPoint &position, const CScreenPoint &size, int &tileCount, int isForced, int fontCache, float minimumScale, int flags, int markers, int tileKind) __asm__("FUN_09325128");
+    int update(CG25DBuffers *buffers, float zoom, const SG25DCorner *corners, const SG25DCorner *textureCorners, const CScreenPoint &position, const CScreenPoint &size, int &tileCount, int isForced, int fontCache, float minimumScale, int flags, int markers, int tileKind) __asm__("FUN_09325128");
     CGSurfaceQnx *surface() const { return m_surface; }
 
     int m_0[3];
@@ -119,10 +143,17 @@ public:
     int m_16[32];
 };
 
+struct CG25DFaceRendererPointer {
+    CG25DFaceRendererPointer(CGFaceRenderer *renderer) : m_renderer(renderer) {}
+
+    CGFaceRenderer *m_renderer;
+};
+
 class CG25DRenderer : public CGGlobeRendererBase {
 public:
-    CG25DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
-        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
+    CG25DRenderer(CGImageFactory *factory, int kind, CGAGLQnx *graphics, void *images, CGFaceRenderer *faceRenderer, int unknown,
+        CGSurfaceQnx *device, CGSurfaceQnx *surface, CGSurfaceQnx *painter, CGSurfaceQnx *listener, const CHBList<int> *configurations,
+        CGSurfaceQnx *owner);
     virtual ~CG25DRenderer();
     void clearGroups() __asm__("FUN_09311628");
     void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, unsigned width, unsigned height, const CScreenPoint &centre) __asm__("FUN_0930e4e4");
@@ -160,30 +191,37 @@ private:
     int m_824;
     CGGlobeSurfaces m_surfaces;
     CG25DBuffers m_buffers;
+    int m_3496;
     CG25DTileCache m_tiles;
     int m_isTextureUpdated;
     int m_3648;
-    SG25DUpdateArea m_area;
+    CScreenRect m_area;
     int m_3668;
     float m_mapScale;
     int m_fogLevel;
-    int m_3680[4];
-    float m_projectionMatrix[16];
-    float m_viewMatrix[16];
-    int m_3824[17];
+    int m_3680;
+    int m_3684;
+    float m_3688;
+    float m_3692;
+    SG25DMatrix m_projectionMatrix;
+    SG25DMatrix m_viewMatrix;
+    SG25DMatrix m_3824;
+    float m_3888;
     SGLightVector m_lightPosition;
-    CScreenPoint m_corners[4];
-    CScreenPoint m_textureCorners[4];
+    SG25DCorner m_corners[4];
+    SG25DCorner m_textureCorners[4];
     CScreenPoint m_texturePosition;
     CScreenPoint m_textureSize;
-    int m_3988[2];
+    CScreenPoint m_3988;
     float m_textureScale;
     float m_skyScale;
     CG25DProjection m_projection;
     SGGlobeLayers m_layers;
-    int m_4496[20];
+    int m_4496[16];
+    CScreenPoint m_4560;
+    SG25DCorner m_4568;
     int m_isRendering;
-    CHBList<int> m_visibleTiles;
+    CG25DTileList m_visibleTiles;
     SG25DInstanceGroup m_newGroup;
     CHBList<SG25DInstanceGroup> m_groups;
     int m_isAreaChanged;
@@ -191,13 +229,9 @@ private:
     int m_isFading;
     int m_4700;
     unsigned m_stencilTexture;
-    unsigned m_changes;
-    int m_4712;
-    int m_hasMissingTiles;
-    int m_isRedrawNeeded;
-    CGGlobeBufferedRect m_bufferedRect;
+    SG25DNamingState m_naming;
     int m_tileCount;
-    CGFaceRenderer *m_faceRenderer;
+    CG25DFaceRendererPointer m_faceRenderer;
 };
 
 #endif
