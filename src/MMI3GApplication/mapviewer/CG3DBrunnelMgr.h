@@ -272,10 +272,18 @@ struct SGBrunnelPosition {
     double m_y;
 };
 
+struct SGBrunnelPoint2 {
+    SGBrunnelPoint2(float x, float y) : m_x(x), m_y(y) {}
+
+    float m_x;
+    float m_y;
+};
+
 struct SGBrunnelBounds {
     SGBrunnelBounds();
     SGBrunnelBounds(const SGBrunnelBounds &other) : m_left(other.m_left), m_bottom(other.m_bottom), m_right(other.m_right), m_top(other.m_top) {}
     void include(const SGBrunnelBounds &other) __asm__("FUN_092dc714");
+    void extend(const SGBrunnelPoint2 &point) __asm__("FUN_080cd5ec");
     int contains(const SGBrunnelPosition &position) const __asm__("FUN_092a6510");
 
     float m_left;
@@ -341,6 +349,7 @@ public:
         }
     }
     void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, int isCarmine) __asm__("FUN_092db6cc");
+    void createCorners() __asm__("FUN_092dbed0");
     void updateHeights() __asm__("FUN_092dacf0");
     void createLayers(int isRoute, float scale, int isCarmine) __asm__("FUN_092db0cc");
     void setTextureCoords(int layer, int width) __asm__("FUN_092daf20");

@@ -379,6 +379,39 @@ int mcFindCommand(const char *name, struct McCommand **out)
     return 0;
 }
 
+void mcAddCommand(const char *name, int (*fn)(), const char *help)
+{
+    struct McCommand *e;
+    if (name == 0)
+        return;
+    if (strlen(name) >= 16) {
+        multicoreLog(102, 1, "acline_set_function('%s') failed, prefix too long", name);
+        return;
+    }
+    if (mcFindCommand(name, &e) != 2) {
+        mcLockOut(2);
+        if (mcCommandCount >= 100)
+            e = 0;
+        else {
+            e = &mcCommands[mcCommandCount];
+            strcpy(e->name, name);
+            e->fn = 0;
+            mcCommandCount++;
+        }
+        mcUnlockOut(2);
+    }
+    if (e == 0) {
+        multicoreLog(102, 1, "acline_set_function('%s') failed, no free entries", name);
+        return;
+    }
+    if (fn != 0 && e->fn != 0 && e->fn != fn)
+        multicoreLog(102, 1, "acline_set_function('%s'): change function from %08lX to %08lX", name, e->fn, fn);
+    mcLockOut(2);
+    e->fn = fn;
+    e->help = help;
+    mcUnlockOut(2);
+}
+
 extern int mcHelpAdded __asm__("d_080997e4");
 extern const char *(*mcCurrentCommand)() __asm__("d_080997e0");
 const char *mcExecCommand(const char *line, char key) __asm__("FUN_0806d5bc");
@@ -579,6 +612,46 @@ char *mcGetBuffer(void)
     }
     mcNoBuffer++;
     return 0;
+}
+
+int mcCmdShowLevels()
+{
+    int n = 0;
+    int i;
+    for (i = 0; i < 256; i++) {
+        if (mcLevels[i] != -1) {
+            char c = isprint(i) ? (char)i : '?';
+            n++;
+            multicoreLog(48, 2, "Console %c (%d) : set to %d", c, i, mcLevels[i]);
+        }
+    }
+    if (n == 0)
+        multicoreLog(48, 2, "All Consoles at default %d", mcDefaultLevel);
+    return 0;
+}
+
+void mcShowBuffers(void)
+{
+    int n = 0;
+    int i;
+    int j;
+    multicoreLog(48, 2, "cppStats\n\n");
+    multicoreLog(48, 2, "noFreeBuffers %lu", mcNoFree);
+    multicoreLog(48, 2, "noFreeBuffersFlushes %lu", mcNoFreeFlushes);
+    multicoreLog(48, 2, "noBufferAvailable %lu", mcNoBuffer);
+    multicoreLog(48, 2, "printfStats\n\n");
+    for (i = 0; i < 256; i++) {
+        if (mcSentCount[i] != 0 || mcSentBytes[i] != 0) {
+            char c = isprint(i) ? (char)i : '?';
+            n++;
+            multicoreLog(48, 2, "Console %c (%3d) : %6lu sent %6lu bytes", c, i, mcSentCount[i], mcSentBytes[i]);
+        }
+    }
+    if (n == 0)
+        multicoreLog(48, 2, "No Consoles active");
+    for (j = 0; j <= 225; j++)
+        if (mcLenHist[j] != 0)
+            multicoreLog(48, 2, "outputBufferLengthHistogram[%d] = %lu", j, mcLenHist[j]);
 }
 
 

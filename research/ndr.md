@@ -553,20 +553,13 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIDNodeList` (`CHfsNodes.cc`, a singleton list of `CIDNode`s linked through +20): `add` (0x8085ab0) tests the
   `new` result (`_Znwj`) and lays the constructor call out of line, which a plain `new` does not give (a `throw()`
   class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66).
-- `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
-  `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
-  0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
-  `createReadHandle` (0x808742c): 108 of 116; the original keeps the handle in a stack slot. `write` (0x808782c, draft
+- `CValueQueue`: `write` (0x808782c, draft
   `CValueQueue_write.cc`): 75 of 118; the original copies `this` into r9 at the `put` call and reuses r10 for the
   `totalSize` address, ours keeps `this` in r10. One loop after the `if`, a loop per arm, an inline member and a
   static inline helper for the position update tried. `read` (0x808791c, draft `CValueQueue_read.cc`): 19 of
   134 with the non-`MSQ` return first; the original builds the clamped `n - 8` (branch-free) in n's register r12
   and copies it to r0, ours ands straight into r0; a result variable, `n = ...`, `if` and unsigned forms move n
-  and `buf` to the other register. `advance` (0x8087540, the ring step with per-client data-loss reports in the
-  two 84-byte blocks: last position at +4, loss count at +44; draft `CValueQueue_advance.cc`): 314 of 336; rerun
-  cse merges the loop's `this + 124` with the entry's, as in `COperator::notify` (with
-  `-fno-rerun-cse-after-loop` 90 off, then `this` and `i` swap r10/r11; the rest of the unit matches either way).
-  `continue` and nested forms, `size(i)` and the counter's declaration tried.
+  and `buf` to the other register.
 - `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
   ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
   (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
@@ -648,9 +641,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
   result variable and `?:` tried.
-- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Check` (0x807aef0) 98 of 146: the
-  `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
-  forms tried.
+- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`):
   `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
   `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
   left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the
@@ -674,13 +665,9 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
   `layout/ndr.bodies` (NavLibs Sensors range): give it one before building this in C.
-- `CSensorPhalanx` (draft `src/ndr/park/SensorPhalanx.cc`): `GpsText` (0x80715ec) 30 of 48: the original loads the fix value into r1
-  and copies it to r7 in the branch delay slot, with the 0x234 offset in r0; value locals, a joined `snprintf` and
-  per-branch buffer pointers tried. `UpdateTurn` (0x806fb1c) 89 of 96: the original saves fr12-fr15 and keeps
+- `CSensorPhalanx` (draft `src/ndr/park/SensorPhalanx.cc`): `UpdateTurn` (0x806fb1c) 89 of 96: the original saves fr12-fr15 and keeps
   the scale sum in fr14 and `0.1f` in fr15 across the second `fabsf`, ours saves fr12-fr14 with the sum in fr12
-  (a `GyroKalman *` local and a named `0.1f` tried). `UcpMode` (0x8071934) 58 of 108: `this` and the
-  `&mUcpMode` pointer swap r8/r9, and the original keeps the stored zero and the `2` bound in one register;
-  `||` folds into an unsigned range test; an `else if` keeps the two signed tests.
+  (a `GyroKalman *` local and a named `0.1f` tried).
   `Mode` (0x8072884) 102 of 142, one instruction short: the original copies the parsed mode into r2 in the first
   branch's delay slot and stores that copy, ours stores r0 (types, compare forms and `= m` cases tried).
   `UpdateLatAcc` (0x806f9e8): one saved register short, the same as `UpdateTurn` (the original saves fr12-fr15,
@@ -691,10 +678,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   rest is register choice and the early load of `m_x48`. `PrintCalib` (0x807038c): `double w` gives the dr14/dr12
   split, left is one callee-saved register (r12) the original uses more. `LoadState` (0x807062c) 12 of 134: the
   two `__fpscr_values` loads are scheduled ahead of the `mRecPos` stores (all 120 orders of the five stores and
-  heading forms tried). `Step` (0x8070ad0) 40 of 152: the original keeps the 0x5a4 offset in r9 across the two
-  update calls where ours keeps 0xd0c; `k` placements, `+=` forms and the trace through `senPhalanx` tried.
-  `UcpCheck` (0x807125c) is 0.91 alike: the original's shared `return 1` tail sets r0 after `add #8,r14`, ours fills
-  the branch delay slots with it; `goto` and result-variable forms change the block layout. `v2` (0x80713b8, the
+  heading forms tried).
+  `v2` (0x80713b8, the
   per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
   path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case
   stores tried).
@@ -801,12 +786,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
   the loop and the factory address is `+0x43c + 32` where the original loads `0x45c`.
-- Multicore client (draft `src/ndr/park/mcdebug.c`): `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
-  stack adjust are scheduled the other way round.
-  The rest of the drafts there (scores of total halfwords): `mcAddCommand` (0x806d4a4, `acline_set_function`) 35 of
-  140, every temporary after the `strcpy` sits one register higher in the original (r1 for the entry address, r6/r5
-  for the reloads of the address-taken `e`) and its last `mcUnlockOut(2)` argument is set before the two stores;
-  statement orders, a `lock` local and `== 2` forms tried. `mcName` (0x806d858) 11 of 84, the `"??????"` frame copy is scheduled differently (the
+- Multicore client (draft `src/ndr/park/mcdebug.c`): `mcName` (0x806d858) 11 of 84, the `"??????"` frame copy is scheduled differently (the
   original stores the length 6 first). `mcOpenChannel` (0x806d970) 134 of 320: needs `memcpy(buf, root, len)` with
   `len` a variable (a constant 19 is inlined) and an `int c = ch` copy for the names path; left is register
   allocation around `len + strlen(n) + 1`. `mcFlushAll` (0x806de34) 185
@@ -814,8 +794,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   test. `mcAddWriteVector` (0x806e05c, needs `<sys/uio.h>`, `<sys/neutrino.h>`, `<sys/trace.h>`) 160 of 206: the
   original keeps `&mcVecCount` in r9 from the vector add to the flush test. `setdbglvl` (0x806e22c) 87 of 139: the
   original puts the jump table (halfword entries) and the case bodies after the epilogue; case orders tried.
-  `mcShowBuffers` (0x806ea04) 74 of 150: the original loads the
-  `multicoreLog` address afresh for the first loop (r12) where ours reuses the one of the calls before it.
   The `vsnprintf` writer `mcPut` (0x806eb98, `(char module, const char *fmt, va_list ap)`, the
   `va_list` passed by value on the stack; `mcWrite` calls it with two arguments, so the draft declares it as
   `mcPutV`): 252 of 296 with `len = 0` declared before the `mcGetBuffer` call; the original copies `p` into the

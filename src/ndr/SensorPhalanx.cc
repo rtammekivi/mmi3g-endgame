@@ -268,6 +268,7 @@ public:
     virtual void Start() __asm__("FUN_08072aac");
 
     int UseGpsOnly() __asm__("FUN_08071248");
+    int UcpCheck() __asm__("FUN_0807125c");
     void Data(const void *p, int n) __asm__("FUN_08072698");
     void Gyro(const GyroIn *g) __asm__("FUN_08070cd4");
     void Tick(int x) __asm__("FUN_08072358");
@@ -511,6 +512,49 @@ void CSenName::Set(const char *s)
 int CSensorPhalanx::UseGpsOnly()
 {
     return mGpsOnly;
+}
+
+const char *CSensorPhalanx::GpsText(const char *arg, int n)
+{
+    CGpsCheck *g = &mGpsCheck;
+    int v;
+    if (g->mGps.m_x0 > 0)
+        v = g->mGps.m_x0;
+    else
+        v = g->m240;
+    snprintf(mText, 80, "%d", v);
+    return mText;
+}
+
+int CSensorPhalanx::UcpCheck()
+{
+    if (mUcpMode == 1 || mUcpMode == 2) {
+        if (mTicks > mUcpNext) {
+            if (mUcpMode == 2) {
+                CGpsCheck *g = &mGpsCheck;
+                if (g->mGps.m_x8 == 3) {
+                    int ok = 0;
+                    if (!mKalman.UseGps()) {
+                        ok = 1;
+                    } else if (mUcpDist != 0) {
+                        float y, x;
+                        mKalman.ToLocal(g->mGps.m_x34 / 10, g->mGps.m_x30 / 10, &x, &y);
+                        float m2 = (x * x + y * y) * 0.25f;
+                        if (m2 > 900.0f) {
+                            Trace(2, "UCP use gps, meter2=%f", m2);
+                            ok = 1;
+                        }
+                    }
+                    if (ok) {
+                        mUcpNext = mTicks + 30000;
+                        return 0;
+                    }
+                }
+            }
+            return 1;
+        }
+    }
+    return 0;
 }
 
 void CSenName::Remove(const char *key)
@@ -1139,6 +1183,36 @@ static inline float k39c(GyroKalman *k)
 static inline float kWScale(GyroKalman *k)
 {
     return k->mWScale;
+}
+
+static inline float kScale(GyroKalman *k)
+{
+    return k->mScale;
+}
+
+static inline int kWheelOk(GyroKalman *k)
+{
+    return k->mWheelOk;
+}
+
+void CSensorPhalanx::Step(int a, int b)
+{
+    if (b != 0)
+        mDist += mData.Dist();
+    if (a != 0) {
+        UpdateLatAcc();
+        UpdateTurn();
+        mTurnSum += kScale(&mKalman) * 57.2957764f;
+        if (kWheelOk(&mKalman) != 1 && (int)mDistSum > 10) {
+            e18(k39c(&mKalman), kBias(&mKalman), kWScale(&mKalman));
+            Run(0);
+            mDistSum = 0;
+        }
+    }
+    if (mMilageStep != 0 && mTicks >= mMilageNext) {
+        mMilageNext = mTicks + mMilageStep;
+        senPhalanx->Trace(1, "PPD#SEB:MILAGE %ld", mMilage - mMilage2);
+    }
 }
 
 static inline CISGyroBiasKalman *biasK(GyroKalman *k)
