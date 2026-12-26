@@ -773,14 +773,11 @@ they wait for a separate agent with a fresh approach.
   0x1fc ones) and zero the IPC messages with `__builtin_memset` after `int h = 0`, the message's last word `long`.
   AcquireCaptureUnit (`nv_ipc_capture_acquire.cc`) writes `has_a` through `((NvIpcBlk *)((char *)this + 124))`, which
   reloads `this` from its slot as the original does, where a `blk` pointer local is spilled and reloaded.
-  Parked in `src/io-media-nvidia/park/`: **Hard-parked.** Rounds h2, h4, h8, hp12. `FUN_08110fe0`
-  (LayerAcquire, `park/nv_ipc_layer_acquire.cc`, 378 normalized lines of 816): `st.h1`/`h2`/`ps.id` from the
-  request, a `{-1, -1, -1, 0}` surface config passed by value to display slot 2, `shm_attach`, the per-buffer
-  layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
-  `blk`/`st`/`ps` pointer locals) give the original's `this` r9, request r10; left: the original keeps the
-  `nv_trace_print` address in r13 from the first print into both early error prints (one shared tail) and its
-  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code.
-  hp12: `ps.id = req->id` one statement later, 326 to 323 ld.py lines.
+  LayerAcquire (`nv_ipc_layer_acquire.cc`, `FUN_08110fe0`): matched with nested `if (!*res) { ... } else { ... }`
+  and `break` (instead of `goto out`, keeping `nv_trace_print` in r13 for the shared early error tail and
+  `&ps.handle[j]` in r13 in the second loop, 28-byte frame), `st.h1`/`h2` as `int` assigned before `ps.id`, and
+  `c.x = 1` assigned last.
+  Parked in `src/io-media-nvidia/park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store. Clean `virtual` `NvDev::set`, `NvRect` sub-structs with inline
   `Set()`, `long busy`, `c.x0`/`c.x16`/`c.x24` in `if/else`, and `c.x20 = st.busy` drop it to 20 of 336 (saved in
