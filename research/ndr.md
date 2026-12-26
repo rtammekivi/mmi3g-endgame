@@ -869,9 +869,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 39 of 56 / 40 of 58 (down from 56 of
   58) as a function-local `static CDrEngine *p = new CDrEngine(new CDrCore);`; original keeps `new CDrCore` result in r9
   initialized to 0 before `tst r0, r0` and reloads `operator new` (`-fcheck-new`, helper inline, base class, flag sweeps
-  tried). `COutDeadReckoning::send`
-  (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
-  registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
+  tried). `CDrFrame::convert`
   (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
   slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944, draft
   `src/ndr/park/COutDeadReckoning_notify.cc`): 404 of 606 (the original is 592). It needs
