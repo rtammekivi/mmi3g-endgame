@@ -13352,3 +13352,10 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   `a = p->x = v` differs from two statements. Try both when only the layout or the register order is off.
 - `-ffast-math` shows as `ftrc` moved above the branch of a float to unsigned conversion and `a / b` as `a * (1 / b)`.
 - An argument the firmware takes from `r7` while `r6` is never read means an unused parameter in between.
+- GCC 3.4 SH: a function of the exact size whose only differences are scratch registers of spill reloads and pooled constants
+  (`mov.l @(4,r15),r1` against `r3`) has its `case` blocks in another source order: reload hands out `r0`-`r3` in turn, in source order,
+  before the blocks are laid out. Permute the cases (all switches, nested ones too) and keep what lowers the count; no hint is
+  in the block layout itself (devg-fpga `fpga_3d_imagecopy`, 299 to 0).
+- `v = *p++` into a shared local is copy-propagated away; `v = *p; p++;` keeps `v` in a register of its own.
+- Work variables shared by several `case` loops (counter, pixel, `r`/`g`/`b`, row pointers) were one set declared at the function top
+  when every loop uses the same registers for them.

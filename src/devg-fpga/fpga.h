@@ -593,7 +593,7 @@ void fpga_3d_update_tex_image(fpga_ctx_t *ctx, texture_t *texture, int x, int y,
                               unsigned srcFormat, int srcStride, const char *image);
 void fpga_3d_update_tex_image_copy(fpga_ctx_t *ctx, texture_t *texture, disp_surface_t *surface, int sx, int sy, int dx,
                                    int dy, int width, int height, int level);
-void fpga_3d_imagecopy(unsigned srcFormat, unsigned dstFormat, int width, int height, int bpp, int srcStride, int dstStride,
+int fpga_3d_imagecopy(unsigned srcFormat, unsigned dstFormat, int width, int height, int bpp, int srcStride, int dstStride,
                        const char *src, char *dst);
 
 #endif
