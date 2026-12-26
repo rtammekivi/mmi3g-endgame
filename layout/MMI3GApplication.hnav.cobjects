@@ -5911,6 +5911,7 @@ split src/MMI3GApplication/isdb/CLitPoiTileSubDirectory.cc
 split src/MMI3GApplication/isdb/COrionDatabase.cc
 split src/MMI3GApplication/isdb/CISLitReader.cc
 split src/MMI3GApplication/isdb/CISLitIterator.cc
+split src/MMI3GApplication/isdb/CISLitIteratorElement.cc
 split src/MMI3GApplication/isdb/CISLitHouseNumber.cc
 split src/MMI3GApplication/isdb/CISLitRangeList.cc
 split src/MMI3GApplication/isdb/CISLitCharacter.cc

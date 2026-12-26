@@ -66,6 +66,17 @@ public:
     int m_block;
 };
 
+enum TLitAttribute {
+    LitAttributePosition = 34,
+    LitAttributeList = 35,
+    LitAttributeText = 59,
+    LitAttributeTarget = 60,
+    LitAttributeIndex = 73,
+    LitAttributeRawText = 103,
+    LitAttributeTextIndex = 529,
+    LitAttributeTextTarget = 530
+};
+
 class CISLitReader {
 public:
     enum { LevelAmount = 4, RecordMark = 16, ResultInvalid = -5, ResultTruncated = -4, ResultEnd = -3, ResultLast = -2 };
@@ -78,9 +89,13 @@ public:
     void setNext(int block, unsigned short index) __asm__("FUN_08ccf69c");
     int getDepth() const { return m_level; }
     int getCurrentIndex() const { return m_entries[m_level].m_lastChild; }
+    const CISLitLocation &getParent() const { return m_parent; }
     int getAttribute() const { return m_value; }
     int getNumber() const { return (int)m_begin; }
     int getSecondNumber() const { return (int)m_end; }
+    const char *getString() const { return (const char *)m_parentType; }
+    int isRelative() const { return (unsigned short)m_flags >> 12 & 1; }
+    static int isText(int result) { return result == 5 || result == 6; }
 
     const char *m_text;
     const CISLitBlockHeader *m_header;
@@ -141,6 +156,13 @@ public:
 class CISLitBlockReader : public CISLitReader {
 public:
     CISLitBlockReader();
+    void getPoint(int &x, int &y) const
+    {
+        x = m_point.m_x;
+        y = m_point.m_y;
+    }
+    int getTextOffset() const __asm__("FUN_08cc73d4");
+    bool hasMore() const __asm__("FUN_08cc73e4");
     int openBlock(const char *data, const char *text, unsigned short size, int block) __asm__("FUN_08ccf780");
     void saveCursor() __asm__("FUN_08ccfb30");
     void restoreCursor(const CISLitCursor *cursor) __asm__("FUN_08ccfb74");
@@ -155,8 +177,7 @@ public:
     int m_isFirst;
     CISLitCursor m_cursor;
     short m_lastIndex;
-    int m_firstRecord;
-    int m_lastRecord;
+    TLitPoint m_point;
 };
 
 class CISLitRangeReader : public CISLitReader {
