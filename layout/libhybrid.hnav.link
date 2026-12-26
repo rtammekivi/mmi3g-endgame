@@ -213,15 +213,25 @@ object transform .text 00013464 00013d6c .rodata 00047f74 00047f98
 object loadqueuebatch .text 00013d6c 00014504 .rodata 00047f98 00047fb8
 object bitmap .text 00014504 000150e4 .rodata 00047fb8 000481f8
 object composite .text 000150e4 00015b28 .rodata 000481f8 00048270
-object context .text 00015b28 00016620 .rodata 00048270 00048398 .data 0004ba30 0004ba34
+object context .text 00015b28 00015de8 .rodata 00048270 00048300
+object contextapi .text 00015de8 00016620 .rodata 00048300 00048398 .data 0004ba30 0004ba34
 object drawable .text 00016620 000185e4 .rodata 00048398 00048478
-object font .text 000185e4 00018f1c .rodata 00048478 000484c4
+object fontcreate .text 000185e4 000188b4 .rodata 00048478 000484b8
+object font .text 000188b4 00018f1c .rodata 000484b8 000484c4
 object glyphcache .text 00018f1c 000196a4 .rodata 000484c4 000485a8
 object hash .text 000196a4 00019b98 .rodata 000485a8 000485bc
 object error .text 00019b98 00019c34
 object loadqueue .text 00019c34 0001a184 .rodata 000485bc 000485d8
-object hwgplatform .text 0001a184 0001ab54 .rodata 000485d8 000487bc
-object surface .text 0001ab54 0001ace4 .rodata 000487bc 000487dc
+object hwgversion .text 0001a184 0001a284 .rodata 000485d8 00048684
+object hwgpathlist .text 0001a284 0001a424
+object hwgplatformcreate .text 0001a424 0001a614 .rodata 00048684 00048708
+object hwgplatformdeinit .text 0001a614 0001a684
+object hwgplatformdestroy .text 0001a684 0001a6fe
+object hwgplatform .text 0001a6fe 0001a918 .rodata 00048708 0004878c
+object hwgswap .text 0001a918 0001a9e0 .rodata 0004878c 000487a0
+object hwgdisplay .text 0001a9e0 0001ab54 .rodata 000487a0 000487bc
+object surfacecreate .text 0001ab54 0001ac28 .rodata 000487bc 000487dc
+object surface .text 0001ac28 0001ace4
 object textelement .text 0001ace4 0001b9a0 .rodata 000487dc 000488dc
 object texturemanager .text 0001b9a0 0001c298 .rodata 000488dc 000489e4
 object string .text 0001c298 0001c700 .rodata 000489e4 000489f0

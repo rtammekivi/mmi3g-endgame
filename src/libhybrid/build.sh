@@ -44,16 +44,31 @@ stub "$ifs/proc/boot/libc.so.2" libc.so.2
 objects=($(awk '$1=="object" {print $2}' "$link"))
 mkdir -p objs
 gcc=$GCC_3_3_QNX/gcc
-for name in "${objects[@]}"; do
-    case $name in @*) continue ;; esac
+compile() {
+    local name=$1 flags cc=$gcc
     flags=$(awk -v n="$name" '$1=="cflags" && $2==n {$1=$2=""; print}' "$link")
     flags=${flags:--fPIC}
-    cc=$gcc
     case " $flags " in *" -gcc=3.4 "*) cc=$GCC_3_4_4/gcc; flags=${flags/-gcc=3.4/} ;; esac
+    c=$src/$name.c
+    [ -f "$c" ] || c=$src/$fw_id/$name.c
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
-        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss $flags -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
+        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss $flags -ffunction-sections -fno-ident -I"$src" -I"$src/$fw_id" -S -o objs/$name.s "$c"
     "${as[@]}" -o objs/$name.o objs/$name.s
+}
+jobs=0
+for name in "${objects[@]}"; do
+    case $name in @*) continue ;; esac
+    if [ "$jobs" -ge "${BUILD_JOBS:-4}" ]; then
+        wait -n
+        jobs=$((jobs - 1))
+    fi
+    compile "$name" &
+    jobs=$((jobs + 1))
+done
+while [ "$jobs" -gt 0 ]; do
+    wait -n
+    jobs=$((jobs - 1))
 done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$link" units

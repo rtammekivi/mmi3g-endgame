@@ -200,17 +200,38 @@ object jni .text 000093e0 0000e170 .rodata 0004eb00 0004eb1c
 object sys .text 0000fd98 00010260 .rodata 0004ecb8 0004ecc0
 object @libm .text 00010260 00010260
 object gradientpaint .text 00010260 00010a30 .rodata 0004ecc0 0004ed1c
+object graphics2d .text 00010a30 00011aa0 .rodata 0004ed1c 0004ee68 .data 000562d4 000562f8 .bss 00056644 00056654
+object lineargradientpaint .text 00011aa0 00011bb4 .rodata 0004ee68 0004ee84 .bss 00056654 00056664
 object paint .text 00011bb4 00011d30
 object path .text 00011d30 00012bd4 .rodata 0004ee84 0004efc8
+object radialgradientpaint .text 00012bd4 00012e1c .bss 00056664 000566a0
 object solidpaint .text 00012e1c 00012e88
+object targetmanager .text 00012e88 00013ee4 .data 000562f8 0005630c
 object transform .text 00013ee4 000147ec .rodata 0004efc8 0004efec
 object loadqueuebatch .text 000147ec 00014f84 .rodata 0004efec 0004f00c
 object bitmap .text 00014f84 00015b64 .rodata 0004f00c 0004f24c
 object composite .text 00015b64 000165a8 .rodata 0004f24c 0004f2c4
+object context .text 000165a8 00016868 .rodata 0004f2c4 0004f354
+object contextfonts .text 00016868 00016894
+object contextapi .text 00016894 000170cc .rodata 0004f354 0004f3ec .data 0005630c 00056310
 object drawable .text 000170cc 00019090 .rodata 0004f3ec 0004f4cc
+object fontcreate .text 00019090 00019430 .rodata 0004f4cc 0004f52c
+object font .text 00019430 00019a94 .rodata 0004f52c 0004f538
+object glyphcache .text 00019a94 0001a224 .rodata 0004f538 0004f61c
 object hash .text 0001a224 0001a718 .rodata 0004f61c 0004f630
 object error .text 0001a718 0001a7b4
 object loadqueue .text 0001a7b4 0001ad04 .rodata 0004f630 0004f64c
+object hwgversion .text 0001ad04 0001ae20 .rodata 0004f64c 0004f720
+object hwgpathlist .text 0001ae20 0001afc0
+object hwgplatformcreate .text 0001afc0 0001b1e4 .rodata 0004f720 0004f7e4
+object hwgplatformdeinit .text 0001b1e4 0001b254
+object hwgplatformdestroy .text 0001b254 0001b2f0
+object hwgplatform .text 0001b2f0 0001b508 .rodata 0004f7e4 0004f868
+object hwgswap .text 0001b508 0001b61c .rodata 0004f868 0004f8ac
+object hwgdisplay .text 0001b61c 0001b790 .rodata 0004f8ac 0004f8c8
+object surfacecreate .text 0001b790 0001b870 .rodata 0004f8c8 0004f8e8
+object surface .text 0001b870 0001b92c
+object textelement .text 0001b92c 0001c5f0 .rodata 0004f8e8 0004f9e8
 object texturemanager .text 0001c5f0 0001cee8 .rodata 0004f9e8 0004faf0
 object string .text 0001cee8 0001d350 .rodata 0004faf0 0004fafc
 object bytefloat .text 0001d350 0001d404
@@ -447,102 +468,29 @@ object hgscmd .text 0004df10 0004e5f8
 object hgsfd .text 0004e5f8 0004e67c
 object hgssend .text 0004e67c 0004e750 .rodata 000550f0 00055100
 object hgsdev .text 0004e750 0004e990
+name hgFontGetFunctions 00007934
+name hgBitmapFontManagerCreate 00008e1c
+name hgBitmapFontGetFunctions 000093bc
+name hgiGetFunctions 0000eb60
+name hglGetNull 0000eb84
+name hgfCreate 0000f5e0
+name hgfGetGL 0000f65c
+name hgfDestroy 0000f684
+name hgfGetError 0000f6c8
+name hgfDisplayCreate 0000f6d8
+name hgfDisplayDestroy 0000f788
+name hgfContextCreate 0000f7cc
+name hgfContextDestroy 0000f848
+name hgfTargetCreate 0000f890
+name hgfTargetDestroy 0000f988
+name hgfMakeCurrent 0000f9b4
+name hgfSwap 0000fa18
+name hgfDisplayWidth 0000fa9c
+name hgfDisplayHeight 0000faaa
 name hgListCreate 0000fb0c
 name hgListScan 0000fb64
 name hgListDestroy 0000fd5c
-name A2DGGraphics2D_create 00010bcc
-name A2DGGraphics2D_getIntProperties 00010ec0
-name A2DGGraphics2D_drawPath 00010f2c
-name A2DGGraphics2D_drawRect 00010f70
-name A2DGGraphics2D_clear 00011014
-name A2DGGraphics2D_clearRect 0001104c
-name A2DGGraphics2D_resetClip 00011170
-name A2DGGraphics2D_setClip 000111a0
-name A2DGGraphics2D_getClip 000111f4
-name A2DGGraphics2D_setPaint 000112ec
-name A2DGGraphics2D_getPaint 000113c8
-name A2DGGraphics2D_setFillRule 00011418
-name A2DGGraphics2D_getFillRule 00011470
-name A2DGGraphics2D_setStrokeWidth 0001149c
-name A2DGGraphics2D_getStrokeWidth 00011510
-name A2DGGraphics2D_setStrokeMiterLimit 0001153c
-name A2DGGraphics2D_getStrokeMiterLimit 000115b0
-name A2DGGraphics2D_setStrokeCapStyle 000115dc
-name A2DGGraphics2D_getStrokeCapStyle 00011634
-name A2DGGraphics2D_setStrokeLineJoinStyle 00011660
-name A2DGGraphics2D_getStrokeLineJoinStyle 000116b8
-name A2DGGraphics2D_setStrokeDashArray 000116e4
-name A2DGGraphics2D_getStrokeDashArray 000117ac
-name A2DGGraphics2D_getStrokeDashArrayLength 0001187c
-name A2DGGraphics2D_setStrokeDashPhase 000118a8
-name A2DGGraphics2D_getStrokeDashPhase 000118d4
-name A2DGGraphics2D_setRenderingQuality 00011900
-name A2DGGraphics2D_getRenderingQuality 00011958
-name A2DGGraphics2D_setTransform 00011984
-name A2DGGraphics2D_getTransform 000119dc
-name A2DGGraphics2D_bindTarget 000119ec
-name A2DGGraphics2D_releaseTarget 00011a74
-name A2DGLinearGradientPaint_setGradientVector 00011aa0
-name A2DGLinearGradientPaint_getGradientVector 00011af0
-name A2DGRadialGradientPaint_setCenterPoint 00012bd4
-name A2DGRadialGradientPaint_setFocalPoint 00012c48
-name A2DGRadialGradientPaint_setRadius 00012cc0
-name A2DGRadialGradientPaint_getRadialParams 00012d2c
-name A2DGRadialGradientPaint_setRadialParams 00012da4
-name HWGContextImpl_checkIsCurrent 000165a8
-name HWGContextImpl_printPoolStats 000167b8
-name HWGContextImpl_initBitmapPool 000167e4
-name HWGContextImpl_getRenderer 000168e8
-name HWGContextImpl_createFont 00016944
-name HWGContextImpl_createEmptyBitmap 00016a1c
-name HWGContextImpl_createBitmapFromFile 00016a9c
-name HWGContextImpl_createBitmapFromResource 00016b5c
-name HWGContextImpl_createBitmapFromStream 00016bdc
-name HWGContextImpl_createUninitializedBitmap 00016c54
-name HWGContextImpl_createComposite 00016cb0
-name HWGContextImpl_createTextElementString 00016d00
-name HWGContextImpl_createTextElementArray 00016dac
-name HWGContextImpl_clear 00016e5c
-name HWGContextImpl_draw 00016e98
-name HWGContextImpl_readPixels 00016fa0
-name HWGContextImpl_allocatedVidMem 00017080
-name HWGFont_getSize 00019594
-name HWGFont_getFamilyName 000195a4
-name HWGFont_getStyle 00019654
-name HWGFont_charWidth 00019674
-name HWGFont_charsWidth 0001970c
-name HWGFont_stringWidth 000198c0
-name HWGFont_getAscent 00019a30
-name HWGFont_getDescent 00019a3e
-name HWGFont_getHeight 00019a4c
-name HWGFont_getLeading 00019a5a
-name HWGFont_getMaxAscent 00019a68
-name HWGFont_getMaxDescent 00019a76
-name HWGFont_getMaxAdvance 00019a84
-name HWGPlatform_checkLibraryVersion 0001ad04
-name HWGPlatform_createPathList 0001ae20
-name HWGPlatform_addFontPath 0001aed4
-name HWGPlatform_create 0001afc0
-name HWGPlatform_deinitDisplays 0001b1e4
-name HWGPlatform_getDisplay 0001b30c
-name HWGPlatform_createContext 0001b3a0
-name HWGPlatform_createWindowSurface 0001b3cc
-name HWGPlatform_makeCurrent 0001b3f8
-name HWGPlatform_swapBuffers 0001b508
-name hwgPlatformCodec 0001b764
-name hwgPlatformImageLib 0001b774
-name HWGPlatform_getLoadQueue 0001b782
-name HWGPlatformSurfaceImpl_getWidth 0001b8cc
-name HWGPlatformSurfaceImpl_getHeight 0001b8fc
-name HWGTextElement_setStringFromString 0001bc24
-name HWGTextElement_setStringFromArray 0001bdb8
-name HWGTextElement_setColor 0001bf74
-name HWGTextElement_getColor 0001bf8c
-name HWGTextElement_setFont 0001bf9c
-name HWGTextElement_getFont 0001c0d0
-name HWGTextElement_setBaselinePos 0001c0e0
-name HWGTextElement_getWidth 0001c104
-name HWGTextElement_validate 0001c584
+name vgDrawPath 0002990c
 name vgiRadialSpan 00035b64
 name vgiRasterCoverage 0003f774
 name hgFontItalic 0004ea48

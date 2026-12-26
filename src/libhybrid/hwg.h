@@ -88,25 +88,7 @@ typedef struct HWGFontPages {
     void **slots;
 } HWGFontPages;
 
-typedef struct HWGFont {
-    void *ctx;
-    int unk04;
-    int refs;
-    HWGContextImpl *context;
-    void *face;
-    int size;
-    int ascent;
-    int descent;
-    int height;
-    int leading;
-    int maxAscent;
-    int maxDescent;
-    int maxAdvance;
-    struct HWGGlyphCache *cache;
-    int maxW;
-    int maxH;
-    HWGFontPages pages;
-} HWGFont;
+#include "hwgfont.h"
 
 typedef struct HWGGlyph {
     short w;
@@ -162,7 +144,6 @@ typedef struct HWGGlyphCache {
     HWGHash *hash;
 } HWGGlyphCache;
 
-extern void hgFontSetSize(void *face, int size);
 typedef struct HWGTextureManager HWGTextureManager;
 typedef struct HWGTextureEntry HWGTextureEntry;
 
