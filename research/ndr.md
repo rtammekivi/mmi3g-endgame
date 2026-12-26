@@ -785,9 +785,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   with `return r` for the early exits, `len` read straight from `*(short *)mPos`, `char *p = mPos` declared ahead of
   the `len > 0 && p + len <= mEnd` test and the data as `d = p + 2`; left is the case layout (the original puts
   case 82 and the join first, then 16, 22, 49, default, 52, 83, 50, 48, 80, 55, 53; ours 49 first with the default
-  in `bt` reach), which the source order of the cases does not move. `readStr2`/`readStr4` (0x806b530, 0x806b59c)
-  33 of 52 and 46 of 66: the original stores the first field through `r5` (the token is not yet copied out), ours
-  takes `r5` for the value; `&d[n]`, `n + d`, `d += n` and `short *` forms tried.
+  in `bt` reach), which the source order of the cases does not move. `readStr4` (0x806b59c) 24 of
+  68 with `int n = t->len1;` read back after the first `memcpy` (as in `readStr2`); the loop forms are worse.
 - `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
   `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
   predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.
@@ -898,7 +897,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `*=`, CSE/web/unswitch/if-conversion/crossjumping flags.
 - `CBinaryParser::init` (0x806b3e4), `CConfig::convertConfig` (0x806949c), `CCommandProcessor::processOperation`
   (0x8069b80), `cfgTrim` (0x806d2c4), `CIOSRoot::start` (0x8048b50), `CInLVM::split` (0x8053e8c), `CDrLogCodec::Begin`
-  (0x8067250), `CDrFrame::convert` (0x8063f6c), `CBinaryParser::readStr2`/`readStr4` (0x806b530/0x806b59c),
+  (0x8067250), `CDrFrame::convert` (0x8063f6c), `CBinaryParser::readStr4` (0x806b59c),
   `CTimerList::add` (0x8043b00), `CSensorPhalanx::Mode` (0x8072884), `mcCmdSetLevel` (0x806e22c), `CResMgr::devctl`
   (0x8082d3c), `CValueQueue::write` (0x808782c): flag sweeps (`-fweb`, `-fno-rerun-cse-after-loop`,
   `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, C vs C++) and minor structural variants did not close their gaps.

@@ -24,17 +24,6 @@ int CBinaryParser::init()
     return -1;
 }
 
-struct TokStr2 {
-    int type;
-    int a;
-    int b;
-    int len1;
-    char buf1[0x100];
-    int len2;
-    char buf2[0x100];
-    int c;
-};
-
 struct TokStr4 {
     int type;
     int a;
@@ -46,39 +35,6 @@ struct TokStr4 {
     char buf1[0x100];
     char buf2[0x100];
 };
-
-static inline int rd(int *&p)
-{
-    return *p++;
-}
-
-static inline int rdl(char *&p)
-{
-    int v = *(int *)p;
-    p += 4;
-    return v;
-}
-
-static inline int rds(char *&p)
-{
-    int v = *(short *)p;
-    p += 2;
-    return v;
-}
-
-static inline int rdl(char *&p)
-{
-    int v = *(int *)p;
-    p += 4;
-    return v;
-}
-
-static inline int rds(char *&p)
-{
-    int v = *(short *)p;
-    p += 2;
-    return v;
-}
 
     int readPair(int *t, int *d)
     {
@@ -98,20 +54,6 @@ static inline int rds(char *&p)
         return 0;
     }
 
-int CBinaryParser::readStr2(TokStr2 *t, char *d)
-{
-    if (d == 0)
-        return -1;
-    t->a = rdl(d);
-    t->b = rdl(d);
-    t->c = rdl(d);
-    t->len1 = rds(d);
-    t->len2 = rds(d);
-    memcpy(t->buf1, d, t->len1);
-    memcpy(t->buf2, d + t->len1, t->len2);
-    return 0;
-}
-
 int CBinaryParser::readStr4(TokStr4 *t, char *d)
 {
     if (d == 0)
@@ -127,7 +69,8 @@ int CBinaryParser::readStr4(TokStr4 *t, char *d)
     t->len1 = rds(d);
     t->len2 = rds(d);
     memcpy(t->buf1, d, t->len1);
-    memcpy(t->buf2, d + t->len1, t->len2);
+    int n = t->len1;
+    memcpy(t->buf2, d + n, t->len2);
     return 0;
 }
 

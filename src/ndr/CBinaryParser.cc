@@ -1,6 +1,7 @@
 /* asmtree-syms: _ZTV13CBinaryParser=0x08092e34 _ZN13CBinaryParserC1Eii=0x0806b30c _ZN13CBinaryParserD1Ev=0x0806b348 _ZN13CBinaryParserD0Ev=0x0806b390 _ZN7CParserC2Ev=0x0806ced8 _ZN7CParserD2Ev=0x0806cef0 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include <stdlib.h>
+#include <string.h>
 
 class CParser {
 public:
@@ -26,9 +27,34 @@ struct TokList2 {
     int items[64];
 };
 
+struct TokStr2 {
+    int type;
+    int a;
+    int b;
+    int len1;
+    char buf1[0x100];
+    int len2;
+    char buf2[0x100];
+    int c;
+};
+
 static inline int rd(int *&p)
 {
     return *p++;
+}
+
+static inline int rdl(char *&p)
+{
+    int v = *(int *)p;
+    p += 4;
+    return v;
+}
+
+static inline int rds(char *&p)
+{
+    int v = *(short *)p;
+    p += 2;
+    return v;
 }
 
 class CBinaryParser : public CParser {
@@ -41,6 +67,7 @@ public:
     int readList(TokList *t, int *d) __asm__("FUN_0806b488");
     int readSeven(int *t, int *d) __asm__("FUN_0806b4c2");
     int readList2(TokList2 *t, int *d) __asm__("FUN_0806b4f6");
+    int readStr2(TokStr2 *t, char *d) __asm__("FUN_0806b530");
 
     int mFd;
     int mSize;
@@ -101,5 +128,20 @@ int CBinaryParser::readList2(TokList2 *t, int *d)
     d++;
     for (int i = 0; i < t->n; i++)
         t->items[i] = rd(d);
+    return 0;
+}
+
+int CBinaryParser::readStr2(TokStr2 *t, char *d)
+{
+    if (d == 0)
+        return -1;
+    t->a = rdl(d);
+    t->b = rdl(d);
+    t->c = rdl(d);
+    t->len1 = rds(d);
+    t->len2 = rds(d);
+    memcpy(t->buf1, d, t->len1);
+    int n = t->len1;
+    memcpy(t->buf2, d + n, t->len2);
     return 0;
 }
