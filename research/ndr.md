@@ -253,7 +253,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   of the lower range; it holds a `CSenGps` at +0x20 (the message parser behind `Data`, 0x8072698), the `CGpsCheck`
   at +0x234, the 72-byte record at +0xcb8 (cleared by an explicit `memset` in its constructor) and a `CSenLog` at
   +0x10a0. `CSenLog` (vtable 0x8094128) is a one-slot varargs
-  logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
+  logger (0x8071c9c).
 - `CDrAdapter.cc` is Harman's unit on top of it (0x8064d38-0x80673ff). It also emits `CSensorPhalanx`'s inline
   slots (0x8064d98-0x8064e2c, slot 0 calls `Command(c, 0)`). `CSenProxy` (vtable 0x8091024, C2/D2 out of line) packs
   slots 14-18 and 24-28 into a 0x1b4-byte command (type 1-10, then the argument; slot 16 copies a `GpsData`) and
@@ -379,7 +379,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   capacity local, `while`, a pointer walk, a result variable and `&&` in the loop test; `removeObj` with `n = i = 0`,
   `i = n` and an early `return n` (the original's `mov r12,r10` copy never survives cse).
   `TList2::removeAt` and `setArg` match with the copied fields pinned to r0/r1/r2 by local register variables.
-- `CContainer::set` (0x8046014, an iterator over a list value) is not written.
 
 - `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
   `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its

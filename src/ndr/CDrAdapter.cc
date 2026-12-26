@@ -124,7 +124,16 @@ public:
     void LoadState() __asm__("FUN_0807062c");
     int ResetSensors(int a, int b) __asm__("FUN_08072850");
     const char *Execute(const char *cmd, const char *arg) __asm__("FUN_08073184");
+    void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
 };
+
+void CSensorPhalanx::Trace(int level, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    Log(level, fmt, ap);
+    va_end(ap);
+}
 
 int CSensorPhalanx::Command(int c)
 {

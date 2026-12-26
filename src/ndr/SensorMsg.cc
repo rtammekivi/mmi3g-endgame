@@ -1,4 +1,5 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZN8CNmeaOutC1Ev=0x0807c62c */
 #include <string.h>
 #include "tokenizer.h"
 
@@ -30,8 +31,13 @@ void sensorMsgSwap(SensorMsg *m) __asm__("FUN_0807c63c");
 
 class CNmeaOut {
 public:
+    CNmeaOut();
     int Read(CTokenizer *t, SensorMsg *m, int *len) __asm__("FUN_0807cba4");
 };
+
+CNmeaOut::CNmeaOut()
+{
+}
 
 int CNmeaOut::Read(CTokenizer *t, SensorMsg *m, int *len)
 {
