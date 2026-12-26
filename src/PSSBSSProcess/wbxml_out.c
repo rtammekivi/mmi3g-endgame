@@ -1,6 +1,8 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 #include "wbxml.h"
 
+unsigned char bt_os_strcmp(const char *a, const char *b) __asm__("FUN_081d5c94");
+
 void wbxml_OutInit(struct wbxml_tag *tags, void *ctx, void (*fn)(unsigned char)) __asm__("FUN_080da264");
 void wbxml_OutInit(struct wbxml_tag *tags, void *ctx, void (*fn)(unsigned char))
 {
@@ -265,4 +267,244 @@ void wbxml_InExt(void)
         wbxml_g.sub->type = 7;
         break;
     }
+}
+
+static __inline__ unsigned int wbxml_Min(unsigned int a, unsigned int b)
+{
+    return a <= b ? a : b;
+}
+
+unsigned short wbxml_InFeed(char *data, unsigned short len) __asm__("FUN_080da84c");
+unsigned short wbxml_InFeed(char *data, unsigned short len)
+{
+    wbxml_g.sub->in = data;
+    wbxml_g.sub->left = len;
+    wbxml_g.sub->flags |= 1;
+    wbxml_g.sub->flags &= ~4;
+    while (wbxml_g.sub->left != 0) {
+        if (wbxml_g.sub->type == 7) {
+            wbxml_g.sub->type = 8;
+            wbxml_g.sub->tag = *wbxml_g.sub->in++;
+            wbxml_g.sub->left--;
+            switch (wbxml_g.sub->tag) {
+            case 0:
+            case 3:
+                break;
+            case 1:
+                wbxml_g.sub->type = 7;
+                if (wbxml_g.sub->attr == 1) {
+                    wbxml_g.sub->attr = 0;
+                    if (wbxml_OutPeek() == 0x43) {
+                        wbxml_OutPop();
+                        wbxml_g.sub->fn(9);
+                        break;
+                    }
+                    if (wbxml_OutPeek() & 0x40)
+                        break;
+                }
+                wbxml_g.sub->fn(3);
+                wbxml_OutPop();
+                break;
+            case 0x43:
+                if (wbxml_OutPush()) {
+                    wbxml_g.sub->fn(8);
+                    wbxml_g.sub->type = 7;
+                    wbxml_g.sub->attr = 1;
+                }
+                break;
+            case 0xc3:
+                wbxml_g.sub->flags &= ~2;
+            case 2:
+            case 4:
+            case 0x44:
+            case 0x83:
+            case 0x84:
+            case 0xc4:
+                wbxml_g.sub->val = 0;
+                break;
+            default:
+                if ((wbxml_g.sub->tag & 0xc0) && (wbxml_g.sub->tag & 63) <= 2)
+                    wbxml_InExt();
+                else
+                    wbxml_OutStartTag();
+                break;
+            }
+        } else if (wbxml_g.sub->type == 8) {
+            switch (wbxml_g.sub->tag) {
+            case 3:
+                wbxml_g.sub->str.len = wbxml_g.sub->left;
+                wbxml_g.sub->str.data = wbxml_g.sub->in;
+                wbxml_g.sub->str.type = 4;
+                while (wbxml_g.sub->left != 0) {
+                    wbxml_g.sub->left--;
+                    if ((unsigned char)*wbxml_g.sub->in++ == wbxml_g.sub->term) {
+                        wbxml_g.sub->type = 7;
+                        break;
+                    }
+                }
+                wbxml_g.sub->str.len -= wbxml_g.sub->left;
+                if (wbxml_g.sub->attr == 0)
+                    wbxml_g.sub->fn(2);
+                break;
+            case 0x83:
+                if (wbxml_InMbUInt() == 1) {
+                    unsigned char *p = (unsigned char *)wbxml_g.sub->buf + wbxml_g.sub->val;
+
+                    wbxml_g.sub->str.data = (char *)p;
+                    wbxml_g.sub->str.len = 1;
+                    wbxml_g.sub->str.type = 4;
+                    while (*p++ != wbxml_g.sub->term)
+                        wbxml_g.sub->str.len++;
+                    if (wbxml_g.sub->attr == 0)
+                        wbxml_g.sub->fn(2);
+                }
+                break;
+            case 4:
+            case 0x44:
+            case 0x84:
+            case 0xc4:
+                if (wbxml_InMbUInt() == 1) {
+                    struct wbxml_sub *s = wbxml_g.sub;
+                    unsigned char page;
+                    int i;
+
+                    if (s->buf != 0 && s->val <= s->bufLen && s->attr == 0) {
+                        page = s->page | 32;
+                        i = 0;
+                        goto test;
+                    } else {
+                        s->type = 9;
+                        break;
+                    }
+                    do {
+                        if (wbxml_g.sub->tags[i].page == page
+                            && bt_os_strcmp(wbxml_g.sub->tags[i].name, (char *)wbxml_g.sub->buf + wbxml_g.sub->val) == 0) {
+                            wbxml_g.sub->tag = wbxml_g.sub->tags[i].tag | (wbxml_g.sub->tag & 0xc0);
+                            break;
+                        }
+                        i++;
+test:
+                        ;
+                    } while (wbxml_g.sub->tags[i].page != 0);
+                    wbxml_OutStartTag();
+                }
+                break;
+            case 0xc3:
+            {
+                unsigned short n;
+
+                if (!(wbxml_g.sub->flags & 2)) {
+                    if (wbxml_InMbUInt() == 0)
+                        break;
+                    wbxml_g.sub->flags |= 2;
+                }
+                n = wbxml_Min(wbxml_g.sub->left, wbxml_g.sub->val);
+                if (n != 0) {
+                    wbxml_g.sub->str.len = n;
+                    wbxml_g.sub->str.data = wbxml_g.sub->in;
+                    wbxml_g.sub->str.type = 3;
+                    wbxml_g.sub->in += n;
+                    wbxml_g.sub->left -= n;
+                    wbxml_g.sub->val -= n;
+                    if (wbxml_g.sub->attr == 0)
+                        wbxml_g.sub->fn(2);
+                }
+                if (wbxml_g.sub->val == 0)
+                    wbxml_g.sub->type = 7;
+                else
+                    wbxml_g.sub->type = 8;
+                break;
+            }
+            case 2:
+                if (wbxml_InMbUInt() == 1)
+                    wbxml_g.sub->fn(10);
+                break;
+            case 0:
+                wbxml_g.sub->tag = *wbxml_g.sub->in++;
+                wbxml_g.sub->left--;
+                if (wbxml_g.sub->attr == 0)
+                    wbxml_g.sub->page = wbxml_g.sub->tag;
+                wbxml_g.sub->type = 7;
+                break;
+            default:
+                wbxml_InExt();
+                break;
+            }
+        } else if (wbxml_g.sub->type == 9) {
+            wbxml_g.sub->flags |= 4;
+        } else {
+            switch (wbxml_g.sub->type) {
+            case 1:
+                wbxml_g.sub->tag = *wbxml_g.sub->in++;
+                wbxml_g.sub->left--;
+                if ((wbxml_g.sub->tag >> 4) != 0)
+                    goto fail;
+                if (wbxml_g.sub->tag > 1) {
+                    wbxml_g.sub->type = 2;
+                    wbxml_g.sub->val = 0;
+                }
+                break;
+            case 2:
+                wbxml_g.sub->tag = *wbxml_g.sub->in;
+                wbxml_g.sub->type = 3;
+                if (wbxml_g.sub->tag == 0) {
+                    wbxml_g.sub->in++;
+                    wbxml_g.sub->left--;
+                }
+            case 3:
+                if (wbxml_InMbUInt()) {
+                    wbxml_g.sub->type = 4;
+                    wbxml_g.sub->val = 0;
+                }
+                break;
+            case 4:
+                if (wbxml_InMbUInt()) {
+                    if (wbxml_g.sub->val != 106 && wbxml_g.sub->val != 3)
+                        goto fail;
+                    wbxml_g.sub->term = 0;
+                    wbxml_g.sub->type = 5;
+                    wbxml_g.sub->val = 0;
+                }
+                break;
+            case 5:
+                if (!wbxml_InMbUInt())
+                    break;
+            case 6:
+                if (wbxml_g.sub->buf == 0) {
+                    wbxml_g.sub->bufLen = 0;
+                    wbxml_g.sub->type = 6;
+                    if (wbxml_g.sub->val != 0) {
+                        if ((wbxml_g.sub->buf = internStarRec_PAL_malloc((unsigned short)wbxml_g.sub->val)) == 0) {
+                            wbxml_OutAbort();
+                            break;
+                        }
+                    }
+                }
+            {
+                unsigned short n;
+                char *p;
+
+                n = wbxml_Min(wbxml_g.sub->left, wbxml_g.sub->val);
+                p = (char *)wbxml_g.sub->buf + wbxml_g.sub->bufLen;
+                if (p != 0)
+                    FUN_081d5c38(p, wbxml_g.sub->in, n);
+                wbxml_g.sub->bufLen += n;
+                wbxml_g.sub->in += n;
+                wbxml_g.sub->val -= n;
+                wbxml_g.sub->left -= n;
+                if (wbxml_g.sub->val == 0)
+                    wbxml_g.sub->type = 7;
+                break;
+            }
+            default:
+fail:
+                wbxml_g.sub->type = 9;
+                break;
+            }
+        }
+        if (wbxml_g.sub->flags & 4)
+            break;
+    }
+    wbxml_g.sub->flags &= ~1;
+    return len - wbxml_g.sub->left;
 }

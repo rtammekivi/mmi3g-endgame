@@ -32,7 +32,8 @@ struct wbxml_in {
 struct wbxml_tag {
     unsigned char page;
     unsigned char tag;
-    char pad02[6];
+    char pad02[2];
+    const char *name;
 };
 
 struct wbxml_sub {
@@ -51,13 +52,15 @@ struct wbxml_sub {
     struct wbxml_in str;
     unsigned int val;
     unsigned char attr;
-    char pad31[3];
+    unsigned char term;
+    char pad32[2];
     unsigned char done;
     unsigned char curpage;
     unsigned short count;
     void *ctx;
     struct dl list;
-    char pad44[4];
+    unsigned short bufLen;
+    char pad46[2];
     void *buf;
     void (*fn)(unsigned char ev);
     struct wbxml_tag *tags;
@@ -115,12 +118,12 @@ struct wbxml_type {
 extern struct wbxml_type *wbxml_types[] __asm__("d_083a0848");
 
 struct wbxml_glob {
-    char pad00[36];
+    char pad000[0x8a0];
     struct wbxml *cur;
     struct wbxml_sub *sub;
 };
 
-extern struct wbxml_glob wbxml_g __asm__("d_083d4dcc");
+extern struct wbxml_glob wbxml_g __asm__("d_083d4550");
 
 struct wbxml *wbxml_SetCurrent(struct wbxml *t) __asm__("FUN_080c6fc8");
 void wbxml_Init(struct wbxml *t, unsigned char type, void (*cb)(struct wbxml_ev *)) __asm__("FUN_080c6fe8");
