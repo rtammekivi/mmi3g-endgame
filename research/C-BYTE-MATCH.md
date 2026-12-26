@@ -13410,3 +13410,16 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **A weak vtable next to a global destructor**: the destructor is pure virtual with a body, so the class has no key
   function; its vtable slots are `__cxa_pure_virtual`.
 - **`for (i = c ? a : 1; --i >= 0;)`** and `(c ? a : 1) - 1` with `i >= 0; --i` differ in the registers of the `?:`.
+- **A parked draft a sweep has been over**: strip its empty `__asm__` lines, `volatile`s, extra `-f` flags and `(unsigned)r >> 31`
+  macros first, put back the matched siblings' `bool NV_FAILED(int r) { return r < 0; }`, then compare with an alignment-robust diff
+  that marks "other instruction" and "other register only" apart. io-media-nvidia's PS parser `Process` and `SeekTime`
+  (1127 and 1529 halfwords, hard-parked) fell to under 300 with that and a few wrong operands put right.
+- **`shld #-31` sign tests in some places and `cmp/pz` in others**: every test uses the same inline; the constant is shared from an
+  earlier test in the same cse path (`if (NV_FAILED(x194)) return x194;`), so a plain `x < 0` there changes a later one.
+- **Registers differ from some point on with the same instructions**: `-frename-registers` hands them out in source block
+  order. The first wrong pick can sit in a block that is laid out far below, so look for the first differing block in the
+  source, not in the listing. Swapping two stores there (`start = ..; end = sz;`) took `SeekTime` from 225 to 0.
+- **`bt near; bra epilogue` on an error return** where ours has the whole epilogue inline is a conditional jump to a far
+  epilogue: the test's branch is predicted not taken. `__builtin_expect(test, 0)` on the last operand of the `&&` only (on
+  the whole condition it is folded into one value).
+- **64-bit `addc` operand order** follows the source (`n + pos > size`, `b * (t - time)`), and picks the registers of the block.

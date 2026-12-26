@@ -18,7 +18,7 @@ that drops one added asm line or adds/drops one `__builtin_expect` (both alterna
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
 `nv_dir_next_entry.cc` 422, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 572,
-`nv_ts_parser_pmt.cc` 1482, `nv_mpeg_ps_parser_seek_time.cc` 1529,
+`nv_ts_parser_pmt.cc` 1482,
 `nv_h264_dblk_bs.cc` 1682, `nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-10 fewer in
 nineteen others; a swap sweep in between (no call statement moved) took `nv_gdc_frame_i16.cc` from 586. A
 `"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
@@ -828,13 +828,7 @@ they wait for a separate agent with a fresh approach.
   sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap and flip sweeps: `nv_es_probe.cc` 394 to 357.
   hp12: `"+r"` launders of `trk` and `slot`, 276 to 257 ld.py lines.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
-  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked:
-  **Hard-parked.** Rounds h2, h4, h8, hp27. `FUN_081235e0` (time seek: rate estimate, coarse sink seek, then Process loops stepping back and forward until
-  the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): ~58% normalized (1559 after `end` operand flips). The original spills `this`, `a` and `t` to
-  @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14
-  (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
-  original. Swap and flip sweeps: `nv_mpeg_ps_parser_seek_time.cc` 1558 to 1554.
-  hp27: strict aliasing is 1529 (from 1524); a virtual base on `CNvMpegPsParser` or a pad of `NvPsFlags`, strict or not, stays 1524.
+  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each), all in C.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`): Feed (`nv_ps_stream_feed.cc`)
   is `void` and takes the caller's `(long long off, void *cur, int seq)` (the process draft's prototype) for the
   stack arguments, stored `need, seq, off, cur, buf, size`, with `if (!mode) Parse(); else ParseBuffered();`.
