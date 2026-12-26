@@ -869,13 +869,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   buffer, length, counter, period) that delta-codes each log stream against the previous one. `drCoreRun`
   (0x8081658, `LogStream` from `logstream.c`) 168 of 256: the header length is set as `n = 2; if (nbits == 7) n =
   1;` and `bitPut`'s address stays in r13, ours r11; `?:`, `2 - (nbits == 7)` and `if`/`else` forms tried.
-- The multicore console helpers at 0x80898c8-0x8089c1c (draft `src/ndr/park/multicore.c`) look like C: the
-  `&&`/`||` tests come out as `movt`/`and`/`tst` without the `extu.b` C++ adds, while `crc16` (0x8089fdc) is C++ (no
-  `extu.w` of its `unsigned short` parameter). `aclineCommand` (0x80898c8): 20 of 174, the original copies
-  `"acline"` to its frame array before loading `"ackey"`, ours interleaves both copies; C and C++, `-fno-builtin`,
-  declaration orders and explicit sizes give the same 20. `waitInput` (0x8089c1c, `select` on the console and channel
-  fds): 92 of 160; the original reloads the `consoleFd` address after `select` where ours keeps it in r11.
-  slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
 - `COperator` (`CDiagState.cc`, vtable 0x8097af8, a `CComponent`) evaluates an operator list: operands and
   operator codes in `mArgs` (+108, an operator is the object itself with the code as key), the operand stack
   `mStack` (+0x88); slot 32 (0x80883f8) dispatches a code to the operator slots 33-37 (`opAnd`...). `notify`
