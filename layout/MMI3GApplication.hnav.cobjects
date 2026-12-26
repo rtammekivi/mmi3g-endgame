@@ -3599,6 +3599,7 @@ split src/MMI3GApplication/swdl/CASWDLSendDlModeList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppListUnfinishedDL.cc
 split src/MMI3GApplication/swdl/CASWDLCrc.cc
+split src/MMI3GApplication/swdl/CASWDLCrc_byte.cc
 split src/MMI3GApplication/swdl/IASWDLDeviceInfo.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThreadCheck.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThreadWrite.cc
@@ -6306,6 +6307,7 @@ split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_street.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_createRanking.cc
 split src/MMI3GApplication/lwt/CVidSearch_find.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_describe.cc
+split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_houseNumber.cc
 split src/MMI3GApplication/lwt/CLwtPoiRouteSearcher_search.cc
 split src/MMI3GApplication/lwt/CLwtPoiDatabase_openTile.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller_build.cc
@@ -9312,6 +9314,7 @@ split src/MMI3GApplication/hb/CHBAbort.cc
 split src/MMI3GApplication/hb/CHBHeapCheck.cc
 split src/MMI3GApplication/hb/CHBHeap.cc
 split src/MMI3GApplication/hb/CHBListStream.cc
+split src/MMI3GApplication/hb/CHBCrc.cc
 split src/MMI3GApplication/most/CHBMOSTManager.cc
 split src/MMI3GApplication/most/CHBMOSTDeviceRegistry.cc
 split src/MMI3GApplication/most/CHBMMIStorage.cc
@@ -10927,6 +10930,7 @@ split src/MMI3GApplication/mapviewer/CGGRLight.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_draw.cc
+split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_drawFill.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_shadow.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygon_outline.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_drawOverlays.cc
@@ -11027,6 +11031,7 @@ split src/MMI3GApplication/nav/mostClearStations.c
 split src/MMI3GApplication/lwt/CLwtSpellSearch_add.cc
 split src/MMI3GApplication/nav/mmi_most_setposition.c
 09398b3c src/MMI3GApplication/nav/mostVersionText.c .rodata=09a21318
+09395338 src/MMI3GApplication/nav/mostHandleLine.c .rodata=09a2029c
 split src/MMI3GApplication/nav/CMostTrail.cc
 split src/MMI3GApplication/nav/mmi_most_mainloop.c
 split src/MMI3GApplication/nav/gra_iz.cc
@@ -11141,6 +11146,7 @@ split src/MMI3GApplication/nav/CStreamData_sections.cc
 split src/MMI3GApplication/nav/CTaggedBlock.cc
 split src/MMI3GApplication/nav/dataBuffer.c
 split src/MMI3GApplication/nav/mostCriterion.c
+split src/MMI3GApplication/nav/mostDebugText.c
 split src/MMI3GApplication/nav/mostParserCalls.cc
 split src/MMI3GApplication/nav/mostPositionList.cc
 split src/MMI3GApplication/nav/mostScreenLookup.cc

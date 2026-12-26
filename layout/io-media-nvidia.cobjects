@@ -12,6 +12,7 @@
 0804c424 src/io-media-nvidia/mixer_io.cc
 0804d034 src/io-media-nvidia/mixer_graph.cc
 0804dfa0 src/io-media-nvidia/mixer_play.cc
+081abf80 src/io-media-nvidia/nv_ts_parser_input.cc .gcc_except_table=0837d586
 081d3760 src/io-media-nvidia/nv_h264p_luma_nbr.cc
 081da200 src/io-media-nvidia/nv_h264_cabac_cbf_luma.cc
 08250600 src/io-media-nvidia/nv_vp1_dec_p.cc
@@ -1891,6 +1892,7 @@
 081e2fe0 src/io-media-nvidia/nv_h264_direct_spatial.cc
 081e32c0 src/io-media-nvidia/nv_h264_min_positive.cc
 081e3660 src/io-media-nvidia/nv_h264_decode_c_refidx.cc
+081e3320 src/io-media-nvidia/nv_h264_direct_temporal.cc
 081e37c0 src/io-media-nvidia/nv_h264_pred_mv.cc
 081e3aa0 src/io-media-nvidia/nv_h264_mvpred.cc
 081e4540 src/io-media-nvidia/nv_h264_nbr_ab.cc

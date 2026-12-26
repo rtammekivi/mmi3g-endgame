@@ -7,6 +7,57 @@ template <> CHBList<unsigned>::~CHBList();
 template <> CHBList<unsigned> &CHBList<unsigned>::operator=(const CHBList<unsigned> &other);
 template <> void CHBList<unsigned>::append(const unsigned &value);
 
+extern const char s_addObject[] __asm__("s_093ea428");
+extern const CHBTraceInfo traceCGMapViewerAppDbgMsg __asm__("d_09a6cbf4");
+
+CHBList<unsigned> CGMapViewerApp::updatePersonalDestList(const unsigned &mode, const CHBList<CGMapRestrictionInfo> &infos)
+{
+    CHBTrace trace(&traceCGMapViewerAppDbgMsg);
+    CHBList<unsigned> ids;
+    CGMapRestrictionInfo info;
+    int i;
+    int isNewList = mode == 3;
+    int isFirstList = mode == 1;
+    if (isNewList | isFirstList)
+        m_personalDestinations.clear();
+    if (mode <= 1) {
+        for (i = 0; i < infos.count(); i++) {
+            const CGMapRestrictionInfo &entry = infos[i];
+            info = entry;
+            int index = indexOf(m_personalDestinations, info);
+            bool isAdded = info.m_type != 5 & index == -1;
+            if (isAdded) {
+                if (info.m_id == -1) {
+                    if (m_lastDestinationId < 0xfffffffe)
+                        m_lastDestinationId++;
+                    else
+                        m_lastDestinationId = 0;
+                    info.m_id = m_lastDestinationId;
+                }
+                if (trace.isEnabled(64))
+                    trace.debug(s_addObject, info.m_type, info.m_id);
+                m_personalDestinations.append(info);
+            } else if (bool isKnown = info.m_type != 5 & index != -1)
+                info.m_id = m_personalDestinations[index].m_id;
+            ids.append(info.m_id);
+        }
+    }
+    if (mode == 2) {
+        for (i = infos.count(); i > 0;) {
+            i--;
+            info = infos[i];
+            for (int j = m_personalDestinations.count(); j > 0;) {
+                j--;
+                if (info.m_id == m_personalDestinations[j].m_id) {
+                    m_personalDestinations.remove(j, j);
+                    break;
+                }
+            }
+        }
+    }
+    return ids;
+}
+
 void CGMapViewerApp::requestPersonalDestList(const unsigned &mode, const CHBList<CGMapRestrictionInfo> &infos)
 {
     CHBList<unsigned> ids;

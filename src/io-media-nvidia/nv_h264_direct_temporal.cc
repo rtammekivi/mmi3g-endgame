@@ -73,6 +73,34 @@ static inline int gt_clip(int lo, int hi, int x)
     return x < lo ? lo : x > hi ? hi : x;
 }
 
+static inline int gt_abs(int x)
+{
+    return x < 0 ? -x : x;
+}
+
+static inline int gt_scale(int d, int v)
+{
+    return (d * v + 128) >> 8;
+}
+
+static inline bool gt_is_field(gt_slice *s)
+{
+    return s->mbaff_off == 0 && s->sub.cur->field;
+}
+
+static inline bool gt_is_frame(gt_slice *s)
+{
+    return s->mbaff_off == 0 && !s->sub.cur->field;
+}
+
+static inline void gt_adjust(gt_mv *m, int mode)
+{
+    if (mode == 1)
+        m->y /= 2;
+    else if (mode == 2)
+        m->y *= 2;
+}
+
 void gt_temporal(gt_slice *s, int a, int b, int *mv, int *ref, int *pred) __asm__("FUN_081e3320");
 void gt_temporal(gt_slice *s, int a, int b, int *mv, int *ref, int *pred)
 {
@@ -84,40 +112,37 @@ void gt_temporal(gt_slice *s, int a, int b, int *mv, int *ref, int *pred)
     gt_ref col;
     gt_colocated(s, a, b, &col, &blk, &mvc, &rc, &mode, &k);
     int r = rc >= 0 ? gt_ref_index(s, rc, mode, &k) : 0;
-    if (mode == 1)
-        mvc.y /= 2;
-    else if (mode == 2)
-        mvc.y *= 2;
-    int cur, cpar;
+    gt_adjust(&mvc, mode);
+    int cur, par;
     gt_ref r1, r0;
-    if (s->mbaff_off == 0 && s->sub.cur->field) {
+    if (gt_is_field(s)) {
         cur = s->dec->Poc();
+        int bottom = s->sub.idx & 1;
+        par = bottom % 2;
         r1.pic = s->ref[1][0].pic;
-        cpar = s->sub.idx & 1;
-        __asm__ ("" : : "r" (&mvc));
-        r1.par = cpar;
+        r1.par = bottom;
         r0.pic = s->ref[0][r / 2].pic;
-        if (!(r & 1))
-            r0.par = cpar;
+        if ((r & 1) == 0)
+            r0.par = bottom;
         else
             r0.par = (s->sub.idx ^ 1) & 1;
     } else {
         cur = s->dec->Poc();
-        cpar = s->bottom;
+        par = s->bottom;
         r1 = s->ref[1][0];
         r0 = s->ref[0][r];
     }
     int p0;
-    if (s->mbaff_off == 0 && !s->sub.cur->field) {
-        cpar = s->dec->FramePoc(cur);
+    if (gt_is_frame(s)) {
+        par = s->dec->FramePoc(cur);
         cur = s->dec->FramePoc(r1.pic);
         p0 = s->dec->FramePoc(r0.pic);
     } else {
-        cpar = s->dec->FieldPoc(cur, cpar != 0);
+        par = s->dec->FieldPoc(cur, par != 0);
         cur = s->dec->FieldPoc(r1.pic, r1.par != 0);
         p0 = s->dec->FieldPoc(r0.pic, r0.par != 0);
     }
-    int pc = cpar;
+    int pc = par;
     int p1 = cur;
     if (s->dec->IsLong(r0.pic, r0.par != 0) || p1 == p0) {
         mv[0] = mvc.x;
@@ -127,12 +152,10 @@ void gt_temporal(gt_slice *s, int a, int b, int *mv, int *ref, int *pred)
     } else {
         int td = gt_clip(-128, 127, p1 - p0);
         int tb = gt_clip(-128, 127, pc - p0);
-        int h = td / 2;
-        __asm__ volatile ("" : : "r" (td));
-        int tx = (16384 + (h < 0 ? -h : h)) / td;
+        int tx = (16384 + gt_abs(td / 2)) / td;
         int dsf = gt_clip(-1024, 1023, (tb * tx + 32) >> 6);
-        mv[0] = (dsf * mvc.x + 128) >> 8;
-        mv[1] = (dsf * mvc.y + 128) >> 8;
+        mv[0] = gt_scale(dsf, mvc.x);
+        mv[1] = gt_scale(dsf, mvc.y);
         mv[2] = mv[0] - mvc.x;
         mv[3] = mv[1] - mvc.y;
     }
