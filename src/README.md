@@ -75,3 +75,4 @@
 - `dev-videoctrl`: video input resource manager
 - `eject-cd`: CD tray eject command
 - `PrintTime`: boot-time stamp logger
+- `ircCtrl`: infotainment recorder command line client
