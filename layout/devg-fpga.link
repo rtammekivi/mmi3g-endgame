@@ -210,6 +210,7 @@ object vcap .text 00005f40 00006540
 object config .text 00006540 00006ca0 .rodata 0001634c 00016514 .data 00017d2c 00017d64
 object context .text 00006ca0 00007840
 object core .text 000082a0 00008c20 .rodata 00016514 000165bc
+object dmac .text 00008c20 000091a0 .rodata 000165bc 000165ec
 object engine2d .text 000091a0 00009a00
 object i2c .text 00009a00 00009a60
 object init .text 00009a60 0000a1c0 .rodata 000166ec 00016768
@@ -241,3 +242,4 @@ park clip_edge 0000c040 248
 park fpga_3d_draw_triangle
 park fpga_3d_draw_points
 park fpga_snapshot
+park fpga_dmac_transfer

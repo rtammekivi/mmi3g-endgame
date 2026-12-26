@@ -50,3 +50,6 @@ with firmware asm for what is not in C yet.
   register at each use. Loop forms, `float` locals and repeated conversions were tried.
 - `fpga_snapshot` (snapshot.c): 1272/1272 bytes: same instructions, but the initialisation of `draw` is scheduled in another
   order and the reload registers rotate from there to the end. About 130 orders of these assignments were tried.
+- `fpga_dmac_transfer` (dmac.c): 1268 for 1344 bytes. The original places the copy after the final return and keeps the
+  misalignment in a saved register. The copy as inline function with early returns or nested tests, the order of the offset
+  terms, of the tests for the one-block transfer and the forms of the idle test were tried.
