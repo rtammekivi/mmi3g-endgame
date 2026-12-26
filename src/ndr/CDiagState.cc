@@ -292,6 +292,12 @@ public:
     virtual void addOperand(CIOSObject *o) __asm__("FUN_08088c38");
     virtual void addOperator(int op) __asm__("FUN_08088c20");
     virtual CValue &evaluate(int op, CArgList *args) __asm__("FUN_080883f8");
+    virtual CValue &vAnd(CArgList *args);
+    virtual CValue &vOr(CArgList *args);
+    virtual CValue &vNot(CArgList *args);
+    virtual CValue &vSub(CArgList *args);
+    virtual CValue &vDiv(CArgList *args);
+    virtual CValue &vAbs(CArgList *args);
 
     CArgList mArgs;
     CArgList mStack;
@@ -320,4 +326,17 @@ void COperator::addOperand(CIOSObject *o)
 void COperator::addOperator(int op)
 {
     mArgs.add(op, this);
+}
+
+CValue &COperator::evaluate(int op, CArgList *args)
+{
+    switch (op) {
+    case 0x70090001: return vAnd(args);
+    case 0x70090002: return vOr(args);
+    case 0x70090003: return vNot(args);
+    case 0x70090005: return vSub(args);
+    case 0x70090007: return vDiv(args);
+    case 0x70090008: return vAbs(args);
+    default: return (*(CIOSErrorObject *)&errorObject).CIOSErrorObject::value(-1);
+    }
 }

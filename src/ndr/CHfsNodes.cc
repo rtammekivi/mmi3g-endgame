@@ -185,6 +185,16 @@ CIDNode *CIDNodeList::find(int id)
     return n;
 }
 
+CIDNode *CIDNodeList::add(int id, const NodeInfo &info, int b)
+{
+    CIDNode *n = find(id);
+    if (n != 0)
+        return n;
+    mHead = new CIDNode(id, mHead, info, b);
+    mCount++;
+    return mHead;
+}
+
 CIDNode *CIDNodeList::at(int i)
 {
     if (i < 0 || i > mCount)
@@ -405,6 +415,61 @@ int CDirNode::v4()
 CNode *CDirNode::v5()
 {
     return 0;
+}
+
+static inline int isAlpha(const char *p)
+{
+    return (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z');
+}
+
+const char *CDirNode::segment(const char *src, char *dst, int max)
+{
+    if (src == 0)
+        return 0;
+    if (dst == 0)
+        return 0;
+    if (max <= 0)
+        return 0;
+    const char *p = src;
+    int i = 0;
+    while (isAlpha(p) || (*p >= '0' && *p <= '9') || *p == '_' || *p == '$') {
+        if (i < max - 1)
+            dst[i++] = *p;
+        p++;
+    }
+    dst[i] = 0;
+    return p;
+}
+
+int CDirNode::insert(int id, const char *path, const NodeInfo &info, int b)
+{
+    char name[256];
+    const char *p = segment(path, name, 256);
+    if (p == 0)
+        return 0;
+    CNode *c = child(name);
+    if (c == 0) {
+        int ino = mId;
+        CNode *node;
+        if (*p == '/') {
+            CDirNode *d = new CDirNode(ino);
+            d->insert(id, p + 1, info, b);
+            node = d;
+        } else {
+            CIDNode *n = CIDNodeList::instance()->add(id, info, b);
+            if (n == 0)
+                return 0;
+            ino = id;
+            node = n;
+        }
+        mEntries = new CDirEntry(name, node, mEntries, ino);
+        mCount++;
+        return 1;
+    }
+    CDirNode *d = (CDirNode *)c->v4();
+    if (d == 0)
+        return 0;
+    return d->insert(id, p + 1, info, b);
 }
 
 HfsAttr *CDirNode::add(const char *name, int noFlags)

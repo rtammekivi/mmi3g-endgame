@@ -178,3 +178,41 @@ int CWheelSensor::Check(const WheelIn *d)
     }
     return 0;
 }
+
+int CWheelSensor::CheckAxes()
+{
+    bool a = mCt0 != mCt2_0;
+    bool b = mCt1 != mCt2_1;
+    bool c = mCt2 != mCt2_2 && mCt3 != mCt2_3;
+    if (m08 == 0 && a)
+        m08 = 1;
+    if (mAxis2 < 100 && b) {
+        if ((gSenCfg.mWheelFlags >> 1) & 1) {
+            mAxis2 += 5;
+        } else if (mCt1 == 0) {
+            mCt1 = 0;
+            mCt2_1 = 0;
+        } else {
+            senTrace(senTracer(), 5, "Second wheel data: w1ct:%d; w2ct:%d; w3ct:%d; w4ct:%d\n", mCt0, mCt1, mCt2, mCt3);
+            return 0;
+        }
+    } else if (a && mAxis2 > 0 && ((gSenCfg.mWheelFlags >> 1) & 1)) {
+        if (--mAxis2 == 0)
+            senTrace(senTracer(), 3, "Missing second wheel data");
+    }
+    if (mAxis3 < 100 && c) {
+        if ((gSenCfg.mWheelFlags >> 2) & 1) {
+            mAxis3 += 5;
+        } else if (mCt2 == 0 && mCt3 == 0) {
+            mCt2_2 = mCt2 = 0;
+            mCt2_3 = mCt3 = 0;
+        } else {
+            senTrace(senTracer(), 5, "Second axis data: w1ct:%d; w2ct:%d; w3ct:%d; w4ct:%d\n", mCt0, mCt1, mCt2, mCt3);
+            return 0;
+        }
+    } else if (a && mAxis3 > 0 && ((gSenCfg.mWheelFlags >> 2) & 1)) {
+        if (--mAxis3 == 0)
+            senTrace(senTracer(), 3, "Missing second axis data");
+    }
+    return 1;
+}
