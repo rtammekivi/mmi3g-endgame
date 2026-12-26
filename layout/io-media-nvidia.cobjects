@@ -2365,6 +2365,7 @@
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
 08252f20 src/io-media-nvidia/nv_gdc_frame_i16.cc
 08253500 src/io-media-nvidia/nv_gdc_frame_i4.cc
+082541c0 src/io-media-nvidia/nv_gdc_frame_d.cc
 082552c0 src/io-media-nvidia/nv_gdc_mem_flush.cc
 08255400 src/io-media-nvidia/nv_gdc_mem.cc
 082555a0 src/io-media-nvidia/nv_ddsp_resid.cc

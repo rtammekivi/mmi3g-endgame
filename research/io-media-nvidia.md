@@ -2391,14 +2391,6 @@ they wait for a separate agent with a fresh approach.
   i8 is the shape only: `k` lands one slot low.
   Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
   hp12: i8 without the `y` launder 367 to 362.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
-  and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
-  residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
-  match the original; the frame is 0x574 against 0x570. The original's slots: `g`, the 8x8 row counter, `k`, the
-  chroma block counter, one counter shared by the luma 4x4, 8x8 block and chroma sub-block loops, then the
-  hoisted `g->q` and local-array addresses (`cout`, `c0`, `p1`, `c1`), so `int r, k, c, i;` at the top. Left:
-  ours keeps that shared counter and the row counter in registers and spills the coefficient buffer addresses
-  instead, so registers differ throughout (sd 759 lines). Swap and flip sweeps: `nv_gdc_frame_d.cc` 2008 to 1413.
 - The asm at 0x8288860..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
   helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
   `nv_pred4.cc`, `nv_pred4_vertical_left4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read

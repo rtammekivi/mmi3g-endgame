@@ -13453,3 +13453,14 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **`mov.b @p+` where the original computes `p + 1` first** in `a[0] | a[1] | ..`: assign the OR to an `unsigned char`.
 - **Two variables swap registers across the function**: read global allocation's real priorities from the unmodified `cc1plus` in gdb
   (`allocno[]` after the sort); `continue` against `if/else` in a loop changes block frequencies and with them the order.
+- **Two similar `switch` cases are cross-jumped far more in ours than in the original**: the cases differ in something real. Compare
+  the original's two tails side by side (`nv_gdc_frame_d.cc`: the second list predicts into its own buffers).
+- **Which counter a loop's stepped pointers belong to** shows in the order of the increments at the loop's end: loop.c puts all of
+  a counter's pointers at its increment, in one run. Pointers stepped before `d += stride` with `r++` last mean their own counter
+  (`n += 8;` first in the body), not `s[r * 8]`; one stepped last has another (`o += 16`).
+- **A reload base (`mov.w #K,rX; add r15,rX`) shared by two slots** means the insn that set it up comes first in the insn stream,
+  whatever sched2 shows. A value inherited by one arm only means that arm follows the test in the source (`if (dc) .. else ..`).
+- **A row pointer's copy taken inside the row** (`mov r4,r3` after element 0): element 0 is `p[o]`, then `t = p + o` serves 1..7.
+- **Order of a member's load and an index's shift** in `g->slc->dc[c]`: a local for `g->slc` puts the load first.
+- **Registers differ in a loop's setup and its last block only**: permute the declarations just ahead of the loop (counters, row
+  pointer, `stride`, destination).
