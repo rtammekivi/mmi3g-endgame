@@ -935,16 +935,17 @@ they wait for a separate agent with a fresh approach.
   @4/@8. No single `-f` flag, other case orders, a `tloc` temporary for `Time()` (gives `r` r12 but shifts the
   rest) or an `unsigned long long` product help.
   hp12: `long size` (alias set), `end <= cur`, launders of `cur` and `state`, 464 to 437 ld.py lines.
-  **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10. `FUN_08125820` (Parse, the `mode == 0` path of Feed: TS check, Sync, pack/system/audio/video start codes,
-  `park/nv_ps_stream_parse_direct.cc`): 175 of 592 halfwords (258 without pins), block layout and jump table match. Needs
-  `NV_FAILED(r)` as `__builtin_expect`-free `(unsigned)(r) >> 31` (the hoisted `-31` in r8) and
-  `!NV_SUCCEEDED(r)` with `__builtin_expect(~(unsigned)(r) >> 31, 1)` for Sync (`not; cmp/pz`, failure out of
-  line), and the audio BE32 read as an inline `Read32(p, &x168)` with an expected-false `p + 4 > end`. Left: `r`
-  takes r0 and pushes the return pseudo to r1 (`mov r1,r0` before the epilogue; the original copies the
-  SystemHeader result to r2 and returns in r0); a separate variable for that result doesn't help. The `code ==
-  0x1ba` load goes to r14 against r4, and the audio/video blocks' zero/one constants and `x12`/`x20` stores are
-  scheduled differently. Greedy hard-register occupation pins (r0, r3, r2, r8, r11 dummies) take it to 175; a
-  separate `SystemHeader` result pinned to r0 or laundered before the return costs 9.
+  **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, neon4. `FUN_08125820` (Parse, the `mode == 0` path of Feed: TS check, Sync, pack/system/audio/video start codes,
+  `park/nv_ps_stream_parse_direct.cc`): 153 of 592 halfwords (first at +0xee, zero asms/volatiles; was 164 with pins
+  and 258 without), block layout and jump table match. Wrapping the body in `if (NV_SUCCEEDED(Sync())) { ... } else
+  { x0 += end - start; end = start; cur = start; } return 0;`, scoping `int r = SystemHeader()` inside `case 0x1bb`
+  (fixes the return pseudo to r0 and drops `mov r1,r0` in the epilogue), merging `PackHeader() || Find()`, fixing
+  the audio shift-before-multiply (`x168 = (x168 >> 14) & 0x3ffff; limit = x168 * 400;`), and ordering video
+  `x16/x20/x12` and `x168/limit` before `x144/state` match 0x8125820..0x812590d, the 0x1ba helper, the epilogue
+  and the TS check block byte-for-byte. Ruled out: all 24 switch-case permutations (ba/bd/bb/b3 gives 153), void
+  owner vtable methods, enum/long field types, single `-fno-*` flags, `unsigned long long x0`. Left: regrename
+  visits `x0 += cur - start` + `if (mode && !x0e8)` at the end of the switch instead of right after `case 0x1ba`,
+  shifting the callee-saved rename ticks (`r12`/`r13`/`r14`/`r8`) in `case 0x1bb`, `case 0x1bd` and `case 0x1b3`.
   Swap and flip sweeps: `nv_ps_stream_pes.cc` 480 to 417.
   Swap and flip sweeps: `nv_ps_stream_parse_buffered.cc` 515 to 513.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
