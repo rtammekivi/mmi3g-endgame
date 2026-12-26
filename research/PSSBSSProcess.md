@@ -540,12 +540,6 @@ it scored nothing; it was not started this round.
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- **Hard-parked.** Rounds pss-r3d, a29, a30, a31. WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
-  out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
-  `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
-  built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
-  other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
-  are `{page, tag, pad[2], const char *name}`.
 - **Hard-parked.** Rounds a2, a6, a16, a17, a19, a28, a29, a30, a31, a33, a34, a35, a36, a37, a38, a39, a40, a43. AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -1026,8 +1020,5 @@ it scored nothing; it was not started this round.
   `result` variable did not move it, the case bodies are still in Ghidra order.
 - 08081380 (Ghidra flow with offset accessor macros, C in out/wip/ns6/d08081380.c): 1861 aligned lines differ; frame 0x2b8 against
   the original 0x2a8, a pinned `result` variable did not change it.
-- 080c5048 (smlc_OnItem state machine, Ghidra flow with the RAM globals as offsets from two base symbols, C in out/wip/ns6/g4.c):
-  664 aligned lines differ; the original keeps `0x83d4550` in r9, the zero result in r8 and `uVar11` in r12 (pinning the last
-  two is 677), the shared tails are still Ghidra's gotos.
 - 0809c2c4 (VCardDyn export state machine, Ghidra flow, C in out/wip/ns6/p9c2c4b.c): 1474 aligned lines differ (1640 raw) with
   `register int iVar6 __asm__("r11")` and `iVar5` in r9; frame 92 against the original's 96.

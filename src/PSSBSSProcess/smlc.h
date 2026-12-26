@@ -88,13 +88,28 @@ struct smlc_dev {
     struct smlc_metInf *meta;
 };
 
+struct smlc_cmdRef {
+    char id[8];
+    unsigned short status;
+    int sent;
+};
+
+struct smlc_cmdList {
+    unsigned short n;
+    struct smlc_cmdRef *refs;
+    unsigned short status;
+};
+
 struct smlc_cfg {
-    char pad00[8];
+    struct smlc_cfg *next;
+    struct smlc_cfg *prev;
     const char *verDTD;
     const char *verProto;
     const char *srcUri;
     const char *srcName;
-    char pad18[0x24 - 0x18];
+    char pad18[0x1c - 0x18];
+    unsigned char type;
+    char pad1d[0x24 - 0x1d];
     const char *alertData;
     unsigned int alertNext;
     void *maxMsg;
@@ -102,8 +117,12 @@ struct smlc_cfg {
     unsigned int maxObjSize;
     int sharedMem;
     unsigned short lastCmdId;
-    char pad3e[0x84 - 0x3e];
+    char pad3e[0x60 - 0x3e];
+    struct smlc_cmdList copy;
+    struct smlc_cmdList add;
+    struct smlc_cmdList replace;
     unsigned short noMeta;
+    unsigned short itemCmdId;
 };
 
 struct smlc_cred {
@@ -161,6 +180,12 @@ struct smlc_doneEv {
     unsigned int result;
 };
 
+struct smlc_msgEv {
+    char pad00[8];
+    unsigned char id;
+    unsigned int max;
+};
+
 struct smlc_auth {
     char pad00[0x88];
     void *nonce;
@@ -212,6 +237,7 @@ struct smlc {
         struct smlc_op op;
         struct smlc_hdrEv hdrEv;
         struct smlc_doneEv done;
+        struct smlc_msgEv msgEv;
     };
     struct smlc_msg msg;
     char buf[0x60c - 0x20c];
@@ -221,7 +247,9 @@ struct smlc {
     void (*onItem)(void);
     struct smlc_auth *auth;
     struct smlc_cfg *cfg;
-    char pad630[0x78c - 0x630];
+    char pad630[0x638 - 0x630];
+    unsigned short refIdx;
+    char pad63a[0x78c - 0x63a];
     void *mapItem;
     unsigned char cmd;
     unsigned char cmdDone;
