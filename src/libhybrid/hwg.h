@@ -2,7 +2,7 @@
 #define HWG_H
 
 #include "a2dg.h"
-#include "hgl.h"
+#include "hglquad.h"
 
 typedef struct HWGRendererFunctions {
     void *(*create)(void *ctx, void *gl);
