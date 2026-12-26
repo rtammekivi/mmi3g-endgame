@@ -5513,8 +5513,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 - 092f9a54 (`CG3DRenderer::updateHeightScale`): 74 lines, registers only: the firmware keeps the widened offset in dr12,
   the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
-- `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
-  matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags. An empty asm anywhere in the texture arm moves the float schedule (42 lines and more).
 - `CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads
   `context` into `r9` ahead of `glShadeModel(GL_SMOOTH)` and compares the loop bound ahead of the moves of the two
   buffers. Points indexed through an inline `pointAt(i, outline)` and the count in a local are needed; accessor,

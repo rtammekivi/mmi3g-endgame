@@ -13160,3 +13160,6 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   without, both returning a value so that the address ties to `r0` (`CLwtTryBestMatchPlus::resolveHouseNumber`, `08f10e18`). It adds a literal when
   both calls reach the same constant pool, so then the original did something else. To find the reload that shifts the turn, list `Reloads for insn` in
   `-dg` and swap one call at a time for an unrelated function.
+- **Two block-local registers swapped with the code otherwise equal:** compare `refs` and `insns` of the two in `-dl`; when they are within a few
+  instructions, run every statement order that keeps the data dependencies, declarations and reference bindings included. For
+  `CGGRPolygonContainer::drawFill` (`092f2c04`) `width` and `height` are read ahead of a `const CGGRTransform &view` that emits no code of its own there.
