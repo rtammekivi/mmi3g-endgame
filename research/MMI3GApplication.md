@@ -3879,8 +3879,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `080ab8e4` (`canCreateSessionRESULTMessage`) has `this` and the parameter set in swapped registers, `080ae940` its result in `r11` instead
   of `r9`, `080aba70` (`writeSessionResult`) one `extu.w r9,r8` where ours has `extu.w r5,r8`. `const` parameters do not help.
 - `080a82e4` (array of records): the branch for size 0 reuses the loaded size as the constant 0.
-- `080af5bc`: the original keeps the address of
-  `m_language` in a register. `080af7c0`: the trace info literal is loaded twice, 8 lines left.
 - `0808de88` (`CHBLogDevRegistry` destructor): the original copies the loop index to `r10`. `080969e4`: compare of two 16-bit addresses, 22 lines.
 - `080abecc`, `080ac30c` (START ACK and STARTRESULT ACK readers): the second `CHBParaTag` local, in another branch, takes the first
   one's stack slot in the original; ours gives it a new one (frame 84 against 60 and 64).
