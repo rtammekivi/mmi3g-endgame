@@ -99,6 +99,7 @@ compile() {
             *) cflags+=("$f") ;;
         esac
     done
+    case $path in "$root"/src/MMI3GEmergencyApp/*) incs+=(-I"$root/src/MMI3GEmergencyApp") ;; esac
     case $path in
         *.cpp) incs+=(-DHB_SOURCE_FILE="\"${path##*/}\"" -I"$root/src/ircCtrl") ;;&
         *.cc|*.cpp) cflags=(-nostdinc -nostdinc++ "${incs[@]}" -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
@@ -113,11 +114,9 @@ split_source() {
     compile "$root/$src" "cs/$base.s" "" -ffunction-sections
     sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' | tr '=' ' ' |
         awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/$base.syms"
-    case $src in src/MMI3GEmergencyApp/*) ;; *)
-        mv "cs/$base.s" "cs/$base.shared.s"
-        python3 -I "$root/tools/sharesyms.py" "$layout.shared" "$src" "cs/$base.shared.s" "cs/$base.syms" $rodata "cs/$base.s"
-        : > "cs/$base.syms" ;;
-    esac
+    mv "cs/$base.s" "cs/$base.shared.s"
+    python3 -I "$root/tools/sharesyms.py" "$layout.shared" "$src" "cs/$base.shared.s" "cs/$base.syms" $rodata "cs/$base.s"
+    : > "cs/$base.syms"
     python3 -I "$root/tools/splitfuncs.py" --data=$rodata --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
         names.link "cs/$base.syms" > "cs/$base.split"
     "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"

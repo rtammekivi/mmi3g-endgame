@@ -321,3 +321,4 @@ split src/MMI3GApplication/swdl/swdlTexts.cc
 split src/MMI3GApplication/swdl/swdlTransfers.cc
 split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/swdlVersions.cc
+split src/MMI3GEmergencyApp/framework/core/containers/private/vectorInstances.cpp
