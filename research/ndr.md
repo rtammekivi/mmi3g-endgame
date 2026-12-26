@@ -880,9 +880,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `COperator` (`CDiagState.cc`, vtable 0x8097af8, a `CComponent`) evaluates an operator list: operands and
   operator codes in `mArgs` (+108, an operator is the object itself with the code as key), the operand stack
   `mStack` (+0x88); slot 32 (0x80883f8) dispatches a code to the operator slots 33-37 (`opAnd`...). `notify`
-  (0x8088afc, `src/ndr/park/CDiagState.cc`): 18 of 146 with the `CValue(1L)` named in its own scope; rerun cse
-  merges the entry's 0x88 with the one loop.c hoists for `mStack`, the original keeps both (with
-  `-fno-rerun-cse-after-loop` it is 4 off, but `opSub` then breaks); loop forms and statement orders tried.
+  (0x8088afc) is in `COperator_notify.cc` (`-fno-rerun-cse-after-loop`).
   `CComponent::cast` and `CSeAct::cast` are linkonce copies at the end of `CServerSocketTask.cc`'s unit
   (0x80580b4, 0x80580dc) and defined there.
 - The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv`, `opAbs` in `CDiagState.cc`) combine
