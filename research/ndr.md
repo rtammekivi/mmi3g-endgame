@@ -860,8 +860,13 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (0x80580b4, 0x80580dc) and defined there.
 - The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv`, `opAbs` in `CDiagState.cc`) combine
   `self->value(-1)` over a `TList<CIOSObject *>` of operands; `CValue` slots 36/37/41/42/43 are `asBool`,
-  `asFloat`, `isNumeric`, `equals`, `greater`. `CDiagState::check` (0x8088e94, draft in `src/ndr/park/CDiagState.cc`): 240 of 252 on a
-  first draft; `mFail.greater(v)` is a direct (devirtualised) call on the member. `COperator::evaluate` (0x80883f8,
+  `asFloat`, `isNumeric`, `equals`, `greater`. `CDiagState::check` (0x8088e94, draft in `src/ndr/park/CDiagState.cc`): 12 of
+  222, only regrename picks. `mFail.greater(v)` is a direct (devirtualised) call on the member, `enable` is called in
+  each arm of case 3, and `mState` goes into a local before the final compare (operand order). The original's
+  register rotation says case 4 tests `mDelay > 0` with the `mNext` arm first like the others, but bb-reorder then
+  joins the shared tail to case 4's `mState` store (the newest of equal edges; 45 differences aligned), so the
+  draft swaps the arms. Case orders, `switch`/`do` wrappers, dead statements at the joins, inline range helpers and
+  every pair of 15 spellings of the two `&&` stores tried. `COperator::evaluate` (0x80883f8,
   listed as 0x80883fc in `ndr.bodies`) matched 0/84 in `CDiagState.cc` with devirtualised
   `CIOSErrorObject::value(-1)` on `default:`.
 
