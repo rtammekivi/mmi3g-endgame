@@ -45,6 +45,9 @@ extern char ch5Arg[] __asm__("d_080994d4") __attribute__((weak));
 extern const char *ch5DefaultPath __asm__("d_080997b4");
 CContainer *rootObject() __asm__("FUN_08048abc");
 extern unsigned char ch5OpenRetries __asm__("d_080997ba");
+extern char ch5SimGuard __asm__("d_0809b518");
+extern unsigned ch5SimLast __asm__("d_0809b520");
+extern unsigned short ch5SimPrev __asm__("d_080997b8");
 void sleepMs(int ms) __asm__("FUN_080822f8");
 void checkTimeDbg(int start, int max, const char *name) __asm__("FUN_08043840");
 
@@ -202,4 +205,38 @@ void globalInit()
 void globalExit()
 {
     staticInit(0, 0xffff);
+}
+
+int CInCh5::fileSimu(const char *buf, int n, int len)
+{
+    if (!ch5SimGuard) {
+        ch5SimLast = getTimeMs();
+        ch5SimGuard = 1;
+    }
+    unsigned now = getTimeMs();
+    int rem = n % 2;
+    lseek(mFd, len - (n - rem), SEEK_CUR);
+    unsigned short cur = *(const unsigned short *)(buf + len - rem - 2);
+    unsigned short diff;
+    if (ch5SimPrev <= cur)
+        diff = cur - ch5SimPrev;
+    else
+        diff = (unsigned short)(0x10000 + cur - ch5SimPrev);
+    if (diff > 1000) {
+        debugCrit("CInCh5::ch5FileSimu (1000 < diffIOCTime) -> %i\n", diff);
+        diff = 0;
+    }
+    ch5SimLast += diff;
+    int delay = ch5SimLast - now;
+    if (delay < 0) {
+        debugInfo("CInCh5::ch5FileSimu ch5Delay is shorter than expected! = %i\n", delay);
+        delay = 0;
+    }
+    if (delay > 1100) {
+        debugCrit("Error: CInCh5::ch5FileSimu mCh5SimDelay = %i, set to 1100\n", delay);
+        delay = 1100;
+    }
+    sleepMs(delay);
+    ch5SimPrev = cur;
+    return 1;
 }
