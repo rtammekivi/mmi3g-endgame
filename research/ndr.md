@@ -689,8 +689,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   rest is register choice and the early load of `m_x48`. `PrintCalib` (0x807038c): `double w` gives the dr14/dr12
   split, left is one callee-saved register (r12) the original uses more. `LoadState` (0x807062c) 12 of 134: the
   two `__fpscr_values` loads are scheduled ahead of the `mRecPos` stores (all 120 orders of the five stores and
-  heading forms tried). `Step` (0x8070ad0) 40 of 152: the original keeps the 0x5a4 offset in r9 across the two
-  update calls where ours keeps 0xd0c; `k` placements, `+=` forms and the trace through `senPhalanx` tried.
+  heading forms tried).
   `v2` (0x80713b8, the
   per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
   path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case

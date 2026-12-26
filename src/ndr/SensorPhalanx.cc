@@ -1185,6 +1185,36 @@ static inline float kWScale(GyroKalman *k)
     return k->mWScale;
 }
 
+static inline float kScale(GyroKalman *k)
+{
+    return k->mScale;
+}
+
+static inline int kWheelOk(GyroKalman *k)
+{
+    return k->mWheelOk;
+}
+
+void CSensorPhalanx::Step(int a, int b)
+{
+    if (b != 0)
+        mDist += mData.Dist();
+    if (a != 0) {
+        UpdateLatAcc();
+        UpdateTurn();
+        mTurnSum += kScale(&mKalman) * 57.2957764f;
+        if (kWheelOk(&mKalman) != 1 && (int)mDistSum > 10) {
+            e18(k39c(&mKalman), kBias(&mKalman), kWScale(&mKalman));
+            Run(0);
+            mDistSum = 0;
+        }
+    }
+    if (mMilageStep != 0 && mTicks >= mMilageNext) {
+        mMilageNext = mTicks + mMilageStep;
+        senPhalanx->Trace(1, "PPD#SEB:MILAGE %ld", mMilage - mMilage2);
+    }
+}
+
 static inline CISGyroBiasKalman *biasK(GyroKalman *k)
 {
     return &k->mBiasKalman;
