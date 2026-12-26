@@ -447,6 +447,10 @@ object hgacos .text 0004380c 00043af8
 object hgfloatclean .text 00043af8 00043b70
 object hgfrac .text 00043b70 00043cbc
 object hgfloor .text 00043cbc 00043d14
+object gzio .text 00043d14 00044ddc .rodata 0005178c 000517c4
+object inflate .text 00044ddc 00046300 .rodata 000517c4 0005222c
+object inftrees .text 00046300 00046770 .rodata 0005222c 00052358
+object zutil .text 00046770 000467e0 .rodata 00052358 0005240c
 object hgprogramrun .text 000467e0 000468f0
 object vgfont .text 000468f0 000469ac
 object vgpixelcolor .text 000469ac 00046a18
@@ -472,6 +476,12 @@ object pairfind .text 000499ec 00049a20
 object hgpatchfield .text 00049a20 00049b3c
 object fontexec .text 00049b3c 0004a238
 object fontrun .text 0004a238 0004a2d8
+object crc32 .text 0004a2d8 0004a8b4 .rodata 00052590 00054590
+object deflate .text 0004a8b4 0004c030 .rodata 00054590 00054648
+object inffast .text 0004c030 0004c3d8 .rodata 00054648 0005469c
+object trees .text 0004c3d8 0004daec .rodata 0005469c 000550cc .data 000563b4 000563f0
+object compress .text 0004daec 0004dbac .rodata 000550cc 000550d4
+object adler32 .text 0004dbac 0004dcc8
 object @libimg .text 0004dcc8 0004dcc8
 object hgsfree .text 0004dcc8 0004dcfc
 object hgsconnect .text 0004dcfc 0004de48
@@ -544,3 +554,13 @@ cflags hgscmd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
 cflags hgsfd -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
 cflags hgssend -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
 cflags hgsdev -gcc=3.4 -Os -fdelayed-branch -fno-rerun-cse-after-loop
+cflags gzio -Os -fno-function-sections
+cflags inflate -Os -fno-function-sections
+cflags inftrees -Os -fno-function-sections
+cflags zutil -Os -fno-function-sections
+cflags crc32 -Os -fno-function-sections
+cflags deflate -Os -fno-function-sections
+cflags inffast -Os -fno-function-sections
+cflags trees -Os -fno-function-sections
+cflags compress -Os -fno-function-sections
+cflags adler32 -Os -fno-function-sections

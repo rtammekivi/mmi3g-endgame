@@ -18,6 +18,17 @@ ld=$bu/ld/ld-new
 as=("$bu/gas/as-new" -little)
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
 pic=(--defsym __PIC__=1)
+if [ "$fw_id" = bnav ] && [ ! -d "$root/.cache/zlib-1.2.2" ]; then
+    tarball=$root/.cache/src/zlib-1.2.2.tar.gz
+    "$root/tools/fetch_src.sh" "$tarball" ebb6f4ded5d95b9c4915c60b53926e4268c4ff06079a4ee15b1714df16d61881 \
+        https://zlib.net/fossils/zlib-1.2.2.tar.gz \
+        https://downloads.sourceforge.net/project/libpng/zlib/1.2.2/zlib-1.2.2.tar.gz
+    rm -rf "$root/.cache/zlib-1.2.2.tmp"
+    mkdir -p "$root/.cache/zlib-1.2.2.tmp"
+    tar -C "$root/.cache/zlib-1.2.2.tmp" -xzf "$tarball"
+    mv "$root/.cache/zlib-1.2.2.tmp/zlib-1.2.2" "$root/.cache/zlib-1.2.2"
+    rmdir "$root/.cache/zlib-1.2.2.tmp"
+fi
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
@@ -51,9 +62,10 @@ compile() {
     case " $flags " in *" -gcc=3.4 "*) cc=$GCC_3_4_4/gcc; flags=${flags/-gcc=3.4/} ;; esac
     c=$src/$name.c
     [ -f "$c" ] || c=$src/$fw_id/$name.c
+    [ -f "$c" ] || c=$root/.cache/zlib-1.2.2/$name.c
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
-        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss $flags -ffunction-sections -fno-ident -I"$src" -I"$src/$fw_id" -S -o objs/$name.s "$c"
+        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -ffunction-sections $flags -fno-ident -I"$src" -I"$src/$fw_id" -S -o objs/$name.s "$c"
     "${as[@]}" -o objs/$name.o objs/$name.s
 }
 jobs=0
