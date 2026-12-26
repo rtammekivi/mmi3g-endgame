@@ -798,8 +798,9 @@ static void nav_turn(const uint8_t *rgi, int n, const char *road)
 
 static void nav_cb(void *ctx, const struct aa_nav *nav)
 {
-	static int rht = 1;
-	char line[160], text[100];
+	static struct aa_nav turn;
+	static int rht = 1, dist = -1;
+	char line[160], text[120];
 	uint8_t rgi[RGI_MAX];
 
 	(void)ctx;
@@ -808,9 +809,20 @@ static void nav_cb(void *ctx, const struct aa_nav *nav)
 		nav_line(0, line);
 		if (nav->status == AA_NAV_REROUTING)
 			nav_turn(rgi, rgi_recalc(rgi), "");
+		if (nav->status != AA_NAV_ACTIVE)
+			memset(&turn, 0, sizeof(turn));
 	}
-	if (nav->has & AA_NAV_TURN)
-		nav_turn(rgi, rgi_maneuver(nav->maneuver, nav->exit, nav->angle, &rht, rgi), nav->road);
+	if (nav->has & AA_NAV_TURN) {
+		if (nav->maneuver != turn.maneuver || strcmp(nav->road, turn.road))
+			dist = -1;
+		turn = *nav;
+	}
+	if (nav->has & AA_NAV_DIST)
+		dist = nav->dist_m;
+	if ((nav->has & AA_NAV_TURN) || ((nav->has & AA_NAV_DIST) && rgi_is_destination(turn.maneuver))) {
+		rgi_road(turn.maneuver, turn.exit, turn.angle, turn.road, text, sizeof(text));
+		nav_turn(rgi, rgi_maneuver(turn.maneuver, turn.exit, turn.angle, dist, &rht, rgi), text);
+	}
 	if (nav->has & AA_NAV_DIST) {
 		snprintf(line, sizeof(line), "NAVDIST %d\n", nav->dist_m);
 		nav_line(2, line);

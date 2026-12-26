@@ -2519,17 +2519,26 @@ does for the matching stock element type:
 | roundabout enter (no exit yet) | DEMNAECHSTKREISV | `[29, 00]` |
 | roundabout enter and exit, CCW / CW | KREISVERKEHR | `[21/22, exit, 80, arms...]` |
 | roundabout exit (already inside) | IMKREISVERKEHR | `[21/22, exit, arms...]` |
-| destination (any side) | type 31/32 | `[3]` |
+| destination (any side), over 50 m away or distance unknown | none | `[04, 00]` |
+| destination (any side), within 50 m | type 31/32 | `[3]` |
 | depart, name change, merge, ferry, unknown | NORMAL | `[11, ff]` |
 | status rerouting | NORMAL while recalculating | `[10, 00]` |
 
 Roundabouts: the exit direction comes from `roundabout_exit_angle` (degrees in driving direction) as a percentage of
 the circle through `positionSector`/`sectorDirection` (25% `c0`, 50% `00`, 75% `40`; `100 - p` for clockwise, i.e.
-left-hand traffic, symbol 22). Without an angle the exit number gives 90° per exit (4 and above: 300°). Android
+left-hand traffic, symbol 22). Without an angle the exit number gives 90° per exit (4 and above: 300°), and since
+that direction is a guess the turn-to street becomes `Exit <n>: <road>`. Android
 Auto does not send the junction's other roads, so the arms are the exits before the taken one, spread evenly over
 the angle, which keeps the cluster's exit count right. Turns carry no arms. The legacy 0x8004 roundabout event has no
 traffic side, so it is drawn counterclockwise (right-hand traffic); 0x8006's CW/CCW types set it, and "exit"
 maneuvers inside the roundabout use the last one seen.
+
+Drawn by an A5 B8 cluster (2026-12-26, `aaudio hmi`): every string above as named, roundabouts with their arms. Also:
+`[20, 40/00/c0]` three-way fork, `[31, 40]` U-turn ahead, `[30, 00]` square ahead, `[23, 00, 80, c0, 40]` square,
+`[2, 00]` the same picture as `[4, 00]`, `[32, c0]`/`[33, c0]` right exit with a small up/down triangle, `[35, c0/40]`
+right/left jog, `[13, 40, 00, c0]` left turn with the other roads, `[15, e0, e0, 00]` right exit with the main road.
+`[28, 40]` and `[14, 40]` look like a plain left turn, `[17, c0]` and `[18, 40]` like a lane change left and right.
+`[26, c0]` and `[27, 40]` stay blank. The street line fits about 20 characters, then ends in "...".
 
 On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
 `-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination

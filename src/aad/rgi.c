@@ -1,5 +1,7 @@
 #include "rgi.h"
 
+#include <stdio.h>
+
 #include "aa.h"
 
 static const uint8_t sector_max[15] = { 9, 15, 21, 28, 33, 40, 46, 53, 60, 65, 72, 77, 85, 90, 99 };
@@ -21,12 +23,17 @@ static int put2(uint8_t *out, int sym, int dir)
 	return 2;
 }
 
+static int has_angle(int angle)
+{
+	return angle > 0 && angle < 360;
+}
+
 static int roundabout(uint8_t *out, int exit, int angle, int rht, int entry)
 {
 	int n = 0, k, a, i, j, pos;
 	uint8_t d, exit_dir;
 
-	if (angle <= 0 || angle >= 360) {
+	if (!has_angle(angle)) {
 		if (exit <= 0)
 			return 0;
 		angle = exit >= 4 ? 300 : exit * 90;
@@ -58,7 +65,20 @@ int rgi_recalc(uint8_t *out)
 	return put2(out, RGI_RECALC_ROUTE, 0x00);
 }
 
-int rgi_maneuver(int maneuver, int exit, int angle, int *rht, uint8_t *out)
+int rgi_is_destination(int maneuver)
+{
+	return maneuver >= AA_MAN_DESTINATION && maneuver <= AA_MAN_DESTINATION_RIGHT;
+}
+
+void rgi_road(int maneuver, int exit, int angle, const char *road, char *dst, size_t cap)
+{
+	if (maneuver >= AA_MAN_ROUNDABOUT_ENTER && maneuver <= AA_MAN_ROUNDABOUT_CCW_ANGLE && exit > 0 && !has_angle(angle))
+		snprintf(dst, cap, *road ? "Exit %d: %s" : "Exit %d", exit, road);
+	else
+		snprintf(dst, cap, "%s", road);
+}
+
+int rgi_maneuver(int maneuver, int exit, int angle, int dist, int *rht, uint8_t *out)
 {
 	int n;
 
@@ -134,6 +154,8 @@ int rgi_maneuver(int maneuver, int exit, int angle, int *rht, uint8_t *out)
 	case AA_MAN_DESTINATION_STRAIGHT:
 	case AA_MAN_DESTINATION_LEFT:
 	case AA_MAN_DESTINATION_RIGHT:
+		if (dist < 0 || dist > RGI_ARRIVED_METERS)
+			return put2(out, RGI_NEAR_DESTINATION, 0x00);
 		out[0] = RGI_ARRIVED;
 		return 1;
 	}
