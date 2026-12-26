@@ -758,8 +758,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `expect` result (a known zero) into r11 and stores it as `m_type = 0`, the original loads `mov #0,r1` in a delay
   slot. A local `t` for the type removes the copy but merges the duplicated store tail (148 of 216); `switch`,
   `?:`, `else if` chains, nested `if`s, `bool` `expect` and the cse flags tried.
-- `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
-  `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
 - `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CDrLogCodec`'s `Begin`
   and `Finish` (0x8067250, 0x80672cc) are drafted there too: `Begin` keeps `&mBits` apart for the first call. `CDrLog::Encode` (0x8065180, the
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
