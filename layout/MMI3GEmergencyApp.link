@@ -6,14 +6,15 @@ section .dtors 0809eb88 0809ecd4
 section .data 0809edc0 080a0510
 section .bss 080a0934 080b1728
 object @GF .text 0804411c 0804411c .rodata 0808f28c 0808f28c .ctors 0809ea28 0809ea28 .dtors 0809eb88 0809eb88 .data 0809edc0 0809edc0 .bss 080a0934 080a0934
+object @FIRST .text 0804411c 0804411c .rodata 0808f28c 0808f28c .ctors 0809ea28 0809ea28 .dtors 0809eb88 0809eb88 .data 0809edc0 0809edc0 .bss 080a0934 080a0934
+object @MEMCMP .text 0804b32c 0804b32c
+object @MMAP .text 0807c9f0 0807c9f0
 object @LIBS .text 0808f11c 0808f11c .rodata 0809da14 0809da14 .ctors 0809eb80 0809eb80 .dtors 0809ecd4 0809ecd4 .data 080a0510 080a0510 .bss 080b1728 080b1728
 object @LIBC .text 0808f120 0808f1e4 .rodata 0809da14 0809da24 .ctors 0809eb80 0809eb80 .dtors 0809ecd4 0809ecd4 .data 080a0510 080a0510 .bss 080b1728 080b1728
 hashorder split
-names __cxa_pure_virtual perror select fstat fileno clock_gettime spawnlp ftruncate statvfs64 memchr unlink TimerTimeout_r sem_trywait MsgReceivePulse fsync wait kill
-namepos memcmp 0804b40a 499
-namepos mmap 0807cb12 497
-namepos mem_offset64 0807cb12 498
-namepos munmap 0807cb12 499
+names @FIRST __cxa_pure_virtual perror select fstat fileno clock_gettime spawnlp ftruncate statvfs64 memchr unlink TimerTimeout_r sem_trywait MsgReceivePulse fsync wait kill
+names @MEMCMP memcmp
+names @MMAP mmap mem_offset64 munmap
 import free 08044080
 import pthread_setspecific 08044064
 export _ZnajRKSt9nothrow_t 080528e0 function 20
