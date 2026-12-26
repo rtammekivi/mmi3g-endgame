@@ -110,7 +110,7 @@ public:
     virtual void requestGetMessages(const CTmcDirectory &directory);
     virtual void requestSetTmcSources(const int &sources);
     virtual void requestSetTmcSourceTable(const CTmcSourceSelections &selections);
-    virtual void responseGetMessages(const CTmcMessageDataList &messages);
+    virtual void responseGetMessages(const CTmcMessageDataList &messages) __asm__("FUN_0810e0e0");
     virtual void responseSetTmcSourceTable(const CTmcSourceSelections &selections) __asm__("FUN_0810dad4");
     virtual void onClientAttached();
     virtual void onClientDetached();
@@ -234,6 +234,7 @@ public:
     virtual void requestGetMessages(const CTmcDirectory &directory) __asm__("FUN_080d7df8");
     virtual void requestSetTmcSources(const int &sources) __asm__("FUN_080d4838");
     virtual void requestSetTmcSourceTable(const CTmcSourceSelections &selections) __asm__("FUN_080d6e84");
+    virtual void responseGetMessages(const CTmcMessageDataList &messages) __asm__("FUN_080d5f4c");
     virtual void responseSetTmcSourceTable(const CTmcSourceSelections &selections) __asm__("FUN_080d5c20");
     virtual void setDataHandler(CGTmcDataHandler *dataHandler);
     virtual void onMessages(const CTmcEventList &events, const CTmcIdList &storageIds) __asm__("FUN_080d79e8");

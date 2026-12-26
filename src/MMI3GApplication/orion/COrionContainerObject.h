@@ -10,6 +10,7 @@ extern "C" int memcmp(const void *left, const void *right, unsigned size);
 extern "C" void *memset(void *target, int value, unsigned size);
 
 class CDecompression;
+class COrionBitStream;
 struct SOrionComposite;
 struct SOrionContainerMember;
 
@@ -50,10 +51,10 @@ struct SOrionName {
 struct SOrionContainerPart {
     UInt8 m_kind;
     UInt8 m_type;
-    char m_2[6];
+    UInt32 m_dataSize;
     UInt8 m_decompressionAmount;
     CDecompression **m_decompressions;
-    char m_10[4];
+    COrionBitStream *m_stream;
     UInt16 m_alignment;
     UInt32 m_size;
     UInt32 m_value;
@@ -118,8 +119,10 @@ struct SOrionTableDescription {
 };
 
 struct SOrionContainerTable {
-    char m_0[8];
+    UInt32 m_objectAmount;
+    UInt32 m_totalObjectAmount;
     UInt32 m_index;
+    UInt16 m_tableIndex;
 };
 
 struct SOrionComposite {
@@ -142,7 +145,7 @@ struct SOrionComposite {
 
 struct SOrionTableComposite : public SOrionComposite {
     UInt32 m_totalObjectAmount;
-    char m_6c[2];
+    UInt8 m_firstMember;
     UInt16 m_tableIndex;
 };
 
@@ -163,11 +166,27 @@ struct SOrionContainerContent {
         index = 0;
     }
 
-    char m_0[64];
+    SOrionName<64> m_name;
     UInt32 m_size;
     Bool (*m_create)(void *memory);
     UInt16 m_tableAmount;
     SOrionTableDescription **m_tables;
+};
+
+struct SOrionContainerContents {
+    SOrionContainerContent *find(const SOrionName<64> &name) const
+    {
+        for (UInt32 i = 0; i < m_amount; i++) {
+            SOrionContainerContent *content = m_contents[i];
+            if (name.isEqual(content->m_name))
+                return content;
+        }
+        return 0;
+    }
+
+    char m_0[16];
+    UInt32 m_amount;
+    SOrionContainerContent **m_contents;
 };
 
 struct SOrionContainerDescription {
@@ -213,15 +232,15 @@ struct SOrionContainerCreationState {
 struct SOrionContainerObjectCreation : public SOrionContainerCreationState {
     SOrionContainerObjectCreation(COrionDatabase &database, CHeapLoadableMemoryPointer &memory);
 
-    CHeapLoadableMemoryPointer m_uncompressed;
-    int m_148;
-    CHeapLoadableMemoryPointer m_descriptions;
-    int m_156;
-    int m_160;
-    CHeapLoadableMemoryPointer m_parts;
-    int m_168;
-    CHeapLoadableMemoryPointer m_172;
-    CHeapLoadableMemoryPointer m_176;
+    CHeapLoadableMemoryPointer m_compositeMemory;
+    UInt32 m_memberAmount;
+    CHeapLoadableMemoryPointer m_memberMemory;
+    UInt32 m_partAmount;
+    UInt32 m_arrayAmount;
+    CHeapLoadableMemoryPointer m_partMemory;
+    UInt32 m_decompressionAmount;
+    CHeapLoadableMemoryPointer m_streamMemory;
+    CHeapLoadableMemoryPointer m_decompressionMemory;
 };
 
 struct SOrionContainerData {

@@ -13284,3 +13284,98 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   HImode and SImode stores without needing `register __asm__` (`CGpsCheck::Reset`, 45 to 9).
 - **Reordering an inline helper's parameters**: changes argument evaluation order and keeps an address local in a register
   without reloading `r14 + K` (`ubxFrameOk` in `navsensors_ubx.cc`).
+- **The same test computed twice where ours reuses the first result (GCC 3.4)**: with no label between the two, cse keeps the
+  value over any number of calls and `if (...) goto`. An inline helper `if (f()) return 1; return 0;` for one of the checks in
+  between leaves a join that ends the cse path and is threaded away later; `return f() != 0;` leaves none (`nav/dbmCorridor.cc`).
+- **`bt 1f; bra L; mov #0,rX; 1: mov #1,rX` against `bf.s L; mov #1,rX` with the `mov #0` at `L`**: the branch was split as
+  too far, judged before delay slots are filled, when every slot still counts 2 bytes and pools are padded. If the distance is
+  near 250, an insn in another place decides it: swapping the arms of an earlier `if` moved a block and with it the padding.
+- **First load of a copied loop test in the wrong register** (`mov.l @r1,r1; mov r1,r3` against `mov.l @r1,r3; mov r3,r1`):
+  `duplicate_loop_exit_test` renames registers used only in the test. `i < (p = global)->count` with `p` used in the body and
+  set again in one arm of it keeps both copies in one register without moving the global's address out of the loop.
+- **A switch tree root that no case list explains**: a case whose body is dead code (`case X: { int n = get(); break; }`) still
+  counts as a node, while `case X: break;` is stripped, and an `enum` index balances by count, an `int` one by character cost.
+  Work out from the original's root how many nodes each side lacks (`isdb/CISLitIteratorRecord.cc`).
+- **Case order of nested switches**: interpret the listing's compares for every (outer, inner) value; the reached bodies sorted
+  by address are the source order of the cases.
+- **`or; tst` or `and; tst` without `extu.b` for two flags**: an inline `int` helper with `return a || b;` or `return a && b;`. A
+  plain `||` in the condition or a `bool` result adds the `extu.b`.
+- **Allocation differs from a class copy on**: try `T x(f());` against `T x = f();`, and a class with an empty destructor, which
+  gets its frame slot at its declaration instead of at the end of the frame.
+- **A store into a local array scheduled past loads of spill slots and other locals that ours keeps behind it**: `points[1].m_x`
+  gets a MEM_EXPR without a decl at its base (`ARRAY_REF` under `COMPONENT_REF`), a two-dimensional `float points[N][3]` one with it, and
+  only the latter lets sched2 prove the two apart (`CG3dJVSymbolicDoubleExit::drawStreet`, `080c8f44`, 26 to 6).
+- **Callee-saved registers shifted by one after a `/ 7`**: the 64-bit product pseudo is live back to the function start, so what else is
+  live there decides its pair. Initialise the loop counter before the division, not after it (`080c8f44`, 125 to 38).
+- **An integer argument scheduled before or after a float argument of the same call** shows the parameter order: `(unsigned, float)` and
+  `(float, unsigned)` use the same registers, but the first evaluated is issued first (`CGLineStipple`'s constructor).
+- **An operand loaded into a callee-saved register before a call in `a + f()`** came through an inline getter (`position.x()`); a plain member
+  is loaded after the call (`CGMapSignLabel::drawLargeSign`, `08d53a90`, 1009 to 200).
+- **Stack parameters copied to frame slots** are references (`int &width`); pointers stay in their incoming slot.
+- **A ternary ends the cse path at its join** (`h = line ? a + h : h;` against `if (line) h += a;`): use it when the original recomputes
+  addresses after the block.
+- **A known zero reloaded from the stack for a loop's first test where the original compares the counter**: the counter was set in one chain
+  with the others, `start = end = i = 0;`, which makes it the canonical register of the zero class
+  (`CHBFunctionPropArrayOfRecord::readSETMessage`, `080aa05c`).
+- **One scratch register off for a value that initialises a loop counter** (`mov r4,r10` against `mov r1,r10`): whether the counter is set
+  directly before the loop, `for (i = y - 1; ...)`, or further up decides if the value inherits the counter's argument-register preference.
+- **`if (ok) { check } else if (cond) ok = 1; if (ok)` tested twice**: `if (ok) { check } if (ok || cond)` threads the first arm past the test.
+- **Every spill reloads through `fr1`/`fr2` where the original uses `fr0`**: `fr0` only becomes a reload register once one instruction needs it
+  because `fr1`-`fr7` are taken. Find the place where the original keeps one more float live (a `(float)count` in a local instead of reread);
+  the whole function follows (`CG3dJVSymbolicDoubleExit::calculateStreet`, `080c6db8`, 1026 to 755).
+- **A callee-saved register wrong in one branch can come from another branch**: a global pseudo that evicts a block-local one evicts every local
+  in that register, function wide, and `d * h` against `h * d` passes the product's register preference back to `d` or `h`. Match the later
+  branches first (`080c6db8`, one swapped product: 277 to 41).
+- **A float constant loaded through `fr0` like a spill** is a non-const `float` local shared by two blocks; `const` or a literal is folded.
+- **`amount * size` multiplied before the array base is loaded, with the constant offset last**: `line.vertex(line.amount()) - 2` through an
+  inline `vertex(unsigned short)`, not `&vertices[amount - 2]`.
+- **A store into a local object through an inline setter (`center.setLength(x)`) conflicts with stores into its neighbours**: the MEM_EXPR
+  is an `INDIRECT_REF` of the inlined `this`, so sched2 gives it a higher priority. A direct member access (`center.m_length = x`) names the
+  variable and drops the dependence. The same goes for `m_x`, `m_y` against `m_coordinates[2]` in a copied local, and for `float
+  v[2][3]` against an array of structs (`CG3dJVSymbolicFork2::draw`, `080cd6bc`, 32 to 0).
+- **`mul.l` at the loop top while the other addresses of the loop are strength-reduced to pointers**: the index is set twice in the body
+  (`int index = i; index *= 6;`), so it is no induction variable (`080cd6bc`).
+- **Minimum of two `int` expressions whose result gets its own register before `extu.w`**: a macro (`((b) < (a) ? (b) : (a))`) assigned to an
+  `unsigned short` local, not an inline function (`080cd6bc`).
+- **Loop bound loaded twice and two walking pointers with equal values** (`mov.l @(12,r4),r1; cmp/pl r1; ...; mov.l
+  @(12,r4),r6` and `mov r0,r3; mov r0,r2`), or a counter and bound with swapped registers: the unit was built with
+  `-fno-rerun-cse-after-loop`. A function of the same unit that then stops matching usually builds a local struct
+  member by member: give the struct a constructor (ndr `TList<T>`).
+- **Two copies of a loop behind one test of a parameter**, with the loop's entry test and induction values computed
+  once ahead of it: `-funswitch-loops` on an `if (arg != -1) ... else ...` inside a single loop; the arm that
+  comes first in the source is the first loop. Two loops written out give two entry tests (ndr `TList2::remove`).
+- **Reload registers as a trace of the source order**: reload hands out spill registers round-robin (`last_spill_reg`) in
+  insn order, which is the source order: `bbro` moves the blocks later. List the reloads per source line
+  (`Reloads for insn #` in the `.greg` dump) next to the firmware's registers. The first line where they part has a
+  statement, branch or `case` in another place, or one hidden reload more or less ahead of it; bases that postreload
+  folds into the address do not show in the code but take a turn. A register skipped without a reason is live there.
+  This orders the `case`s of a `switch` whose blocks `bbro` has shuffled (pci-sh7785 `io_msg.c`).
+- **One zero register live from the top of a function across branches and loops**: a single early `*err = 0;` that store
+  motion sinks, not one store per branch (`io_msg.c`).
+- **A second zero register that only a search loop's entry test uses**: `found = 0;` ahead of a loop with `found = 1;
+  break;` and `if (!found)` behind it, jump-threaded away (`io_msg.c`).
+- **The order of the stores into a reply or message buffer**: accesses through a union member have alias set 0 and keep
+  their order, plain members may pass each other, and `long` and `int` members are different alias sets. Try the header
+  as a union, then `long` for single members (`io_msg.c`).
+- **`movua.l` that is a plain `mov.l`**: with the `sign_extract` pattern of `gcc-3.4.4-sh4a-movua.patch` a read of a packed
+  field is folded in two places. During expand, an address-taken `char` or `short` scalar declared behind the read goes
+  to the stack at once (promoted modes cannot use `ADDRESSOF`), and `fixup_var_refs` runs `optimize_bit_field` over every
+  insn so far. In combine, an address set in the same block (a parameter's copy too) or a single use of the value folds
+  it. The read survives as a variable with more than one use, read through a pointer set in an earlier block, when no
+  such scalar follows; or as a volatile packed read, which cannot fill a delay slot.
+- **The order of zero stores to globals**: read it from the round-robin reload registers of their addresses. A chain
+  `a = b = 0;` stores `b` first (pci-sh7785 `main`).
+- **A zero register of its own at a loop's entry test**: the loop variable was also set in an earlier chained assignment
+  (`mode = i = 0;`) (pci-sh7785 `main`).
+- **A field extracted with `and` and `shlr16` that combine turns into one `extu.b`**: copy the word into the result
+  variable first and compute all fields from it (`sub = v; pri = sub & 0xff; sub = (sub & 0xff0000) >> 16;`). The extra
+  references also raise the variable's allocation priority, `floor_log2(refs) * freq / live_length`.
+- **Hundreds of registers change after a small edit, with equal dumps up to combine**: the set of spill registers
+  changed. Compare which registers the `Reloads for insn #` lines of the `.greg` dump use with those the firmware uses.
+- **A block of a condition chain placed before its first test and reached by a backward `bt.s`, its exits further up behind another block**: a
+  `while (a && b && ...) { ...; break; }` that runs at most once. The loop notes change the block frequencies and `bbro` moves the body; the
+  same tests as an `if` stay in source order (`announceManeuvers`, `082ae2f4`, 139 to 65).
+- **Boolean built with `subc; not; and rN` where `rN` was loaded with 1**: `bool isLocal = true; if (kind > 3) isLocal = false;` (if-conversion
+  masks the 1), not `kind <= 3` (`082ae2f4`).
+- **Index and loaded value in the same register, `r0`, where ours loads into `r2`**: one variable for both, `int distance = index; if (distance
+  > 0) distance = chain[distance - 1].m_distance;` (`082ae2f4`).

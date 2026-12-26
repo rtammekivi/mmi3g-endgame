@@ -41,7 +41,7 @@ extern const char textLine[] __asm__("s_09a165fc");
 
 CGMapStatistics::CGMapStatistics()
     : m_zoomLevels(15), m_zoomLevel(-1), m_24(-1), m_28(1), m_cpuLoad(0, 256, 0), m_352(0), m_elapsed(0),
-      m_printedElapsed(0), m_cpuPercent(0.0f), m_startTime(0), m_stopTime(0), m_472(0), m_476(0)
+      m_printedElapsed(0), m_cpuPercent(0.0f), m_startTime(0), m_stopTime(0), m_isActive(0), m_view(0)
 {
     m_cpuLoad.restartTotal();
     m_idleTime.m_seconds = m_idleTime.m_nanoseconds = m_idleTime.m_milliseconds = m_idleTime.m_microseconds = 0;

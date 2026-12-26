@@ -12,7 +12,11 @@ public:
     CNavLocationDetails(const CNavLocationDetails &other);
     CNavLocationDetails(const CNavLocation &location, const CHBString &description);
     CNavLocationDetails(const CNavLocation &description, const CNavLocation &location, const CNavLocation &details, const CHBString &title);
+#ifdef CNAVLOCATIONDETAILS_INLINE_DTOR
+    ~CNavLocationDetails() {}
+#else
     ~CNavLocationDetails();
+#endif
     CNavLocationDetails &operator=(const CNavLocationDetails &other) __asm__("FUN_08344ee0");
     bool operator==(const CNavLocationDetails &other) const __asm__("FUN_08344e74");
     CHBString getTitle() const __asm__("FUN_08127100");
@@ -32,11 +36,18 @@ public:
     int hasDisplayText() const __asm__("FUN_08344b08");
     int isFromMemory() const __asm__("FUN_08344bb4");
 
+#ifdef CNAVLOCATIONDETAILS_INLINE_DTOR
+    CNavLocation m_description;
+    CNavLocation m_location;
+    CNavLocation m_details;
+    CHBString m_title;
+#else
     int m_0;
     CNavLocation m_location;
 
 private:
     int m_data[16];
+#endif
 };
 
 class CNavRouteOptionFlags {
@@ -97,6 +108,7 @@ class CNavRouteOption {
 public:
     CNavRouteOption();
     explicit CNavRouteOption(int preference);
+    explicit CNavRouteOption(short options);
     ~CNavRouteOption();
     CNavRouteOption &operator=(const CNavRouteOption &other) __asm__("FUN_0833e998");
     CNavRouteOption(const CNavRouteOption &other);

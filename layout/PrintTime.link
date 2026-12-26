@@ -3,3 +3,8 @@ section .text 08040120 0804a0e0
 section .rodata 0804a154 0804a8f4
 section .data 0804b8f8 0804bf10
 section .bss 0804bf30 0804c5b8
+export __udivdi3_i4 08040380 function 0
+export system 08040a60 function 0
+export ClockTime 08040c7c function 0
+export slogf 08041400 function 0
+export strncmp 08041fe0 function 0

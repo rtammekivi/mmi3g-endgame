@@ -96,6 +96,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   Old-layout binaries use the fileset recipe (section 3). `.rela.bss` alone is not the old layout: ld 2.16.1 with
   `-z nocombreloc` writes it into a new-layout link too (showScreen: 28-byte PLT, `BIND_NOW`, `.ctors .dtors
   .dynamic .data .got`); check the PLT entry size and section order.
+- A third, older layout (eject-cd, built 2003): `.data .ctors .dtors .got .dynamic`, no `.sbss`, `_etext` exported ahead
+  of `.fini`, `.dynamic` ending at its `DT_NULL` without `FLAGS_1`, no shared string tails in `.dynstr` and a PLT0 that
+  loads both GOT words before its jump. ld 2.15 gives it with an edited copy of its own link script,
+  `tools/ld_old_dynamic.py` and a `--poke` for PLT0. Its crti `.fini` has no alignment, crtbegin's is 32-byte aligned.
 - C++ shows only indirectly in a stripped binary: a weak `isprint` in `.dynsym` (QNX's `<ctype.h>` defines it as an
   `inline extern "C"` function for C++, emitted out of line at `-O0`), small out-of-line inlines after `main`
   (`rindex` from `<strings.h>`), assignments in conditions that reload the stored value (C++ assignments are lvalues),

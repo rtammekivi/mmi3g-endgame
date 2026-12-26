@@ -96,7 +96,8 @@ some data words are left (`research/vdev-flexgps.md`).
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind
 the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
-`libc.so.2`. Left in asm: `main`, the message handler `0x08047a80` and the parked functions in `research/pci-sh7785.md`.
+`libc.so.2`. Left in asm: `main`, `scan_device` and the message handler `0x08047a80`, whose C waits for the
+`movua.l` pattern (`research/pci-sh7785.md`).
 
 ## devc-ser8250hb
 
@@ -169,23 +170,19 @@ code. The configuration line parser and the open functions in `research/dev-sysr
 Harman's dev-videoctrl test tool against libgf.so.1, GCC 3.4.4 C, 15 functions behind the asm-first link;
 functions go to C one file each (`research/videotest.md`).
 
-## PrintTime
-
-The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
-functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
-
 ## Harman binaries still copied from stock
 
 `make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `research/<name>.md` for its notes.
 
-- Harman resource managers and drivers: `eject-cd` (`usr/sbin`).
 - The Basic's own builds of binaries the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
   100 KB) and `libhybrid.so` (`efs-system/lsd`).
 - Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
 - `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 
-Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
+## Out of scope
+
+NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
 `devf-generic`, `devf-ram`, `netstat`, `devc-sersci`; openQNX's `showmem`), IBM J9 and third-party libraries.

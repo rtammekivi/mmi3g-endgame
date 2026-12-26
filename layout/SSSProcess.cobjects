@@ -149,6 +149,7 @@
 08053a0e src/SSSProcess/GdmDb_GetAddrEntry.c
 08053a46 src/SSSProcess/GdmDb_GetAddrItem.c
 08053aa4 src/SSSProcess/GdmDict_FindVar.c
+08053b08 src/SSSProcess/gdmdb/GdmDict_GetEntry.c
 08053b46 src/SSSProcess/GdmDb_GetListName.c
 08053b7e src/SSSProcess/GdmDb_GetListItem.c
 08053bd0 src/SSSProcess/GdmDb_FindEvent.c

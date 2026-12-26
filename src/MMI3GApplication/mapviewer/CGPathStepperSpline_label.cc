@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN19CGPathStepperSpline9moveLabelERK11CGPathLabeliP11CGPathPointPt=0x08d01318 _ZN19CGPathStepperSpline7advanceE12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 _Z15angleDifferenceiiPi=0x08d042ec */
+/* asmtree-syms: _ZN19CGPathStepperSpline9moveLabelERK9CGPathBoxiP11CGPathPointPth=0x08d01318 _ZN19CGPathStepperSpline7advanceE12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 _Z15angleDifferenceiiPi=0x08d042ec */
 #include "CGPathStepperSpline.h"
 
 extern const char s_0982e534[] __asm__("s_0982e534");
@@ -9,9 +9,9 @@ unsigned short angleOf(int x, int y) __asm__("FUN_08cf965c");
 
 #define MAGNITUDE(value) ((value) < 0 ? -(value) : (value))
 
-int CGPathStepperSpline::moveLabel(const CGPathLabel &label, int distance, CGPathPoint *point, unsigned short *const angle)
+int CGPathStepperSpline::moveLabel(const CGPathBox &label, int distance, CGPathPoint *point, unsigned short *const angle, unsigned char)
 {
-    CGFixedValue size[2] = { CGFixedValue(label.m_width), CGFixedValue(label.m_height) };
+    CGFixedValue size[2] = { CGFixedValue(static_cast<unsigned short>(label.m_width)), CGFixedValue(static_cast<unsigned short>(label.m_height)) };
     int wasTurned = m_position.m_turn;
     int reach = distance;
     CGFixedValue step = scaled(m_position.m_index, distance);

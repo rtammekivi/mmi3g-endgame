@@ -12,6 +12,7 @@ struct CMapPerspective {
     float m_range;
     float m_scale;
 
+    CMapPerspective();
     CMapPerspective(float angle, float distance, float nearPlane, float farPlane, float range);
 };
 
@@ -50,7 +51,7 @@ public:
     virtual void stop();
 };
 
-class CGNavInfoSource;
+class CSGNavAppProxy;
 struct CHBMessageEvent;
 
 class CGMapSubject {
@@ -62,6 +63,26 @@ class CGMapCarFollower {
 public:
     void start(int isVisible, int isAnimated) __asm__("FUN_0933fa3c");
     void stop() __asm__("FUN_0933e7a8");
+    void setTestMode(int mode) __asm__("FUN_0926277c");
+};
+
+class CGMapTmcLayer {
+public:
+    int isEnabled() const __asm__("FUN_093496e0");
+    void setEnabled(int isEnabled) __asm__("FUN_0934dadc");
+    void readMessages(CHBString name) __asm__("FUN_0934fa04");
+    void writeMessages(CHBString name) const __asm__("FUN_0934b43c");
+    void setMessages(const CHBList<int> &ids) __asm__("FUN_0934da60");
+};
+
+class CGMapPerformanceDisplay {
+public:
+    void setVisible(int isVisible) __asm__("FUN_08d182b0");
+};
+
+class CGMapTestParameters {
+public:
+    const CHBList<int> &values() const __asm__("FUN_08d31848");
 };
 
 class CGMapRouteDemo {
@@ -83,11 +104,12 @@ public:
     virtual void reserved11(); virtual void reserved12();
     virtual void markerStyleUpdated(int id);
     virtual void reserved14(); virtual void reserved15(); virtual void reserved16(); virtual void reserved17();
-    virtual void reserved18(); virtual void reserved19(); virtual void reserved20(); virtual void reserved21();
-    virtual void reserved22(); virtual void reserved23(); virtual void reserved24(); virtual void reserved25();
+    virtual void changeMapMode(const int &mode); virtual void reserved19(); virtual void reserved20();
+    virtual void changeCamera(const CGMapViewCamera &camera);
+    virtual void changeOrientation(const int &orientation); virtual void reserved23(); virtual void reserved24(); virtual void reserved25();
     virtual void reserved26(); virtual void reserved27(); virtual void reserved28(); virtual void reserved29();
     virtual void reserved30(); virtual void reserved31(); virtual void reserved32(); virtual void reserved33();
-    virtual void reserved34(); virtual void reserved35(); virtual void reserved36(); virtual void reserved37();
+    virtual void reserved34(); virtual void reserved35(); virtual void reserved36(); virtual void scrollToPosition(const CGMapPosition &position, const int &isSoft, const unsigned short &speed, const unsigned short &automaticInterval, const unsigned short &interval, const double &curveFactor, const double &stepSize);
     virtual void requestScrollTo(const CGMapPosition &position, const int &isSoft, const unsigned short &speed, const unsigned short &automaticInterval, const unsigned short &interval, const double &curveFactor, const double &stepSize); virtual void reserved39(); virtual void reserved40(); virtual void reserved41();
     virtual void reserved42(); virtual void reserved43(); virtual void reserved44(); virtual void reserved45();
     virtual void reserved46(); virtual void reserved47(); virtual void reserved48(); virtual void reserved49();
@@ -198,6 +220,8 @@ public:
     void requestInsertCircle(const CGMapPoint &center, const int &y, const int &diameter, const int &color, const int &style) __asm__("FUN_08d3ee04");
     void requestInsertArea(const CGMapArea &area, const int &color, const int &style) __asm__("FUN_08d3eed0");
     void viewPropertyChanged(const unsigned &properties) __asm__("FUN_08d3f5c0");
+    void requestTest(const unsigned &test, const unsigned &value, const unsigned &option) __asm__("FUN_08d45758");
+    void requestTestFeature(const int &feature, const CGMapTestParameters &parameters) __asm__("FUN_08d4746c");
 
 private:
     CGMapShapeListener &shapeListener() { return reinterpret_cast<CGMapShapeListener &>(m_marker); }
@@ -205,10 +229,10 @@ private:
     int m_marker;
     char m_reservedView[8];
     CGMapView *m_view;
-    int m_reservedPosition;
+    CGMapTmcLayer *m_tmcLayer;
     CGMapSubject *m_carPosition;
     CGMapCarFollower *m_follower;
-    int m_reservedScroller;
+    CGMapPerformanceDisplay *m_performanceDisplay;
     CGMapAutoScroller *m_scroller;
     CGMapCurveScroller *m_curveScroller;
     CGMapAutoRotator *m_rotator;
@@ -216,8 +240,10 @@ private:
     CGMapRouteDemo *m_routeDemo;
     int m_viewMode;
     char m_reservedState[736 - 716];
-    CGNavInfoSource *m_navInfo;
-    char m_reservedMode[780 - 740];
+    CSGNavAppProxy *m_navInfo;
+    char m_reservedMode[772 - 740];
+    int m_isShown;
+    int m_reservedShown;
     int m_isMapAvailable;
     CGMapNameItem m_names[10];
     unsigned m_nameCount;

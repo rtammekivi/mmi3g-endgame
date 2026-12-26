@@ -43,12 +43,12 @@ static inline int release(struct pci_devinfo *d)
 		PCI_write_config32(d->bus, d->devfn, 0x30, 1, &zero);
 		rom->addr &= 0x7fe;
 	}
-	if (d->pmem_window.addr)
-		pci_free_resource(&d->pmem_window, d->bus);
 	if (d->io_window.addr)
 		pci_free_resource(&d->io_window, d->bus);
 	if (d->mem_window.addr)
 		pci_free_resource(&d->mem_window, d->bus);
+	if (d->pmem_window.addr)
+		pci_free_resource(&d->pmem_window, d->bus);
 	if (d->parent->dev->class == 0x60700)
 		return 1;
 	if (d->irq != 0 && d->irq != 0xffffffff)

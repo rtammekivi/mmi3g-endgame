@@ -3,6 +3,24 @@
 
 class COrionBitStream {
 public:
+    COrionBitStream(const unsigned char *data) : m_next(reinterpret_cast<const unsigned *>(data)), m_current(0), m_bits(0)
+    {
+        if (reinterpret_cast<unsigned>(m_next) & 1) {
+            const unsigned char *source = reinterpret_cast<const unsigned char *>(m_next);
+            m_current = *source;
+            m_bits = 8;
+            m_next = reinterpret_cast<const unsigned *>(source + 1);
+        }
+        if (reinterpret_cast<unsigned>(m_next) >> 1 & 1) {
+            const unsigned short *source = reinterpret_cast<const unsigned short *>(m_next);
+            unsigned value = *source;
+            m_current |= value << m_bits;
+            m_bits += 16;
+            m_next = reinterpret_cast<const unsigned *>(source + 1);
+        }
+    }
+    static void *operator new(unsigned, void *memory) throw() { return memory; }
+
     unsigned read32(unsigned short bits)
     {
         unsigned value = m_current;

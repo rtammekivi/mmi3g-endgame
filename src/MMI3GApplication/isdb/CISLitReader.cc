@@ -229,8 +229,8 @@ int CISLitBlockReader::nextRecord()
         }
         break;
     case 4:
-        m_firstRecord = ((int)m_begin << m_cursor.m_depth) + m_cursor.m_first;
-        m_lastRecord = ((int)m_end << m_cursor.m_depth) + m_cursor.m_last;
+        m_point.m_x = ((int)m_begin << m_cursor.m_depth) + m_cursor.m_first;
+        m_point.m_y = ((int)m_end << m_cursor.m_depth) + m_cursor.m_last;
         break;
     case 5:
     case 6:

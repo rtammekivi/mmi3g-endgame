@@ -6,6 +6,9 @@
 #include "CTrace.h"
 
 template <class T> struct TListEntry1 {
+    TListEntry1(int k, T o) : key(k), obj(o) {}
+    TListEntry1(const TListEntry1 &e) : key(e.key), obj(e.obj) {}
+
     int key;
     T obj;
 };
@@ -75,9 +78,7 @@ template <class T> int TList<T>::add(int key, T obj)
         if (i < 0)
             return -1;
     }
-    Entry e;
-    e.key = key;
-    e.obj = obj;
+    Entry e(key, obj);
     memcpy(&mData[i], &e, sizeof(e));
     mCount++;
     return i;
@@ -155,11 +156,12 @@ template <class T> int TList<T>::findObj(T obj)
 
 template <class T> T TList<T>::objOfKey(int key)
 {
-    if (key >= 0) {
-        for (int i = 0; i < mCapacity; i++) {
-            if (mData[i].key == key)
-                return mData[i].obj;
-        }
+    if (key < 0)
+        return mInvalid;
+    for (int i = 0; i < mCapacity; i++) {
+        Entry &e = mData[i];
+        if (e.key == key)
+            return e.obj;
     }
     return mInvalid;
 }
@@ -203,9 +205,7 @@ template <class T> int TList<T>::find(int key, T obj)
 template <class T> void TList<T>::removeAt(int i)
 {
     if (i < mCount - 1) {
-        Entry e;
-        e.key = mData[mCount - 1].key;
-        e.obj = mData[mCount - 1].obj;
+        Entry e(mData[mCount - 1]);
         memcpy(&mData[i], &e, sizeof(e));
         mData[mCount - 1].key = -3;
         mCount--;
@@ -217,9 +217,7 @@ template <class T> void TList<T>::removeAt(int i)
 
 template <class T> void TList<T>::setObj(int i, T obj)
 {
-    Entry e;
-    e.key = mData[i].key;
-    e.obj = obj;
+    Entry e(mData[i].key, obj);
     memcpy(&mData[i], &e, sizeof(e));
 }
 

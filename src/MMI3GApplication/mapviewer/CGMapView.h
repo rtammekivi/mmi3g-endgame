@@ -202,6 +202,7 @@ struct CGMapViewCamera {
     unsigned short m_rotation;
     float m_scale;
 
+    CGMapViewCamera();
     CGMapViewCamera(const CGMapViewCamera &other);
     CGMapViewCamera &operator=(const CGMapViewCamera &other) __asm__("FUN_08d30b2a");
     void setCenter(const CGMapPosition &center) __asm__("FUN_08d30bc0");
@@ -250,10 +251,14 @@ private:
 
 class CMapPerspective;
 
+class CHBMemoryStream;
+
 class CMapPerspectiveTable {
 public:
     void add(int scale, const CMapPerspective &perspective) __asm__("FUN_08d12790");
     const CMapPerspective &find(unsigned scale) const __asm__("FUN_08d122c0");
+    void write(CHBMemoryStream &stream) const __asm__("FUN_08d12338");
+    void read(CHBMemoryStream &stream) __asm__("FUN_08d12800");
 };
 
 class CGMapProjection {
@@ -661,6 +666,18 @@ private:
     int m_table[4];
 };
 
+class CGMapStyleFile {
+public:
+    int isLoaded() __asm__("FUN_08d1fdac");
+};
+
+struct CGMapStyleResources {
+    int isLoaded() const { return m_archive && m_archive->isLoaded() == 1; }
+
+    int m_reserved[2];
+    CGMapStyleFile *m_archive;
+};
+
 class CGMapStyleSet {
 public:
     int setKindState(int kind, unsigned id, int state) __asm__("FUN_0926dffc");
@@ -670,9 +687,13 @@ public:
 
     int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
     unsigned maximumScale() const { return m_maximumScale; }
+    void dump(int level) const __asm__("FUN_0926e918");
+    int isLoaded() const { return m_resources->isLoaded(); }
 
 private:
-    char m_reserved[2332];
+    char m_reserved[20];
+    CGMapStyleResources *m_resources;
+    char m_reservedResources[2332 - 24];
     unsigned m_maximumScale;
     char m_reservedStyles[2384 - 2336];
     int m_hasTrafficStyles;
@@ -870,6 +891,7 @@ public:
     const CGMapSelectionNames &names() const { return m_names; }
     const CGMapViewCamera &camera() const __asm__("FUN_0933f820");
     void setTrail(const CHBList<CGMapTrailMarker> &markers, int isDetailed) __asm__("FUN_0933edbc");
+    void dump() __asm__("FUN_0933ee54");
 
 private:
     char m_reserved[988];
@@ -878,6 +900,8 @@ private:
 
 class CGMapTileListener;
 class CGMapAreaListener;
+
+class CGMapViewTestWrapper;
 
 class CGMapView {
 public:
@@ -921,6 +945,9 @@ public:
     void styleChanged() __asm__("FUN_08d3b4b4");
     void orderChanged() __asm__("FUN_08d3b578");
     void setMarkerDensity(int density) __asm__("FUN_08d34318");
+    void setMarkerDistance(int distance) __asm__("FUN_08d342d0");
+    void setMarkerSize(int size) __asm__("FUN_08d342ac");
+    void setMarkerLimit(int limit) __asm__("FUN_08d342f4");
     void notifySelection() __asm__("FUN_08d35280");
     void setRotation(const short &rotation) __asm__("FUN_08d34420");
     void setScale(float scale) __asm__("FUN_08d34380");
@@ -977,6 +1004,8 @@ public:
     int isEnabled() const { return m_drawing.m_flags & CGMapDrawing::Enabled; }
     CGMapAttributeFilter &filter() { return m_filter; }
     int isMapDataMissing() const { return m_isMapDataMissing; }
+    CGMapCarTracker *carTracker() const { return m_carTracker; }
+    const CGCarPosition &carPosition() const { return m_window.m_carPosition; }
     int isWindowManagerMissing() const { return m_isWindowManagerMissing; }
     void insertCircle(CGMapShapeListener &listener, int request, const int &x, const int &y, int diameter, int color, int style) __asm__("FUN_08d35a74");
     void insertArea(CGMapShapeListener &listener, int request, const CGMapArea &area, int color, int style) __asm__("FUN_08d35878");
@@ -1026,6 +1055,7 @@ public:
     void traceSelection() __asm__("FUN_08d370c4");
     void frameComplete(const CGMapFrameEvent &event) __asm__("FUN_08d3bce4");
     void notifyZoomState() { m_client->zoomStateChanged(m_options.m_zoomState); }
+    CGMapViewTestWrapper &tests() { return reinterpret_cast<CGMapViewTestWrapper &>(m_tests); }
     void showWindow()
     {
         m_scrolling.showWindow(m_window);
@@ -1039,8 +1069,8 @@ private:
 
     char m_reserved[36];
     CGMapScrollControl m_scrolling;
-    char m_reservedCache[168 - 76];
-    char m_cache[236 - 168];
+    char m_reservedTests[168 - 76];
+    char m_tests[236 - 168];
     int m_frameCount;
     char m_reservedClient[308 - 240];
     CGMapViewClient *m_client;

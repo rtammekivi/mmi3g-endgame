@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZTV19CGPathStepperLinear=0x0982e54c __fpscr_values=0x09a61230 _Z15angleDifferenceiiPi=0x08d042ec _ZN17CGPathStepperBaseC2Ev=0x08d03d18 _ZN19CGPathStepperLinear12moveSidewaysEiPi=0x08d03a58 _ZN19CGPathStepperLinear12setDirectionEii=0x08d01a20 _ZN19CGPathStepperLinear4moveEPi=0x08d03844 _ZN19CGPathStepperLinear4nextEv=0x08d01a70 _ZN19CGPathStepperLinear4saveEv=0x08d03af4 _ZN19CGPathStepperLinear4turnEjitPti=0x08d01f6c _ZN19CGPathStepperLinear5startEPK11CGPathPointiR12CGPathBufferRK12CGFixedValueP21CGPathAngleCorrectioni=0x08d01bb4 _ZN19CGPathStepperLinear6turnToEPti=0x08d01e6c _ZN19CGPathStepperLinear7restoreEv=0x08d03b5a _ZN19CGPathStepperLinear8previousEv=0x08d01c04 _ZN19CGPathStepperLinearC1Ev=0x08d0198c _ZNK17CGPathStepperBase6isTurnEii=0x08d01f20 _ZNK19CGPathStepperLinear13sectionLengthEi=0x08d038d4 _ZNK19CGPathStepperLinear1xEv=0x08d03c1c _ZNK19CGPathStepperLinear1yEv=0x08d03c74 _ZNK19CGPathStepperLinear6lengthEv=0x08d03a14 _ZN19CGPathStepperLinear4stepERK12CGFloatValue=0x08d01d4c */
+/* asmtree-syms: _ZTV19CGPathStepperLinear=0x0982e54c __fpscr_values=0x09a61230 _Z15angleDifferenceiiPi=0x08d042ec _ZN17CGPathStepperBaseC2Ev=0x08d03d18 _ZN19CGPathStepperLinear12moveSidewaysEii=0x08d03a58 _ZN19CGPathStepperLinear12setDirectionEii=0x08d01a20 _ZN19CGPathStepperLinear4moveEi=0x08d03844 _ZN19CGPathStepperLinear4nextEv=0x08d01a70 _ZN19CGPathStepperLinear4saveEv=0x08d03af4 _ZN19CGPathStepperLinear4turnEjitPti=0x08d01f6c _ZN19CGPathStepperLinear5startEPK11CGPathPointiR12CGPathBufferRK12CGFixedValueP21CGPathAngleCorrectioni=0x08d01bb4 _ZN19CGPathStepperLinear6turnToEPti=0x08d01e6c _ZN19CGPathStepperLinear7restoreEv=0x08d03b5a _ZN19CGPathStepperLinear8previousEv=0x08d01c04 _ZN19CGPathStepperLinearC1Ev=0x08d0198c _ZNK17CGPathStepperBase6isTurnEii=0x08d01f20 _ZNK19CGPathStepperLinear13sectionLengthEi=0x08d038d4 _ZNK19CGPathStepperLinear1xEv=0x08d03c1c _ZNK19CGPathStepperLinear1yEv=0x08d03c74 _ZNK19CGPathStepperLinear6lengthEv=0x08d03a14 _ZN19CGPathStepperLinear4stepERK12CGFloatValue=0x08d01d4c */
 #include "CGPathStepperLinear.h"
 
 extern const char s_0982e594[] __asm__("s_0982e594");
@@ -193,20 +193,20 @@ int CGPathStepperLinear::turn(unsigned flags, int reference, unsigned short angl
     return isMirrored ? 3 : 2;
 }
 
-int CGPathStepperLinear::move(int *result)
+int CGPathStepperLinear::move(int isAngleKept)
 {
     switch (m_position.m_direction) {
     case 0:
-        moveBy(CGFloatValue(1.0f), CGFloatValue(0.0f), result);
+        moveBy(CGFloatValue(1.0f), CGFloatValue(0.0f), isAngleKept);
         break;
     case 1:
-        moveBy(CGFloatValue(0.0f), CGFloatValue(-1.0f), result);
+        moveBy(CGFloatValue(0.0f), CGFloatValue(-1.0f), isAngleKept);
         break;
     case 2:
-        moveBy(CGFloatValue(-1.0f), CGFloatValue(0.0f), result);
+        moveBy(CGFloatValue(-1.0f), CGFloatValue(0.0f), isAngleKept);
         break;
     case 3:
-        moveBy(CGFloatValue(0.0f), CGFloatValue(1.0f), result);
+        moveBy(CGFloatValue(0.0f), CGFloatValue(1.0f), isAngleKept);
         break;
     }
     return 1;
@@ -239,10 +239,10 @@ int CGPathStepperLinear::length() const
     return length;
 }
 
-void CGPathStepperLinear::moveSideways(int distance, int *result)
+void CGPathStepperLinear::moveSideways(int distance, int isAngleKept)
 {
     CGFloatValue offset(distance);
-    moveBy(offset * CGFloatValue(cosineOf(m_position.m_angle)), -(offset * CGFloatValue(sineOf(m_position.m_angle))), result);
+    moveBy(offset * CGFloatValue(cosineOf(m_position.m_angle)), -(offset * CGFloatValue(sineOf(m_position.m_angle))), isAngleKept);
 }
 
 void CGPathStepperLinear::save()
