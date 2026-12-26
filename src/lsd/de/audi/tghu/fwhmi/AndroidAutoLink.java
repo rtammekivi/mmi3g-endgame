@@ -42,6 +42,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
     static final int SOUND_KEY = 12;
+    static final int HOME_KEY = 9;
     static final String OFF_FILE = "/HBpersistence/aa_off";
     static final String CAR_FILE = "/HBpersistence/aa_car";
     private static AndroidAutoLink instance;
@@ -65,6 +66,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private volatile boolean browse = true;
     private volatile boolean listWanted;
     private boolean entered;
+    private int litKey;
     private KeyEvent pending;
     private final Timer keyTimer = new Timer("AndroidAutoKey", KEY_LONG_MS, true, new TimerSyncer(this));
     private OutputStream log;
@@ -158,6 +160,19 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
     }
 
+    public static int litKey() {
+        AndroidAutoLink link = instance;
+        return link != null ? link.litKey : 0;
+    }
+
+    static void homeKey() {
+        AndroidAutoLink link = instance;
+        if (link != null && link.session && link.litKey != 0) {
+            link.litKey = 0;
+            link.fire(SMEvent.ANDROID_AUTO_SHOW);
+        }
+    }
+
     static boolean pressed(KeyEvent keyEvent) {
         AndroidAutoLink link = instance;
         if (link == null || !link.session) {
@@ -235,6 +250,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             return;
         }
         this.log("key " + n + ": Android Auto's key" + (this.entered ? "" : ", Android Auto comes to the front"));
+        this.litKey = n;
         this.fire(SMEvent.ANDROID_AUTO_SHOW);
         this.send("K P " + n);
         this.send("K R " + n);
@@ -932,6 +948,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         SourceController.phoneAwaited(false);
         boolean bl = this.session;
         this.session = false;
+        this.litKey = 0;
         AndroidAutoScreen.ended();
         this.browse = true;
         this.listWanted = false;

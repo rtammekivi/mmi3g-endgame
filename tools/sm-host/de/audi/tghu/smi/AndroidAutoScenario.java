@@ -31,6 +31,12 @@ class AndroidAutoScenario {
         s.setBoolean(link, on);
     }
 
+    static void lit(int key) throws Exception {
+        Field f = AndroidAutoLink.class.getDeclaredField("litKey");
+        f.setAccessible(true);
+        f.setInt(link, key);
+    }
+
     static int mod() {
         return SmTest.leaf() / 10000;
     }
@@ -54,7 +60,23 @@ class AndroidAutoScenario {
         SmTest.fire(SHOW);
         SmTest.expect("show over the tuner", video() && c("TunerActionProxy.hmiDeactivated") && !c("MediaActionProxy") && !c("TunerActionProxy.audioFocusLost") && c("kbd.setHKIlluminationExclusive[1, true]"));
         SmTest.fire(SHOW);
-        SmTest.expect("show again", video() && SmTest.calls.isEmpty());
+        SmTest.expect("show again", video() && SmTest.calls.size() == 1 && c("kbd.setHKIlluminationExclusive[1, true]"));
+        lit(5);
+        SmTest.fire(SHOW);
+        SmTest.expect("NAV key with Android Auto shown", video() && SmTest.calls.size() == 1 && c("kbd.setHKIlluminationExclusive[5, true]"));
+        SmTest.fire(TO_MEDIA);
+        SmTest.expect("NAV stays lit when media takes the audio", video() && c("kbd.setHKIlluminationExclusive[5, true]"));
+        SmTest.fire(TO_TUNER);
+        lit(2);
+        SmTest.fire(SHOW);
+        SmTest.expect("MED key with Android Auto shown", video() && c("kbd.setHKIlluminationExclusive[2, true]"));
+        SmTest.fire(101);
+        lit(5);
+        SmTest.fire(SHOW);
+        SmTest.expect("NAV key over the tuner", video() && c("kbd.setHKIlluminationExclusive[5, true]") && !c("kbd.setHKIlluminationExclusive[1, true]"));
+        lit(0);
+        SmTest.fire(SHOW);
+        SmTest.expect("HOME: the light follows the audio again", video() && c("kbd.setHKIlluminationExclusive[1, true]"));
         SmTest.fire(SOUND);
         SmTest.expect("sound menu", mod() == 10 && SmTest.screen != 37);
         int tone = SmTest.leaf();

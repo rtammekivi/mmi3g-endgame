@@ -62,6 +62,9 @@ public class AndroidAutoScreen extends ScreenWidget {
             if (!AndroidAutoLink.soundKey(keyEvent.getKeyCode(), true)) {
                 AndroidAutoLink.screenKey("K P " + keyEvent.getKeyCode() + " 0 0" + AndroidAutoScreen.posted(keyEvent));
             }
+            if (keyEvent.getKeyCode() == AndroidAutoLink.HOME_KEY) {
+                AndroidAutoLink.homeKey();
+            }
             keyEvent.consume();
         }
     }

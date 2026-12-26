@@ -91,8 +91,8 @@ every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | held back by the HMI until release or 0.8 s. Released before 0.8 s: Android Auto's key, NAVIGATION (65538), the phone's navigation; Android Auto stays in front. Still held at 0.8 s: the original key event goes to the stock dispatcher, which opens the stock navigation as on any screen | the same: a short press brings Android Auto to the front with NAVIGATION, a press of 0.8 s is the stock key | stock |
-| MED (2) | held back the same way. Released before 0.8 s: MEDIA (65537), the phone's media app, Android Auto stays in front, the Android Auto source gets the entertainment audio (below) and MED is lit once it has it; with the mediastore not loaded only the phone's media app opens. Still held at 0.8 s: the stock key, the stock media screen (to pick the Jukebox or another source) | the same: a short press brings Android Auto to the front with MEDIA and gives its source the audio, 0.8 s is the stock key | stock |
+| NAV (5) | held back by the HMI until release or 0.8 s. Released before 0.8 s: Android Auto's key, NAVIGATION (65538), the phone's navigation; Android Auto stays in front and NAV is lit. Still held at 0.8 s: the original key event goes to the stock dispatcher, which opens the stock navigation as on any screen | the same: a short press brings Android Auto to the front with NAVIGATION, a press of 0.8 s is the stock key | stock |
+| MED (2) | held back the same way. Released before 0.8 s: MEDIA (65537), the phone's media app, Android Auto stays in front, MED is lit and the Android Auto source gets the entertainment audio (below); with the mediastore not loaded only the phone's media app opens. Still held at 0.8 s: the stock key, the stock media screen (to pick the Jukebox or another source) | the same: a short press brings Android Auto to the front with MEDIA and gives its source the audio, 0.8 s is the stock key | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
 | Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 is not taken, `aad` has no mapping for it and the Android Auto state has no transition for it: it does nothing (the phone is on the stock TEL key) | stock (9 held: display off) | stock (9 held: display off) |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | stock: the active source skips; with Android Auto as the source that is MME's next/previous on `/dev/aad/player` (`player: next` in `aad.log`) | same | stock |
@@ -141,7 +141,7 @@ SM events (`SMEvent`): 1080 `ANDROID_AUTO_SHOW`, 1081 `ANDROID_AUTO_HIDE`, 1082 
 
 | From | Event | To | Guard and action |
 |---|---|---|---|
-| 91 | 1080 | 137, then its default 138 | from any application, the phone screen, the Bluetooth settings or the sound menu |
+| 91 | 1080 | 137, then its default 138 | from any application, the phone screen, the Bluetooth settings or the sound menu; action: key light when 137 is already active |
 | 137 | 1081 | media (45) / radio (56) / history of 92 | media, when media has the audio and the radio is the application under Android Auto; the radio in the mirrored case; else the application and screen that were under it (deep history, as stock leaves state 15) |
 | 137 | 1082 | history of 92 | session end: always the application under it; a radio there takes the audio in its entry action |
 | 137 | 111 (SETUP) | history of 92 | action: fires 111 again for the application underneath |
@@ -173,9 +173,11 @@ in front only the audio last mode changes, as stock stores it for the navigation
 the audio (SM event 1085)`) and goes on in `audioTaken` when media has the focus (`source: media has the audio
 focus, source 12 gets its connection`).
 
-Key light: on entry of 137 and after each of the two audio actions while it is active, MED when media has the
-audio, else the key of the active application (`activeApplicationChoice`), so MED is lit over Android Auto exactly
-while media has the audio.
+Key light: on entry of 137, on 1080 while it is active and after each of the two audio actions while it is active.
+A short press of NAV or MED lights that key (`AndroidAutoLink.litKey`), and it stays lit over Android Auto, also after
+a stock screen in between, until the other key, HOME (9) or the session end. Without such a key MED is lit when media
+has the audio, else the key of the active application (`activeApplicationChoice`). The phone does not report which app
+is in front, so an app opened with the knob, the launcher or by voice does not move the light.
 
 Keys. `KeyEventDistributor.keyPressed` runs on the event thread. During a session `AndroidAutoLink.pressed` keeps
 the `KeyEvent` of MED or NAV and starts a stock `Timer` (0.8 s, through `TimerSyncer`, so it fires on the event

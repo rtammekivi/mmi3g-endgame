@@ -32,6 +32,7 @@ extends AbstractSysSMM {
     private TunerActionProxy ap3;
     private MediaActionProxy ap4;
     private int androidAuto;
+    private int androidAutoShow;
     private int androidAutoHide;
     private int androidAutoSetup;
     private int audioToMedia;
@@ -71,6 +72,7 @@ extends AbstractSysSMM {
         int n4 = this.addTransition(0, new int[]{n + 2}, new int[]{0});
         int n5 = this.addTransition(1, new int[]{-4}, new int[]{0});
         int n6 = this.addTransition(0, new int[]{92}, new int[]{16});
+        this.androidAutoShow = this.addTransition(8, new int[]{n}, new int[]{0});
         this.androidAutoHide = this.addTransition(4, new int[]{45, 56, 92}, new int[]{0, 0, 16});
         this.androidAutoSetup = this.addTransition(8, new int[]{92}, new int[]{16});
         this.audioToMedia = this.addTransition(12, new int[]{n, 91}, new int[]{0, 16});
@@ -78,7 +80,7 @@ extends AbstractSysSMM {
         this.androidAuto = this.addState(91, -1, 7, new int[]{1, 1081, 1082, 111}, new int[]{n3, this.androidAutoHide, n6, this.androidAutoSetup});
         this.addState(n, 37, 0, new int[]{1083}, new int[]{n4});
         this.addIncludeSlot(n, -4, new int[]{1, 2, 3, 134}, new int[]{n5, n2, n2, n2});
-        this.addTrigger(91, 1080, n2);
+        this.addTrigger(91, 1080, this.androidAutoShow);
         this.addTrigger(91, 1084, this.audioToMedia);
         this.addTrigger(91, 1085, this.audioToTuner);
     }
@@ -122,7 +124,10 @@ extends AbstractSysSMM {
     }
 
     private void androidAutoLight(SMServices sMServices) {
-        int n = this.mediaAudio() ? 2 : ((ChoiceModel)this.getModel(294)).getValue();
+        int n = AndroidAutoLink.litKey();
+        if (n == 0) {
+            n = this.mediaAudio() ? 2 : ((ChoiceModel)this.getModel(294)).getValue();
+        }
         if (n >= 1 && n <= 7) {
             sMServices.getKeyboardService().setHKIlluminationExclusive(n, true);
         }
@@ -1505,6 +1510,12 @@ extends AbstractSysSMM {
         }
         if (n == this.audioToTuner) {
             this.audioTo(sMServices, 1, this.androidAutoActive && this.under(1));
+            return;
+        }
+        if (n == this.androidAutoShow) {
+            if (this.androidAutoActive) {
+                this.androidAutoLight(sMServices);
+            }
             return;
         }
         if (n == this.androidAutoSetup) {
