@@ -7,4 +7,4 @@
 0804319c src/srv-hddmgr/hnav/hddmgrio.c .rodata=0805170c .bss.hddMgrQueue=08056e30 .bss.hddMgrEventQueue=08056e64 .data.d_08056850=08056850 .data.d_08056854=08056854 .data.d_08056858=08056858 .data.d_0805685c=0805685c .data.hddMgrSignals=08056860 .data.d_08056880=08056880 .data.hddMgrMsgNameNone=08056884 .data.hddMgrMsgNameUnknown=08056888 .data.hddMgrIoMsgNames=0805688c .data.chkfsysArgv=080568f8 .data.dinitArgv=08056908 -drop=.rodata.noName -drop=.text.hddMgrLogMsgInfo
 0804dcf0 src/srv-hddmgr/hnav/eide.c .rodata=08054518 -drop=.text.eideSetApmLevel
 0804f44c src/srv-hddmgr/hnav/confparser.c .rodata=080549a4 .rodata.@=08054cf8 .data.d_08056a6c=08056a6c .data.d_08056a74=08056a74 .data.d_08056b84=08056b84 -Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-crossjumping -fno-rerun-cse-after-loop -ffunction-sections -fdata-sections
-08051178 src/srv-hddmgr/state.c .text=08051178 .bss=08057080 -Os -fno-unit-at-a-time
+08051178 src/srv-hddmgr/hnav/state.c .text=08051178 .bss=08057080 -Os -fno-unit-at-a-time

@@ -175,8 +175,7 @@ functions go to C one file each (`research/videotest.md`).
 verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `research/<name>.md` for its notes.
 
-- The Basic's own builds of binaries the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
-  100 KB) and `libhybrid.so` (`efs-system/lsd`).
+- The Basic's own build of a binary the High already has in source: `libhybrid.so` (`efs-system/lsd`).
 - Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
 - `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 

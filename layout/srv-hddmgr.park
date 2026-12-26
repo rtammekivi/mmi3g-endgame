@@ -1,0 +1,34 @@
+== park/FUN_080438a8
+@half 2144 2320
+	.long	open
+	.long	d_08056a74
+	.long	d_08057088
+	.long	FUN_08050fec
+@word 2330
+	.long	close
+	.long	memset
+	.long	pulse_attach
+	.long	FUN_08044a20
+@word 2344
+	.long	__get_errno_ptr
+	.long	message_connect
+@word 2350
+@word 2354
+	.long	timer_create
+@word 235c
+@word 2360
+@word 2364
+@word 2368
+	.long	timer_settime
+@word 2370
+	.long	iofunc_attr_init
+@word 2378
+	.long	resmgr_attach
+	.long	strerror
+@word 2384
+@word 2388
+@word 238c
+@word 2390
+@word 2394
+	.long	thread_pool_start
+@word 239c
