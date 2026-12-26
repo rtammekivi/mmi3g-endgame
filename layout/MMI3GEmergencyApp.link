@@ -9,6 +9,7 @@ object @GF .text 0804411c 0804411c .rodata 0808f28c 0808f28c .ctors 0809ea28 080
 object @FIRST .text 0804411c 0804411c .rodata 0808f28c 0808f28c .ctors 0809ea28 0809ea28 .dtors 0809eb88 0809eb88 .data 0809edc0 0809edc0 .bss 080a0934 080a0934
 object @MEMCMP .text 0804b32c 0804b32c
 object @MMAP .text 0807c9f0 0807c9f0
+object zlib .text 0808a0f0 0808edcc .rodata 0809a110 0809d824 .data 080a04d4 080a0510
 object @LIBS .text 0808f11c 0808f11c .rodata 0809da14 0809da14 .ctors 0809eb80 0809eb80 .dtors 0809ecd4 0809ecd4 .data 080a0510 080a0510 .bss 080b1728 080b1728
 object @LIBC .text 0808f120 0808f1e4 .rodata 0809da14 0809da24 .ctors 0809eb80 0809eb80 .dtors 0809ecd4 0809ecd4 .data 080a0510 080a0510 .bss 080b1728 080b1728
 hashorder split

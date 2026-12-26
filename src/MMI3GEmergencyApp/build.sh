@@ -12,13 +12,25 @@ sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
-link=$root/layout/MMI3GEmergencyApp.link
-cobjects=$root/layout/MMI3GEmergencyApp.cobjects
-shared=$root/layout/MMI3GEmergencyApp.shared
+layout=$root/layout/MMI3GEmergencyApp
+link=$layout.link
+cobjects=$layout.cobjects
 rodata=0x0808f28c
 bu=$BINUTILS_2_16_1
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
+
+zdir=$root/.cache/zlib-1.2.3
+if [ ! -d "$zdir" ]; then
+    "$root/tools/fetch_src.sh" "$root/.cache/src/zlib-1.2.3.tar.gz" \
+        1795c7d067a43174113fdf03447532f373e1c6c57c08d61d9e4e9be5e244b05e \
+        https://zlib.net/fossils/zlib-1.2.3.tar.gz \
+        https://downloads.sourceforge.net/project/libpng/zlib/1.2.3/zlib-1.2.3.tar.gz
+    ztmp=$(mktemp -d "$root/.cache/zlib.XXXXXX")
+    tar -C "$ztmp" -xzf "$root/.cache/src/zlib-1.2.3.tar.gz"
+    mv "$ztmp/zlib-1.2.3" "$zdir"
+    rmdir "$ztmp"
+fi
 
 rm -rf "$out"
 mkdir -p "$out/units" "$out/c" "$out/cs" "$out/objs"
@@ -45,6 +57,21 @@ inc=$QNX_INCLUDE
 "${as[@]}" --isa=sh4 -o _floatdisf.o "$sdk/_floatdisf.s"
 
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
+
+mkdir zlib
+cp -r "$zdir" zlib-1.2.3
+patch -s -d zlib-1.2.3 -p1 < "$root/src/MMI3GApplication/zlib-1.2.3.patch"
+zlib=(inflate inffast deflate crc32 adler32 zutil trees inftrees)
+for name in "${zlib[@]}"; do
+    "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$inc" -D__LANGUAGE_C \
+        -D_LANGUAGE_C "${qnxdefs[@]}" -Izlib-1.2.3 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing \
+        -fno-rerun-cse-after-loop -ffunction-sections -fdata-sections -S -o "zlib/$name.s" "zlib-1.2.3/$name.c"
+    drop=($(sed -n 's/^\t\.section\t\(\.[^,]*\).*/\1/p' "zlib/$name.s" | sort -u |
+        grep -vxFf <(awk -v o="$name.o" '$1==o {print $2}' "$layout.placement") || true))
+    python3 -I "$root/tools/drop_sections.py" "zlib/$name.s" "${drop[@]}"
+    "${as[@]}" --isa=sh4 -o "zlib/$name.o" "zlib/$name.s"
+done
+{ cat "$link"; awk '$2 ~ /^\.text\./ {print "import", substr($2, 7), $3}' "$layout.placement"; } > names.link
 hbflags=(-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop)
 ircflags=(-gcc=sjlj -Os -finline-limit=47 -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin
           -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-zero-initialized-in-bss)
@@ -88,11 +115,11 @@ split_source() {
         awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/$base.syms"
     case $src in src/MMI3GEmergencyApp/*) ;; *)
         mv "cs/$base.s" "cs/$base.shared.s"
-        python3 -I "$root/tools/sharesyms.py" "$shared" "$src" "cs/$base.shared.s" "cs/$base.syms" $rodata "cs/$base.s"
+        python3 -I "$root/tools/sharesyms.py" "$layout.shared" "$src" "cs/$base.shared.s" "cs/$base.syms" $rodata "cs/$base.s"
         : > "cs/$base.syms" ;;
     esac
     python3 -I "$root/tools/splitfuncs.py" --data=$rodata --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
-        "$link" "cs/$base.syms" > "cs/$base.split"
+        names.link "cs/$base.syms" > "cs/$base.split"
     "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"
     while read -r n o a; do
         "${as[@]}" --isa=sh4 -o "$o" "${o%.o}.s"
@@ -125,14 +152,16 @@ while read -r addr src sections flags; do
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident -W __cxa_pure_virtual "c/c_$addr.o"
     echo "c_$addr c/c_$addr.o $addr $sections" >> cplace.txt
 done < "$cobjects"
-sh4-unknown-linux-gnu-nm -g --defined-only _floatdisf.o | awk 'NF==3 {print $3}' > real.txt
+sh4-unknown-linux-gnu-nm -g --defined-only _floatdisf.o zlib/*.o | awk 'NF==3 {print $3}' > real.txt
 python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
 awk -v OFS=' ' '{print $1, $2}' cplace.txt > members.txt
+{ printf zlib; printf ' zlib/%s.o' "${zlib[@]}"; echo; } >> members.txt
 awk '$1=="object" {print > "cobjects.txt"} $1=="place" {print $2, $3, $4 > "placement.txt"} $1=="extern" {print $2, $3 > "extern.txt"}' c/*.place
-ln -sf -t objs "$out"/c/*.o "$out"/cs/*.o
+cat "$layout.placement" >> placement.txt
+ln -sf -t objs "$out"/c/*.o "$out"/cs/*.o "$out"/zlib/*.o
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$original" MMI3GEmergencyApp link.txt "$out"
-objs=(c/*.o cs/*.o)
+objs=(c/*.o cs/*.o zlib/*.o)
 sh4-unknown-linux-gnu-nm --defined-only "${objs[@]}" | awk 'NF==3 {print $3}' | sort -u > defined.txt
 sh4-unknown-linux-gnu-nm -u "${objs[@]}" | awk 'NF==2 {print $2}' | sort -u > undefined.txt
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
