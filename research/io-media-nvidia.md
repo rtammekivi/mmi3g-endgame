@@ -18,7 +18,7 @@ that drops one added asm line or adds/drops one `__builtin_expect` (both alterna
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
 `nv_dir_next_entry.cc` 422, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 572,
-`nv_h264_dblk_bs.cc` 1288, `nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-10 fewer in
+`nv_h264_dblk_bs.cc` 1288, and 1-10 fewer in
 nineteen others; a swap sweep in between (no call statement moved) took `nv_gdc_frame_i16.cc` from 586. A
 `"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
 has 4 (`n` spilled, `e` in a register; with only `n` laundered it is 122). The store-across-call audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
@@ -2782,20 +2782,19 @@ they wait for a separate agent with a fresh approach.
   from the entry (ours r11/r14); without the `bits` launder and the expect it is 295 (253 with them). Swap and
   move sweeps from there (declarations `x`, `w`, `row` moved down) reach 239, the draft now; the launder or the
   expect on top of it are 243-282.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
+- Parked `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
   sections like 0x81ecee0, each with a mixed-edge part first (left edge: `e[(k & mask) == 0]` per row with
   alpha/beta from two 4-entry `int` arrays at sp0/sp16, swapped for chroma; top edge: `n` over both fields with
   doubled stride). The edge structs are 48 bytes (luma, `e[5]` plus `a1`/`b1`) and 52 bytes (chroma, `f[3][4]` and
   20-byte planes); the flag word is an `unsigned short` bitfield (mask bits 2-3, top 0x10, field 0x20, on bits 6-7).
-  The start edge is its own variable in r3 (`int e = 1;` at the top, `e = 2` after a mixed part, `for (i = e; ...)`).
-  Flow and layout match; the allocation does not. The original keeps k, off, m, i, beta, alpha in r8-r13 and spills
-  d, y, u, v, n, j, stride, half (slots sp32-sp60 in that order); stock flags keep d and j in registers and spill
-  i, because GCSE merges all `ge_luma_h` address loads into one pseudo. With `-fno-gcse` d is spilled and the top
-  slots match, but j still outranks i and the frame is 184 bytes, not 232 (2227 of 2464 halfwords). Ruled out:
-  per-section `i`/alpha/beta, `register`, `*const` parameters, the type of alpha/beta/stride, `-fno-function-cse`,
-  `-fno-rerun-loop-opt`, `-fno-loop-optimize`, `-fno-caller-saves`, the cse flags.
-  Pinning k, off, m, i, beta, alpha to r8-r13 (the original's registers) grows the frame to 252 and adds
-  spill slots before `stride`: the spill set then differs, not just the ranking.
+  Stock flags, 5216 of 5216 bytes, 1960 of 1988 instructions, 2143 halfwords differ. Earlier counts came from a draft
+  whose last `else` arm wrote alpha, beta and `e` through `volatile` casts, which kept all three in memory and
+  misled every sweep; what they ruled out (`-fno-gcse`, types, per-section locals) has to be tried again.
+  Left is global allocation only: the original gives r8 k, r9 off, r10/r11 the hoisted tc pointer and `stride * 2`,
+  r11 i, r12 beta, r13 alpha, r14 the callee, and has d, y, u, v, n, j, stride, half in slots sp32-sp60 (frame 232). Ours
+  ranks d (830239) and j (692600) above `stride * 2` (361904), so both get registers and the frame is 272. The
+  hoisted pair must outrank beta (1493839). With `-fno-gcse` d is spilled but the hoisted `tc` pointers go.
+  No change from `stride << 1`, `stride + stride`, `*const` parameters, `int` stride, `unsigned char fl`.
 - 0x81eb1a0 (7488 bytes) is the MBAFF twin of the parked 0x81e9ca0: it clears the 96-byte luma and 104-byte chroma
   edge structs at d+316 and d+412 and calls the motion-vector edge tests (0x81eae40 and others). Left in asm.
 

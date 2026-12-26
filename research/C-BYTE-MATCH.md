@@ -13464,3 +13464,5 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **Order of a member's load and an index's shift** in `g->slc->dc[c]`: a local for `g->slc` puts the load first.
 - **Registers differ in a loop's setup and its last block only**: permute the declarations just ahead of the loop (counters, row
   pointer, `stride`, destination).
+- **Grep a parked draft for `volatile` casts and `asm` left by an earlier sweep** before judging its allocation: one
+  `*(volatile T *)&x = ..` anywhere keeps `x` in memory for the whole function.
