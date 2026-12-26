@@ -698,9 +698,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
   path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case
   stores tried).
-  `CSenName::Next` (0x8071fe4, the configuration text's key/value reader): 48 of 92, the original branches to
-  the `return 0` block where ours fills each branch's delay slot with its `mov #0,r0` (the same as `UcpCheck`);
-  `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried.
   `CSenName::Put` (0x8072c28, the key/value writer behind `Remove` 0x8072e0c and `Add` 0x8072e28): 103 of 242.
   The original sets `pos = 0`, `add = 1` and `buf[0] = 0` from three separate constant registers ahead of the parser
   `init`, all three spilled; ours shares the zero or stores `add` after the call (all 24 orders of the three stores
