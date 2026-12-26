@@ -100,30 +100,30 @@ void fpga_blitter_fill(fpga_ctx_t *ctx, unsigned color, unsigned x, unsigned y, 
     fpga_queue_send_commands(ctx, cmd, 5);
 }
 
-void fpga_blitter_copy(fpga_ctx_t *ctx, unsigned dx, unsigned dy, unsigned sx, unsigned sy, unsigned width, unsigned height,
+void fpga_blitter_copy(fpga_ctx_t *ctx, unsigned sx, unsigned sy, unsigned width, unsigned height, unsigned dx, unsigned dy,
                        unsigned flags)
 {
     unsigned cmd[5];
     unsigned *p = cmd;
 
     *p++ = CMD_COPY;
+    *p++ = PACK(sx, sy);
     *p++ = PACK(dx, dy);
     *p++ = PACK(width, height);
-    *p++ = PACK(sx, sy);
     *p++ = ROP_COPY | flags;
     fpga_queue_send_commands(ctx, cmd, 5);
 }
 
-void fpga_blitter_blend(fpga_ctx_t *ctx, unsigned dx, unsigned dy, unsigned sx, unsigned sy, unsigned width, unsigned height,
+void fpga_blitter_blend(fpga_ctx_t *ctx, unsigned sx, unsigned sy, unsigned width, unsigned height, unsigned dx, unsigned dy,
                         unsigned flags)
 {
     unsigned cmd[5];
     unsigned *p = cmd;
 
     *p++ = CMD_COPY;
+    *p++ = PACK(sx, sy);
     *p++ = PACK(dx, dy);
     *p++ = PACK(width, height);
-    *p++ = PACK(sx, sy);
     *p++ = ROP_BLEND | flags;
     fpga_queue_send_commands(ctx, cmd, 5);
 }

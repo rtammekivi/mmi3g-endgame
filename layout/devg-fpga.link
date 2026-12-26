@@ -206,6 +206,9 @@ export _slogfd 00017d68 object 4
 object blitter .text 00005ca0 00005f40
 object vcap .text 00005f40 00006540
 object config .text 00006540 00006ca0 .rodata 0001634c 00016514 .data 00017d2c 00017d64
+object context .text 00006ca0 00007840
+object core .text 000082a0 00008c20 .rodata 00016514 000165bc
+object i2c .text 00009a00 00009a60
 object init .text 00009a60 0000a1c0 .rodata 000166ec 00016768
 object isr .text 0000a1c0 0000a280 .rodata 00016768 00016780
 object layer .text 0000a280 0000aac0
@@ -214,6 +217,7 @@ object misc .text 0000b120 0000b400 .rodata 00016780 0001679c
 object mode .text 0000b400 0000bfe0 .rodata 0001679c 0001683c
 object queue .text 0000d300 0000d400
 object regmap .text 0000d400 0000d5a0
+object util .text 00012a60 00012f20 .rodata 0001683c 0001684c .bss 000180d8 000181d8
 object @ffb .text 00012f20 00012f20 .rodata 0001684c 0001684c .data 00017d64 00017d64 .bss 000181d8 000181d8
 object @libc .text 00015dc0 00015dc0 .rodata 00016c2c 00016c2c .data 00017d68 00017d68 .bss 000181d8 000181d8
 park fpga_vcap_program
@@ -221,3 +225,5 @@ park fpga_attach_external
 park fpga_layer_query
 park fpga_layer_set_chromakey
 park fpga_read_pnp_config
+park fpga_ctx_blit
+park fpga_core_draw_solid_rect

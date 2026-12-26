@@ -25,6 +25,7 @@
 typedef struct disp_adapter disp_adapter_t;
 typedef struct fpga_ctx fpga_ctx_t;
 typedef struct fpga fpga_t;
+typedef struct draw_ctx draw_ctx_t;
 
 typedef struct disp_surface {
     disp_adapter_t *adapter;
@@ -105,6 +106,7 @@ typedef struct engine_regs {
     unsigned status;
     unsigned reserved8;
     unsigned queueFree;
+    unsigned debug[4];
 } engine_regs_t;
 
 typedef struct vcap_regs {
@@ -162,11 +164,13 @@ typedef struct vcap_props {
 
 struct cache_ctrl {
     int cache_line_size;
+    int reserved4[2];
     int cache_flags;
-    void (*cache_flush_rtn)();
-    void (*cache_invalidate_rtn)();
     int fd;
-    int reserved[13];
+    int reserved14;
+    void (*cache_flush_rtn)(struct cache_ctrl *cinfo, void *vaddr, unsigned long long paddr, size_t len);
+    void (*cache_invalidate_rtn)(struct cache_ctrl *cinfo, void *vaddr, unsigned long long paddr, size_t len);
+    int reserved20[10];
 };
 
 typedef struct dmac_regs {
@@ -183,7 +187,7 @@ struct disp_adapter {
     void *pool;
     char pad010[0x4];
     struct fpga *vcapExt;
-    void (*callback)();
+    int (*callback)(void *arg, int event, void *data);
     void *callbackArg;
     volatile unsigned *vsyncCount;
     char pad024[0x30];
@@ -208,7 +212,31 @@ struct fpga_ctx {
     volatile struct dmac_regs *dmac;
     void *dmaBuffer;
     unsigned fallback;
-    int reserved40[2];
+    unsigned planeFlags;
+    unsigned alphaFlags;
+};
+
+struct draw_ctx {
+    int size;
+    disp_adapter_t *adapter;
+    fpga_ctx_t *ctx;
+    char pad00c[0x4];
+    unsigned flags;
+    unsigned fgColor;
+    char pad018[0x28];
+    unsigned alphaMode;
+    unsigned alphaM1;
+    char pad048[0x4];
+    int alphaMapX;
+    int alphaMapY;
+    disp_surface_t *alphaMap;
+    disp_surface_t *surface;
+    char pad05c[0x8];
+    unsigned planemask;
+    char pad068[0x60];
+    disp_surface_t *dstAlpha;
+    int dstAlphaX;
+    int dstAlphaY;
 };
 
 struct fpga {
@@ -260,7 +288,8 @@ struct fpga {
     int vcapStartX;
     int vcapStartY;
     unsigned captureSize;
-    char pad260[0x14];
+    float engineColor[4];
+    unsigned queueSize;
     int busy;
     unsigned queueFree;
     int debug;
@@ -303,7 +332,44 @@ void fpga_blitter_set_dst_surface(fpga_ctx_t *ctx, unsigned addr, unsigned strid
 void fpga_blitter_set_dst_alpha_surface(fpga_ctx_t *ctx, unsigned addr, unsigned stride);
 void fpga_blitter_set_src_surface(fpga_ctx_t *ctx, unsigned addr, unsigned stride);
 void fpga_blitter_set_src_alpha_surface(fpga_ctx_t *ctx, unsigned addr, unsigned stride);
+void fpga_blitter_set_color(fpga_ctx_t *ctx, unsigned color, unsigned alpha);
+void fpga_blitter_set_factor(fpga_ctx_t *ctx, unsigned factor);
+void fpga_blitter_fill(fpga_ctx_t *ctx, unsigned color, unsigned x, unsigned y, unsigned width, unsigned height, unsigned flags);
+void fpga_blitter_copy(fpga_ctx_t *ctx, unsigned sx, unsigned sy, unsigned width, unsigned height, unsigned dx, unsigned dy,
+                       unsigned flags);
+void fpga_blitter_blend(fpga_ctx_t *ctx, unsigned sx, unsigned sy, unsigned width, unsigned height, unsigned dx, unsigned dy,
+                        unsigned flags);
 void fpga_2dengine_set_dst_surface(fpga_ctx_t *ctx, unsigned addr, int stride, int height);
+void fpga_2dengine_set_color(fpga_ctx_t *ctx, unsigned color);
+
+void fpga_queue_gen_interrupt(fpga_ctx_t *ctx);
+void fpga_update_draw_surface(draw_ctx_t *draw);
+void fpga_core_blit1(draw_ctx_t *draw, int sx, int sy, int dx, int dy, int width, int height);
+void fpga_core_blit2(draw_ctx_t *draw, disp_surface_t *src, disp_surface_t *dst, int sx, int sy, int dx, int dy, int width,
+                     int height);
+void fpga_core_draw_solid_rect(draw_ctx_t *draw, unsigned color, int x1, int y1, int x2, int y2);
+void fpga_core_wait_idle(draw_ctx_t *draw);
+void fpga_dmac_transfer(draw_ctx_t *draw, disp_surface_t *src, disp_surface_t *dst, int sx, int sy, int dx, int dy,
+                        int width, int height);
+void fpga_ctx_blit(draw_ctx_t *draw, disp_surface_t *src, disp_surface_t *dst, int sx, int sy, int dx, int dy, int width,
+                   int height);
+void fpga_ctx_draw_rect(draw_ctx_t *draw, int x1, int y1, int x2, int y2);
+void fpga_update_alpha(draw_ctx_t *draw);
+void fpga_update_chroma(draw_ctx_t *draw);
+void fpga_update_general(draw_ctx_t *draw);
+void fpga_update_planemask(draw_ctx_t *draw);
+void fpga_update_rop3(draw_ctx_t *draw);
+
+int ffb_get_corefuncs(disp_adapter_t *adapter, unsigned format, void *funcs, int tabsize);
+int ffb_get_contextfuncs(disp_adapter_t *adapter, void *funcs, int tabsize);
+void ffb_core_blit1(draw_ctx_t *draw, int sx, int sy, int dx, int dy, int width, int height);
+void ffb_core_blit2(draw_ctx_t *draw, disp_surface_t *src, disp_surface_t *dst, int sx, int sy, int dx, int dy, int width,
+                    int height);
+void ffb_ctx_blit(draw_ctx_t *draw, disp_surface_t *src, disp_surface_t *dst, int sx, int sy, int dx, int dy, int width,
+                  int height);
+void ffb_ctx_draw_rect(draw_ctx_t *draw, int x1, int y1, int x2, int y2);
+void disp_printf(disp_adapter_t *adapter, const char *format, ...);
+unsigned color_real_to_packed(unsigned format, float red, float green, float blue, float alpha);
 
 int fpga_regmap_init(regmap_t *map);
 void fpga_regmap_set_pointers(regptrs_t *regs, regmap_t *map, char *base, char *vram);
