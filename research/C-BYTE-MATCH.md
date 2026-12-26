@@ -13417,3 +13417,29 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   test up. Write `if (c) return f(); w = 0; h = 0;`, not the assignments first (libhybrid's `hgBitmapFontRender`).
 - **Two scratch registers swapped around a call's result**: try the callee's narrower return type (`unsigned short` for `unsigned`), which
   changes the pseudos around the call (libhybrid's `hgBitmapFindGlyph`).
+- GCC 3.4: a member of a union (also an anonymous one) has alias set 0, so a store through it makes later code reload
+  everything else (`rend->ring[i].x = v` followed by a second load of `i`).
+- GCC 3.4: two loads of the same field with only a store to a local in between mean the pointer parameter is assigned
+  somewhere in the function (even a dead swap `t = a; a = b; b = t;`); it then has no known base and may alias the local.
+- `for (;;) { if (done) break; if (reject) return; ... }` and `while (!done)` give different block orders, and
+  `a = p->x = v` differs from two statements. Try both when only the layout or the register order is off.
+- `-ffast-math` shows as `ftrc` moved above the branch of a float to unsigned conversion and `a / b` as `a * (1 / b)`.
+- An argument the firmware takes from `r7` while `r6` is never read means an unused parameter in between.
+- GCC 3.4 SH: a function of the exact size whose only differences are scratch registers of spill reloads and pooled constants
+  (`mov.l @(4,r15),r1` against `r3`) has its `case` blocks in another source order: reload hands out `r0`-`r3` in turn, in source order,
+  before the blocks are laid out. Permute the cases (all switches, nested ones too) and keep what lowers the count; no hint is
+  in the block layout itself (devg-fpga `fpga_3d_imagecopy`, 299 to 0).
+- `v = *p++` into a shared local is copy-propagated away; `v = *p; p++;` keeps `v` in a register of its own.
+- Work variables shared by several `case` loops (counter, pixel, `r`/`g`/`b`, row pointers) were one set declared at the function top
+  when every loop uses the same registers for them.
+- GCC 3.4: `-dl -dg` dumps list the allocation order with references and live length per pseudo. A variable on the stack where the
+  firmware has a register (or the reverse) is a matter of that order: `a = b = c = x` gives `b` and `c` extra references that
+  three separate assignments do not, so try the chain orders per `case` before anything else.
+- A copy of a parameter at the loop top (`int factor = alpha; ... factor = MUL(cover, factor)`) shows as an early load into the
+  result's register.
+- An unprototyped callee (`void matmul();`) changes the scratch register of the call; `long` and `int` fields have different alias sets
+  and change the order of loads and stores.
+- `if (a && b)` on plain locals becomes one combined test, nested `if`s stay two. A signed variable cast to `(unsigned)` in the compare flips
+  `cmp/hi` and `cmp/hs`.
+- While block order is still off, score a variant by the `diff` line count of the disassembly without addresses, literal offsets and padding;
+  a halfword count at fixed offsets misleads.
