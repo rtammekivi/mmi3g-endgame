@@ -1,11 +1,10 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: __divdi3_i4=0x08045630 */
 static const long long NV_TIME_INVALID = (long long)0x8000000000000000ULL;
 static const long long NV_TIME_MAX = 0x7fffffffffffffffLL;
 
 static inline bool NV_FAILED(int r) { return r < 0; }
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
-
-__asm__(".set __divdi3_i4, FUN_08045630");
 
 static inline long long NvDivUp(long long a, long long b)
 {
