@@ -680,3 +680,24 @@ unsigned mcNow(void)
         return 0;
     return t / 1000000;
 }
+
+extern char mcProcBuf[10] __asm__("d_0809d204");
+
+const char *mcName(void)
+{
+    int n;
+    if (mcProcName == 0) {
+        n = snprintf(mcProcBuf, 10, "%d", getpid());
+        if (n < 0) {
+            const char tmp[7] = "??????";
+            mcConsoleLevel = 6;
+            mcProcName = tmp;
+        } else {
+            mcProcName = mcProcBuf;
+            if (n > 9)
+                n = 9;
+            mcConsoleLevel = n;
+        }
+    }
+    return mcProcName;
+}

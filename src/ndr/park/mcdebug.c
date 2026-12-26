@@ -45,27 +45,6 @@ void mcAddCommand(const char *name, int (*fn)(), const char *help)
     mcUnlockOut(2);
 }
 
-extern char mcProcBuf[10] __asm__("d_0809d204");
-
-const char *mcName(void)
-{
-    int n;
-    if (mcProcName == 0) {
-        n = snprintf(mcProcBuf, 10, "%d", getpid());
-        if (n < 0) {
-            char tmp[7] = "??????";
-            mcConsoleLevel = 6;
-            mcProcName = tmp;
-        } else {
-            mcProcName = mcProcBuf;
-            if (n > 9)
-                n = 9;
-            mcConsoleLevel = n;
-        }
-    }
-    return mcProcName;
-}
-
 extern int mcInputWarned[] __asm__("d_0809c7b4");
 extern int mcReadOpenWarned __asm__("d_0809a42c");
 
