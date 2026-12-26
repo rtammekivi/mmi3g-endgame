@@ -1265,6 +1265,7 @@
 080def78 src/SSSProcess/stts/STTS_Abort.c
 080defdc src/SSSProcess/stts/STTS_SynthesizeText.c
 080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
+080df28c src/SSSProcess/stts/STTS_SynthToBuffer.c
 080df348 src/SSSProcess/stts/STTS_SynthToFile.c
 080df3e8 src/SSSProcess/stts/STTS_SetBuffer.c
 080df440 src/SSSProcess/stts/STTS_AppendSlash.c
