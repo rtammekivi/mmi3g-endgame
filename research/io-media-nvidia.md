@@ -2181,26 +2181,6 @@ they wait for a separate agent with a fresh approach.
   free register (tick 15); the original's r7 (tick 26) needs r2, r3, r6, r8 and r9 all unavailable, and no
   block walk order replays that, so the original's address load overlaps more of the block (computing `h`
   before the `mbaff` store or from `slice->field` breaks the rest, 225+).
-- **Hard-parked.** Rounds h2, h4, h13, hp24. hp24, 455 (was 522): launder sweep, `xn` x2, `mc` x1, `l` x3. Parked `park/nv_h264_nbr_abc.cc` (`FUN_081e3be0`, the A/B/C neighbours of a partition in one function, C falling
-  back to D; the caller is `nv_h264_mv_nbrs.cc`): 538 of 1200 halfwords, size, flow and block layout match.
-  What placed it: the partition tables as structs (`blk[4][4]` gives the `ym & 12` row first), the zero stores in
-  the order `bc, bb, ba, sc, sb, sa` with slots in declaration order, the width test as `!(flags & 8) &&
-  cur->type != 64` (a load on the right keeps the `&&` a branch) and the second `35 || 36` test re-read from memory
-  (the first one's `exts.w` copy), `mbaff`/`field`/`idx & 1` branches with the original's fall-through arm first,
-  `yn = b - 1` recomputed before D (CSE then folds `(yn + 16) >> 1` to `b + 15`), and `ma` loaded before `ym = b`.
-  Left: the entry loads `s->mbs` before `s->cur` in the original, so its `c->s.cur` temporaries differ from there
-  on; a separate `xm` for the masked x (the original copies `xn` to r6) moves `c` out of r8. The D lookup's
-  `__builtin_expect` is a stand-in that swaps `b`/`ym` into r11/r12.
-  h13, 522 (70 by the register-normalised alignment-robust count, was 538/77): no named `m`/`n` pointer for
-  `&c->s.mbs[i]` (the draft spells them as macros) fixes the entry and the A neighbour: a named pointer gets `mbs`
-  loaded into its own pseudo and the product added to it, the plain expression adds `mbs` into the product's register
-  as the original does; and `nc_mb *q = &c->s.mbs[i]` for the B neighbour's `top`/`field`. Left: in the `b == 0` arm
-  the original computes `&c->s` into the register that then takes 452 (so the 452 load waits and `c->mbaff` is loaded
-  before the `mul.l`); ours keeps 452 apart. No `i` local, `ym = 12` first, a `c->mbaff` local or an `nc_slice *`
-  local don't change it (m12's `diag.sh` wants other picks from block 24 on).
-- Parked: `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback), clean C++: hw 197, norm 23. The lookup is
-  spelled out (`c->s.mbs[mc].tbl->blk[(ym >> 2) & 3][(xm >> 2) & 3]`), the left-neighbour arms are plain if/else. Left: `mc` must
-  get r8 (priority 600-840, ours about 1190) and the D arms' `xm` r6.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
