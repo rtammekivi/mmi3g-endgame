@@ -1056,6 +1056,7 @@
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
 08127440 src/io-media-nvidia/nv_ps_stream_ac3.cc .gcc_except_table=0837c35e
 08127760 src/io-media-nvidia/nv_ps_stream_dts.cc .gcc_except_table=0837c364
+08127a40 src/io-media-nvidia/nv_ps_stream_private.cc
 08128140 src/io-media-nvidia/nv_ps_stream_video.cc
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
 08128560 src/io-media-nvidia/nv_ps_stream_find.cc

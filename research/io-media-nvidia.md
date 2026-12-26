@@ -912,10 +912,6 @@ they wait for a separate agent with a fresh approach.
   source is 214/107: `this` takes r10, the dispatch speculation returns.
   A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
   (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
-  **Hard-parked.** Rounds h2, h4, h8. `FUN_08127a40` (private stream 1 dispatch, `park/nv_ps_stream_private.cc`): layout and code match, 326
-  halfwords apart from register choice. Every exit goes through one result variable that the original keeps in
-  r2 (`mov r2,r0` before the epilogue) and ours in r0; global gives it r0 ahead of the call-result variable `r`.
-  Single `skip:`/`out:` labels, `rc` for the call results, tail spellings and an expect sweep didn't change that.
   `sub != id2[1]` gives 324 (a one-at-a-time operand flip of every compare).
   `en[1]` takes its `mov.w #0x10c,r0; @(r0,r10)` form from `en[slot]` with `int slot = 1`; `x0f0[1]` gets the
   `r0` form without it.
