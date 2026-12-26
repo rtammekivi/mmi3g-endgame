@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` once its startup hold is over; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` as soon as it is there; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops sends
@@ -294,8 +294,9 @@ ff/42/1 if 0`, then `devno 1: attach for AOA failed: 16 Resource busy`. What io-
 The design that follows from it:
 
 - `aad` decides and sends the AOA switch (2026-12-21; before, `adblink -a` did, and switched a wireless adapter while
-  `aad` was still in its startup hold, so nothing opened the accessory, the adapter fell back after 4 s and the 60 s
-  hold-off below delayed the next try). Nothing is switched before `hold: the unit has started`. adblink connects
+  `aad` was still in the startup hold it had then, so nothing opened the accessory, the adapter fell back after 4 s
+  and the 60 s hold-off below delayed the next try). `aad` switches during the unit's start too ("Start of the unit:
+  link without video" below). adblink connects
   adb to whatever it finds, with or without `aad`, and never switches by itself.
 - A device `aad` can attach (a wireless adapter, which poses as a phone,
   answers AOA and never offers adb; a phone with USB debugging off; a phone whose adb interface is a separate one)
@@ -316,7 +317,7 @@ The design that follows from it:
   One that does not speak AOA, or is skipped, is not asked again until it is replugged.
 - Loop protection: after a switch, no other device is switched for 5 s (60 s after three such tries) unless the accessory asked for service
   discovery (`aoa: the accessory runs Android Auto, no hold-off`) or stayed 30 s (`aoa: accessory devno <n> stayed
-  <ms> ms` on removal). A device met in that time is asked when the 60 s are over
+  <ms> ms` on removal). A device met in that time is asked when the hold-off is over
   (`aoa: hold-off over, asking devno <n> again`); a phone with adb keeps its adb session meanwhile.
 - A wireless adapter on the laptop (2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
   with one interface `ff/ff/0`, dropping and coming back every 11 s while nothing switches it. `aa-host` (libusb)
@@ -1189,47 +1190,41 @@ Logs: `/tmp/aa-hmi.log`, `/tmp/aad.log`, `sloginfo`.
    again without another source in between; note which of the lines above appear (a running HMI covers and
    selects, a restarted one restores and waits).
 
-## Car test: start with the phone, hold until the unit has started
+## Start of the unit: link without video
 
-Logs: `/tmp/aad.log`, `/tmp/aa-hmi.log`, `sloginfo`. Compare with `out/mmi/car-boot2` (session from 38 s, source
-ready at 108 s).
+`aad` does not hold the phone back while the unit starts. It switches and links it as soon as io-usb reports it
+(`early: linking to the phone while the unit starts, ...`) and offers the player to MME (`player: available`), but
+answers every video focus with native, so the phone sends no pictures (it asks to select Android Auto in the car),
+and sends the HMI neither `SESSION 1` nor `SHOW`. When package `START_RECLAIM` runs, or after 180 s, `early: the unit
+has started, ...` gives the phone the video focus and the HMI the session. The thread that waits for the package also
+ticks the session every second, because a USB read only returns when the phone sends. Media audio is not held: the
+phone gets its focus from MME's play as on a running unit. On a running unit there is no `early:` line. A switch to
+accessory mode that leads to no session is tried again after 5 s, three times, then after 60 s.
 
-1. Android Auto music playing, media the application, phone left connected; ignition off, lock the car, wait
-   until the unit is off, start again. Do not press anything. `aad.log`: `hold: Android Auto held back until the
-   unit has started (package START_RECLAIM runs)` near 38 s, no `connected to 127.0.0.1:37005` until `hold: the
-   unit has started after <ms> ms`, which comes with `sloginfo` `controlPackages: Package START_RECLAIM running`
-   (59 s without a session). Then `hold: MME asks ...` or no MME line, the session, `player: play` and the music
-   within about 10 s of the session's start. Note the times of `START_RECLAIM running`, `AM START 20`, `SESSION
-   1`, `[MC audio stream] playback state is s1` and `player: play`.
-2. The same with the radio as the last application: the radio plays from its usual time, Android Auto comes after
-   `the unit has started`, and the phone starting to play takes the audio.
-3. Running unit: unplug and plug the phone, and `slay aad`: no `hold: ... the unit has started` lines, Android
-   Auto at once.
+Car, 2026-12-26, two restarts of a powered unit (`out/mmi/boot1-early`, `out/mmi/boot2-wireless`), seconds since the
+start:
 
-## Car test: early link
+| | Cable, media first | Wireless adapter, radio first |
+|---|---|---|
+| MME running | 14 | 54 |
+| Session (service discovery) | 41.5 | 33.5 |
+| The phone plays | 46 | 36 |
+| io-media reads the music | 70.1 | 63.7 |
+| `START_RECLAIM` runs | 68.8 | 68.9 |
+| First picture | 71.2 | 69.7 |
 
-With `/HBpersistence/aa_early`, `aad` does not hold the phone back while the unit starts. It switches and links it as
-soon as io-usb reports it (`early: linking to the phone while the unit starts, ...`) and offers the player to MME
-(`player: available`), but answers every video focus with native, so the phone sends no pictures, and sends the HMI
-neither `SESSION 1` nor `SHOW`. When package `START_RECLAIM` runs, or after 180 s, `early: the unit has started, ...`
-gives the phone the video focus and the HMI the session. The thread that waits for the package also ticks the
-session every second, because a USB read only returns when the phone sends. Media audio is not held: the phone gets its
-focus from MME's play as on a running unit. Without the file, or on a running unit, the holds are as before.
-A switch to accessory mode that leads to no session is tried again after 5 s, three times, then after 60 s; this
-does not depend on the file.
-
-Not tried on the car yet. Open: whether the phone and a wireless adapter keep a session without video for 30 s, and
-whether audio alone slows the unit's start as the full session did (59 to 118 s, `out/mmi/car-boot2`).
+One switch and no reset of the adapter in either. The rest of the wait for the music is the HMI's and MME's. With the
+radio first the media application starts at 55 s instead of 16 s. Open: a start after hours parked, with the adapter
+powering up together with the unit.
 
 `touch /HBpersistence/aa_bootlog` saves `sloginfo` 5 s and 45 s after `PSSBSSProcess.sh` starts, in
-`/tmp/boot-slog-1.txt` and `/tmp/boot-slog-2.txt`. Restart with the phone's music playing before the restart, once
-without `aa_early` and once with it, phone on the cable, then the same with the adapter. Compare in `aad.log`:
+`/tmp/boot-slog-1.txt` and `/tmp/boot-slog-2.txt`. Check in `aad.log`:
 
 1. `usb insert` and `usb remove` lines before the first `service discovery request`: none after the switch.
 2. `channel 3` starts and `the first picture is on the screen` only after `early: the unit has started`.
 3. `player: play` and `the media connection is up`, and when the music is heard.
-4. The time of `START_RECLAIM running` in `boot-slog-2.txt`: later with the file means that the session slows the
-   start.
+4. The time of `START_RECLAIM` running: much later than 69 s means that the session slows the start.
+5. Running unit: unplug and plug the phone, and `slay aad`: no `early:` lines, Android Auto at once.
 
 
 ## Car test: native source, keys, mute and prompts
@@ -1898,15 +1893,13 @@ The pieces:
   124 s) each met a source that was not ready or just starting. The unit marks the end of its start itself:
   MMI3GApplication asks the service starter for package `START_RECLAIM` (22, `mmi3g-flashctl`, the flash
   reclaim it keeps out of the start) right after its last DSI service: 59 s without a phone, 74 s on
-  `car-d676-2`, 119 s on `car-boot2`. `media_hold` waits for that package first (`unit_hold`, `starter.c`): it
+  `car-d676-2`, 119 s on `car-boot2`. The video waits for that package (`early_thread`, `starter.c`): it
   finds the package by name on `/dev/starter/start`, and while its state is not `RUN` (2) it sleeps in the service
   starter's own wait for a package change (`DCMD_HBSRVSTR_WAIT_ALL_PACKAGES`, what `srv-starter-ClientQNX -P`
   uses; the starter answers at once when a package entered or left `RUN` since this handle last looked, so a
   start between the look and the wait is not missed, except on the handle's first wait: the starter's own
-  per-handle flags are only partly initialised) and looks again. Once per run of `aad`; the same 180 s limit as a kernel
-  timeout on the wait. `aad.log`: `hold: Android Auto held back until the unit has started (package START_RECLAIM
-  runs)`, `hold: the unit has started after <ms> ms`, then the MME lines above. On a running unit no line and no
-  wait.
+  per-handle flags are only partly initialised) and looks again, for up to 180 s. The link and the audio do not
+  wait ("Start of the unit: link without video" above).
 - Power stages: MMI3GApplication's on/off state machine (`COnOffFSMHandler`) has timers `StandByTimer`, `Off1Timer`,
   `Off2Timer`, `Off2PowerDownDelayTimer` and `PowerDownDelayTimer` (values from the general system settings
   dataset) before the final shutdown. The engineering screen `engdefs/OnOffTimer.esd` (efs) shows and sets them:
@@ -2041,7 +2034,7 @@ The pieces:
   player at 134.8 s (`player: play` 139.6 s, 85 s after the phone asked). `sloginfo` of that time was lost. In the
   six starts logged so far the source played within 12 s only when the session began after those rounds
   (`car-native9`), and at 95 to 147 s when it began before or during them: the session during the unit's start
-  doubles the start ("Unit not started" above), so the hold waits for the end of the start.
+  doubles the start ("Unit not started" above), so the video waits for the end of the start.
 - Early MME, a switch for measuring only: with `/HBpersistence/mme_early` present, `PSSBSSProcess.sh` (package
   PHONE, near 24 s) asks the service starter for package 7, MME (`srv-starter-ClientQNX -p 7 -e`, output in
   `/tmp/mme_early.log`), instead of leaving it to MMI3GApplication at 44 to 64 s. Off without the file. To measure:
