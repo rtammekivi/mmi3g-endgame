@@ -874,14 +874,10 @@ they wait for a separate agent with a fresh approach.
   ReadPts (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
   `nv_ps_stream_mpeg1_header.cc` (MPEG-1 header, 0x8129900): the stuffing loop is a rotated `while
   (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15)` and `hdrlen` is set in an `if`/`else` (the
-  `?:` form reloads `r` and drops the `shld` test). Parked:
-  **Hard-parked.** Rounds h2, h4, h8, hp12, hp18. `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
-  the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
-  and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
-  failed-header return, `x15c ? x15c / 27 : 0` (its join makes the `x17c` reload), `x184 < p`. Left: the
-  `0x8000000a` default return is speculated before the `x148 == 2` branch by ce2 (`find_if_case_2`; the original
-  keeps it out of line), and the `t >= x174 ? t : 0` select of `x160` (a `v = 0; if (...) v = t` form gives the
-  original's zero-then-copy but shortens the code elsewhere).
+  `?:` form reloads `r` and drops the `shld` test).
+  `nv_ps_stream_pes.cc` (PES header, `FUN_08129120`): matched under default flags (no `-fno-if-conversion`)
+  with `switch (__builtin_expect(x148, 2))`, `ToTime(t)` (`if (t < x174) return 0; return x17c + (t - x174);`)
+  and `Time(s, d)` (matching `nv_ps_stream_pack.cc`), and direct `fileoff` without a local `p`. Parked:
   hp12 (ld.py 358/130 to 234/113): the clearing stores in the order `x128, x134, x12c, x138` (the original stores
   `x138` first after scheduling; a permutation of the run found it, adjacent swaps did not) and three
   `__builtin_expect`s (`x174 == 0` true, `v` false, `Time()` true). The default-return speculation stays with a

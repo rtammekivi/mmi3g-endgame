@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c */
 struct nv_trace {
     int x0;
@@ -107,16 +107,25 @@ struct NvMpegPsStreamParser {
     int Mpeg1Header() __asm__("FUN_08129900");
     int Mpeg2Header() __asm__("FUN_08129bc0");
     int Pes(int priv) __asm__("FUN_08129120");
+    long long ToTime(long long t)
+    {
+        if (t < x174)
+            return 0;
+        return x17c + (t - x174);
+    }
+    long long Time(long long scr, unsigned ext)
+    {
+        long long t = scr * 100 / 9;
+        long long e = ext ? ext / 27 : 0;
+        return ToTime(t + e);
+    }
     long long ScrTime()
     {
-        long long t = x14c * 100 / 9;
-        return t >= x174 ? x17c + (t - x174) : 0;
+        return ToTime(x14c * 100 / 9);
     }
 };
 
-#define NV_PS_TIME(t) ((t) >= x174 ? x17c + ((t) - x174) : 0)
-
-int NvMpegPsStreamParser:: Pes(int priv)
+int NvMpegPsStreamParser::Pes(int priv)
 {
     int r;
 
@@ -135,12 +144,16 @@ int NvMpegPsStreamParser:: Pes(int priv)
     if (len == 0)
         return 0;
     len += 6;
-    if (__builtin_expect(x148 == 1, 0))
+    switch (__builtin_expect(x148, 2)) {
+    case 1:
         r = Mpeg1Header();
-    else if (__builtin_expect(x148 == 2, 1))
+        break;
+    case 2:
         r = Mpeg2Header();
-    else
+        break;
+    default:
         return 0x8000000a;
+    }
     if (NV_FAILED(r)) {
         int ret = 0;
         if (!priv)
@@ -169,15 +182,12 @@ int NvMpegPsStreamParser:: Pes(int priv)
                             x154 = s;
                         }
                     x17c = 0;
-                    long long v = s * 100 / 9;
-                    long long q = d ? d / 27 : 0;
-                    v += q;
-                    if (v >= x174 && (v = x17c + (v - x174)) != 0)
-                        x174 = v;
+                    long long w = Time(s, d);
+                    if (w != 0)
+                        x174 = w;
                     else
                         x174 = 1;
-                    long long u = x12c * 100 / 9;
-                    if (NV_PS_TIME(u))
+                    if (ToTime(x12c * 100 / 9))
                         x174 += 1;
                     x160 = 0;
                 }
@@ -190,17 +200,14 @@ int NvMpegPsStreamParser:: Pes(int priv)
             }
         }
         if (x128 && x17c != 0) {
-            unsigned long long p = fileoff;
-            if (x184 < p && x12c * 100 / 9 < x174 && x12c > 18000) {
+            if (x184 < fileoff && x12c * 100 / 9 < x174 && x12c > 18000) {
                 x154 = x12c - x14c - 18000;
                 x174 = x17c;
                 x14c += x154;
                 x160 = ScrTime();
-                x184 = p;
+                x184 = fileoff;
             }
         }
     }
     return r;
-bad:
-    return 0x8000000a;
 }
