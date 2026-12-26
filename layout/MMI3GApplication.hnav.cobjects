@@ -9844,6 +9844,7 @@ split src/MMI3GApplication/mapviewer/CGGRGraphicLockerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGRImageListStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGRImageQnxStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapBasicInfoDrawerStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapBasicInfoDrawer_turnTo.cc
 split src/MMI3GApplication/mapviewer/CGMapJVImplStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapJVViewStaticInit.cc

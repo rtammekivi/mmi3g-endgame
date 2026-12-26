@@ -34,6 +34,7 @@ struct CScreenPoint {
         m_y -= other.m_y;
         return *this;
     }
+    CScreenPoint operator-(const CScreenPoint &other) const { return CScreenPoint(m_x - other.m_x, m_y - other.m_y); }
     CScreenPoint operator+(const CScreenPoint &other) const { return CScreenPoint(m_x + other.m_x, m_y + other.m_y); }
     bool operator==(const CScreenPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
 
@@ -268,12 +269,22 @@ struct CGMapStyleProvider {
     CGMapStyleImages *m_images;
 };
 
+struct CGMapTurnToSymbol {
+    int m_type;
+    CScreenPoint m_offset;
+    int m_spacing;
+    unsigned m_flags;
+};
+
 struct CGMapJVManeuverStyle {
     int isShown() const { return m_isShown; }
 
     int m_0[5];
     int m_isShown;
-    int m_18[10];
+    int m_18[5];
+    const CGMapTurnToSymbol *m_symbols;
+    unsigned m_symbolAmount;
+    int m_34[3];
 };
 
 struct CGMapJVConfigurationRange {
@@ -294,9 +305,11 @@ const CGImage *loadStyleImage(CGMapStyleImages *const *images, const char *name,
 class CGMapStyleDB {
 public:
     CGMapStyleDB(CGMapStyleProvider *provider, const char *name);
-    virtual int hasImage(int image) const;
+    virtual const CGMapFont *textFont(unsigned char configuration) const;
     unsigned selectConfiguration() __asm__("FUN_08d55370");
     const CGMapFont *font(unsigned char configuration) const __asm__("FUN_08d55468");
+    const CGMapJVLabelStyle *getSign(const CHBString &text, const CGImage **image, int character, const char *name, void *context,
+                                     unsigned &flags) const __asm__("FUN_08d55570");
 
     CGMapStyleProvider *m_provider;
     int m_8[2];
@@ -307,7 +320,8 @@ public:
     const CGMapJVOverlay *m_overlays;
     const int *m_overlayOrder;
     unsigned m_overlayAmount;
-    int m_38[17];
+    const CGMapJVOverlayImage *m_turnToImage;
+    int m_3c[16];
     CGMapJVManeuverStyle m_maneuver;
     int m_bc[3];
     const CGMapJVOverlayImage *m_image;
