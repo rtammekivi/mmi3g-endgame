@@ -2,14 +2,27 @@
 /* asmtree-syms: abs=0x0804cdac */
 
 struct SGuidanceOptions;
-struct SVarintTable;
+struct SVarintTable {
+    void *m_entries[16];
+};
+struct STextIter {
+    int m_start;
+    int m_end;
+    int m_8[5];
+};
 
 extern SVarintTable shortTexts __asm__("d_09cb7bd4");
 extern SVarintTable longTexts __asm__("d_09cb7c1c");
+extern char tableMutex[] __asm__("d_09cb7c14");
 
 SGuidanceOptions *currentOptions() __asm__("FUN_0829ab84");
 int isSymbolOutput(SGuidanceOptions *options) __asm__("FUN_0829ad00");
-int readText(SVarintTable *table, void *buffer, short size, short offset, int *length) __asm__("FUN_082b0178");
+int lockTable(void *mutex) __asm__("FUN_08e88e3c");
+int lockTableWait(void *mutex, int timeout) __asm__("FUN_08e88eec");
+int unlockTable(void *mutex) __asm__("FUN_08e88ea8");
+int findEntry(void *entry, void *buffer, int size, int offset, STextIter *iter) __asm__("FUN_082afc48");
+int nextEntry(STextIter *iter) __asm__("FUN_082afdac");
+int readText(void **table, void *buffer, int size, int offset, int *length) __asm__("FUN_082b0178");
 void setMeters(int target, int meters) __asm__("FUN_082afa08");
 extern "C" int abs(int value);
 
@@ -115,11 +128,37 @@ int readVarint(const unsigned char **data, int *length)
     return value;
 }
 
+int readText(void **table, void *buffer, int size, int offset, int *length)
+{
+    if (!isSymbolOutput(currentOptions()))
+        return 0;
+    int result = 0;
+    size = headingToByte(size);
+    offset = headingToByte(offset);
+    lockTable(tableMutex);
+    lockTableWait(tableMutex, -1);
+    int i = 15;
+    while (*table) {
+        STextIter iter;
+        if (findEntry(*table, buffer, size, offset, &iter)) {
+            while (!result && nextEntry(&iter)) {
+                result = iter.m_start;
+                *length = result ? iter.m_end - result : 0;
+            }
+        }
+        table++;
+        if (result || --i < 0)
+            break;
+    }
+    unlockTable(tableMutex);
+    return result;
+}
+
 int readLongText(void *buffer, short size, short offset, int *length, int *value)
 {
     if (!isSymbolOutput(currentOptions()))
         return 0;
-    const unsigned char *text = (const unsigned char *)readText(&longTexts, buffer, size, offset, length);
+    const unsigned char *text = (const unsigned char *)readText(longTexts.m_entries, buffer, size, offset, length);
     if (text)
         *value = readVarint(&text, length);
     return (int)text;
@@ -129,5 +168,5 @@ int readShortText(void *buffer, short size, short offset, int *length)
 {
     if (!isSymbolOutput(currentOptions()))
         return 0;
-    return readText(&shortTexts, buffer, size, offset, length);
+    return readText(shortTexts.m_entries, buffer, size, offset, length);
 }

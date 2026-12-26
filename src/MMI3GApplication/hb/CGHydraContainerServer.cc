@@ -9,10 +9,16 @@ extern const CGTraceInfo traceErrorInArea __asm__("d_093dc6e0");
 extern const CGTraceInfo traceErrorSingle __asm__("d_093dc6ec");
 extern const CGTraceInfo traceErrorMultiple __asm__("d_093dc6f8");
 extern const CGTraceInfo tracePositionFrequency __asm__("d_093dc704");
+extern const CGTraceInfo traceLanguageId __asm__("d_093dc710");
+extern const CGTraceInfo traceRegister __asm__("d_093dc71c");
 extern const CGTraceInfo traceDeregister __asm__("d_093dc728");
 extern const CGTraceInfo traceStartTimer __asm__("d_093dc734");
 extern const char msgCreate[] __asm__("s_093db93c");
 extern const char msgInterval[] __asm__("s_093dbb84");
+extern const char msgChangingLanguage[] __asm__("s_093dbbb8");
+extern const char msgRegister[] __asm__("s_093dbc5c");
+extern const char msgReplacing[] __asm__("s_093dbc78");
+extern const char msgControllerNull[] __asm__("s_093dbc98");
 extern const char msgStartTimer[] __asm__("s_093dbcf8");
 extern const char *memoryPrefix __asm__("d_09a58fd4");
 
@@ -178,6 +184,15 @@ void CGHydraServer::requestSetPositionUpdateFrequency(const int &interval)
     }
 }
 
+void CGHydraServer::requestSetLanguageId(const unsigned short &language)
+{
+    CGTraceScope scope(&traceLanguageId);
+    if (m_language != language) {
+        CGTRACE(CGTRACE_CHANGE, &traceLanguageId, (msgChangingLanguage, m_language, language));
+    }
+    m_language = language;
+}
+
 static inline int isSet(int value)
 {
     return value;
@@ -191,6 +206,19 @@ void CGHydraServer::requestIsAvailable(const int &client, const int &type)
             available = m_controllers[i]->isAvailable(type);
     }
     responseIsAvailable(client, available);
+}
+
+void CGHydraServer::registerController(CHydraController *controller, unsigned id)
+{
+    CGTraceScope scope(&traceRegister);
+    CGTRACE(CGTRACE_CALL, &traceRegister, (msgRegister, id));
+    if (m_controllers[id]) {
+        if (controller) {
+            CGCHECK(CGTRACE_WARNING, &traceRegister, 1120, msgControllerNull, (msgReplacing));
+        }
+        m_controllers[id]->release();
+    }
+    m_controllers[id] = controller;
 }
 
 void CGHydraServer::deregisterController(CHydraController *controller)

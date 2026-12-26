@@ -4188,6 +4188,7 @@ split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_serviceList.cc
 split src/MMI3GApplication/most/Ctemicbluetoothserviceimpl.cc
 split src/MMI3GApplication/most/CtemicbluetoothdiagnoseserviceImpl.cc
 split src/MMI3GApplication/most/CSGSpeechHMIDevice.cc
+split src/MMI3GApplication/most/CspeechhmiReader_sendMessage.cc
 split src/MMI3GApplication/most/CSPSpeechHMIProxyMessage.cc
 split src/MMI3GApplication/most/CSGMicrophone.cc
 split src/MMI3GApplication/most/CSGSpeechIO.cc
@@ -6842,6 +6843,7 @@ split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_fblockList.cc
 split src/MMI3GApplication/mostinfo/debugMOSTInfo.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_splashscreen.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_setSplashscreen.cc
+split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_processPersistenceEvent.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_declareContexts.cc
 split src/MMI3GApplication/bt/CTelMEListReset.cc
 split src/MMI3GApplication/bt/CTelMicMuteState.cc
