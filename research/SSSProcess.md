@@ -69,9 +69,6 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   give `scope` r13 and spill `out` instead, 244 of 312 halfwords. Ruled out: declaration orders, `volatile` (reloads
   `pool` for the null test), a struct of the three (memset or slot 0), `(void)&x` and an inlined helper taking
   `&scope` (both leave the code unchanged), and `-fno-strict-aliasing`, `-O2` or gcse on.
-- `GdmDict_GetEntry` (`08053b08`, the entry of a type 8 variable, -1 otherwise): 4 of 28 halfwords, the variable
-  pointer in r1 instead of r4, and only with `-fno-cse-follow-jumps -fno-cse-skip-blocks`; without them the -1 is kept
-  in r1 or r2. Tried early returns, nested ifs, `?:`, a `ret` variable, a local for the pointer and a `switch`.
 - `GDM_AppendFvList` (`08051640`, recursive over a node list: an inlined name resolver (UTF-8, "INVALID" test,
   inlined atoi, `GdmDict_GetName`) fills the dynstring, then an ident list, a string list or a child list per node
   type): all but the resolver's `ds` and `GdmDict_IsNumeric` result (r11 and r10 in the original, swapped in the
