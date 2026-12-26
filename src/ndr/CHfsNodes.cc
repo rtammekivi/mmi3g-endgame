@@ -441,6 +441,37 @@ const char *CDirNode::segment(const char *src, char *dst, int max)
     return p;
 }
 
+int CDirNode::insert(int id, const char *path, const NodeInfo &info, int b)
+{
+    char name[256];
+    const char *p = segment(path, name, 256);
+    if (p == 0)
+        return 0;
+    CNode *c = child(name);
+    if (c == 0) {
+        int ino = mId;
+        CNode *node;
+        if (*p == '/') {
+            CDirNode *d = new CDirNode(ino);
+            d->insert(id, p + 1, info, b);
+            node = d;
+        } else {
+            CIDNode *n = CIDNodeList::instance()->add(id, info, b);
+            if (n == 0)
+                return 0;
+            ino = id;
+            node = n;
+        }
+        mEntries = new CDirEntry(name, node, mEntries, ino);
+        mCount++;
+        return 1;
+    }
+    CDirNode *d = (CDirNode *)c->v4();
+    if (d == 0)
+        return 0;
+    return d->insert(id, p + 1, info, b);
+}
+
 HfsAttr *CDirNode::add(const char *name, int noFlags)
 {
     if (name == 0)
