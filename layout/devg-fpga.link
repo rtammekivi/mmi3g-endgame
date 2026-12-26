@@ -225,8 +225,8 @@ object prim .text 0000bfe0 0000d300
 object queue .text 0000d300 0000d400
 object regmap .text 0000d400 0000d5a0
 object snapshot .text 0000d5a0 0000daa0
-object span_x555 .text 0000daa0 0000dfe0
-object span_x888 .text 0000ffa0 000104c0
+object span_x555 .text 0000daa0 0000e7a0
+object span_x888 .text 0000ffa0 00010c20
 object texture .text 000122e0 00012a60
 object util .text 00012a60 00012f20 .rodata 0001683c 0001684c .bss 000180d8 000181d8
 object @ffb .text 00012f20 00012f20 .rodata 0001684c 0001684c .data 00017d64 00017d64 .bss 000181d8 000181d8

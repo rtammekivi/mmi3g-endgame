@@ -296,7 +296,7 @@ typedef struct span {
     int fogStep;
     int z;
     int zStep;
-    int reserved34;
+    int colors;
     int coverage;
     int reserved3c[7];
 } span_t;

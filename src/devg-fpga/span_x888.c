@@ -1,6 +1,9 @@
 #include "fpga.h"
 
 #define ONE 0x10000
+#define COLOR_FLAT 0
+#define COLOR_SMOOTH 1
+#define COLOR_ARRAY 2
 #define DEPTH(z) ((z) >> 15)
 #define MUL(a, b) ((int)((long long)(b) * (a) >> 16))
 #define PACK(r, g, b) \
@@ -10,6 +13,7 @@
 #define RED(pixel) EXPAND((pixel) >> 16 & 0xff)
 #define GREEN(pixel) EXPAND(((pixel) & 0xff00) >> 8)
 #define BLUE(pixel) EXPAND((pixel) & 0xff)
+#define FOG(color, fogColor) (MUL(fog, color) + MUL(fogColor, inverse))
 
 void fpga_3d_span_flat_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span)
 {
@@ -137,5 +141,113 @@ void fpga_3d_span_aa_x888(rend_ctx_t *rend, int x, int y, int width, span_t *spa
         z += zStep;
         if (coverage)
             cover = *coverage++;
+    }
+}
+
+void fpga_3d_span_tex_fog_x888(rend_ctx_t *rend, int x, int y, int width, span_t *span)
+{
+    disp_surface_t *surface = rend->surface;
+    int z, zStep;
+    int fog = span->fog;
+    int fogStep = span->fogStep;
+    int inverse;
+    int fogRed = rend->fogRed;
+    int fogGreen = rend->fogGreen;
+    int fogBlue = rend->fogBlue;
+    int fogged = rend->fog;
+    int red = span->red;
+    int redStep = span->redStep;
+    int green = span->green;
+    int greenStep = span->greenStep;
+    int blue = span->blue;
+    int blueStep = span->blueStep;
+    const int *colors;
+    int mode;
+    unsigned *dst;
+    int smooth = rend->smooth;
+
+    colors = (const int *)span->colors;
+    dst = (unsigned *)(y * surface->stride + x * 4 + (int)surface->vidptr);
+    if (colors) {
+        red = colors[0];
+        green = colors[1];
+        blue = colors[2];
+        colors += 4;
+        mode = COLOR_ARRAY;
+    } else if (smooth) {
+        mode = COLOR_SMOOTH;
+    } else {
+        mode = COLOR_FLAT;
+    }
+    if (rend->depthTest) {
+        unsigned short *depth;
+
+        z = span->z;
+        zStep = span->zStep;
+        depth = &rend->target->depth[y * surface->width + x];
+        while (width--) {
+            if ((unsigned)DEPTH(z) < *depth) {
+                *depth = DEPTH(z);
+                if (fogged) {
+                    if (fog < 0) {
+                        *dst = PACK(fogRed, fogGreen, fogBlue);
+                    } else if (fog < ONE) {
+                        inverse = ONE - fog;
+                        *dst = PACK(FOG(red, fogRed), FOG(green, fogGreen), FOG(blue, fogBlue));
+                    } else {
+                        *dst = PACK(red, green, blue);
+                    }
+                } else {
+                    *dst = PACK(red, green, blue);
+                }
+            }
+            depth++;
+            dst++;
+            z += zStep;
+            fog += fogStep;
+            switch (mode) {
+            case COLOR_ARRAY:
+                red = colors[0];
+                green = colors[1];
+                blue = colors[2];
+                colors += 4;
+                break;
+            case COLOR_SMOOTH:
+                red += redStep;
+                green += greenStep;
+                blue += blueStep;
+                break;
+            }
+        }
+    } else {
+        while (width--) {
+            if (fogged) {
+                if (fog <= 0) {
+                    *dst = PACK(fogRed, fogGreen, fogBlue);
+                } else if (fog < ONE) {
+                    inverse = ONE - fog;
+                    *dst = PACK(FOG(red, fogRed), FOG(green, fogGreen), FOG(blue, fogBlue));
+                } else {
+                    *dst = PACK(red, green, blue);
+                }
+            } else {
+                *dst = PACK(red, green, blue);
+            }
+            dst++;
+            fog += fogStep;
+            switch (mode) {
+            case COLOR_ARRAY:
+                red = colors[0];
+                green = colors[1];
+                blue = colors[2];
+                colors += 4;
+                break;
+            case COLOR_SMOOTH:
+                red += redStep;
+                green += greenStep;
+                blue += blueStep;
+                break;
+            }
+        }
     }
 }
