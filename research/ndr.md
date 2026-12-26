@@ -165,12 +165,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
   version handlers (0x8053f20-0x8055fbc) are partly written: `requestLVMPackage` (0x8054e18) is C. Drafts in
-  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`): `queueCommand` (0x8053f20, 20-slot ring at +0x55c with
-  write/read indices +0xf5c/+0xf60): 133 of 134 with an inline `nextSlot`; only the registers of the strncmp
-  address and the 19 differ, and the original recomputes `this + 0xf3c` for the loop. `sendLVMCommand`
+  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`): `sendLVMCommand`
   (0x8054d0c): 105 of 124; ours loads the `debugErr` address in the entry block and orders the error blocks
-  differently; single-exit and early-return forms tried. `publishQueues` (0x8054478, both queues into values
-  0x203b5/0x203b4 via `CValue::setElement`): 157 of 168, register allocation and the reused `this + 0xf68`.
+  differently; single-exit and early-return forms tried.
   `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
   the force flag to a 72-byte frame where ours needs 76. `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
   `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
@@ -253,7 +250,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the
   of the lower range; it holds a `CSenGps` at +0x20 (the message parser behind `Data`, 0x8072698), the `CGpsCheck`
   at +0x234, the 72-byte record at +0xcb8 (cleared by an explicit `memset` in its constructor) and a `CSenLog` at
   +0x10a0. `CSenLog` (vtable 0x8094128) is a one-slot varargs
-  logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
+  logger (0x8071c9c).
 - `CDrAdapter.cc` is Harman's unit on top of it (0x8064d38-0x80673ff). It also emits `CSensorPhalanx`'s inline
   slots (0x8064d98-0x8064e2c, slot 0 calls `Command(c, 0)`). `CSenProxy` (vtable 0x8091024, C2/D2 out of line) packs
   slots 14-18 and 24-28 into a 0x1b4-byte command (type 1-10, then the argument; slot 16 copies a `GpsData`) and
@@ -379,7 +376,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   capacity local, `while`, a pointer walk, a result variable and `&&` in the loop test; `removeObj` with `n = i = 0`,
   `i = n` and an early `return n` (the original's `mov r12,r10` copy never survives cse).
   `TList2::removeAt` and `setArg` match with the copied fields pinned to r0/r1/r2 by local register variables.
-- `CContainer::set` (0x8046014, an iterator over a list value) is not written.
 
 - `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
   `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
@@ -526,10 +522,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   realloc of the header and calls the virtual `update`, `touch` stamps `sub` with the time; every setter is
   `doSet` plus `touch`. Parked: `doSet` 126 of 136 (the original spills `type`, `sub` and `ret` to a 12-byte
   frame and keeps a second copy of `size + 8` for the `m12` store; a separate `cap` local copy-propagates away),
-  `update` (0x8047560) 109 of 162 (the jump table matches
-  with explicit `case 0` and `case 10`; the case bodies come out in another order whatever the source order),
-  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and `member`, `at`, `add`, `resize`, `append`, `setAt`
-  and the list constructor (0x80477b8, 0x80478c8, 0x80479e0, 0x8047cdc, 0x8047e18, 0x8047f74, 0x80487c0) on
+  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), and the list constructor (0x80487c0) on
   first drafts (frame layout and case-body order). The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
 - `CIOSRoot::start` (0x8048b50): the original addresses `mStarted` (+0x210) as `@(r0,this)` at every use and

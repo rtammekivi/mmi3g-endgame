@@ -707,6 +707,333 @@ double CValue::asDouble()
     return d;
 }
 
+void CValue::update(unsigned n, const void *data)
+{
+    if (data == 0) {
+        mValue = 0;
+        return;
+    }
+    switch (type()) {
+    case 0:
+    case 9:
+    case 10:
+        mValue = 0;
+        break;
+    case 1:
+        if (n >= 1)
+            mValue = *(const signed char *)data;
+        break;
+    case 2:
+        if (n >= 1)
+            mValue = *(const unsigned char *)data;
+        break;
+    case 3:
+        if (n >= 4)
+            memcpy(&mValue, data, 4);
+        break;
+    case 4:
+        if (n >= 2) {
+            short v = 0;
+            memcpy(&v, data, 2);
+            mValue = v;
+        }
+        break;
+    case 5:
+        if (n >= 2) {
+            unsigned short v = 0;
+            memcpy(&v, data, 2);
+            mValue = v;
+        }
+        break;
+    case 6:
+        if (n >= 4)
+            memcpy(&mValue, data, 4);
+        break;
+    case 7:
+        if (n >= 4)
+            memcpy(&mValue, data, 4);
+        break;
+    case 8:
+        if (n >= 4) {
+            float f = 0.0f;
+            memcpy(&f, data, 4);
+            mValue = (unsigned)f;
+        }
+        break;
+    default:
+        mValue = 0;
+        break;
+    }
+}
+
+CValue CValue::member(int key)
+{
+    CValue ret(invalidValue);
+    if (type() == 11) {
+        char *p = (char *)payload();
+        if (p != 0) {
+            char *end = p + size();
+            int id = 0;
+            short t = 0;
+            unsigned short sub = 0;
+            unsigned sz = 0;
+            do {
+                memcpy(&id, p, 4);
+                p += 4;
+                memcpy(&t, p, 2);
+                p += 2;
+                memcpy(&sub, p, 2);
+                p += 2;
+                memcpy(&sz, p, 4);
+                p += 4;
+                if (id != key && t != 11)
+                    p += sz;
+            } while (p != end && id != key);
+            if (id == key)
+                ret = CValue(t, sub, sz, p);
+        }
+    }
+    return ret;
+}
+
+CValue CValue::at(unsigned idx)
+{
+    if (type() == 9) {
+        unsigned count = 0;
+        memcpy(&count, payload(), 4);
+        if (idx < count) {
+            short t = 0;
+            unsigned short sub = 0;
+            unsigned sz = 0;
+            unsigned off = 4;
+            for (unsigned i = 0; i <= idx; i++) {
+                memcpy(&sz, (char *)payload() + off + 4, 4);
+                off += sz + 8;
+            }
+            memcpy(&t, (char *)payload() + off - sz - 8, 2);
+            memcpy(&sub, (char *)payload() + off - sz - 6, 2);
+            void *p = (char *)payload() + off - sz;
+            return CValue(t, sub, sz, p);
+        }
+    } else if (idx == 0) {
+        return *this;
+    }
+    return invalidValue;
+}
+
+int CValue::add(int delta, unsigned idx)
+{
+    int ret = 0;
+    switch (type()) {
+    case 1:
+        assignChar(asChar() + delta);
+        ret = 1;
+        break;
+    case 2: {
+        unsigned char c = asUChar();
+        c += delta;
+        assign(c);
+        ret = 1;
+        break;
+    }
+    case 4:
+        assign((short)(asShort() + delta));
+        ret = 1;
+        break;
+    case 5: {
+        unsigned short s = asUShort();
+        s += delta;
+        assign(s);
+        ret = 1;
+        break;
+    }
+    case 6:
+        assignInt(asInt() + delta);
+        ret = 1;
+        break;
+    case 7:
+        assignUInt(asUInt() + delta);
+        ret = 1;
+        break;
+    case 8: {
+        float f = asFloat();
+        assignFloat((float)delta + f);
+        ret = 1;
+        break;
+    }
+    case 9: {
+        CValue e = at(idx);
+        int t = e.mHdr ? e.mHdr->type : 0;
+        if (t != 9) {
+            ret = e.add(delta, 0);
+            if (ret != 0)
+                ret = setElement(&e, idx);
+        }
+        break;
+    }
+    }
+    return ret;
+}
+
+void CValue::resize(unsigned n)
+{
+    unsigned need = n + 8;
+    int ok = 1;
+    unsigned old = size();
+    if ((unsigned)m12 == need)
+        return;
+    CValueHeader *p = 0;
+    if (mHdr != 0)
+        p = (CValueHeader *)realloc(mHdr, need);
+    if (p == 0) {
+        ok = 0;
+        CTrace::instance();
+        CTrace::point(0x578, 5);
+        CTrace::log(1, "CValue::resize realloc failed! Need %d bytes.\n", need);
+    } else {
+        m12 = need;
+        mHdr = p;
+    }
+    if (ok && mHdr != 0) {
+        mHdr->size = n;
+        if (n >= old) {
+            touch();
+            return;
+        }
+        mHdr->type = 10;
+        char *d = (char *)payload();
+        if (d != 0) {
+            for (unsigned i = 0; i < n; i++)
+                d[i] = 0;
+        }
+    } else {
+        setType(0);
+    }
+    touch();
+}
+
+void CValue::append(int key, const CValue &v)
+{
+    int t = type();
+    if ((this != &v && t == 11) != 0) {
+        int ok = 1;
+        unsigned need = ((CValue &)v).totalSize() + 4;
+        if ((unsigned)m12 - totalSize() < need) {
+            unsigned sz = need + totalSize();
+            CValueHeader *p = 0;
+            if (mHdr != 0)
+                p = (CValueHeader *)realloc(mHdr, sz);
+            if (p != 0) {
+                m12 = sz;
+                mHdr = p;
+            } else {
+                ok = 0;
+                CTrace::instance();
+                CTrace::point(0x578, 5);
+                CTrace::log(1, "CValue::append realloc failed! Need %d bytes.\n", sz);
+            }
+        }
+        if (ok && mHdr != 0) {
+            CValueHeader *vh = ((CValue &)v).header();
+            if (vh != 0) {
+                CValueHeader *h = header();
+                if (h != 0) {
+                    memcpy((char *)h + totalSize(), &key, 4);
+                    mHdr->size += 4;
+                    memcpy((char *)h + totalSize(), vh, ((CValue &)v).totalSize());
+                    mHdr->size += ((CValue &)v).totalSize();
+                    touch();
+                    return;
+                }
+                setType(0);
+            }
+        } else {
+            setType(0);
+        }
+        touch();
+    }
+}
+
+int CValue::setElement(const CValue *v, unsigned idx)
+{
+    int ret = 0;
+    if (type() == 9) {
+        unsigned count = 0;
+        char *p = (char *)payload();
+        if (p != 0) {
+            memcpy(&count, p, 4);
+            if (idx < count) {
+                int ok = 1;
+                unsigned sz = 0;
+                unsigned off = 4;
+                for (unsigned i = 0; i <= idx; i++) {
+                    memcpy(&sz, p + off + 4, 4);
+                    off += sz + 8;
+                }
+                unsigned vsz = ((CValue *)v)->size();
+                if (vsz < sz) {
+                    if (idx + 1 < count)
+                        memmove(p + off - (sz - vsz), p + off, size() - off);
+                    if (mHdr != 0)
+                        mHdr->size -= sz - vsz;
+                    else
+                        ok = 0;
+                } else if (vsz > sz) {
+                    unsigned need = size() + vsz - sz + 8;
+                    if ((unsigned)m12 < need) {
+                        CValueHeader *h = 0;
+                        if (mHdr != 0)
+                            h = (CValueHeader *)realloc(mHdr, need);
+                        if (h != 0) {
+                            m12 = need;
+                            mHdr = h;
+                        } else {
+                            ok = 0;
+                            CTrace::instance();
+                            CTrace::point(0x578, 5);
+                            CTrace::log(1, "CValue::doSet realloc failed! Need %d bytes.\n", need);
+                        }
+                    }
+                    if (ok) {
+                        if (idx + 1 < count) {
+                            char *p2 = (char *)payload();
+                            if (p2 != 0)
+                                memmove(p2 + off + (vsz - sz), p2 + off, size() - off);
+                            else
+                                ok = 0;
+                        }
+                        if (mHdr != 0)
+                            mHdr->size += vsz - sz;
+                        else
+                            ok = 0;
+                    }
+                }
+                if (ok) {
+                    ret = 0;
+                    CValueHeader *vh = ((CValue *)v)->header();
+                    if (vh != 0) {
+                        char *p3 = (char *)payload();
+                        if (p3 != 0) {
+                            memcpy(p3 + off - sz - 8, vh, ((CValue *)v)->totalSize());
+                            ret = 1;
+                        }
+                    }
+                } else {
+                    ret = 0;
+                    setType(0);
+                }
+                touch();
+            }
+        }
+    } else if (idx == 0) {
+        if (this != v) {
+            ret = doSet(((CValue *)v)->type(), 0, ((CValue *)v)->size(), ((CValue *)v)->payload());
+            touch();
+        }
+    }
+    return ret;
+}
+
 void valueInit(CValue *v) __asm__("FUN_08048910");
 void valueExit(CValue *v) __asm__("FUN_08046a20");
 
