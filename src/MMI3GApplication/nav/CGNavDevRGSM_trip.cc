@@ -36,7 +36,7 @@ void CGNavDevRGSM::changeRouteOptions(const int &routeHandle, const unsigned cha
     for (int i = 0; i < count; i++)
         list.append(criteria.m_criteria[i]);
     observe(0xf60, 1);
-    m_188 = controller()->device().requests().changeTrip(routeHandle, destination, node, list, CNavTripChange());
+    m_changeRequest = controller()->device().requests().changeTrip(routeHandle, destination, node, list, CNavTripChange());
 }
 
 void CGNavDevRGSM::onRouteGuidanceStopped()
@@ -44,8 +44,8 @@ void CGNavDevRGSM::onRouteGuidanceStopped()
     removeObservation(0x27a);
     controller()->setRG_DistanceToNextManeuver(CGNavDevManeuverDistance());
     removeObservation(0xdf4);
-    m_voiceHandle = -1;
-    m_isRestartAllowed = 0;
+    m_destinationId = -1;
+    m_isDestinationReached = 0;
     removeObservation(0x27b);
     {
         CHBString street;

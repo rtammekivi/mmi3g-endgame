@@ -97,6 +97,7 @@ class CNavRouteOption {
 public:
     CNavRouteOption();
     explicit CNavRouteOption(int preference);
+    explicit CNavRouteOption(short options);
     ~CNavRouteOption();
     CNavRouteOption &operator=(const CNavRouteOption &other) __asm__("FUN_0833e998");
     CNavRouteOption(const CNavRouteOption &other);

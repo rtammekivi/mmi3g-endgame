@@ -83,7 +83,7 @@ void CGNavDevRGSM::restartGuidance(const int &routeHandle)
     CHBTrace trace(&traceNavigationTopicRG);
     if (trace.isEnabled(64))
         trace.debug(s_receivedRestartGuidanceHandle, routeHandle);
-    if (state() == STATE_GUIDANCE_STOPPED || m_isRestartAllowed == 1) {
+    if (state() == STATE_GUIDANCE_STOPPED || m_isDestinationReached == 1) {
         m_routeHandle = routeHandle;
         requestStartGuidance();
         setState(STATE_STARTING_GUIDANCE);

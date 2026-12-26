@@ -94,6 +94,7 @@ private:
 
 void navManeuver(const CNavManeuverElements &elements, CGManeuverDescriptor &maneuver) __asm__("FUN_08d89d34");
 CGSignPostInfo &navSignpost(CGSignPostInfo &signpost, const CNavSignposts &source) __asm__("FUN_08d8b02c");
+CGNavDevSignpost &navSignpost(CGNavDevSignpost &signpost, const CNavSignposts &source) __asm__("FUN_08d8b02c");
 CGSignPostInfo &navSignpost(CGSignPostInfo &signpost, const CNavTripStart &source) __asm__("FUN_08d8b138");
 
 #endif

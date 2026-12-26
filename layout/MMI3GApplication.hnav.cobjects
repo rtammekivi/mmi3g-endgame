@@ -5636,6 +5636,7 @@ split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_ctor.cc
 split src/MMI3GApplication/nav/CGNavDevRGSM_state.cc
 split src/MMI3GApplication/nav/CGNavDevRGSM_requests.cc
 split src/MMI3GApplication/nav/CGNavDevRGSM_commands.cc
+split src/MMI3GApplication/nav/CGNavDevRGSM_messages.cc
 split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_requests.cc
 split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_events.cc
 split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_commands.cc
