@@ -35,6 +35,8 @@ public:
         __asm__("FUN_080c6d5c");
     void getPoints(CG3dVertex *leftStart, CG3dVertex *rightStart, CG3dVertex *leftEnd, CG3dVertex *rightEnd,
                    CG3dVertex *leftSide, CG3dVertex *rightSide) const __asm__("FUN_080ca310");
+    unsigned char sideStreetsBefore() const { return m_sideStreetsBefore; }
+    int isCalculated() const { return m_isCalculated; }
     void getLeftStart(CG3dVertex *vertex) const
     {
         if (vertex)
@@ -109,7 +111,11 @@ private:
     unsigned short m_rightAmount;
     CG3dVertex m_points[LineAmount];
     CG3dPolyline m_line;
+#ifdef CG3DJVSYMBOLICFORK_FLAT_ARROW
+    float m_arrow[ArrowAmount][3];
+#else
     CG3dVertex m_arrow[ArrowAmount];
+#endif
     unsigned m_arrowAmount;
     CG3dJVSymbolicDoubleExit m_leftExit;
     CG3dJVSymbolicDoubleExit m_rightExit;

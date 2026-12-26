@@ -5005,6 +5005,7 @@ split src/MMI3GApplication/mapviewer/createDefaultObjectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapDefaultScales.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork_drawTunnel.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork_calculate.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer_setTile.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer_clear.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer_images.cc

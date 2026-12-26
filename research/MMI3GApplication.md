@@ -5736,10 +5736,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   float loads and stores are scheduled differently. Settled: vertices written per coordinate, separate variables for the inner
   corners, one shared centre. Ruled out: aliasing, GCSE, regmove and unit-at-a-time flags, orders of the arrow corners.
   Draft: `out/drafts/CG3dJVDrawList_draw.cc` (needs `const CG3dVertex *vertices() const` in `CG3dPolyline`).
-- `080cc62c` (`CG3dJVSymbolicFork::calculate`), same 972 instructions, 4 lines differ: in the block of the split lane the
-  firmware stores `m_arrow[12]`'s x before `m_arrowAmount` and then loads `m_arrow[10]`'s y before `rightSide`'s, ours the
-  other way round (sched2). Ruled out: about 60 orders and helpers for the six statements.
-  Draft: `out/drafts/CG3dJVSymbolicFork_calculate.cc`, with its two header accessors in the `.headers.diff` beside it.
 - `0824f2d4` (`formatMessage`, the text of a traffic message), 950 of 957 instructions, about 120 lines differ without the
   registers: the bodies, frame and rodata agree, but the firmware spills the inner separator and `isMissing` of the area
   helper and reloads through frame offsets, ours keeps other values in registers. Settled: inline helpers per location
