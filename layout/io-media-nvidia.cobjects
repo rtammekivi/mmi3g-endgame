@@ -783,6 +783,7 @@
 080ebe40 src/io-media-nvidia/nv_ps_src_set_speed.cc
 080ebfa0 src/io-media-nvidia/nv_ps_src_io.cc
 080ec060 src/io-media-nvidia/nv_ps_src_get.cc
+080ec280 src/io-media-nvidia/nv_ps_src_put.cc
 080ec720 src/io-media-nvidia/demux_mpgps_create.cc .gcc_except_table=0837bc6d
 080ec820 src/io-media-nvidia/demux_mpgps_dtor.cc
 080ed260 src/io-media-nvidia/nv_ps_src_thunks.cc

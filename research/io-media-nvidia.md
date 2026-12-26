@@ -599,12 +599,7 @@ they wait for a separate agent with a fresh approach.
   pins/asms). TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
-- **Hard-parked.** Rounds h2, h4, h8, hp18, hp24, hp27, hp34. hp24, 442 (was 456): launder sweep, `key` x3. `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
-  type, `src/io-media-nvidia/park/nv_ps_src_put.cc`): flow and block order match, ~410 halfwords of register choices.
-  The original keeps `s` in r13 and the packet in r14 and spills `s + 0xd3c` (4-byte frame); ours has no frame. In
-  the scan loop the original loads `len` and `data` before the GOP test and keeps the counter `i` next to the
-  pointer; a hoisted `len` local turns the loop into a `dt` countdown, `d[i]` indexing isn't strength-reduced,
-  and `long` fields, `volatile` speed and `unsigned i` don't help; `p->len > i` is 409.
+- `nv_ps_src_put.cc` (`0x080ec280`): matched cleanly (zero asms/volatiles, standard `-O2 -fomit-frame-pointer -frename-registers`); uses `s->ptr->pts = s->off + p->pts * 9 / 100` (giving the 4-byte frame spilling `s + 0xd3c`), `if (s->gop && s->state == 2) key = 0; else { ... }` with `for (int i = 0; i < len - 6; i++)` indexing `d[i..i+5]`, boolean `1`/`0` stores to `s->pic`, and `may_alias` on `speed`/`tracking`/`last`.
   hp18 (ld.py 274/82 to 224/62): `-fno-if-conversion -fno-strict-aliasing` (the size gap from 18 lines to 2) and the
   scan test `i < p->len - 6` (the original's `add #-6; cmp/ge`; the old `p->len > i - 6` was `i < len + 6`). Left:
   the prologue's push order, `p->len` reloaded each iteration where the original keeps `len - 6` (a `len` local is
