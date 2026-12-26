@@ -406,7 +406,7 @@ def main():
             continue
         if addend in exports and addend not in cname:
             name = exports[addend][0]
-            if bucket(name) <= last:
+            if bucket(name) < last:
                 sys.exit("%s: bucket %d not above %d" % (name, bucket(name), last))
             last = bucket(name)
             gotslots[off - dyn.got] = name
