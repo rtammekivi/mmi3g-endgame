@@ -151,3 +151,30 @@ float CWheelSensor::Speed()
     }
     return v * 0.5f;
 }
+
+int CWheelSensor::Check(const WheelIn *d)
+{
+    if (mBad == 5) {
+        senTrace(senTracer(), 3, "Wheel sensor data invalid count: %d", mBad);
+    } else if (mBad > 9) {
+        senTrace(senTracer(), 5, "Wheel sensor reset due to invalid count = %d", mBad);
+        reset();
+        wheelKalman()->ResetWScale();
+        return 1;
+    } else if (mValid != 0) {
+        if (d->ct[0] == 0 && d->ct[1] == 0 && d->ct[2] == 0 && d->ct[3] == 0) {
+            if (mCt2_0 != 0 || mCt2_1 != 0 || mCt2_2 != 0 || mCt2_3 != 0) {
+                senTrace(senTracer(), 3, "Wheel sensor reset due to all WCT = null, dWCT1=%d",
+                         (unsigned short)(d->ct[0] - mCt2_0));
+                mCt2_1 = 0;
+                mCt2_2 = 0;
+                mCt2_3 = 0;
+                mCt2_0 = 0;
+                mValid = 0;
+                mBad = 0;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
