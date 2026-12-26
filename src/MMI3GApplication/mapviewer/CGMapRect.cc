@@ -97,3 +97,27 @@ void CGMapRotatedRect::appendTo(CHBString &text) const
     corners.format(cornersFormat, (double)m_corners[0].x(), (double)m_corners[0].y(), (double)m_corners[1].x(), (double)m_corners[1].y(), (double)m_corners[2].x(), (double)m_corners[2].y(), (double)m_corners[3].x(), (double)m_corners[3].y());
     text += corners;
 }
+
+float mapSqrtf(float value) __asm__("FUN_09370a5c");
+
+void CGMapRotatedRect::updateBounds()
+{
+    m_outer.setOrigin(m_corners[0].x(), m_corners[3].y());
+    m_outer.setSize(CGMapRectPoint(m_corners[2].x() - m_corners[0].x(), m_corners[1].y() - m_corners[3].y()));
+    m_outer.normalize();
+
+    CGMapRectPoint center;
+    CGMapRectPoint diagonal;
+    int sumX = m_corners[1].x() + m_corners[3].x();
+    int sumY = m_corners[1].y() + m_corners[3].y();
+    center.setX(sumX / 2);
+    center.setY(sumY / 2);
+    diagonal.setX(m_corners[1].x() - m_corners[3].x());
+    diagonal.setY(m_corners[1].y() - m_corners[3].y());
+    float halfX = diagonal.x() / 2;
+    float halfY = diagonal.y() / 2;
+    int radius = (int)mapSqrtf(halfX * halfX + halfY * halfY);
+    m_inner.setOrigin(center.x() - radius, center.y() - radius);
+    m_inner.setSize(CGMapRectPoint(2 * radius, 2 * radius));
+    m_inner.normalize();
+}

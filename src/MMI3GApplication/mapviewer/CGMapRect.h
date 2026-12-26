@@ -44,6 +44,8 @@ public:
     virtual ~CGMapAxisParallelRect() {}
     CGMapAxisParallelRect &operator=(const CGMapAxisParallelRect &other) __asm__("FUN_08d36f0c");
     void normalize() __asm__("FUN_08d37244");
+    void setOrigin(int x, int y) { m_origin.setY(y); m_origin.setX(x); }
+    void setSize(const CGMapRectPoint &size) { m_size = size; }
     CGMapAxisParallelRect square(int size, const CGMapRectPoint &center) const __asm__("FUN_08d37318");
     int contains(const CGMapRectPoint &point) const __asm__("FUN_08d37ad4");
     int intersects(const CGMapAxisParallelRect &other) const __asm__("FUN_08d3c54c");
@@ -69,6 +71,7 @@ public:
     CGMapRectPoint corner(int index) const __asm__("FUN_08d3c46e");
     CGMapRectPoint center() const __asm__("FUN_08d3c434");
     void appendTo(CHBString &text) const __asm__("FUN_08d3c48c");
+    void updateBounds() __asm__("FUN_08d38090");
     void clear()
     {
         for (unsigned i = 0; i < 4; i++)
