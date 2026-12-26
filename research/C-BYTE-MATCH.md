@@ -13311,3 +13311,11 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - **A float constant loaded through `fr0` like a spill** is a non-const `float` local shared by two blocks; `const` or a literal is folded.
 - **`amount * size` multiplied before the array base is loaded, with the constant offset last**: `line.vertex(line.amount()) - 2` through an
   inline `vertex(unsigned short)`, not `&vertices[amount - 2]`.
+- **A store into a local object through an inline setter (`center.setLength(x)`) conflicts with stores into its neighbours**: the MEM_EXPR
+  is an `INDIRECT_REF` of the inlined `this`, so sched2 gives it a higher priority. A direct member access (`center.m_length = x`) names the
+  variable and drops the dependence. The same goes for `m_x`, `m_y` against `m_coordinates[2]` in a copied local, and for `float
+  v[2][3]` against an array of structs (`CG3dJVSymbolicFork2::draw`, `080cd6bc`, 32 to 0).
+- **`mul.l` at the loop top while the other addresses of the loop are strength-reduced to pointers**: the index is set twice in the body
+  (`int index = i; index *= 6;`), so it is no induction variable (`080cd6bc`).
+- **Minimum of two `int` expressions whose result gets its own register before `extu.w`**: a macro (`((b) < (a) ? (b) : (a))`) assigned to an
+  `unsigned short` local, not an inline function (`080cd6bc`).

@@ -70,16 +70,23 @@ private:
 };
 
 struct CG3dPoint2 {
+    CG3dPoint2() {}
+    CG3dPoint2(const CG3dPoint2 &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+    }
     void set(float x, float y)
     {
-        m_coordinates[0] = x;
-        m_coordinates[1] = y;
+        m_x = x;
+        m_y = y;
     }
-    void fill(float value) { m_coordinates[0] = m_coordinates[1] = value; }
+    void fill(float value) { m_x = m_y = value; }
     float at(int index) const __asm__("FUN_080cd56c");
     float &at(int index) __asm__("FUN_080cd5b0");
 
-    float m_coordinates[2];
+    float m_x;
+    float m_y;
 };
 
 class CG3dBounds {
@@ -87,10 +94,16 @@ public:
     CG3dBounds();
     void clear() __asm__("FUN_080cd688");
     void extend(const CG3dPoint2 &point) __asm__("FUN_080cd5ec");
-    float left() const { return m_minimum.m_coordinates[0]; }
-    float top() const { return m_minimum.m_coordinates[1]; }
-    float right() const { return m_maximum.m_coordinates[0]; }
-    float bottom() const { return m_maximum.m_coordinates[1]; }
+    float left() const { return m_minimum.m_x; }
+    float top() const { return m_minimum.m_y; }
+    float right() const { return m_maximum.m_x; }
+    float bottom() const { return m_maximum.m_y; }
+    int intersects(CG3dBounds other) const
+    {
+        if (other.left() > right() || other.top() > bottom() || left() > other.right() || top() > other.bottom())
+            return 0;
+        return 1;
+    }
 
 private:
     CG3dPoint2 m_minimum;

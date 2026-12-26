@@ -52,7 +52,7 @@ void CG3dJVSymbolicFork::drawTunnel(const CGMapSymbolicJVStyleDB *style, const v
         glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
         CGLineStipple road(SolidLine, style->laneWidth() * m_amount + 2.0f * style->borderWidth());
         CG3dVertex points[PointAmount];
-        CG3dPoint2 texture[PointAmount];
+        float texture[PointAmount][2];
         const float offset = style->laneWidth() * m_amount * 0.5 + style->borderWidth();
         CGLineColor color;
         style->getTunnelColor(&color);
@@ -83,8 +83,10 @@ void CG3dJVSymbolicFork::drawTunnel(const CGMapSymbolicJVStyleDB *style, const v
         for (i = 0; i < m_line.amount(); i++) {
             points[2 * i].m_coordinates[0] += 2.0f * offset;
             points[2 * i].m_coordinates[2] = 0.0f;
-            texture[2 * i].set(i * TextureRepeat / m_line.amount(), 1.0f);
-            texture[2 * i + 1].set(i * TextureRepeat / m_line.amount(), 0.0f);
+            texture[2 * i][0] = i * TextureRepeat / m_line.amount();
+            texture[2 * i][1] = 1.0f;
+            texture[2 * i + 1][0] = i * TextureRepeat / m_line.amount();
+            texture[2 * i + 1][1] = 0.0f;
         }
         glColor4f(shade.m_red, shade.m_green, shade.m_blue, shade.m_alpha);
         glVertexPointer(3, GL_FLOAT, 0, points);
@@ -93,8 +95,10 @@ void CG3dJVSymbolicFork::drawTunnel(const CGMapSymbolicJVStyleDB *style, const v
         for (i = 0; i < m_line.amount(); i++) {
             points[2 * i].m_coordinates[0] -= 2.0f * offset;
             points[2 * i + 1].m_coordinates[0] -= 2.0f * offset;
-            texture[2 * i].set(i * TextureRepeat / m_line.amount(), 1.0f);
-            texture[2 * i + 1].set(i * TextureRepeat / m_line.amount(), 0.0f);
+            texture[2 * i][0] = i * TextureRepeat / m_line.amount();
+            texture[2 * i][1] = 1.0f;
+            texture[2 * i + 1][0] = i * TextureRepeat / m_line.amount();
+            texture[2 * i + 1][1] = 0.0f;
         }
         glVertexPointer(3, GL_FLOAT, 0, points);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, m_line.amount() * 2);
