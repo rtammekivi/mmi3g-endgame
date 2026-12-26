@@ -983,6 +983,14 @@ static int rgi_test(void)
 	     rgi_at(AA_MAN_DESTINATION_RIGHT, 0, 0, RGI_ARRIVED_METERS + 1, &rht, "04,00") &&
 	     rgi_at(AA_MAN_DESTINATION, 0, 0, RGI_ARRIVED_METERS, &rht, "03") &&
 	     rgi_is_destination(AA_MAN_DESTINATION_LEFT) && !rgi_is_destination(AA_MAN_UNKNOWN) &&
+	     rgi_is(AA_MAN_ROUNDABOUT_ENTER_CW, 0, 0, &rht, "1d,00") && rht == 0 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT_CCW, 1, 90, &rht, "15,c0") && rht == 1 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT_CW, 1, 90, &rht, "16,40") && rht == 0 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT_CCW, 0, 0, &rht, "0b,ff") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_ENTER_CCW, 0, 0, &rht, "1d,00") && rht == 1 &&
+	     rgi_is(AA_MAN_FERRY_BOAT_LEFT, 0, 0, &rht, "0d,40") && rgi_is(AA_MAN_FERRY_BOAT_RIGHT, 0, 0, &rht, "0d,c0") &&
+	     rgi_is(AA_MAN_FERRY_TRAIN_LEFT, 0, 0, &rht, "0d,40") && rgi_is(AA_MAN_FERRY_TRAIN_RIGHT, 0, 0, &rht, "0d,c0") &&
+	     road_is(AA_MAN_ROUNDABOUT_ENTER_CCW, 2, 0, "Main", "Exit 2: Main") &&
 	     road_is(AA_MAN_ROUNDABOUT_CCW, 2, 0, "Main", "Exit 2: Main") &&
 	     road_is(AA_MAN_ROUNDABOUT_ENTER, 3, 0, "", "Exit 3") &&
 	     road_is(AA_MAN_ROUNDABOUT_CCW_ANGLE, 2, 170, "Main", "Main") &&

@@ -895,6 +895,18 @@ int aa_nav_legacy(int event, int side)
 	return AA_MAN_UNKNOWN;
 }
 
+static void log_nav_state(struct aa_session *s, const uint8_t *p, size_t n)
+{
+	char hex[3 * 64 + 1];
+	size_t i, j;
+
+	for (i = 0; i < n && i < 1024; i += 64) {
+		for (j = 0; j < 64 && i + j < n; j++)
+			sprintf(hex + 3 * j, " %02x", p[i + j]);
+		aalog(s, "nav state %u/%u:%s", (unsigned)i, (unsigned)n, hex);
+	}
+}
+
 static int handle_nav(struct aa_session *s, int id, const uint8_t *p, size_t n)
 {
 	struct aa_nav nav;
@@ -932,6 +944,7 @@ static int handle_nav(struct aa_session *s, int id, const uint8_t *p, size_t n)
 		nav.dist_s = (int)v;
 		break;
 	case MSG_NAV_STATE:
+		log_nav_state(s, p, n);
 		if (!pb_sub(p, n, 1, &f))
 			return 0;
 		nav.has = AA_NAV_TURN;

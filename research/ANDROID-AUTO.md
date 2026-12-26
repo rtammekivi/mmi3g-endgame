@@ -2482,7 +2482,7 @@ protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
 | 0x8003 | `NavigationStatus`: 0 unavailable, 1 active, 2 inactive, 3 rerouting | `NAVSTATUS <n>` |
 | 0x8004 | `NavigationNextTurnEvent` (older phones/head units): road, side, event, turn number, angle | maps event + side to the `NavigationManeuver` type; `NAVTURN <rgi bytes, comma-separated> <road>` |
 | 0x8005 | `NavigationNextTurnDistanceEvent`: metres, seconds | `NAVDIST <m>` |
-| 0x8006 | `NavigationState`: first step's maneuver (type 0-42, roundabout exit and angle) and road | `NAVTURN <rgi> <road>` |
+| 0x8006 | `NavigationState`: first step's maneuver (type 0-50, roundabout exit and angle) and road; the whole message is logged as hex (`nav state`) for its lanes and further steps | `NAVTURN <rgi> <road>` |
 | 0x8007 | `NavigationCurrentPosition`: step distance, first destination's distance and time, current road | `NAVDIST`, `NAVDEST <m> <s>`, `NAVROAD <road>` |
 
 The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 6`); with 1.1 expect 0x8004/0x8005
@@ -2502,6 +2502,9 @@ session end, status 0/2 or stock route guidance switch it back. While the stock 
 ignored. Under 300 m the distance becomes the bar graph, which also makes the cluster show the turn-to street (street
 mode 1), as the stock frame does near a maneuver; the stock threshold is not known.
 
+Types 43-50 (roundabout enter/exit with the traffic side, ferries with a side) are from the Car App Library's
+`Maneuver`, whose 0-42 are the same numbers; whether the phone sends them to a head unit is not known.
+
 The arrow is the RGI stream (`combiNavRGIData`, header `{220, len}` added by `ClusterService`): one byte per
 short, `[symbol, direction, arms...]`, decoded from the native navigation's `CRGWgtAudiManeuverDescriptor`
 (`MMI3GApplication.md`, "RGI arrow"). `src/aad/rgi.c` builds it from the Android Auto maneuver the way `buildElement`
@@ -2516,9 +2519,10 @@ does for the matching stock element type:
 | keep or fork left / right | Y_LINKS / Y_RECHTS | `[19, 40/c0, ff]` |
 | off-ramp left / right | BABLINKSAUSFAHRT / BABRECHTSAUSFAHRT | `[16, 40, 40]` / `[15, c0, c0]` |
 | merge left / right | CHANGE_LANE_LEFT / _RIGHT | `[12, 40/c0]` |
-| roundabout enter (no exit yet) | DEMNAECHSTKREISV | `[29, 00]` |
+| ferry or car train on the left / right (47-50) | none | `[13, 40/c0]` |
+| roundabout enter (30, 43, 45) | DEMNAECHSTKREISV | `[29, 00]` |
 | roundabout enter and exit, CCW / CW | KREISVERKEHR | `[21/22, exit, 80, arms...]` |
-| roundabout exit (already inside) | IMKREISVERKEHR | `[21/22, exit, arms...]` |
+| roundabout exit (already inside; 31, 44, 46) | IMKREISVERKEHR | `[21/22, exit, arms...]` |
 | destination (any side), over 50 m away or distance unknown | none | `[04, 00]` |
 | destination (any side), within 50 m | type 31/32 | `[3]` |
 | depart, name change, merge, ferry, unknown | NORMAL | `[11, ff]` |
