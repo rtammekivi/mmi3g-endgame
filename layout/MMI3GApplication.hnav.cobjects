@@ -4464,6 +4464,7 @@ split src/MMI3GApplication/nav/SotAcdCDConfig.cc
 split src/MMI3GApplication/nav/SotAcdCDFile.cc
 split src/MMI3GApplication/nav/SotAcdListEntry.cc
 split src/MMI3GApplication/nav/SotAcdList_trace.cc
+split src/MMI3GApplication/nav/SotAcdList_insert.cc
 split src/MMI3GApplication/nav/SotAcdList_sort.cc
 split src/MMI3GApplication/nav/SotAcdList.cc
 split src/MMI3GApplication/nav/hasTmcRoute.cc
