@@ -2562,6 +2562,11 @@ units call or `.dynsym` exports (with their size), and the unit's `.ident` bytes
 object's ISA: gas 2.16.1 without `--isa` guesses per object and the merge misses SH3E; showScreen assembles every
 object `--isa=sh3e`.
 
+An executable with `.symtab` and debug info whose objects were built with `-ffunction-sections` can go to source file by
+file (`ircCtrl`): `layout/<name>.units` lists the objects in link order with their section starts, `tools/symunit.py` writes
+each object's assembly from GCC's output plus the functions and literals the source lacks, and ld links with
+`--gc-sections` as the original did. `tools/elftail.py` appends the non-loaded sections.
+
 ## 7. Stock QNX binaries from openQNX source
 
 Stock QNX binaries in the firmware (`touch`, `qkcp`, `vi` = elvis, `fdisk`, `dcheck`, `dloader`, ...) are not decompiled;

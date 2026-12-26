@@ -13398,3 +13398,15 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   blocks and set with `flag = 0; if (a && b) flag = 1;`. `flag = a && b` leaves the flag in a separate temporary per block (`0823dba4`).
 - **A counting loop entered with `bra` to its test although the counter starts at a constant**: the condition contains a call, e.g. an inline
   `checkCount(i)` that calls `longjmp` past the limit, so the test is not copied to the loop entry (`0823dba4`).
+- **A constant loaded again although a register still holds it, behind an `if` that tests one value**: the test has a
+  second condition the compiler folds away (`a == 0 && !b` with `b` just cleared). The extra branch gives the label two
+  uses, so cse starts anew there. The same makes `strlen` or `write` addresses reload in one block (ircCtrl
+  `loadBinaryPersistence`, `doBacktrace`).
+- **Stack holes, or a buffer below a slot that looks free**: an `if` on an inlined constant argument was expanded and then
+  deleted, and its block's buffers still took a slot. Write the dead arm (ircCtrl `doBacktrace`).
+- **`n >> 16` stored, then the same register shifted by 8 more**: the last byte is `(n >> 16) >> 8`, not `n >> 24`.
+- **A caller that keeps nothing in callee-saved registers across an error call, with the block moved to the end**: the
+  error function is declared `noreturn`.
+- **A weak vtable next to a global destructor**: the destructor is pure virtual with a body, so the class has no key
+  function; its vtable slots are `__cxa_pure_virtual`.
+- **`for (i = c ? a : 1; --i >= 0;)`** and `(c ? a : 1) - 1` with `i >= 0; --i` differ in the registers of the `?:`.
