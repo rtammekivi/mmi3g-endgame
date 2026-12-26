@@ -10,7 +10,7 @@ private:
 
 public:
     CHBThreadSafeRefCounter();
-    virtual ~CHBThreadSafeRefCounter();
+    virtual ~CHBThreadSafeRefCounter() = 0;
     CHBThreadSafeRefCounter(CHBThreadSafeRefCounter const& other);
     CHBThreadSafeRefCounter& operator=(CHBThreadSafeRefCounter const& other);
     __attribute__((noinline)) void addReference()
