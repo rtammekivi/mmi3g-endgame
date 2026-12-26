@@ -833,3 +833,35 @@ void GyroKalman::UpdateBias(short temp)
     __asm__ ("" : "+r" (z));
     mBiasReset = z;
 }
+
+void CWScaleCalib::Init()
+{
+    mQuality = 0;
+    mWScale = 0.0f;
+    mVar = gWheelDist > 0.0f ? 25.0f / gWheelDist * 0.16f * 0.017453292f : 0.0027f;
+    mVar2 = 0.005f;
+    mSigma = fabsf(mVar);
+    mSigma2 = fabsf(mVar2);
+    senTrace(senTracer(), 3, "InitCalib cleared!");
+}
+
+int CWScaleCalib::Set(float wscale, float var, unsigned short quality, float var2)
+{
+    int ok = 1;
+    if (quality < 1 || quality > 10)
+        ok = 0;
+    if (!(var2 > 0.0f))
+        ok = 0;
+    if (ok) {
+        mWScale = wscale;
+        mQuality = quality;
+        mVar = var;
+        mVar2 = var2;
+        mSigma = fabsf(var * 0.1f / quality);
+        mSigma2 = fabsf(mVar2 * 0.1f / mQuality);
+    } else {
+        senTrace(senTracer(), 3, "Clear Initial Kalman Data: quality: %d", quality);
+        Init();
+    }
+    return ok;
+}
