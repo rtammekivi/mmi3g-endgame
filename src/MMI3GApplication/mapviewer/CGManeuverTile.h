@@ -5,8 +5,16 @@
 
 #include "CGIZPagedArray.h"
 
+struct CGIZSegmentFlags {
+    int direction() const __asm__("FUN_08d57d84");
+
+    unsigned m_flags;
+};
+
 struct CGManeuverStreet {
     enum { Link = 2, Ramp = 3, SlipRoad = 5 };
+
+    CGManeuverStreet();
 
     unsigned kind() const { return m_kind; }
     int isLink() const { return kind() == Link; }
@@ -29,29 +37,52 @@ struct CGManeuverStreet {
     unsigned short m_angle;
     int m_isRepeated;
     short m_1c;
-    unsigned m_1e_0 : 4;
+    unsigned m_1e_0 : 1;
+    unsigned m_hasType : 1;
+    unsigned m_1e_2 : 1;
+    unsigned m_1e_3 : 1;
     unsigned m_isUsable : 1;
     unsigned m_1e_5 : 11;
-    unsigned m_directionAtLast : 1;
-    unsigned m_directionAtFirst : 1;
-    unsigned m_restriction : 2;
-    unsigned m_type : 4;
-    unsigned m_roadClass : 3;
-    unsigned m_b : 1;
-    unsigned m_kind : 2;
-    unsigned m_e : 7;
-    unsigned m_isTunnel : 1;
-    unsigned m_16 : 2;
-    unsigned m_isDivided : 1;
-    unsigned m_19 : 7;
+    union {
+        CGIZSegmentFlags m_flags;
+        struct {
+            unsigned m_directionAtLast : 1;
+            unsigned m_directionAtFirst : 1;
+            unsigned m_restriction : 2;
+            unsigned m_type : 4;
+            unsigned m_roadClass : 3;
+            unsigned m_b : 1;
+            unsigned m_kind : 2;
+            unsigned m_connection : 3;
+            unsigned m_17 : 4;
+            unsigned m_isTunnel : 1;
+            unsigned m_16 : 2;
+            unsigned m_isDivided : 1;
+            unsigned m_25 : 2;
+            unsigned m_isManeuverStart : 1;
+            unsigned m_isManeuverEnd : 1;
+            unsigned m_isManeuverExit : 1;
+            unsigned m_30 : 2;
+        };
+    };
 };
 
 struct CGManeuverNode {
+    CGManeuverNode() : m_x(0), m_y(0), m_z(0), m_kind(0), m_5(0), m_6(0)
+    {
+        m_c = 0xffff;
+        m_e = 0xffff;
+    }
+
     int m_x;
     int m_y;
-    int m_8[2];
+    int m_z;
+    unsigned short m_c;
+    unsigned short m_e;
     unsigned m_kind : 5;
-    unsigned m_5 : 27;
+    unsigned m_5 : 1;
+    unsigned m_6 : 1;
+    unsigned m_7 : 25;
 };
 
 struct CGManeuverConnections {
@@ -83,8 +114,15 @@ public:
     unsigned short m_24;
 };
 
-class CGTileData;
+class CGArrayReader;
 struct CGManeuver;
+
+struct CGManeuverPoint {
+    int m_x;
+    int m_y;
+    unsigned short m_8;
+    unsigned short m_a;
+};
 
 struct CGManeuverLanes {
     int m_0;
@@ -128,6 +166,7 @@ struct CGManeuverTile {
         const unsigned char index = findManeuver(maneuver);
         return index > 1 ? 0 : m_isHighway[index];
     }
+    unsigned kind(int index) const { return m_kinds[index]; }
     int isTunnel(unsigned short maneuver) const
     {
         int isTunnel = 0;
@@ -184,7 +223,7 @@ struct CGManeuverTile {
     unsigned laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
     unsigned char connectionAmount(int street, int direction, CGManeuverConnections *connections, int isStrict) const __asm__("FUN_08d587d0");
 
-    int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
+    int load(CGArrayReader &reader, const CGManeuver *maneuvers, unsigned amount, int isCombined) __asm__("FUN_08d59a00");
 
     void markRepeatedStreets() __asm__("FUN_08d57dd8");
 
@@ -240,7 +279,7 @@ struct CGManeuverTile {
     int m_startStreets[ManeuverAmount];
     int m_startDirections[ManeuverAmount];
     int m_endStreets[ManeuverAmount];
-    int *m_paths[ManeuverAmount];
+    CGManeuverPoint *m_paths[ManeuverAmount];
     int m_pathSizes[ManeuverAmount];
     unsigned char m_ec;
     CGIZPagedArray m_lanes;

@@ -10552,6 +10552,7 @@ split src/MMI3GApplication/mapviewer/CGProjectionViewport_intersect.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTestWrapper_statistics.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_angleBetween.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_lanes.cc
+split src/MMI3GApplication/mapviewer/CGManeuverTile_load.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_classify.cc
 split src/MMI3GApplication/mapviewer/CGMapJVIntersections.cc
 split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_sign.cc

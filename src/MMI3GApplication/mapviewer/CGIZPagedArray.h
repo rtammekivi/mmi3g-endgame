@@ -13,8 +13,8 @@ public:
         }
         return (m_value & 3) == 0 || (m_value & 3) == 2;
     }
+    unsigned kind() const { return (unsigned)m_value >> 12 & 7; }
 
-private:
     int m_value;
 };
 
