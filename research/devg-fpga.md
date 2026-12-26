@@ -21,3 +21,6 @@ with firmware asm for what is not in C yet.
   and the order of the `memset` arguments. All forms of the size selection were tried.
 - `fpga_layer_set_chromakey` (layer.c): 212 for 220 bytes. The original masks blue with a constant in a register and
   addresses `layers[LAYER_OVERLAY]` directly. Mask/shift forms, `unsigned char` casts and index forms were tried.
+- `fpga_read_pnp_config` (config.c): 868/868 bytes, 123 halfwords: same instructions, but `pnp`, the constant -1, `major` and
+  `minor` get other registers and the blocks that fill missing options come in another order. Condition forms, block
+  order and initial values were tried.

@@ -280,7 +280,7 @@ int fpga_get_config_data(fpga_t *fpga, const char *options);
 int fpga_read_pnp_config(fpga_t *fpga, char *regs);
 void fpga_configure_builtin_modes(fpga_t *fpga);
 int fpga_parse_mode_file(fpga_t *fpga, const char *path);
-void fpga_vcap_check_version(void);
+void fpga_vcap_check_version(fpga_t *fpga);
 void fpga_2dengine_init(fpga_t *fpga);
 
 void disp_perror(disp_adapter_t *adapter, const char *what);

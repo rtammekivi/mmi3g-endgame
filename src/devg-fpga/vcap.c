@@ -37,7 +37,7 @@ int devg_get_vcapfuncs(disp_adapter_t *adapter, vcap_funcs_t *funcs, unsigned ta
     return 0;
 }
 
-void fpga_vcap_check_version(void)
+void fpga_vcap_check_version(fpga_t *fpga)
 {
 }
 
