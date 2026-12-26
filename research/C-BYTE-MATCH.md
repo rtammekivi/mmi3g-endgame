@@ -13359,3 +13359,14 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
 - `v = *p++` into a shared local is copy-propagated away; `v = *p; p++;` keeps `v` in a register of its own.
 - Work variables shared by several `case` loops (counter, pixel, `r`/`g`/`b`, row pointers) were one set declared at the function top
   when every loop uses the same registers for them.
+- GCC 3.4: `-dl -dg` dumps list the allocation order with references and live length per pseudo. A variable on the stack where the
+  firmware has a register (or the reverse) is a matter of that order: `a = b = c = x` gives `b` and `c` extra references that
+  three separate assignments do not, so try the chain orders per `case` before anything else.
+- A copy of a parameter at the loop top (`int factor = alpha; ... factor = MUL(cover, factor)`) shows as an early load into the
+  result's register.
+- An unprototyped callee (`void matmul();`) changes the scratch register of the call; `long` and `int` fields have different alias sets
+  and change the order of loads and stores.
+- `if (a && b)` on plain locals becomes one combined test, nested `if`s stay two. A signed variable cast to `(unsigned)` in the compare flips
+  `cmp/hi` and `cmp/hs`.
+- While block order is still off, score a variant by the `diff` line count of the disassembly without addresses, literal offsets and padding;
+  a halfword count at fixed offsets misleads.

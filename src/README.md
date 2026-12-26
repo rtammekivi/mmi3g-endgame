@@ -74,5 +74,6 @@
 - `srv-hddmgr`: hard disk resource manager
 - `dev-videoctrl`: video input resource manager
 - `ftdendiag`: FTEN drive deck diagnostic
+- `devg-fpga.so`: FPGA display graphics driver
 - `eject-cd`: CD tray eject command
 - `PrintTime`: boot-time stamp logger

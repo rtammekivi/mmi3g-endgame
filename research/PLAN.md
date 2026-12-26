@@ -85,6 +85,8 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
+- `devg-fpga.so`: the `park` lines in `layout/devg-fpga.link`, notes in `research/devg-fpga.md`.
+- `srv-hddmgr` (Basic): `hddMgrAttach`, notes in `research/srv-hddmgr.md`.
 
 ## vdev-flexgps
 
@@ -176,7 +178,6 @@ verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a lar
 to C unit by unit, with a `research/<name>.md` for its notes.
 
 - The Basic's own build of a binary the High already has in source: `libhybrid.so` (`efs-system/lsd`).
-- Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`).
 - `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 
 ## Out of scope
