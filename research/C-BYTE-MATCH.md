@@ -13171,3 +13171,7 @@ plain arm is the `else`: `if (argv[1] != NULL) { ... } else { handler(NULL, NULL
   block, so a value or a stack address shared across that point is computed again.
   Give the loop its natural form afterwards: `while (s_changes == 0) s_changes = 2;` instead of an `if`, which also makes cse load the 2 again
   (`updateRouteLines`, `08ed22d4`); the last call in a loop left by `return` (`mostHandleDebugText`, `09395040`).
+- **Two callee-saved registers swapped because one live range is a few insns too short:** a reference (C: `const` pointer) local for one member or element read,
+  bound just before its use, adds insns that the allocator counts and that leave no code (`const CGMapRestrictionInfo &entry = infos[i]; info = entry;` in
+  `updatePersonalDestList`, `0811987c`; `short *const pitch = &calibration.m_pitch;` in `mostHandleLine`, `09395338`). Try every operand of the function in
+  turn, also those far from the swapped registers.

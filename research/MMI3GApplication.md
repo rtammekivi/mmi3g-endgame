@@ -3777,17 +3777,6 @@ Parked functions, with the best attempt and what was ruled out:
   result address is always emitted before the object expression). Not: the note behind the `if`, inside it, behind the
   call, before the declaration; `do { } while (0)`; `-fno-cse-follow-jumps` and `-fno-cse-skip-blocks`, alone and together;
   a pointer local for the member (64 lines); an inline function returning the maneuver; a test of the flag before the call.
-- `0811987c` updatePersonalDestList, 11 lines: only the mode reference and the address of `info` swap `r9`/`r13`. The code
-  is `bool isAdded = info.m_type != 5 & index == -1; if (isAdded) { ... } else if (bool isKnown = info.m_type != 5 & index !=
-  -1) info.m_id = ...;` (the `tst r7,r1` of two flags is a `bool` of a `&`), the clear test stays `int isNewList = mode == 3;
-  int isFirstList = mode == 1; if (isNewList | isFirstList)`, and one `int i` at function scope serves both loops. Left: both
-  pseudos have 4 references and global-alloc takes the shorter life first, the mode with 115 insns before the address with
-  118; the firmware has them the other way round, so three insns before allocation. Not: the counter declared before or
-  after the lists, `info` before `ids` (43), a `bool` for the clear test, the known test as a statement, a type local, the
-  id step as `++`, `+= 1` or with the arms swapped (16) or as a conditional expression (60), a reference to `info` in or
-  before the loop (70). The 118 is 59 doubled, because the address has a `REG_EQUIV`: an address set twice, or four insns
-  more outside its life, would do. Forms of the clear, mode, added and known tests leave both lives alone. Draft
-  `out/drafts/0811987c.cc`.
 - `0811d1c8` handleDCNavEvents, 41 lines, `r9`/`r10` swap in case 4. Not: `operator!=`, inline comparison, `switch`, a shared flag.
 - `08116ac4` handleEventViewInterface, 134 lines, only a `this`/temporary `r9`/`r10` swap. Not: reference or outer flags, char
   count, view local, outer index, `switch`.
@@ -5109,9 +5098,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   ahead of `m_isSelectionChanged` at `t=27` solely by LUID tiebreak.
 - `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
   the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
-- `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
-  the inlined `overlaps`. The count test needs `(short)(count + 0) >= 150`, so that it is not merged with `i >= 0`. Ruled out: helpers on
-  the tile collection, named references and pointers, by-value bounds.
 
   Draft `out/drafts/09286a5c.cc`. Also ruled out: the result assigned from `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one
   chained assignment, returning the member.
@@ -5817,10 +5803,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   `r11` and the scrolled area in `r12`, and copies the loop value in the delay slot of the bottom test; the draft has `this` in `r11`.
   The y offset for `translate` is loaded and converted after the x offset. Ruled out: `translate` with `int`, `double`,
   `const double &` and point parameters (the point gives the size), offsets in locals.
-- `09395338` `mostHandleLine` (draft `09395338.c` with its header patch): same size (3772), 16 lines differ, all in the "msk"
-  command: the firmware has the argument pointer in `r11` and the number of words in `r10`, the draft the other way round
-  (allocation priorities 2182 and 2174). Ruled out: a helper for counting, the loop shapes, operand orders, types and
-  declaration order of both variables, extra pointers, initialisers of the result.
 - `092fe028` `CG3DRenderer::finishRender` (draft `092fe028.cc` with its header patch): same size (4512), 6 lines differ, all
   FP register numbers in the call of `findHeight` (`FUN_092a6cf4`): firmware keeps x, the view scale and y in fr1, fr2
   and fr3, the draft in fr4, fr1 and fr2. Local allocation takes the view scale first (shorter life); firmware takes x

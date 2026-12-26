@@ -108,10 +108,11 @@ typedef struct SMostMemory {
 typedef struct SMostGlobals {
     SMostMemory *m_memory;
     unsigned m_size;
-    void *m_owner;
+    struct SMostOwner *m_owner;
     int m_12[6];
     int m_36;
     int m_40;
+    int m_44;
 } SMostGlobals;
 
 typedef struct SMostEvent {
