@@ -2777,30 +2777,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 
-- `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
-  pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
-  schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
-  Retry 881e: the first test is `(attachValidity == 2) & (attachState == 6)` on two `int` locals (`movt`, `movt`, `and`,
-  no `extu.b`), the lock code mode an `if`/`else if` chain, the invalid arm an `else` with `return` at the end. With the
-  status pointer read once per arm through a `volatile CTelephonyDevice *` cast, 6 lines are left: the original loads the
-  validity into `r2`, compares, then copies it to `r11` (`mov r2,r11`) ahead of the hoisted `trace.info` address; ours
-  loads it into `r11`. Ruled out: a second validity variable, the test on the member, a `const int &`, an enum type, a
-  by-value inline reader, flag variables for the first test (they reload the device as well), a device or phone local,
-  all `getStatus()`/`getDevice()` combinations (same code as the members).
-  The copy in `r11` has one use: it is the `2` stored for `requestLockCode(1, 2)` (cse takes the register known to
-  equal 2 on that path). So the original has the loaded validity (`r2`, dies at the test) and a second register that
-  lives to the third call; ours has one. Also ruled out: the assignment inside the condition (19 lines), a comma
-  expression reading both fields in the condition, a `volatile` validity, an unused copy.
-  Retry 881ex: `requestLockCode` takes both arguments by `const int &`, and cse fills all three calls' temporaries
-  from registers known to hold the value (0 and 1 from the mode test, 1 from the switch's bit mask, 2 from the validity),
-  so the `r11` copy is not written in the source as an argument. Ruled out: the validity variable passed instead of
-  the 2 (it is then homed in the slot at once), `unsigned`/`long`/enum/`short`/`unsigned char` variables passed through
-  a converted temporary (`short` gives `exts.w r2,r11` before the compare, the nearest form), a second read of the
-  member in the test, at the call or at the top of the valid arm, a `mode` variable assigned from the tested one
-  inside the arm (cse stores the tested one, the copy dies). A plain copy made after the compare cannot survive cse
-  and gcse's copy propagation, so the firmware's second register comes from something that is not a copy when they
-  run. The same shape is parked in `088d6518`/`088d6e58`.
-
 - `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
   (`m_services` load and the zero belong to it), so it has no source of its own.
 - `089abde8`: static-initialiser glue of the audio handler source, skipped.
