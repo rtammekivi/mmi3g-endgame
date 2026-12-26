@@ -169,11 +169,6 @@ code. The configuration line parser and the open functions in `research/dev-sysr
 Harman's dev-videoctrl test tool against libgf.so.1, GCC 3.4.4 C, 15 functions behind the asm-first link;
 functions go to C one file each (`research/videotest.md`).
 
-## PrintTime
-
-The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
-functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
-
 ## Out of scope
 
 NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,

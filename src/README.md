@@ -74,3 +74,4 @@
 - `srv-hddmgr`: hard disk resource manager
 - `dev-videoctrl`: video input resource manager
 - `eject-cd`: CD tray eject command
+- `PrintTime`: boot-time stamp logger
