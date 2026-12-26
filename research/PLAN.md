@@ -174,13 +174,17 @@ functions go to C one file each (`research/videotest.md`).
 The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
 functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
 
-## Harman ifs-root binaries still copied from stock
+## Harman binaries still copied from stock
 
 `make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `research/<name>.md` for its notes.
 
 - Harman resource managers and drivers: `eject-cd` (`usr/sbin`).
+- The Basic's own builds of binaries the High already has in source: `srv-hddmgr` (`usr/bin`, 28 KB against the High's
+  100 KB) and `libhybrid.so` (`efs-system/lsd`).
+- Only on the Basic: `devg-fpga.so` (`lib/dll`, in `ifs-root` and `ifs-emg`) and `ftdendiag` (`efs-system/usr/bin`).
+- `ircCtrl` (`efs-system/usr/bin`), 2.4 MB on both.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
