@@ -67,6 +67,7 @@
 00000000 src/io-media-nvidia/aa_pci.c
 08156340 src/io-media-nvidia/nvma_vip_ops.cc
 #: patch FUN_08156420
+#: patch FUN_08156460
 0809af20 src/io-media-nvidia/nedl_nvma_objects.c
 #: patch FUN_0809b1a0
 081561a0 src/io-media-nvidia/nvma_vip_create.cc

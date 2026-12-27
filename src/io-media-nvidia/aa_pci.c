@@ -12,10 +12,11 @@
 #define CHROMA (LUMA / 2)
 #define STATUS_AT (PCIPIC_BUFFERS * PCIPIC_BYTES)
 #define TEST_AT (STATUS_AT + 128)
-#define VRAM_SIZE (STATUS_AT + 256)
+#define PACK_AT (STATUS_AT + 256)
 #define BEAT_MS 20
 #define HOLD_MS 150
 #define RETRY_MS 1000
+#define PIECE_MS 40
 
 struct nv_fifo {
     void *dev;
@@ -33,8 +34,15 @@ struct nvma_sync_ops {
     int (*release)(struct nv_fifo *f, void *s);
 };
 
+struct nvma_dev;
+struct nvma_surf;
+struct nvma_buf;
+
 struct nvma_dev {
-    char pad0[0x2d8];
+    char pad0[172];
+    void (*blit)(struct nv_fifo *f, struct nvma_buf *b, unsigned short pitch, struct nvma_surf *s, unsigned short w,
+                 unsigned short h, int interlaced);
+    char padb0[0x2d8 - 176];
     char *base;
     char pad2dc[0x2fc - 0x2dc];
     struct nvma_sync_ops sync;
@@ -48,12 +56,8 @@ struct nvma_surf {
     char pad20[36 - 32];
     unsigned short w;
     unsigned short h;
-    unsigned chroma;
-    int pitch;
-    char pad30[88 - 48];
+    char pad28[88 - 40];
     char sync[4];
-    char pad5c[116 - 92];
-    unsigned luma;
 };
 
 struct nvma_vip {
@@ -63,6 +67,7 @@ struct nvma_vip {
     unsigned short h;
     char pad28[68 - 40];
     struct nv_fifo *fifo;
+    unsigned short pitch;
 };
 
 struct nvma_buf {
@@ -78,6 +83,8 @@ struct nvma_buf {
 struct nvma_mem_ops {
     void *pad0[6];
     int (*alloc)(struct nvma_dev *dev, int type, unsigned size, struct nvma_buf *b);
+    void *pad1c;
+    int (*release)(struct nvma_dev *dev, struct nvma_buf *b);
 };
 
 struct nv_fifo_ops {
@@ -128,7 +135,7 @@ extern int aa_vpci;
 
 int aa_pci_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long *ts, void *dst, unsigned len);
 int aa_pci_holds(void);
-void aa_pci_unbind(void);
+void aa_pci_unbind(struct nvma_dev *dev);
 
 static struct {
     volatile struct pcipic_ctl *ctl;
@@ -137,6 +144,9 @@ static struct {
     volatile struct pcipic_status *status;
     struct nvma_dev *dev;
     struct nv_fifo *fifo;
+    struct nvma_buf mem;
+    struct nvma_buf pack;
+    unsigned pitch;
     unsigned vram;
     unsigned bus;
     unsigned seq;
@@ -147,6 +157,7 @@ static struct {
     unsigned shown, missed, held, gap;
     int bad;
     int on;
+    int armed;
 } p;
 
 static unsigned mono_ms(void)
@@ -222,25 +233,35 @@ static int page_ok(void)
     return (*p.dspp & 0x3ff) == DSP_PAGE;
 }
 
-static int get_vram(struct nvma_dev *dev)
+static int get_vram(struct nvma_dev *dev, unsigned pitch)
 {
+    unsigned size = PACK_AT + pitch * PCIPIC_HEIGHT;
     struct nvma_buf b;
     long long phys;
     unsigned contig;
-    if (p.dev == dev)
+    if (p.dev == dev && p.pitch == pitch)
         return 1;
+    if (p.dev || pitch < PCIPIC_WIDTH * 2) {
+        fail("the capture changed");
+        return 0;
+    }
     memset(&b, 0, sizeof b);
-    if (!nvma_mem_ops_obj.alloc(dev, 7, VRAM_SIZE, &b)) {
+    if (!nvma_mem_ops_obj.alloc(dev, 7, size, &b)) {
         fail("no graphics memory");
         return 0;
     }
-    if (mem_offset64(dev->base + b.offset, -1, VRAM_SIZE, &phys, &contig) == -1 || contig < VRAM_SIZE || phys >> 32 ||
-        (((unsigned)phys - b.offset) & 0x7ffffff) || (b.offset & 127)) {
+    if (mem_offset64(dev->base + b.offset, -1, size, &phys, &contig) == -1 || contig < size || phys >> 32 ||
+        (((unsigned)phys - b.offset) & 0x7ffffff) || (b.offset & 255)) {
         fail("graphics memory has no bus address");
         return 0;
     }
+    p.armed = 0;
     p.dev = dev;
+    p.pitch = pitch;
     p.vram = b.offset;
+    p.mem = b;
+    p.pack = b;
+    p.pack.offset = b.offset + PACK_AT;
     p.bus = phys;
     p.status = (volatile struct pcipic_status *)(dev->base + b.offset + STATUS_AT);
     memset((void *)p.status, 0, sizeof *p.status);
@@ -266,17 +287,16 @@ static int bind(struct nv_fifo *f)
     for (i = 32; i < 96; i++)
         t[i] = 0xa5;
     i = t[95];
-    copy(f, p.vram + TEST_AT, p.vram + TEST_AT + 32, 8, 32, 8, 2, 2);
-    copy(f, p.vram + TEST_AT + 8, p.vram + TEST_AT + 33, 8, 32, 4, 1, 2);
+    copy(f, p.vram + TEST_AT, p.vram + TEST_AT + 33, 8, 32, 8, 2, 2);
+    copy(f, p.vram + TEST_AT + 8, p.vram + TEST_AT + 32, 4, 32, 3, 2, 4);
     finish(f);
     for (n = 0; n < 50 && bad; n++) {
         delay(1);
         bad = 0;
-        for (i = 0; i < 8; i++) {
-            bad += t[32 + i * 2] != i + 1;
-            bad += t[33 + i * 2] != (i < 4 ? i + 9 : 0xa5);
-            bad += t[64 + i * 2] != i + 9;
-            bad += t[65 + i * 2] != 0xa5;
+        for (i = 0; i < 16; i++) {
+            bad += t[33 + i * 2 + (i & 8) * 2] != i + 1;
+            bad += t[32 + i * 2 + (i & 8) * 2] !=
+                   ((i & 1) || (i & 7) == 6 ? 0xa5 : (i & 7) / 2 + (i & 8) / 2 + 9);
         }
     }
     if (bad) {
@@ -303,7 +323,7 @@ static int arm(struct nvma_vip *v, unsigned now)
     }
     if (!page_ok() || p.state->magic != PCIPIC_MAGIC)
         return 0;
-    if (!get_vram(v->dev) || (p.fifo != v->fifo && !bind(v->fifo)))
+    if (!get_vram(v->dev, v->pitch) || (p.fifo != v->fifo && !bind(v->fifo)))
         return 0;
     p.seq = p.status->seq;
     p.ctl->magic = 0;
@@ -315,6 +335,7 @@ static int arm(struct nvma_vip *v, unsigned now)
     p.beat_ms = now;
     p.stat_ms = now;
     p.on = 1;
+    p.armed = 1;
     iom_dbg_line(line, sprintf(line, "vpci on: buffers at %08x, seq %u\n", p.bus, p.seq));
     return 1;
 }
@@ -333,11 +354,14 @@ static void show(struct nvma_vip *v, struct nvma_surf *s, unsigned index)
 {
     struct nv_fifo *f = v->fifo;
     unsigned src = p.vram + index * PCIPIC_BYTES;
-    unsigned swap = aa_vpci == 2;
-    int r = v->dev->sync.release(f, s->sync);
-    copy(f, src, s->luma, PCIPIC_WIDTH, s->pitch, PCIPIC_WIDTH, PCIPIC_HEIGHT, 1);
-    copy(f, src + LUMA, s->chroma + swap, PCIPIC_WIDTH, s->pitch, PCIPIC_WIDTH / 2, PCIPIC_HEIGHT / 2, 2);
-    copy(f, src + LUMA + CHROMA, s->chroma + 1 - swap, PCIPIC_WIDTH, s->pitch, PCIPIC_WIDTH / 2, PCIPIC_HEIGHT / 2, 2);
+    unsigned dst = p.pack.offset;
+    unsigned swap = aa_vpci == 2 ? 2 : 0;
+    int r;
+    copy(f, src, dst + 1, PCIPIC_WIDTH, p.pitch, PCIPIC_WIDTH, PCIPIC_HEIGHT, 2);
+    copy(f, src + LUMA, dst + swap, PCIPIC_WIDTH / 2, p.pitch, PCIPIC_WIDTH / 2, PCIPIC_HEIGHT, 4);
+    copy(f, src + LUMA + CHROMA, dst + 2 - swap, PCIPIC_WIDTH / 2, p.pitch, PCIPIC_WIDTH / 2, PCIPIC_HEIGHT, 4);
+    r = v->dev->sync.release(f, s->sync);
+    v->dev->blit(f, &p.pack, p.pitch, s, PCIPIC_WIDTH, PCIPIC_HEIGHT, 0);
     v->dev->sync.set_dst(f, s->sync, r);
     finish(f);
     s->state = 5;
@@ -364,8 +388,28 @@ int aa_pci_holds(void)
     return 1;
 }
 
-void aa_pci_unbind(void)
+static void stop(void)
 {
+    if (page_ok()) {
+        p.ctl->magic = 0;
+        delay(PIECE_MS);
+    } else {
+        delay(PCIPIC_LEASE_MS + PIECE_MS);
+    }
+}
+
+void aa_pci_unbind(struct nvma_dev *dev)
+{
+    if (p.dev && p.dev == dev) {
+        char line[64];
+        unsigned t0 = mono_ms();
+        if (p.armed)
+            stop();
+        nvma_mem_ops_obj.release(dev, &p.mem);
+        p.dev = 0;
+        iom_dbg_line(line, sprintf(line, "vpci released, %u ms\n", mono_ms() - t0));
+    }
+    p.armed = 0;
     p.fifo = 0;
     p.on = 0;
     p.last_ms = 0;
@@ -381,7 +425,7 @@ int aa_pci_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long *ts,
         p.on = 0;
         return 0;
     }
-    if (p.bad || v->w != PCIPIC_WIDTH || s->w < PCIPIC_WIDTH || s->h < PCIPIC_HEIGHT)
+    if (p.bad || v->w != PCIPIC_WIDTH || (p.dev && v->pitch != p.pitch) || s->w < PCIPIC_WIDTH || s->h < PCIPIC_HEIGHT)
         return 0;
     now = mono_ms();
     if (!p.on && !arm(v, now))

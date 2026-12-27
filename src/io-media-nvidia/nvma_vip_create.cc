@@ -158,7 +158,6 @@ void nvma_vip_blit(nvma_vip *v, nvma_surf *s, void *dst, unsigned int len) __asm
 nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, unsigned int mask)
     __asm__("FUN_081561a0");
 extern "C" int aa_vip_width;
-extern "C" void aa_pci_unbind(void);
 nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, unsigned int mask)
 {
     int w, h;
@@ -197,7 +196,6 @@ nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, 
     v->waited = 0;
     v->misses = 0;
     v->mask = dev->mask & mask;
-    aa_pci_unbind();
     if (!nvma_vip_alloc(v)) {
         free(v);
         return 0;

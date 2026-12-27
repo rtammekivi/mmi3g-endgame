@@ -502,7 +502,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   stored only), GDI (0x04a: unclipped rectangles 0x400-0x4fc and clipped ones 0x600-0x6fc inside CLIP_B
   0x5f4/0x5f8 with COLOR1_B), image blit (0x05f, 0x09f), texture upload (0x07b), IFC (0x061, 0x065, 0x08a),
   SIFM (0x077, 0x089: scaled, from a ctxdma in either memory, nearest) and M2MF (0x039: lines from DMA_BUFFER_IN to
-  DMA_BUFFER_OUT at BUF_NOTIFY 0x328). Operations: SRCCOPY copies raw when the formats match, SRCCOPY_PREMULT
+  DMA_BUFFER_OUT at BUF_NOTIFY 0x328, input and output steps of 1, 2 or 4 bytes). Operations: SRCCOPY copies raw when the formats match, SRCCOPY_PREMULT
   scales by beta4, BLEND_PREMULT is premultiplied over, BLEND_AND blends by beta1 times source alpha. io-display
   clears its back buffer with GDI colour 0xffffffff, operation SRCCOPY_PREMULT and beta4 0, i.e. to transparent
   black. A GDI rectangle whose operation ignores the destination (all but BLEND_PREMULT and BLEND_AND) computes

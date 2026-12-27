@@ -207,6 +207,14 @@ twin search (`MASKREG=1 TH=0.5`) ranks no matched function above 0.52 for any of
 family (`nv_dev_fwd29.cc`: `FUN_0818abc0` 0.93, asm, whose main block is the same code; `nv_dev_fwd27.cc`: the
 known `nv_dev_fwd33.cc` 0.89) and `nv_gdc_mem.cc`'s known `nv_vp1_get.cc` (0.83).
 
+
+## New C code: no `/` or `%` by a variable
+
+`__sdivsi3_i4` and `__udivsi3_i4` are imports, and their PLT stubs overwrite `r1`. The GCC 3.4.4 that builds the added
+files does not know that and may keep the dividend in `r1`, so `x % y` comes out wrong (2026-12-27: `aa_vip_read` set
+the capture's buffer index to 222 of a few buffers, SIGBUS at 0x08156804). Compare and subtract instead, or make sure
+that nothing lives across the call. `make`'s `c/c_new_*.s` shows the calls.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640

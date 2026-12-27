@@ -596,25 +596,40 @@ static bool sifm_method(NV18Gr *g, unsigned chid, GrCtx *c, uint32_t mthd,
 static void m2mf_copy(NV18Gr *g, GrCtx *c)
 {
     GrM2mf *m = &c->m2mf;
-    g_autofree uint8_t *buf = NULL;
+    uint32_t in = m->format & 0xff, out = m->format >> 8 & 0xff;
+    uint32_t span = m->len ? (m->len - 1) * out + 1 : 0;
+    g_autofree uint8_t *src = NULL, *dst = NULL;
 
-    if ((m->format & 0xffff) != 0x0101 && gr_warn_once(c, WARN_M2MF_INC)) {
-        qemu_log_mask(LOG_UNIMP, "nv18: m2mf format 0x%x copied as "
-                      "1/1\n", m->format);
+    if ((in != 1 && in != 2 && in != 4) || (out != 1 && out != 2 && out != 4)) {
+        if (gr_warn_once(c, WARN_M2MF_INC)) {
+            qemu_log_mask(LOG_UNIMP, "nv18: m2mf format 0x%x\n", m->format);
+        }
+        return;
     }
     if (!m->len) {
         return;
     }
-    buf = g_malloc(m->len);
+    src = g_malloc(m->len * in);
+    dst = g_malloc(span);
     for (uint32_t i = 0; i < m->count; i++) {
-        if (!nv18_dma_rw(g->nv, m->dma_in, m->off_in + i * m->pitch_in, buf,
-                         m->len, false) ||
-            !nv18_dma_rw(g->nv, m->dma_out, m->off_out + i * m->pitch_out,
-                         buf, m->len, true)) {
-            qemu_log_mask(LOG_GUEST_ERROR, "nv18: m2mf line %u out of "
-                          "range\n", i);
-            return;
+        uint32_t to = m->off_out + i * m->pitch_out;
+
+        if (!nv18_dma_rw(g->nv, m->dma_in, m->off_in + i * m->pitch_in, src,
+                         (m->len - 1) * in + 1, false) ||
+            (out > 1 && !nv18_dma_rw(g->nv, m->dma_out, to, dst, span,
+                                     false))) {
+            goto bad;
         }
+        for (uint32_t x = 0; x < m->len; x++) {
+            dst[x * out] = src[x * in];
+        }
+        if (!nv18_dma_rw(g->nv, m->dma_out, to, dst, span, true)) {
+            goto bad;
+        }
+        continue;
+bad:
+        qemu_log_mask(LOG_GUEST_ERROR, "nv18: m2mf line %u out of range\n", i);
+        return;
     }
 }
 

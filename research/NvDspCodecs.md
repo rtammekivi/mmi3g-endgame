@@ -322,3 +322,21 @@ again, and the phone then has to be replugged.
 
 Order of work: no option on the present DSP image; then the image with pcipic, first without `-r`, then `-r` with a
 moving map and music; the display path only if that is good, behind a switch with the video port as the way back.
+
+### Display path (`src/io-media-nvidia/aa_pci.c`)
+
+`echo 1 > /fs/tmpfs/aa_vpci` shows the PCI pictures, `echo 0` goes back to the video port; io-media reads the file about
+every two seconds, 2 swaps U and V, and without a file it is off. With an image without pcipic, 1 changes nothing.
+
+- The capture's surfaces are not NV12 in content: the chip reads the captured UYVY as RGB, and `nv_gr_copy_field` draws R
+  into the luma plane and G/B into the chroma plane (constants 0xff0000, 0x00ff00, 0x0000ff). Copying Y, U and V into
+  them gives false colours. So the copy object packs each picture as UYVY (output steps 2 and 4) and the stock
+  non-interlaced blit draws it. The pack buffer has the capture's own pitch.
+- Video port frames are thrown away for 150 ms after a PCI picture; when none comes, they are shown again.
+- Destroying the capture clears the magic and waits 40 ms (a piece is flushed after 20) before the graphics memory is
+  freed. Sessions keep the capture, so this has not run yet, not even in the emulator.
+- Each 5 s a `vpci` line goes to `/fs/tmpfs/iom_dbg.txt` (with `/HBpersistence/iom_dbg`).
+
+Emulator, 2026-12-27, with a stand-in for the DSP (it sends the decoder's picture every frame and pauses for about 4 s now and
+then): right colours, 150 of 150 pictures per 5 s, the video port during the pauses, off again within
+two seconds, a session restart. The times mean nothing there. Not run on the car.

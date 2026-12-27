@@ -77,6 +77,12 @@ static unsigned mono_ms(void)
     return (unsigned)ts[0] * 1000 + ts[1] / 1000000;
 }
 
+static unsigned next_buf(struct nvma_vip *v)
+{
+    unsigned n = v->wr + 1u;
+    return n < v->nbuf ? n : 0;
+}
+
 static int first_field(struct nvma_vip *v)
 {
     if (!v->active || v->nbuf < 2 || cur != v || prev_for != (unsigned)v->wr + 1)
@@ -103,14 +109,14 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
             v->waited = 0;
             if (aa_pci_holds()) {
                 v->misses = 0;
-                v->wr = (v->wr + 1) % v->nbuf;
+                v->wr = next_buf(v);
                 prev_for = 0;
                 continue;
             }
             aa_early_mark(s, 0);
             nvma_vip_blit(v, s, dst, len);
             v->misses = 0;
-            v->wr = (v->wr + 1) % v->nbuf;
+            v->wr = next_buf(v);
             cur = v;
             prev_for = v->wr + 1;
             prev_ms = mono_ms();
@@ -124,7 +130,7 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
                     *ts = nv_parity64(*ts);
             }
             prev_for = 0;
-            aa_vprev_off = v->bufs[(v->wr + v->nbuf - 1) % v->nbuf].offset;
+            aa_vprev_off = v->bufs[(v->wr ? v->wr : v->nbuf) - 1].offset;
             aa_vprev_src = &v->bufs[v->wr];
             nvma_vip_blit(v, s, dst, len);
             aa_vprev_src = 0;
@@ -141,7 +147,7 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
             v->waited = 0;
             v->ents[v->wr * 2].state = 0x8000;
             v->ents[v->wr * 2 + 1].state = 0x8000;
-            n = (v->wr + 1) % v->nbuf;
+            n = next_buf(v);
             v->rd = n;
             v->wr = n;
             prev_for = 0;

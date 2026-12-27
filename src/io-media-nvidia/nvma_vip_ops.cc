@@ -90,6 +90,8 @@ int nvma_vip_read(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsigne
     return nvma_vip_capture(v, s, timeout, ts, dst, len);
 }
 
+extern "C" void aa_pci_unbind(nvma_dev *dev);
+
 int nvma_vip_destroy(nvma_vip *v) __asm__("FUN_08156460");
 int nvma_vip_destroy(nvma_vip *v)
 {
@@ -99,6 +101,7 @@ int nvma_vip_destroy(nvma_vip *v)
         nvma_vip_ops_obj.enable(v, 0);
     }
     nv_fifo_finish(v->fifo);
+    aa_pci_unbind(dev);
     nvma_object_term(v);
     nvma_vip_free(v);
     free(v);
