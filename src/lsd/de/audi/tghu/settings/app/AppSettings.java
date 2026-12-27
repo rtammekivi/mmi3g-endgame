@@ -63,6 +63,8 @@ RangeListener {
     private static AppSettings instance;
     private static final String NAVMAPS_OFF_FILE = "/HBpersistence/navmaps_off";
     private static final String A2DP_SBC_FILE = "/HBpersistence/a2dp_sbc";
+    private static final String KEYLESS_START_FILE = "/HBpersistence/keyless_start";
+    private static final String KEYLESS_STAY_FILE = "/HBpersistence/keyless_stay";
     private final boolean bootNavMapsOff = new File(NAVMAPS_OFF_FILE).exists();
     private final boolean bootA2dpSbc = new File(A2DP_SBC_FILE).exists();
     public final LogChannel logSettingsHMI;
@@ -115,6 +117,10 @@ RangeListener {
         this.modelPool.volumePopupChoice.setValue(VolumePopup.isEnabled() ? 1 : 0);
         this.modelPool.clusterLatinChoice.setChoiceListener(this);
         this.modelPool.clusterLatinChoice.setValue(LatinText.isEnabled() ? 1 : 0);
+        this.modelPool.keylessStartChoice.setChoiceListener(this);
+        this.modelPool.keylessStartChoice.setValue(new File(KEYLESS_START_FILE).exists() ? 1 : 0);
+        this.modelPool.keylessStayChoice.setChoiceListener(this);
+        this.modelPool.keylessStayChoice.setValue(new File(KEYLESS_STAY_FILE).exists() ? 1 : 0);
         this.modelPool.settingsTimeMetrics.setMetricsListener(this);
         this.modelPool.settingsDateMetrics.setMetricsListener(this);
         this.modelPool.settingsTimeTimeSourceChoice.setChoiceListener(this);
@@ -382,6 +388,16 @@ RangeListener {
             case 110206: {
                 VolumePopup.setEnabled(n2 == 1);
                 this.modelPool.volumePopupChoice.setValue(n2);
+                break;
+            }
+            case 110208: {
+                AppSettings.setFlag(KEYLESS_START_FILE, n2 == 1);
+                this.modelPool.keylessStartChoice.setValue(n2);
+                break;
+            }
+            case 110209: {
+                AppSettings.setFlag(KEYLESS_STAY_FILE, n2 == 1);
+                this.modelPool.keylessStayChoice.setValue(n2);
                 break;
             }
             case 110131: {

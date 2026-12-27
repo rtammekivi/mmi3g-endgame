@@ -71,3 +71,13 @@
 00000000 src/MMI3GApplication/swdl/CASWDLSvmManager.cc
 #: patch FUN_086c6cf0
 #: patch FUN_086c6eb8
+00000000 src/MMI3GApplication/car/keyless.cc
+085fdde0 src/MMI3GApplication/car/COnOffDevCtrl.cc
+#: patch FUN_085fdde0
+#: patch FUN_085fe75c
+088dfd0c src/MMI3GApplication/car/COnOffFSMHandler_normalMode.cc
+#: patch FUN_088dfd0c
+088e4d2c src/MMI3GApplication/car/COnOffFSMHandler_persistenceData.cc
+#: patch FUN_088e4d2c
+088e0f2c src/MMI3GApplication/car/COnOffFSMHandler_restart.cc
+#: patch FUN_088e0f2c

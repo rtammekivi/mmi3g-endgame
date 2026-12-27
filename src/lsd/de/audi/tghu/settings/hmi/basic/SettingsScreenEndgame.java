@@ -24,6 +24,10 @@ public class SettingsScreenEndgame {
         textCheckBoxWidget.setModelID(110206);
         TextCheckBoxWidget textCheckBoxWidget2 = new TextCheckBoxWidget("Latin letters in cluster");
         textCheckBoxWidget2.setModelID(110207);
+        TextCheckBoxWidget textCheckBoxWidget3 = new TextCheckBoxWidget("Start without key");
+        textCheckBoxWidget3.setModelID(110208);
+        TextCheckBoxWidget textCheckBoxWidget4 = new TextCheckBoxWidget("Stay on after key out");
+        textCheckBoxWidget4.setModelID(110209);
         CursorBarWidgetBasic cursorBarWidgetBasic = new CursorBarWidgetBasic(39, 60, 33, 147);
         cursorBarWidgetBasic.setBitmaps(new int[]{8129, 8130, 8517});
         MenuWidget menuWidget = new MenuWidget(40, 72, 303, 125);
@@ -31,12 +35,14 @@ public class SettingsScreenEndgame {
         menuWidget.add(cursorBarWidgetBasic);
         menuWidget.add(textCheckBoxWidget);
         menuWidget.add(textCheckBoxWidget2);
+        menuWidget.add(textCheckBoxWidget3);
+        menuWidget.add(textCheckBoxWidget4);
         menuWidget.add(textSubmenuWidget);
         String[] stringArray = EndgameInfo.lines();
         for (int i = 0; i < stringArray.length; ++i) {
             menuWidget.add(new TextSubmenuWidget(stringArray[i]));
         }
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2});
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3, textCheckBoxWidget4});
     }
 
     public static Screen endgameProject(SettingsScreenFactory settingsScreenFactory) {

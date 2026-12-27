@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "COnOffFSMHandler.h"
+#include "keyless.h"
 
 extern const CHBTraceInfo trace1d8c __asm__("d_09d02230");
 extern const CHBTraceInfo trace3ce0 __asm__("d_09d02080");
@@ -54,10 +55,14 @@ void COnOffFSMHandler::powerOn()
 {
     CHBTrace trace(&trace0f2c);
     v10();
-    if (!m_19c && m_standbyValue) {
-        m_standbyTimer.start(m_standbyValue, 1);
-        trace.info(sStandbyTimerStart, m_standbyValue);
-        traceTimerStart(1, m_standbyValue, 0, 0);
+    int standbyValue = m_standbyValue;
+    if (keylessStart && (!standbyValue || standbyValue > KeylessLimitMs))
+        standbyValue = KeylessLimitMs;
+    keylessStart = 0;
+    if (!m_19c && standbyValue) {
+        m_standbyTimer.start(standbyValue, 1);
+        trace.info(sStandbyTimerStart, standbyValue);
+        traceTimerStart(1, standbyValue, 0, 0);
     }
     m_1a4 = 1;
     m_198 = 1;

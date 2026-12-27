@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "COnOffFSMHandler.h"
+#include "keyless.h"
 
 extern const CHBTraceInfo traceDfd0c __asm__("d_09d02158");
 extern const char sNormalModeNewState[] __asm__("s_096aadb4");
@@ -24,6 +25,17 @@ void COnOffFSMHandler::setSystemStateChangeInNormalMode(int newState)
     (void)&powerState;
     trace.info(sTerminal15State, m_19c, powerState);
     updateSystemFlags(newState);
+    onOffLogEvent(newState, powerState, m_1a8 ? m_1a4 : -1);
+    if (newState == EventWokeWithoutKey) {
+        if (!m_1a8) {
+            m_1ac = 1;
+            return;
+        }
+        if (!m_1a4 || m_1a0 || powerState == 1)
+            return;
+        keylessStart = 1;
+        newState = state = 1;
+    }
     if (!m_1a8 && either(newState == 6, newState == 4)) {
         trace.info(sQueuingClamp, newState);
         m_1ac = 1;
@@ -67,9 +79,17 @@ void COnOffFSMHandler::setSystemStateChangeInNormalMode(int newState)
             m_198 = 1;
             m_1a4 = 1;
             m_displayState = 1;
+            if (powerState == 1)
+                restartStandbyTimer();
         }
         break;
     case 5:
+        if (powerState == 1 && m_1a4 && stayOnWithoutKey()) {
+            m_standbyTimer.stop();
+            m_standbyTimer.start(KeylessLimitMs, 1);
+            traceTimerStart(1, KeylessLimitMs, 0, 0);
+            return;
+        }
         state = 2;
         m_198 = 3;
         break;
