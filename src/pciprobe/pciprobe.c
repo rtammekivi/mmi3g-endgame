@@ -529,7 +529,7 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
     volatile struct pcipic_ctl *ctl = dsp_ptr(PCIPIC_CTL);
     volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
     volatile struct pcipic_status *status = (volatile struct pcipic_status *)(p + PCIPIC_BUFFERS * PCIPIC_BYTES);
-    unsigned i, got = 0, missed = 0, unwritten = 0, seq = 0, index = 0, wait, wait_sum = 0, wait_max = 0;
+    unsigned i, got = 0, missed = 0, unwritten = 0, run = 0, seq = 0, index = 0, wait, wait_sum = 0, wait_max = 0;
     unsigned failed = state->failed, dropped = state->dropped, skipped = state->skipped, t_last, first = 0;
     double gap, gap_max = 0, total = 0;
     int ok = 1;
@@ -591,8 +591,10 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
 
         index = status->index < PCIPIC_BUFFERS ? status->index : index;
         w = (volatile uint32_t *)(p + index * PCIPIC_BYTES);
-        for (i = 0; i < PCIPIC_BYTES / 4; i++)
-            unwritten += w[i] == 0xa5a5a5a5;
+        for (i = 0; i < PCIPIC_BYTES / 4; i++) {
+            run = w[i] == 0xa5a5a5a5 ? run + 1 : 0;
+            unwritten += run == 16 ? 16 : run > 16;
+        }
         printf("%u pictures from number %u, %u not seen, %.1f a second, longest gap %.1f ms\n", got, first, missed,
                got > 1 ? (got - 1) / (total / 1e6) : 0, gap_max / 1000);
         printf("decoded to start of transfer: %.1f ms average, %u longest; transfer: %u ms longest since the DSP started\n",
@@ -624,7 +626,7 @@ static int receive_vram(unsigned pictures, const char *path)
         printf("another program receives the pictures\n");
         return -1;
     }
-    return with_vram(1024, 424, PCIPIC_BUFFERS * PCIPIC_BYTES + sizeof(struct pcipic_status), receive, pictures, path);
+    return with_vram(1024, 564, PCIPIC_BUFFERS * PCIPIC_BYTES + sizeof(struct pcipic_status), receive, pictures, path);
 }
 
 static void print_range(uint32_t from, uint32_t to, int filled, uint32_t fill)
@@ -703,7 +705,7 @@ static void usage(void)
            "             -o saves the memory pcipic would use\n"
            "  -s         time the DSP writing pictures to main memory, then to graphics memory\n"
            "  -m         read the DSP memory that looks unused, -o saves it\n"
-           "  -r         receive decoded pictures from a DSP image with pcipic, -o saves the last one (I420)\n"
+           "  -r         receive decoded pictures from a DSP image with pcipic, -o saves the last one (4:2:2 planar)\n"
            "  -f         accept open DSP channels as long as they carry nothing\n"
            "  -n         pictures for -s and -r, 50 by default\n");
 }

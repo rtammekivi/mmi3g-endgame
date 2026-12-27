@@ -6,7 +6,7 @@
 #define TIMEOUT_MS 20
 #define MAX_AGE_MS 40
 #define LUMA (PCIPIC_WIDTH * PCIPIC_HEIGHT)
-#define CHROMA (LUMA / 4)
+#define CHROMA (LUMA / 2)
 
 struct pcipic_ctl ctl LINE __attribute__((section(".ctl")));
 struct pcipic_state state LINE __attribute__((section(".state"))) = { PCIPIC_MAGIC };

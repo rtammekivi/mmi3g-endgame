@@ -236,7 +236,7 @@ expects 40 MB/s, which would be 14 ms for our picture.
 ### pcipic
 
 `src/NvDspCodecs/pcipic` is C code added to the DSP image (built with GCC for the C64x) that sends each finished
-H264BP picture over PCI. Not run on the car yet. It does nothing until a program on the host asks for pictures, and
+H264BP picture over PCI. It does nothing until a program on the host asks for pictures, and
 every picture still goes to the video port, so the display path is as before.
 
 - `build.sh` appends it as one more load record at 0x8001be00. `patches.txt` sends the four calls of the transfer
@@ -244,7 +244,8 @@ every picture still goes to the video port, so the display path is as before.
 - The host writes `struct pcipic_ctl` (`pcipic.h`) at 0x8001be00 through the DSP's first BAR: PCI addresses of three
   buffers and a status block, a beat, and the magic last. The beat has to change at least every 200 ms, or the DSP
   stops sending. The buffers may be freed 200 ms after the magic is cleared, or 300 ms after the last beat.
-- Pictures are 800x480 I420, 576000 bytes, in pieces of 57600. The status block follows with the picture's number,
+- Pictures are 800x480 planar 4:2:2, 768000 bytes, in pieces of 57600: luma, then two chroma planes of 400x480 whose
+  lines come in equal pairs (the decoder's output for the video port). The status block follows with the picture's number,
   buffer and times. Counters are in `struct pcipic_state` at 0x8001be80.
 - A piece starts only when the stock scheduler has nothing to send, so audio and the H.264 input go first and wait for
   one piece (0.6 ms) at most. A newer picture replaces one that waits; one older than 40 ms is dropped, because the
@@ -257,8 +258,14 @@ every picture still goes to the video port, so the display path is as before.
 `tools/dspsim/pcipic_test.py <image> <tic6x-elf-objdump> [seed]` runs the built image's scheduler, interrupt handlers
 and pcipic in a C64x interpreter with a cache, a PCI engine, stock transfers between the pieces, lost interrupts,
 stuck and aborted transfers, and a host that dies. It compares every picture that arrives and stops when the engine's
-registers are written during a transfer. 64 seeds pass; the longest picture took 9 ms, 7 without other transfers. The
+registers are written during a transfer. 64 seeds passed with 576000 bytes a picture, 24 with 768000; the longest picture took 13 ms, 9 without other
+transfers. The
 timing is a model and says nothing about audio.
+
+Car, 2026-12-27, first image (it took the chroma for 240 lines and sent 576000 bytes; brightness and the half of the
+colour it sent were right): Android Auto on screen, 300 pictures at 29.8 a second, none skipped, dropped or failed,
+longest 7 ms from start to end, no transfer errors on the stock channels. The DSP was busy decoding about 70% of the
+time at 30 pictures a second, so 60 are out of reach.
 
 ### pciprobe
 
@@ -280,7 +287,7 @@ nothing is flashed. `make out/build-hnav/pciprobe/pciprobe hnav` builds it; it i
   invisible graphics surface, and the tool compares the last one. Times cover the transfers only, not the checks between.
 - `-r`: with Android Auto on screen and an image with pcipic, receives `-n` pictures in an invisible graphics surface
   and shows rate, gaps, waiting time and losses; `-o` saves the last one
-  (`ffplay -f rawvideo -pixel_format yuv420p -video_size 800x480 p.yuv`). The display does not change. It gives up after
+  (`ffplay -f rawvideo -pixel_format yuv422p -video_size 800x480 p.yuv`). The display does not change. It gives up after
   30 s without a picture; Android Auto only sends pictures when something moves.
 - `-s` and `-m` refuse while a DSP channel is open, so stop media and Android Auto first and play the radio. `-f` accepts open
   channels whose counters stand still. The check and the start are not atomic: a channel that opens in between can

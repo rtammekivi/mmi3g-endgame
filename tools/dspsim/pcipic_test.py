@@ -14,13 +14,13 @@ SCHED, SUBMIT, COMPLETE, QUEUE = 0x8079694c, 0x807c6068, 0x807c6254, 0x807b46c0
 DONE_ISR, ABORT_ISR, TIMER, KICK = 0x807967b4, 0x8079682c, 0x80796720, 0x807968a4
 QUEUE_SITE = 0x807b3c30
 MS = 500000
-SIZE = 576000
+SIZE = 768000
 CODE = [(0x80796720, 0x80797258), (0x807b3c20, 0x807b3c40), (0x807c5e20, 0x807c5e80), (0x807c6068, 0x807c6348),
         (0x807c3dec, 0x807c3e98), (0x807d8200, 0x807d8280), (0x807d8660, 0x807d86e0), (0x807d88a0, 0x807d8920), (0x807d8be0, 0x807d8c20),
         (0x807d8de0, 0x807d8ee0), (0x807d9400, 0x807d94a0), (0x807d9760, 0x807d97a0), (0x807d9ac0, 0x807d9ae0),
         (0x807d03d0, 0x807d0414), (0x8097aca0, 0x8097ad00)]
-VRAM = [0xdc000000, 0xdc090000, 0xdc120000]
-VSTATUS = 0xdc1b0000
+VRAM = [0xdc000000, 0xdc0c0000, 0xdc180000]
+VSTATUS = 0xdc240000
 
 
 class Rig:
@@ -249,7 +249,7 @@ def look(rig, pics, seen, checked):
 def scenario(image, objdump, tmp, seed, pictures, real, faults, stock, host="on"):
     rig = Rig(image, objdump, tmp, seed, real, faults, stock)
     rnd, c, mem = random.Random(seed + 1), rig.cpu, rig.mem
-    pool = [0x80fc0000 + i * 0x90000 for i in range(6)]
+    pool = [0x80fc0000 + i * 0xc0000 for i in range(6)]
     beat, pics, seen, checked = 1, {}, 0, 0
     if host != "never":
         mem.poke(CTL, struct.pack("<6I", MAGIC, beat, *VRAM, VSTATUS))
@@ -267,7 +267,7 @@ def scenario(image, objdump, tmp, seed, pictures, real, faults, stock, host="on"
                 want[lo:hi] = mem.cache[b][lo - k:hi - k]
         pics[n] = bytes(want)
         desc = 0x81800000 + (n % 6) * 128
-        for i, off in enumerate((0, 384000, 480000)):
+        for i, off in enumerate((0, 384000, 576000)):
             mem.write(desc + 52 + 4 * i, 4, frame + off)
         rig.pending_queue.append((c.cycle + rnd.randrange(MS), 0x81900000, desc))
         gap = rnd.choice([33, 33, 33, 40, 12, 10]) * MS
