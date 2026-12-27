@@ -258,14 +258,30 @@ every picture still goes to the video port, so the display path is as before.
 `tools/dspsim/pcipic_test.py <image> <tic6x-elf-objdump> [seed]` runs the built image's scheduler, interrupt handlers
 and pcipic in a C64x interpreter with a cache, a PCI engine, stock transfers between the pieces, lost interrupts,
 stuck and aborted transfers, and a host that dies. It compares every picture that arrives and stops when the engine's
-registers are written during a transfer. 64 seeds passed with 576000 bytes a picture, 24 with 768000; the longest picture took 13 ms, 9 without other
-transfers. The
-timing is a model and says nothing about audio.
+registers are written during a transfer. 64 seeds passed with 576000 bytes a picture, 24 with 768000, 16 with the
+picture serial added; the longest picture took 13 ms, 9 without other transfers. The timing is a model and says
+nothing about audio.
 
 Car, 2026-12-27, first image (it took the chroma for 240 lines and sent 576000 bytes; brightness and the half of the
 colour it sent were right): Android Auto on screen, 300 pictures at 29.8 a second, none skipped, dropped or failed,
 longest 7 ms from start to end, no transfer errors on the stock channels. The DSP was busy decoding about 70% of the
 time at 30 pictures a second, so 60 are out of reach.
+
+Car, 2026-12-27, image with 4:2:2 and the serial: Android Auto ran about 20 s without transfer errors, then the whole
+unit froze about 4 s into `pciprobe -r` and needed a reboot. 4:2:2 pictures over PCI are therefore not tested on the
+car. The cause is not proven; what is known:
+
+- The last log line (each one is synced) is at 90.653 s after boot, and aad's 5 s report due at about 90.65 is missing.
+- The tool then read back every pixel of its test surface twice through uncached PCI reads, about 4.1 us each. In the
+  good run (1024x424) keys were slow for the 3.6 s this took. In the bad run (1024x564, 4.7 s) keys were normal until
+  86.65 and slow from 87.28 on, so the reading should have ended at 91.4-92.4, after the freeze. Most likely the DSP
+  had not been asked for a picture yet.
+- The tool now checks about 140 pixels per colour, reads the last picture in 4 KB blocks with pauses, touches DSP memory every
+  20 ms instead of every 1 ms, and syncs a line at each phase. Redirect its output to `/mnt/efs-persist` so that a
+  freeze shows its phase. The new version is built, not run.
+- Another candidate: a DM642 user reported 4-byte host reads of SDRAM that the DSP retried for ever until it was reset
+  (TI E2E thread 28594, no answer). The errata (SPRZ196K) lists no such case, and the stock host code reads and
+  writes DSP memory all the time.
 
 ### pciprobe
 
@@ -292,11 +308,14 @@ nothing is flashed. `make out/build-hnav/pciprobe/pciprobe hnav` builds it; it i
 - `-s` and `-m` refuse while a DSP channel is open, so stop media and Android Auto first and play the radio. `-f` accepts open
   channels whose counters stand still. The check and the start are not atomic: a channel that opens in between can
   collide with the test.
-- It writes to graphics memory only after two colours drawn into the surface showed up at that address. A transfer that
+- It writes to graphics memory only after samples of two colours drawn into the surface showed up at that address. A transfer that
   takes 50 ms is flushed and ends the run.
 
 Tested in the emulator (`-r` too) with a stand-in for the DSP (its DM642 runs no code), so its speeds mean nothing. Audio from the DSP
 during a transfer cannot be tested with it.
+
+Run it in the background with the output on flash:
+`/fs/tmpfs/pciprobe -r -n 30 > /mnt/efs-persist/pciprobe.log 2>&1 &`.
 
 Android Auto: `touch /tmp/aad.hold; slay aad` closes its two channels (both unit to DSP); `rm /tmp/aad.hold` starts it
 again, and the phone then has to be replugged.

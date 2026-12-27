@@ -61,6 +61,9 @@ int gf_draw_rect(gf_context_t context, int x1, int y1, int x2, int y2);
 #define FREE_END 0x80f00000u
 #define ROOM_END 0x80020000u
 #define PICTURE_WAIT_US 30e6
+#define CHECK_STEP 4099
+#define BEAT_US 20000
+#define READ_BLOCK 4096
 
 struct sched_channel {
     uint8_t valid;
@@ -107,6 +110,13 @@ static unsigned now(void)
 static double us_since(unsigned t0)
 {
     return (int)(now() - t0) / cycles_per_us;
+}
+
+static void phase(const char *what)
+{
+    printf("%s\n", what);
+    fflush(stdout);
+    fsync(STDOUT_FILENO);
 }
 
 static uint32_t reg(unsigned off)
@@ -375,7 +385,7 @@ static int speed_host(unsigned pictures)
 
 static int drawn_at(gf_context_t ctx, volatile uint32_t *p, int w, int h, uint32_t color)
 {
-    int i, bad = 0;
+    int i, bad = 0, n = 0;
 
     if (gf_draw_begin(ctx) != GF_ERR_OK)
         return 0;
@@ -383,10 +393,11 @@ static int drawn_at(gf_context_t ctx, volatile uint32_t *p, int w, int h, uint32
     gf_draw_rect(ctx, 0, 0, w - 1, h - 1);
     gf_draw_finish(ctx);
     gf_draw_end(ctx);
-    for (i = 0; i < w * h; i++)
+    for (i = 0; i < w * h; i += CHECK_STEP, n++)
         bad += (p[i] ^ color) & 0xffffff ? 1 : 0;
+    bad += (p[w * h - 1] ^ color) & 0xffffff ? 1 : 0;
     if (bad)
-        printf("drew %06x, %d of %d pixels differ\n", color, bad, w * h);
+        printf("drew %06x, %d of %d pixels differ\n", color, bad, n + 1);
     return !bad;
 }
 
@@ -438,6 +449,7 @@ static int with_vram(int width, int height, unsigned need, int (*use)(volatile u
         goto out;
     }
     printf("graphics memory buffer at %08x\n", pci);
+    phase("surface checked");
     r = use(p, pci, pictures, path);
 out:
     if (ctx)
@@ -499,6 +511,7 @@ static int save(volatile uint8_t *p, unsigned size, const char *path)
             close(fd);
             return -1;
         }
+        delay(2);
     }
     close(fd);
     return 0;
@@ -530,7 +543,7 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
     volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
     volatile struct pcipic_status *status = (volatile struct pcipic_status *)(p + PCIPIC_BUFFERS * PCIPIC_BYTES);
     unsigned i, got = 0, missed = 0, unwritten = 0, run = 0, seq = 0, index = 0, wait, wait_sum = 0, wait_max = 0;
-    unsigned failed = state->failed, dropped = state->dropped, skipped = state->skipped, t_last, first = 0;
+    unsigned failed = state->failed, dropped = state->dropped, skipped = state->skipped, t_last, t_beat, first = 0;
     double gap, gap_max = 0, total = 0;
     int ok = 1;
 
@@ -538,19 +551,23 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
     memset((void *)status, 0, sizeof(*status));
     if (!window_ok())
         return -1;
+    phase("asking the DSP for pictures");
     ctl->magic = 0;
     for (i = 0; i < PCIPIC_BUFFERS; i++)
         ctl->buffer[i] = pci + i * PCIPIC_BYTES;
     ctl->status = pci + PCIPIC_BUFFERS * PCIPIC_BYTES;
     ctl->beat++;
     ctl->magic = PCIPIC_MAGIC;
-    t_last = now();
+    t_last = t_beat = now();
     while (!stopped && got < pictures) {
         uint32_t s;
 
-        if (!(ok = window_ok()))
-            break;
-        ctl->beat++;
+        if (us_since(t_beat) >= BEAT_US) {
+            t_beat = now();
+            if (!(ok = window_ok()))
+                break;
+            ctl->beat++;
+        }
         delay(1);
         gap = us_since(t_last);
         s = status->seq;
@@ -562,6 +579,8 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
             continue;
         }
         t_last = now();
+        if (!got)
+            phase("first picture arrived");
         index = status->index;
         wait = status->started_ms - status->decoded_ms;
         if (index >= PCIPIC_BUFFERS) {
@@ -586,6 +605,7 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
     else
         ok = 0;
     delay(300);
+    phase("pictures stopped");
     if (got && ok) {
         volatile uint32_t *w;
 
@@ -594,6 +614,8 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
         for (i = 0; i < PCIPIC_BYTES / 4; i++) {
             run = w[i] == 0xa5a5a5a5 ? run + 1 : 0;
             unwritten += run == 16 ? 16 : run > 16;
+            if (i % (READ_BLOCK / 4) == 0)
+                delay(2);
         }
         printf("%u pictures from number %u, %u not seen, %.1f a second, longest gap %.1f ms\n", got, first, missed,
                got > 1 ? (got - 1) / (total / 1e6) : 0, gap_max / 1000);
@@ -626,6 +648,7 @@ static int receive_vram(unsigned pictures, const char *path)
         printf("another program receives the pictures\n");
         return -1;
     }
+    phase("checking the surface");
     return with_vram(1024, 564, PCIPIC_BUFFERS * PCIPIC_BYTES + sizeof(struct pcipic_status), receive, pictures, path);
 }
 
