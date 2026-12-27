@@ -23,6 +23,7 @@ int aa_vfshift = 0;
 int aa_vstock = 0;
 int aa_vsingle = 0;
 int aa_vfield = 0;
+int aa_vpci = 0;
 int aa_vsrc1 = 0;
 unsigned aa_vearly_n = 0;
 unsigned aa_cap_late = 0;
@@ -77,6 +78,7 @@ void aa_switches(void)
     field = read_int("/fs/tmpfs/aa_vfield", 0) == 1;
     one = field || read_int("/fs/tmpfs/aa_vone", 1) == 1;
     aa_vfield = field && weave && shift == 0;
+    aa_vpci = read_int("/fs/tmpfs/aa_vpci", 0);
     t = read_int("/fs/tmpfs/aa_vtrace", 0);
     if (t > 0 && !trace_armed)
         trace = t > 4000 ? 4000 : t;

@@ -19,6 +19,7 @@ static struct {
     unsigned started_ms;
     unsigned at;
     unsigned index;
+    unsigned serial;
     unsigned segment_ms;
     unsigned segment_len;
     unsigned short loaded;
@@ -28,6 +29,7 @@ static struct {
 static struct {
     unsigned plane[3];
     unsigned decoded_ms;
+    unsigned serial;
     unsigned set;
 } next;
 
@@ -73,6 +75,7 @@ static void load_next(void)
     job.plane[1] = next.plane[1];
     job.plane[2] = next.plane[2];
     job.decoded_ms = next.decoded_ms;
+    job.serial = next.serial;
     job.started_ms = now_ms();
     job.at = 0;
     job.loaded = 1;
@@ -130,6 +133,7 @@ static void start(void)
         status.decoded_ms = job.decoded_ms;
         status.started_ms = job.started_ms;
         status.skipped = state.skipped;
+        status.serial = job.serial;
     }
     job.segment_len = segment(&dsp, &pci);
     job.segment_ms = now_ms();
@@ -209,6 +213,7 @@ int pcipic_queue(void *codec, struct picture *pic)
         next.plane[1] = pic->plane[1];
         next.plane[2] = pic->plane[2];
         next.decoded_ms = now_ms();
+        next.serial = picture_serial() + 1;
         next.set = 1;
         start();
     }

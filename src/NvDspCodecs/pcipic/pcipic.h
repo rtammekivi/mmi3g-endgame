@@ -23,7 +23,8 @@ struct pcipic_status {
     unsigned decoded_ms;
     unsigned started_ms;
     unsigned skipped;
-    unsigned pad[3];
+    unsigned serial;
+    unsigned pad[2];
 };
 
 struct pcipic_state {

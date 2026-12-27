@@ -20,6 +20,7 @@ struct picture {
 #define pci_complete ((int (*)(void))0x807c6254)
 #define sched_run ((int (*)(unsigned *, unsigned))0x8079694c)
 #define queue_picture ((int (*)(void *, struct picture *))0x807b46c0)
+#define picture_serial() (*(volatile unsigned *)0x8080b88c)
 #define pci_control() (*(volatile unsigned *)0x01c00018)
 
 #endif

@@ -49,6 +49,7 @@ struct nvma_vip_ops {
 extern struct nvma_vip_ops nvma_vip_ops_obj __asm__("d_082c5474");
 extern int nvma_error __asm__("d_0838215c");
 extern unsigned aa_vearly_n;
+extern int aa_vfield;
 
 struct nvma_vip_buf *aa_vprev_src = 0;
 unsigned aa_vprev_off = 0;
@@ -60,6 +61,8 @@ static unsigned prev_ms;
 int clock_gettime(int id, void *ts);
 unsigned delay(unsigned ms);
 void aa_early_mark(void *surf, int on);
+int aa_pci_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long *ts, void *dst, unsigned len);
+int aa_pci_holds(void);
 int nvma_poll(int fd, unsigned long long ns) __asm__("FUN_08151e60");
 unsigned long long nv_parity64(unsigned long long x) __asm__("FUN_0814bde0");
 int nvma_vip_next(struct nvma_vip *v, unsigned long long *ts) __asm__("FUN_081567c0");
@@ -91,8 +94,19 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
     for (;;) {
         unsigned long long slice;
         int r;
+        if (aa_pci_read(v, s, ts, dst, len)) {
+            aa_early_mark(s, 0);
+            prev_for = 0;
+            return 1;
+        }
         if (nvma_vip_next(v, ts)) {
             v->waited = 0;
+            if (aa_pci_holds()) {
+                v->misses = 0;
+                v->wr = (v->wr + 1) % v->nbuf;
+                prev_for = 0;
+                continue;
+            }
             aa_early_mark(s, 0);
             nvma_vip_blit(v, s, dst, len);
             v->misses = 0;
@@ -102,7 +116,7 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
             prev_ms = mono_ms();
             return 1;
         }
-        if (first_field(v)) {
+        if (aa_vfield && first_field(v)) {
             struct nvma_vip_ent *e = &v->ents[v->wr * 2];
             if (ts) {
                 *ts = (unsigned long long)e->x4 << 32 | e->x0;
