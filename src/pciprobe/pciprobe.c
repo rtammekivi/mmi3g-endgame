@@ -481,26 +481,7 @@ static uint32_t room_sum(unsigned *used)
     return sum;
 }
 
-static void room(void)
-{
-    volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
-    unsigned used, again;
-    uint32_t sum;
-
-    if (!window_ok())
-        return;
-    if (state->magic == PCIPIC_MAGIC) {
-        printf("pcipic: %u pictures, %u sent, %u skipped, %u dropped, %u failed, longest %u ms\n", state->pictures,
-               state->sent, state->skipped, state->dropped, state->failed, state->longest_ms);
-        return;
-    }
-    sum = room_sum(&used);
-    delay(1000);
-    printf("no pcipic in this DSP image; %08x-%08x: %u words not zero, sum %08x, %s within a second\n", PCIPIC_CTL,
-           ROOM_END, used, sum, room_sum(&again) == sum ? "unchanged" : "CHANGED");
-}
-
-static int save_picture(volatile uint8_t *p, const char *path)
+static int save(volatile uint8_t *p, unsigned size, const char *path)
 {
     unsigned at, len;
     char buf[4096];
@@ -510,8 +491,8 @@ static int save_picture(volatile uint8_t *p, const char *path)
         printf("%s: %s\n", path, strerror(errno));
         return -1;
     }
-    for (at = 0; at < PCIPIC_BYTES; at += len) {
-        len = PCIPIC_BYTES - at < sizeof(buf) ? PCIPIC_BYTES - at : sizeof(buf);
+    for (at = 0; at < size; at += len) {
+        len = size - at < sizeof(buf) ? size - at : sizeof(buf);
         memcpy(buf, (void *)(p + at), len);
         if (write(fd, buf, len) != (int)len) {
             printf("%s: %s\n", path, strerror(errno));
@@ -521,6 +502,26 @@ static int save_picture(volatile uint8_t *p, const char *path)
     }
     close(fd);
     return 0;
+}
+
+static int room(const char *path)
+{
+    volatile struct pcipic_state *state = dsp_ptr(PCIPIC_STATE);
+    unsigned used, again;
+    uint32_t sum;
+
+    if (!window_ok())
+        return -1;
+    if (state->magic == PCIPIC_MAGIC) {
+        printf("pcipic: %u pictures, %u sent, %u skipped, %u dropped, %u failed, longest %u ms\n", state->pictures,
+               state->sent, state->skipped, state->dropped, state->failed, state->longest_ms);
+        return 0;
+    }
+    sum = room_sum(&used);
+    delay(1000);
+    printf("no pcipic in this DSP image; %08x-%08x: %u words not zero, sum %08x, %s within a second\n", PCIPIC_CTL,
+           ROOM_END, used, sum, room_sum(&again) == sum ? "unchanged" : "CHANGED");
+    return path ? save(dsp_ptr(PCIPIC_CTL), ROOM_END - PCIPIC_CTL, path) : 0;
 }
 
 static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const char *path)
@@ -600,7 +601,7 @@ static int receive(volatile uint8_t *p, uint32_t pci, unsigned pictures, const c
     }
     printf("skipped %u, dropped %u, failed %u\n", state->skipped - skipped, state->dropped - dropped,
            state->failed - failed);
-    if (got && ok && path && save_picture(p + index * PCIPIC_BYTES, path))
+    if (got && ok && path && save(p + index * PCIPIC_BYTES, PCIPIC_BYTES, path))
         ok = 0;
     return got && ok && !unwritten && state->failed == failed ? 0 : -1;
 }
@@ -698,7 +699,8 @@ static int memory(const char *path)
 static void usage(void)
 {
     printf("usage: pciprobe [-s] [-m] [-r] [-f] [-n pictures] [-o file]\n"
-           "  no option  list the PCI devices and the DSP's transfer state, writes nothing\n"
+           "  no option  list the PCI devices and the DSP's transfer state, writes nothing to the DSP;\n"
+           "             -o saves the memory pcipic would use\n"
            "  -s         time the DSP writing pictures to main memory, then to graphics memory\n"
            "  -m         read the DSP memory that looks unused, -o saves it\n"
            "  -r         receive decoded pictures from a DSP image with pcipic, -o saves the last one (I420)\n"
@@ -757,7 +759,7 @@ int main(int argc, char **argv)
     if (do_receive)
         r = receive_vram(pictures, path);
     else
-        room();
+        r = room(do_speed || do_memory ? NULL : path);
     if (do_memory || do_speed) {
         idle_count = channel_transfers();
         delay(1000);

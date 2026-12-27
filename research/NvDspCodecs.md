@@ -218,8 +218,12 @@ the bus runs at 33 MHz. 30 pictures a second are 17 MB/s, about a fifth of what 
 Not settled:
 
 - Whether 0x8001be00-0x80020000, where the added code sits, is unused on the car. In the image it lies between the
-  last load record there and the heap at 0x80020000, and no aligned data word or code constant points into it.
-  `pciprobe` without options on the present image shows whether anything wrote there.
+  last load record there and a heap of 0x8000 bytes at 0x80020000 (0x808903a0), and no aligned data word or code
+  constant points into it. On the car (2026-12-27, build 67a5b84, after Android Auto) it is not blank: all 4224 words
+  are not zero, sum 061a3668, unchanged within a second. That sum excludes one repeated value and patterns that repeat
+  within 32 words (they give 0), so it may be what the memory held at power-on. `pciprobe -o` saves it: noise and the
+  same sum after Android Auto, Bluetooth and media mean it is unused; structure or a changed sum mean another place.
+  Do not install an image with pcipic before that.
 - 0x809eac00-0x80f00000 has no load record and no constant address, but it is not blank on the car after an Android
   Auto session: long runs of values that look like picture samples. Who writes there, and whether still, is open.
 - Audio while pictures are being sent.
@@ -270,7 +274,8 @@ nothing is flashed. `make out/build-hnav/pciprobe/pciprobe hnav` builds it; it i
     tools/mmi.sh run '/fs/tmpfs/pciprobe -r -n 300 -o /fs/tmpfs/p.yuv'
 
 - No option: PCI devices, status bits and latency timers, the DSP's PCI registers, the scheduler's counters and open
-  channels. It starts no transfer. Then pcipic's counters, or, with an image without it, whether its memory is blank.
+  channels. It starts no transfer. Then pcipic's counters. With an image without it, whether
+  the memory it would use is blank; `-o` saves that memory.
 - `-m`: the DSP copies its own memory into a buffer of the tool. Shows the scheduler's longest transfer in ms and
   which parts of 0x809eac00-0x80f00000 hold one value (`-o` saves them). Data still in the DSP's cache is not seen.
 - `-s`: the DSP sends 50 (`-n`) pictures of 576000 bytes from its code at 0x80008f00, first to main memory, then to an
