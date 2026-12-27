@@ -101,3 +101,22 @@ void CGdbCluster::tileBounds(const CGdbLevel *level, int index, int *const left,
     *right = *left + (level->m_clusterWidth << tile->m_widthShift);
     *top = *bottom + (level->m_clusterHeight << tile->m_heightShift);
 }
+
+int CGdbCluster::tileId(int x, int y, CGdbDatabase *database, const CGdbLevel *const level)
+{
+    if (x < 0 || x >= 1 << level->m_xShift)
+        return -1;
+    if (y < 0 || y >= 1 << level->m_yShift)
+        return -1;
+    int kind = m_level;
+    int id = ((this->m_column << level->m_xShift) + x) | (((m_row << level->m_yShift) + y) << 16);
+    if (kind != 0) {
+        if (kind == 1)
+            id |= 0x8000;
+        else if (kind <= 15)
+            id |= kind << 12 | 0x80000000;
+        else
+            id |= kind << 8 | 0xc0000000;
+    }
+    return id;
+}

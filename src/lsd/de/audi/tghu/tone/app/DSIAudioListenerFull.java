@@ -35,6 +35,7 @@ extends DSIAudioListenerBase {
 
     public void startConnection(int n) {
         super.startConnection((int)n);
+        this.tone.volumePopup.connectionStarted(n);
         switch (n) {
             case 83: 
             case 84: 
@@ -55,13 +56,20 @@ extends DSIAudioListenerBase {
         this.tone.showroom.startConnection((int)n);
     }
 
+    public void responseActiveEntertainmentConnection(int n, int n2) {
+        super.responseActiveEntertainmentConnection(n, n2);
+        this.tone.volumePopup.connStateChanged();
+    }
+
     public void pauseConnection(int n) {
         super.pauseConnection((int)n);
+        this.tone.volumePopup.connStateChanged();
         this.stopSample((int)n);
     }
 
     public void stopConnection(int n) {
         super.stopConnection((int)n);
+        this.tone.volumePopup.connStateChanged();
         this.stopSample((int)n);
         this.tone.volSliderController.stopConnection((int)n);
         this.tone.showroom.stopConnection((int)n);
@@ -69,6 +77,7 @@ extends DSIAudioListenerBase {
 
     public void errorConnection(int n, int n2) {
         super.errorConnection((int)n, (int)n2);
+        this.tone.volumePopup.connStateChanged();
         this.stopSample((int)n);
         this.tone.volSliderController.stopConnection((int)n);
         if (n == 84 && n2 == 2) {

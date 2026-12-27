@@ -168,6 +168,125 @@ int sloop_add(sloop_t *loop, conn_socket_t *sock)
     return 0;
 }
 
+int sloop_check(sloop_t *loop)
+{
+    unsigned char i = 0;
+    unsigned char j;
+    unsigned char failed = 0;
+    int nfds = 0;
+    int added;
+    conn_socket_t *sock;
+
+    if (loop == NULL)
+        return 0;
+    pthread_mutex_lock(&loop->mutex);
+    if (loop->f141 >= loop->max) {
+        pthread_mutex_unlock(&loop->mutex);
+        return 0;
+    }
+    while (i < loop->max) {
+        if (loop->sockets[i] != NULL) {
+            if (loop->sockets[i]->flags & 0x40) {
+                MC_DEBUG(2, 4, "delete flag i=%02d, fd=%d, flags=0x%02x \n", i, loop->sockets[i]->fd, loop->sockets[i]->flags);
+                if (FD_ISSET(loop->sockets[i]->fd, &loop->wr)) {
+                    FD_CLR(loop->sockets[i]->fd, &loop->wr);
+                    FD_CLR(loop->sockets[i]->fd, &loop->wanted);
+                }
+                do {
+                    if (loop->sockets[i]->closed == NULL)
+                        continue;
+                    loop->sockets[i]->closed((struct mc_config *)loop, loop->sockets[i]);
+                } while (0);
+                free(loop->sockets[i]);
+                loop->sockets[i] = NULL;
+                loop->f141--;
+            } else {
+                if (!(loop->sockets[i]->flags & 2)) {
+                    if (loop->sockets[i]->activate == NULL) {
+                        loop->sockets[i]->flags |= 2;
+                        goto acted;
+                    }
+                    if (loop->sockets[i]->activate((struct mc_config *)loop, loop->sockets[i]) < 0) {
+                        i++;
+                        failed++;
+                        goto skip;
+                    }
+acted:
+                    MC_DEBUG(2, 4, "tried activate  (exist) i=%02d, fd=%d, flags=0x%02x \n", i, loop->sockets[i]->fd, loop->sockets[i]->flags);
+                }
+                if (loop->sockets[i]->fd >= 0 && loop->sockets[i]->fd >= nfds && (loop->sockets[i]->flags & 2)
+                        && (unsigned int)loop->sockets[i]->fd < 32) {
+                    FD_SET(loop->sockets[i]->fd, &loop->wr);
+                    if (loop->sockets[i]->flags & 0x20)
+                        FD_SET(loop->sockets[i]->fd, &loop->wanted);
+                    if (loop->sockets[i]->fd >= nfds)
+                        nfds = loop->sockets[i]->fd + 1;
+                }
+            }
+        }
+        sock = loop->pending[i];
+        if (sock != NULL)
+            goto add;
+        i++;
+        continue;
+add:
+        loop->pending[i] = NULL;
+        added = 0;
+        j = 0;
+        while (j < loop->max) {
+            if (loop->sockets[j] == sock)
+                goto out;
+            if (loop->sockets[j] == NULL) {
+                loop->sockets[j] = sock;
+                loop->f141++;
+                loop->count--;
+                if (sock->activate != NULL && !(sock->flags & 2)) {
+                    if (sock->activate((struct mc_config *)loop, sock) < 0) {
+                        i++;
+                        failed++;
+                        continue;
+                    }
+                } else {
+                    sock->flags |= 2;
+                }
+                MC_DEBUG(2, 4, "tried activate  (add) i=%02d, fd=%d, flags=0x%02x \n", i, loop->sockets[i]->fd, loop->sockets[i]->flags);
+                if (sock->flags & 2) {
+                    if ((unsigned int)sock->fd < 32) {
+                        FD_SET(sock->fd, &loop->wr);
+                        if (sock->flags & 0x20)
+                            FD_SET(sock->fd, &loop->wanted);
+                        if (sock->fd >= nfds)
+                            nfds = sock->fd + 1;
+                    }
+                    added = 1;
+                }
+                MC_DEBUG(3, 4, "check_internal: added to pos=%d, fd=%d\n", i, sock->fd);
+                break;
+            }
+            j++;
+        }
+out:
+        if (added) {
+            i++;
+            continue;
+        }
+        goto end;
+skip: ;
+    }
+end:
+    if (!failed) {
+        if ((loop->flags & 0x40) && !failed)
+            loop->flags ^= 0x40;
+    } else {
+        if (mc_signals & 8)
+            mc_signals ^= 8;
+        goto done;
+    }
+done:
+    pthread_mutex_unlock(&loop->mutex);
+    return nfds;
+}
+
 int sloop_wr_check(sloop_t *loop, unsigned int fd, int mode)
 {
     if (loop == NULL)

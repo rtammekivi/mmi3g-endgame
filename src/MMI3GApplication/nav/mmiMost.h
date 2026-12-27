@@ -53,7 +53,7 @@ typedef struct SMostDestination {
     short m_50;
     short m_52;
     short m_54;
-    char m_56[64];
+    int m_56[16];
     int m_120;
     short m_124;
     short m_126;
@@ -108,10 +108,11 @@ typedef struct SMostMemory {
 typedef struct SMostGlobals {
     SMostMemory *m_memory;
     unsigned m_size;
-    void *m_owner;
+    struct SMostOwner *m_owner;
     int m_12[6];
     int m_36;
     int m_40;
+    int m_44;
 } SMostGlobals;
 
 typedef struct SMostEvent {

@@ -20,7 +20,7 @@ public:
     CSWString m_device;
     CSWString m_application;
     int m_number;
-    int m_applicationNumber;
+    unsigned char m_applicationNumber;
     int m_isData;
     int m_size;
     int m_validSize;

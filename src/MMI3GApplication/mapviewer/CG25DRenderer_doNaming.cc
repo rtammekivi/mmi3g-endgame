@@ -40,7 +40,7 @@ void CG25DRenderer::doNaming(CGGRTile *const *tiles, int count, const CScreenPoi
     if (hasNames(m_context.m_nameView, tiles)) {
         SGFacePosition eye = m_projection.eye();
         SGFacePosition direction = m_projection.direction();
-        const double *matrix = m_projection.matrix();
+        const double *matrix = m_projection.viewMatrix();
         float factor = sqrt(matrix[0] * matrix[0] + matrix[3] * matrix[3]);
         float distance = (SGFacePosition(m_projection.pose().position().x(), m_projection.pose().position().y(), 0) - eye) * direction;
         float density = _FSin(m_projection.distance() / 180.0f * 3.1415927f, 1) * 256.0f / (m_context.m_device->m_size.m_x * m_context.m_device->m_size.m_y);
@@ -49,7 +49,7 @@ void CG25DRenderer::doNaming(CGGRTile *const *tiles, int count, const CScreenPoi
             if (tiles[i]) {
                 infos[i] = tiles[i]->info();
                 const SGGlobePixelRect &area = reinterpret_cast<const SGGlobePixelRect &>(tiles[i]->info().m_area);
-                infos[i].m_isVisible = intersects(m_bufferedRect, area);
+                infos[i].m_isVisible = intersects(m_naming.m_bufferedRect, area);
                 SGFacePosition center(area.m_position.x() * 0.5f + (area.right()) * 0.5f, area.m_position.y() * 0.5f + (area.bottom()) * 0.5f, 0);
                 float depth = (center - eye) * direction;
                 if (distance > depth)
@@ -62,18 +62,18 @@ void CG25DRenderer::doNaming(CGGRTile *const *tiles, int count, const CScreenPoi
         CGGlobeSigns signs;
         int hasNewSigns = takeSigns(signs);
         int isOutdated = 0;
-        if (!m_fade && (m_changes >> 4 & 1 || m_4712 || m_isRedrawNeeded))
+        if (!m_fade && (m_naming.m_changes >> 4 & 1 || m_naming.m_4 || m_naming.m_isRedrawNeeded))
             isOutdated = 1;
-        const SGGlobePixelRect &bounds = m_bufferedRect;
-        trace.info(textDoNaming, m_changes, m_hasMissingTiles, SGGlobePixelRect(bounds).m_position.x(), SGGlobePixelRect(bounds).m_position.y(), SGGlobePixelRect(bounds).right(), SGGlobePixelRect(bounds).bottom(), isOutdated);
+        const SGGlobePixelRect &bounds = m_naming.m_bufferedRect;
+        trace.info(textDoNaming, m_naming.m_changes, m_naming.m_hasMissingTiles, SGGlobePixelRect(bounds).m_position.x(), SGGlobePixelRect(bounds).m_position.y(), SGGlobePixelRect(bounds).right(), SGGlobePixelRect(bounds).bottom(), isOutdated);
         if (!m_fade) {
-            m_context.m_nameView->startNaming(this, reinterpret_cast<const CGGlobeCamera &>(m_projection), infos, count, m_hasMissingTiles, signs, hasNewSigns, m_changes, (unsigned)m_projection.pose().zoom(), reinterpret_cast<const SGGlobePoint &>(offset), isOutdated ? -1 : 0, m_projection.matrix());
-            m_changes = 0;
-            m_hasMissingTiles = 0;
-            m_4712 = 0;
-            m_isRedrawNeeded = 0;
+            m_context.m_nameView->startNaming(this, m_projection, infos, count, m_naming.m_hasMissingTiles, signs, hasNewSigns, m_naming.m_changes, (unsigned)m_projection.pose().zoom(), reinterpret_cast<const SGGlobePoint &>(offset), isOutdated ? -1 : 0, m_projection.viewMatrix());
+            m_naming.m_changes = 0;
+            m_naming.m_hasMissingTiles = 0;
+            m_naming.m_4 = 0;
+            m_naming.m_isRedrawNeeded = 0;
         } else {
-            m_context.m_nameView->startNaming(this, reinterpret_cast<const CGGlobeCamera &>(m_projection), infos, count, 0, signs, hasNewSigns, m_changes, (unsigned)m_projection.pose().zoom(), reinterpret_cast<const SGGlobePoint &>(offset), 0, m_projection.matrix());
+            m_context.m_nameView->startNaming(this, m_projection, infos, count, 0, signs, hasNewSigns, m_naming.m_changes, (unsigned)m_projection.pose().zoom(), reinterpret_cast<const SGGlobePoint &>(offset), 0, m_projection.viewMatrix());
         }
         m_context.surface()->m_target.lock();
         m_context.graphics()->makeCurrent(m_context.surface());

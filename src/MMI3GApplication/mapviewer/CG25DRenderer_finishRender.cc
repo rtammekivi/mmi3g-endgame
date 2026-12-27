@@ -55,19 +55,9 @@ enum {
 enum { ShowAreas = 0x40, NoDepthTest = 0x10000, NoCarsor = 0x20000, NoLight = 0x40000 };
 enum { FadeDelay = 30, RedrawDelay = 100 };
 
-struct SG25DVertex {
-    float m_x;
-    float m_y;
-};
-
 static inline SGGRPoint pointOf(const SGGRPosition &position)
 {
     return SGGRPoint(position.x(), position.y());
-}
-
-static inline const SG25DVertex &vertexOf(const CScreenPoint &corner)
-{
-    return reinterpret_cast<const SG25DVertex &>(corner);
 }
 
 void CG25DRenderer::finishRender()
@@ -87,8 +77,8 @@ void CG25DRenderer::finishRender()
         glDepthMask(0);
         glDisable(GL_DEPTH_TEST);
         float matrix[16];
-        toMatrix(m_projection.matrix(), matrix);
-        const double *view = m_projection.matrix();
+        toMatrix(m_projection.viewMatrix(), matrix);
+        const double *view = m_projection.viewMatrix();
         matrix[10] = sqrt(view[0] * view[0] + view[3] * view[3]);
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
         glDepthMask(1);
@@ -108,13 +98,13 @@ void CG25DRenderer::finishRender()
         glEnable(GL_DEPTH_TEST);
         glDepthMask(1);
         if ((rendererFlags & ShowAreas) > 0) {
-            CScreenRect area(reinterpret_cast<const CScreenRect &>(m_bufferedRect));
+            CScreenRect area(reinterpret_cast<const CScreenRect &>(m_naming.m_bufferedRect));
             CGGRValue buffered[] = {area.x(), area.y(), area.x() + area.size().width(), area.y(), area.x() + area.size().width(), area.y() + area.size().height(), area.x(), area.y() + area.size().height()};
             glVertexPointer(2, vertexType, 0, buffered);
             glColor4f(1.0f, 1.0f, 0.0f, 1.0f);
             glDrawArrays(GL_LINE_LOOP, 0, 4);
-            CGGRValue visible[] = {vertexOf(m_corners[0]).m_x, vertexOf(m_corners[0]).m_y, vertexOf(m_corners[1]).m_x, vertexOf(m_corners[1]).m_y, vertexOf(m_corners[2]).m_x, vertexOf(m_corners[2]).m_y, vertexOf(m_corners[3]).m_x, vertexOf(m_corners[3]).m_y,
-                vertexOf(m_textureCorners[0]).m_x, vertexOf(m_textureCorners[0]).m_y, vertexOf(m_textureCorners[1]).m_x, vertexOf(m_textureCorners[1]).m_y, vertexOf(m_textureCorners[2]).m_x, vertexOf(m_textureCorners[2]).m_y, vertexOf(m_textureCorners[3]).m_x, vertexOf(m_textureCorners[3]).m_y};
+            CGGRValue visible[] = {m_corners[0].m_x, m_corners[0].m_y, m_corners[1].m_x, m_corners[1].m_y, m_corners[2].m_x, m_corners[2].m_y, m_corners[3].m_x, m_corners[3].m_y,
+                m_textureCorners[0].m_x, m_textureCorners[0].m_y, m_textureCorners[1].m_x, m_textureCorners[1].m_y, m_textureCorners[2].m_x, m_textureCorners[2].m_y, m_textureCorners[3].m_x, m_textureCorners[3].m_y};
             glVertexPointer(2, vertexType, 0, visible);
             glColor4f(1.0f, 0.0f, 0.0f, 1.0f);
             glDrawArrays(GL_LINE_LOOP, 0, 4);
@@ -167,8 +157,8 @@ void CG25DRenderer::finishRender()
         if (!m_fade)
             drawTexturedFaces();
         if (!((rendererFlags & NoCarsor) > 0) && m_styles) {
-            SGGRPoint position = *reinterpret_cast<const CGGRTransform *>(m_projection.matrix()) * reinterpret_cast<const SGGRPoint &>(m_styles->m_position);
-            if (position.y() > m_area.m_position.m_y) {
+            SGGRPoint position = *reinterpret_cast<const CGGRTransform *>(m_projection.viewMatrix()) * reinterpret_cast<const SGGRPoint &>(m_styles->m_position);
+            if (position.y() > m_area.y()) {
                 beginFog();
                 glEnable(GL_LIGHT0);
                 draw3DCarsor(m_styles, 0, 0, 0);

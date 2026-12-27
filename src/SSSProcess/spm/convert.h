@@ -9,9 +9,12 @@ struct SPMConverter {
     void *spellm;
     int state;
     int error;
-    int f16[3];
+    void *doneSema;
+    void *abortSema;
+    void *abortMutex;
     int abort;
-    int f32[2];
+    void *thread;
+    void *queue;
     void *lists;
     int f44[3];
     void *scl;

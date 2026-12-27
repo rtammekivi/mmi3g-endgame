@@ -33,6 +33,9 @@ import de.audi.tghu.hmi.view.evolution.StatusBarWidgetEvolution;
 import de.audi.tghu.system.hmi.evolution.FontFactory;
 import de.audi.tghu.system.hmi.evolution.SystemScreenBag1;
 import de.audi.tghu.system.hmi.evolution.SystemScreenBag2;
+import de.audi.tghu.tone.app.volume.popup.VolumePopup;
+import de.audi.tghu.tone.app.volume.popup.VolumePopupScreen;
+import de.audi.tghu.tone.app.volume.popup.VolumePopupTexts;
 import fi.hybrid.a2dg.SolidPaint;
 import java.util.NoSuchElementException;
 
@@ -41,7 +44,7 @@ extends AbstractScreenFactory {
     static SolidPaint[] paints = new SolidPaint[13];
     static SolidPaint[][] paintArrays = new SolidPaint[19][];
     private static HMIService hmiService;
-    private static final int SIZE = 51;
+    private static final int SIZE = 52;
     public static AbstractWidget[] refWidgets;
     private static final int MODULE_ID = 0;
     private static SystemScreenFactory screenFactory;
@@ -199,7 +202,7 @@ extends AbstractScreenFactory {
     }
 
     private SystemScreenFactory() {
-        super(0, 51);
+        super(0, 52);
     }
 
     public static SystemScreenFactory getInstance() {
@@ -219,6 +222,10 @@ extends AbstractScreenFactory {
         labelWidget.setText("There's no screen with id: " + n);
         screenWidget.add(labelWidget);
         return screenWidget;
+    }
+
+    public String getText(int n) {
+        return VolumePopupTexts.contains(n) ? VolumePopupTexts.get(n, this.getLanguage()) : super.getText(n);
     }
 
     public String getName() {
@@ -369,6 +376,9 @@ extends AbstractScreenFactory {
             }
             case 50: {
                 return SystemScreenBag2.tempPttMainHigh(this);
+            }
+            case VolumePopup.EVOLUTION_SCREEN_ID: {
+                return VolumePopupScreen.create(this);
             }
         }
         return this.createDefaultScreen(n);
@@ -1518,6 +1528,10 @@ extends AbstractScreenFactory {
 
     public void executeCondition(int n, int n2, HMIView[] hMIViewArray) {
         switch (n2) {
+            case VolumePopup.EVOLUTION_SCREEN_ID: {
+                VolumePopupScreen.executeCondition(n, hMIViewArray);
+                break;
+            }
             case 18: {
                 this.executeConditionadrInitSysWaitScreen(n, hMIViewArray);
                 break;

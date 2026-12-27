@@ -4,6 +4,7 @@
 
 extern const CHBTraceInfo traceInfo __asm__("d_09d0f9c4");
 extern const char getFileFormat[] __asm__("s_0984fe08");
+extern const char getFileStatusFormat[] __asm__("s_0984ffcc");
 extern const char typeScl[] __asm__("s_0984fe38");
 extern const char formatPscl[] __asm__("s_0984fe3c");
 extern const char formatOscl[] __asm__("s_0984fe44");
@@ -94,4 +95,18 @@ void CGSNavCtrl::requestSP_getApplicationName(const CHBString &name)
     int token = createToken();
     m_applicationName.command()->setId(token);
     createApplicationName(name);
+}
+
+void CGSNavCtrl::requestSP_getFileStatus(const int &type)
+{
+    CHBTrace trace(&traceInfo);
+    trace.info(getFileStatusFormat, type);
+    m_statusType = type;
+    int token = createToken();
+    m_fileStatusState.setRequest(token);
+    CNavCommand *command = m_statusCommand;
+    if (type)
+        m_fileStatusState.enterGetFileStatus(command);
+    else
+        responseSP_getFileStatusResult(command);
 }

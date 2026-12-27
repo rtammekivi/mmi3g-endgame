@@ -38,6 +38,10 @@ struct fy_sub {
     fy_mb *cur;
     fy_res *res;
     fy_res *cur_res;
+    int Type() { return cur->type; }
+    int T8() { return cur_flags->flags & 16; }
+    fy_flags *Flags() { return cur_flags; }
+    fy_res *Res() { return cur_res; }
 };
 
 struct fy_sps {
@@ -60,6 +64,15 @@ struct fy_ctx {
     char pad4ef8[0x7114 - 0x4ef8];
     fy_sps *sps;
     fy_pps *pps;
+    int Type() { return sub.cur->type; }
+    int T8() { return sub.cur_flags->flags & 16; }
+    fy_flags *Flags() { return sub.cur_flags; }
+    fy_res *Res() { return sub.cur_res; }
+    int Cabac() { return pps->cabac; }
+    int Cbp() { return cbp; }
+    int CbpC() { return cbp_c; }
+    int Chroma() { return sps->chroma; }
+    fy_sub *Sub() { return &sub; }
 };
 
 struct fy_parser {
@@ -67,68 +80,66 @@ struct fy_parser {
     fy_ctx ctx;
 };
 
-#define c (&p->ctx)
-
 void fy_residual_cavlc(fy_parser *p) __asm__("FUN_081d2b00");
 
 void fy_residual_cavlc(fy_parser *p)
 {
     int i8, i4, k, b;
     int n;
-    if (fy_part_pred(c->sub.cur->type, 0) == 5)
-        c->sub.cur_flags->dc |= fy_residual(p, c->sub.cur_res->dc, 16, 0, 0, 0);
+    if (fy_part_pred(p->ctx.Type(), 0) == 5)
+        p->ctx.Flags()->dc |= fy_residual(p, p->ctx.Res()->dc, 16, 0, 0, 0);
     n = 0;
     for (i8 = 0; i8 < 4; i8++) {
-        if (!(c->sub.cur_flags->flags & 16) || !c->pps->cabac) {
+        if (!(p->ctx.T8()) || !p->ctx.Cabac()) {
             int bit = 1 << i8;
             for (i4 = 0; i4 < 4; i4++, n++) {
-                if (__builtin_expect(c->cbp & bit, 0)) {
+                if (p->ctx.Cbp() & bit) {
                     int r;
-                    if (fy_part_pred(c->sub.cur->type, 0) == 5)
-                        r = fy_residual(p, &c->sub.cur_res->coef4[n][1], 15, 1, n, 0);
+                    if (fy_part_pred(p->ctx.Type(), 0) != 5)
+                        r = fy_residual(p, p->ctx.Res()->coef4[n], 16, 2, n, 0);
                     else
-                        r = fy_residual(p, c->sub.cur_res->coef4[n], 16, 2, n, 0);
+                        r = fy_residual(p, &p->ctx.Res()->coef4[n][1], 15, 1, n, 0);
                     int nz = r != 0;
-                    c->sub.cur_flags->nz8 |= nz << i8;
-                    c->sub.cur_flags->nz4 |= nz << n;
-                    if (__builtin_expect(!c->pps->cabac && (c->sub.cur_flags->flags & 16), 1))
+                    p->ctx.Flags()->nz4 |= nz << n;
+                    p->ctx.Flags()->nz8 |= nz << i8;
+                    if (!p->ctx.Cabac() && (p->ctx.T8()))
                         for (k = 0; k < 16; k++)
-                            c->sub.cur_res->coef8[i8][k * 4 + i4] = c->sub.cur_res->coef4[n][k];
+                            p->ctx.Res()->coef8[i8][k * 4 + i4] = p->ctx.Res()->coef4[n][k];
                 }
             }
         } else {
             int bit = 1 << i8;
-            if (c->cbp & bit) {
+            if (p->ctx.Cbp() & bit) {
                 n = i8 * 4;
-                int r = fy_residual(p, c->sub.cur_res->coef8[i8], 64, 5, i8, 0);
-                c->sub.cur_flags->nz4 |= r << n;
-                c->sub.cur_flags->nz8 |= r << i8;
+                int r = fy_residual(p, p->ctx.Res()->coef8[i8], 64, 5, i8, 0);
+                p->ctx.Flags()->nz4 |= r << n;
+                p->ctx.Flags()->nz8 |= r << i8;
             }
         }
-        if (c->sub.cur_flags->flags & 16) {
+        if (p->ctx.T8()) {
             int m;
-            if (!c->pps->cabac) {
+            if (!p->ctx.Cabac()) {
                 m = 0;
                 for (k = 0; k < 4; k++)
-                    m |= (1 << (i8 * 4 + k)) & c->sub.cur_flags->nz4;
+                    m |= (1 << (i8 * 4 + k)) & p->ctx.Flags()->nz4;
             } else
-                m = c->sub.cur_flags->nz4 & (1 << (i8 * 4));
+                m = p->ctx.Flags()->nz4 & (1 << (i8 * 4));
             if (m)
                 for (k = 0; k < 4; k++)
-                    c->sub.cur_flags->nz4 |= 1 << (i8 * 4 + k);
+                    p->ctx.Flags()->nz4 |= 1 << (i8 * 4 + k);
         }
     }
-    if (c->sps->chroma) {
-        if (c->cbp_c & 3)
+    if (p->ctx.Chroma()) {
+        if (p->ctx.CbpC() & 3)
             for (k = 0; k < 2; k++)
             {
-                int t = c->sub.cur_flags->cdc[k];
-                c->sub.cur_flags->cdc[k] = fy_residual(p, c->sub.cur_res->cdc[k], 4, 3, 0, k) ? t | 1 : t;
+                int t = p->ctx.Flags()->cdc[k];
+                p->ctx.Flags()->cdc[k] = fy_residual(p, p->ctx.Res()->cdc[k], 4, 3, 0, k) ? t | 1 : t;
             }
-        if (c->cbp_c & 2)
+        if (p->ctx.CbpC() & 2)
             for (k = 0; k < 2; k++)
                 for (b = 0; b < 4; b++)
-                    c->sub.cur_flags->cac[k] |= fy_residual(p, &c->sub.cur_res->cac[k][b][1], 15, 4, b, k) << b;
-        c->sub.cur_res->cbp = c->cbp_c;
+                    p->ctx.Flags()->cac[k] |= fy_residual(p, &p->ctx.Res()->cac[k][b][1], 15, 4, b, k) << b;
+        p->ctx.Res()->cbp = p->ctx.CbpC();
     }
 }

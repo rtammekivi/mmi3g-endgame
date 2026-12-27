@@ -291,7 +291,7 @@ int mixer_step(Complex **spec, Stage *s, SseFrame *f, void *o, MixOut *out);
 int high_step(Complex *in, Complex *spec, SseFrame *f, Stage *s, void *o, HighOut *out) __asm__("FUN_0001b56c");
 void copy_bufs(SseHandle *h, SseFrame *d, Stage *s, Complex *x);
 int level_detect(SseFrame *f, void *s, DetectOut *o);
-int pitch_step(Complex *spec, SseFrame *f, void *o, PitchOut *out, char a, char b) __asm__("FUN_0002bec8");
+int pitch_step(Complex *spec, SseFrame *f, void *o, PitchOut *out, char a, char b);
 int adapt_step(SseFrame *f, void *s, DetectOut *o);
 
 #define ROUND(x) ((x) < 0.0f ? (x) - 0.5f : (x) + 0.5f)

@@ -219,6 +219,13 @@ private:
     CHBMutexPair m_mutex;
 };
 
+CGMapRedrawer::CGMapRedrawer(CGMapView *view, CGMapRenderDevice *const device, int request)
+    : m_styles(view->styles()), m_painter(m_styles, m_tiles, view, m_pending, m_finished),
+      m_names(m_styles, m_painter, m_tiles, view, device, m_pending, m_finished), m_iconCount(0), m_nameCount(0), m_pending(0), m_finished(0),
+      m_active(0), m_state(StateDone), m_flags(0), m_view(0), m_mode(0), m_limit(-1), m_request(request), m_device(device), m_mutex(1, 0)
+{
+}
+
 void CGMapRedrawer::begin(CGMapView *view, const CGMapProjection &projection, int layers, int tiles, int isCollecting, int drawnLayers, int isPartial, int flags,
                           int mode, const SGMapOffset &offset, int limit, int scale)
 {

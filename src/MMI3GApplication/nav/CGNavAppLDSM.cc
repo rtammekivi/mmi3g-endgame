@@ -19,6 +19,9 @@ extern const char s_format_[] __asm__("s_093fbee0");
 extern const char s_format__[] __asm__("s_093fbee4");
 extern const char s_getLastDestinationDescription_index[] __asm__("s_093fbee8");
 extern const char s_Warning_getLastDestinationDescription_Wrong_inde[] __asm__("s_093fbf14");
+extern const char s_deleteStart[] __asm__("s_093fbf5c");
+extern const char s_deleteFound[] __asm__("s_093fbf78");
+extern const char s_deleteNotFound[] __asm__("s_093fbf90");
 extern const char s_IPNavPersistenceCtrlClient_processEvent_called[] __asm__("s_093fbfc0");
 extern const char s_Receveid_EVENT_DATA_READ[] __asm__("s_093fbff4");
 extern const char s_No_persistence_data_read[] __asm__("s_093fc010");
@@ -33,6 +36,13 @@ extern const char s_deleteAll[] __asm__("s_093fc0c8");
 extern const char s_updating_LD_List[] __asm__("s_093fc0d4");
 
 static inline int isBlank(const CHBString &text) { return text.isEmpty(); }
+
+static inline int startZero(unsigned x)
+{
+    if (x)
+        return 0;
+    return 0;
+}
 
 CGNavAppLDSM::CGNavAppLDSM(const SNavLDElement *const *defaultDestinations, int maxListSize, CGNavAppBase *app, CNavLocationNameFunction createName)
     : CGNavAppSM(app), m_persistentDestinations(&m_destinations, s_LastDestinations, m_app->persistenceCtrl()), m_maxListSize(maxListSize), m_lastId(0), m_defaultDestinations(defaultDestinations), m_createName(createName)
@@ -84,6 +94,31 @@ void CGNavAppLDSM::getDestination(unsigned id)
     }
     trace.warning(s_Warning_GetDestination_Can_t_find_id, id);
     m_app->onDestination(1, CNavLocationDetails());
+}
+
+void CGNavAppLDSM::deleteDestination(unsigned id)
+{
+    CHBTrace trace(&s_trace);
+    TRACE_DEBUG((s_deleteStart, id));
+    int i = 0;
+    if (startZero(id) < m_destinations.count()) {
+        do {
+            if (m_destinations[i].getId() == id) {
+                TRACE_DEBUG((s_deleteFound, i));
+                goto found;
+            }
+            i++;
+        } while (i < m_destinations.count());
+    }
+    trace.warning(s_deleteNotFound, id);
+    m_app->onDestinationResult(31, 1, id);
+    goto done;
+found:
+    m_destinations.remove(i, i);
+    updateList(1);
+    m_app->onDestinationResult(31, 0, id);
+done:
+    ;
 }
 
 CHBString createLocationName(const CNavLocationDetails &location)

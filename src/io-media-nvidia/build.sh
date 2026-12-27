@@ -45,15 +45,10 @@ cp "$GCC_3_3_QNX/gcc/crtbegin.o" "$GCC_3_3_QNX/gcc/crtend.o" .
 qnxdefs=(-D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__
          -D__LITTLEENDIAN__)
 mkdir -p c objs
-: > members.txt
-: > cobjects.txt
-: > extern.txt
-: > placement.txt
-: > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
-while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
-    name=c_$addr
+compile() {
+    local addr=$1 src=$2 rest=$3
+    local name=c_$addr sections flags path cc cflags asflags linkonce lsda f
     sections=
     flags=
     for f in $rest; do
@@ -108,36 +103,54 @@ while read -r addr src rest; do
         comm -23 - exports.txt | sed 's/^/\t.hidden /' >> "c/$name.s"
     rm "c/$name.tmp.o"
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    echo "$name c/$name.o $addr$sections" >> cplace.txt
+    echo "$name c/$name.o $addr$sections" > "c/$name.cplace"
+}
+jobs=0
+names=()
+while read -r addr src rest; do
+    case $addr in ''|'#'*) continue ;; esac
+    if [ "$jobs" -ge "${BUILD_JOBS:-4}" ]; then
+        wait -n
+        jobs=$((jobs - 1))
+    fi
+    name=c_$addr
+    [ "$addr" != 00000000 ] || { name=${src##*/}; name=c_new_${name%.*}; }
+    names+=("c/$name.cplace")
+    compile "$addr" "$src" "$rest" < /dev/null &
+    jobs=$((jobs + 1))
 done < "$cobjects"
+while [ "$jobs" -gt 0 ]; do
+    wait -n
+    jobs=$((jobs - 1))
+done
+printf '%s\0' "${names[@]}" | xargs -0 cat > cplace.txt
 if [ -f "$pinned" ]; then
     python3 -I "$root/tools/pinned.py" --link "$link" --pinned "$pinned" --objects cplace.txt --ld "$ld" \
         "$ifs/mnt/ifs-root/sbin/io-media-nvidia" io-media-nvidia
     exit
 fi
 python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
-while read -r name obj rest; do
-    grep '^object ' "c/$name.place" >> cobjects.txt
-    awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
-    echo "$name $obj" >> members.txt
-    awk '$1=="extern" {print $2, $3}' "c/$name.place" >> extern.txt
-    ln -sf "$out/$obj" objs/
-done < cplace.txt
+awk '{print $1, $2}' cplace.txt > members.txt
+mapfile -t names < <(awk '{print "c/" $1 ".place"}' cplace.txt)
+printf '%s\0' "${names[@]}" | xargs -0 cat > places.txt
+grep '^object ' places.txt > cobjects.txt
+awk '$1=="place" {print $2, $3, $4}' places.txt > placement.txt
+awk '$1=="extern" {print $2, $3}' places.txt > extern.txt
+awk -v out="$out" '{printf "%s/%s%c", out, $2, 0}' cplace.txt | xargs -0 ln -sf -t objs/
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$ifs/mnt/ifs-root/sbin/io-media-nvidia" io-media-nvidia link.txt "$out"
 shopt -s nullglob
 python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt c/*.o | while read -r o args; do
     sh4-unknown-linux-gnu-objcopy $args "$o"
 done
-for o in c/*.o; do sh4-unknown-linux-gnu-nm --defined-only "$o"; done | awk '{print $3}' | sort -u > defined.txt
-for o in c/*.o; do sh4-unknown-linux-gnu-nm -u "$o"; done | awk '{print $2}' | sort -u > undefined.txt
+printf '%s\0' c/*.o | xargs -0 sh4-unknown-linux-gnu-nm --defined-only | awk '{print $3}' | sort -u > defined.txt
+printf '%s\0' c/*.o | xargs -0 sh4-unknown-linux-gnu-nm -u | awk '{print $2}' | sort -u > undefined.txt
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --objects objs --placement placement.txt --need-file need.txt \
     "$image" "$gen" link.txt units
-for u in units/unit*.s; do
-    "${as[@]}" --isa=sh4 --no-pad-sections -o "${u%.s}.o" "$u"
-done
+printf '%s\n' units/unit*.s | sed 's/\.s$//' |
+    xargs -P "${BUILD_JOBS:-4}" -I{} "${as[@]}" --isa=sh4 --no-pad-sections -o {}.o {}.s
 
 python3 "$root/tools/soshdr.py" --sizes-from "$image" --undefine-from "$ifs/proc/boot/libc.so.2" \
     --drop strcat,__movstr_i4_odd \

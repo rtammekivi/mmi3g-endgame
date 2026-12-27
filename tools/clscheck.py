@@ -12,6 +12,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import liftstraight as ls
+import splitfuncs
 from classdb import fw, off
 
 
@@ -49,6 +50,8 @@ def check(src, keep=None, verbose=True):
                 print(res.stderr[:3000])
             return False
         s = open(tmp + "/c.s").read().replace(".gnu.linkonce.t.", ".text.")
+        if any(k.startswith(".LC") for k in syms):
+            s = splitfuncs.drop_bound_literals(s, syms)
         if syms:
             s = re.sub(r"(?<![\w$])(" + "|".join(map(re.escape, syms)) + r")\b", lambda r: syms[r.group(1)], s)
             s = re.sub(r"^\t\.(?:local|comm)\t(?:" + "|".join(sorted(set(syms.values()))) + r")\b.*\n", "", s, flags=re.M)

@@ -9,6 +9,7 @@ The logs live in RAM on the MMI and a restart wipes them, so fetch them before r
 | `/fs/tmpfs/iom_dbg.txt` | io-media trace: Bluetooth reads, decoder, flushes and latency |
 | `/tmp/psslog_0*.log` | The Bluetooth stack's own log (holds phonebook entries: keep it out of commits) |
 | `/tmp/adblink.log` | adblink's USB and session log; copied line by line to `aalog/adblink.log` on a writable SD card (`research/ANDROID-AUTO.md`, adblink's log on the card) |
+| `/tmp/gpstime.log` | The receiver's date and each time the clock was set from GPS (`research/GPS-TIME.md`) |
 
 Three of them are off unless a switch file exists; each is read once when its process starts, so create the file
 and restart the unit:

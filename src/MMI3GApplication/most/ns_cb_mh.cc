@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-implicit-templates -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZdaPv=0x0807e79c sprintf=0x0804bf58 _ZN12CGNalMessageC1Ev=0x0808cd14 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _Znwj=0x0807e738 _ZdaPv=0x0807e79c sprintf=0x0804bf58 _ZN12CGNalMessageC1Ev=0x0808cd14 _ZN20CGNalTransmitMessageC1ERK12CGNalAddressRK15CGNalDataStreamii=0x0808cd48 _ZN12CGNalAddressC1Etiiiii=0x0808d18c _ZN12CGNalAddressD1Ev=0x0808d21c _ZN15CGNalDataStreamC1Ei=0x0807dc60 _ZN15CGNalDataStreamD1Ev=0x0807d524 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "HBNal.h"
 #include "CHBTrace.h"
 
@@ -12,6 +12,14 @@ enum {
 };
 
 struct MhpHeader {
+    unsigned short m_address;
+    unsigned char m_fblock;
+    unsigned char m_instance;
+    unsigned short m_function;
+    unsigned char m_operation;
+};
+
+struct MhpConnection {
     unsigned short m_address;
     unsigned char m_fblock;
     unsigned char m_instance;
@@ -67,18 +75,63 @@ struct CGNalCallbacks {
     void (*m_onTransmitted)(CGNalMessage *message);
 };
 
+class CGNalAddress {
+public:
+    CGNalAddress(unsigned short address, int fblock, int instance, int function, int operation, int length);
+    ~CGNalAddress();
+
+private:
+    int m_0[3];
+};
+
+class CGNalDataStream {
+public:
+    CGNalDataStream(int size);
+    ~CGNalDataStream();
+
+private:
+    int m_0[6];
+};
+
+class CGNalTransmitMessage : public CGNalMessage {
+public:
+    CGNalTransmitMessage(const CGNalAddress &address, const CGNalDataStream &data, int type, int status);
+};
+
 extern "C" int sprintf(char *text, const char *format, ...);
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+int closeMhpConnection(MhpConnection *header, int mode) __asm__("FUN_093b91d8");
 
 extern const CGNalCallbacks *nalCallbacks __asm__("d_09a5f9b8");
 extern char traceBuffer[] __asm__("d_09da9dc8");
 extern const CHBTraceInfo traceReceiveFrame __asm__("d_09da9d74");
 extern const CHBTraceInfo traceTransmitFrame __asm__("d_09da9d80");
+extern const CHBTraceInfo traceTransmitStatus __asm__("d_09da9d98");
 extern const CHBTraceInfo traceReceiveConnection __asm__("d_09da9da4");
 extern const CHBTraceInfo traceReceiveComplete __asm__("d_09da9db0");
 extern const CHBTraceInfo traceTransmitConnection __asm__("d_09da9dbc");
 extern const char fileName[] __asm__("s_09a27ec0");
+extern const char textTransmitStatus[] __asm__("s_09a27ed0");
+extern const char textTransmitSuccess[] __asm__("s_09a27f48");
+extern const char textTransmitNotAcknowledged[] __asm__("s_09a27f80");
+extern const char textTransmitKilled[] __asm__("s_09a27fb8");
+extern const char textTransmitNoConnection[] __asm__("s_09a27ff4");
+extern const char textTransmitPriority[] __asm__("s_09a28030");
+extern const char textTransmitScale[] __asm__("s_09a28068");
+extern const char textTransmitNoBuffer[] __asm__("s_09a280a4");
+extern const char textTransmitToken[] __asm__("s_09a280e0");
+extern const char textTransmitNoFunction[] __asm__("s_09a2811c");
+extern const char textTransmitLengthZero[] __asm__("s_09a28154");
+extern const char textTransmitEndReady[] __asm__("s_09a2818c");
+extern const char textTransmitKilledByReceiver[] __asm__("s_09a281c4");
+extern const char textTransmitBusy[] __asm__("s_09a281fc");
+extern const char textTransmitKilledByTransmitter[] __asm__("s_09a28234");
+extern const char textTransmitUnknownStatus[] __asm__("s_09a2826c");
+extern const char textTransmitted[] __asm__("s_09a282a4");
+extern const char textCloseFailed[] __asm__("s_09a28304");
+extern const char textClosed[] __asm__("s_09a28370");
+extern const char textTransmitFailed[] __asm__("s_09a283b4");
 extern const char textTransmitConnectionBuildStart[] __asm__("s_09a28420");
 extern const char textTransmitConnectionBuildReady[] __asm__("s_09a2848c");
 extern const char textTransmitConnectionBuildError[] __asm__("s_09a284f8");
@@ -126,6 +179,104 @@ extern const char textTransmitTelegram[] __asm__("s_09a29518");
 extern const char textByte[] __asm__("s_09a2954c");
 extern const char textBytes[] __asm__("s_09a29554");
 extern const char textReceiveTelegram[] __asm__("s_09a2955c");
+
+static inline bool isPresent(const void *data)
+{
+    return data != 0;
+}
+
+int mhpTxStatus(unsigned status, MhpTransmitTelegram *telegram) __asm__("FUN_093c8aec");
+int mhpTxStatus(unsigned status, MhpTransmitTelegram *telegram)
+{
+    CHBTrace trace(&traceTransmitStatus);
+    if (!telegram) {
+        hbAssertFailed(73, fileName);
+    } else {
+        trace.info(textTransmitStatus, status, telegram->m_header.m_address, telegram->m_header.m_fblock, telegram->m_header.m_instance, telegram->m_header.m_function, telegram->m_header.m_operation, telegram->m_length);
+        CGNalAddress address(telegram->m_header.m_address, telegram->m_header.m_fblock, telegram->m_header.m_instance, telegram->m_header.m_function, telegram->m_header.m_operation, 0);
+        int result = TRANSMIT_FAILED;
+        switch (status) {
+        case 0x0:
+            trace.info(textTransmitSuccess);
+            result = TRANSMITTED;
+            break;
+        case 0x1:
+            trace.error(textTransmitNotAcknowledged);
+            break;
+        case 0x2:
+            trace.error(textTransmitKilled);
+            break;
+        case 0x3:
+            trace.error(textTransmitNoConnection);
+            break;
+        case 0x4:
+            trace.info(textTransmitPriority);
+            break;
+        case 0x5:
+            trace.error(textTransmitScale);
+            break;
+        case 0x6:
+            trace.error(textTransmitNoBuffer);
+            break;
+        case 0x7:
+            trace.error(textTransmitToken);
+            break;
+        case 0x9:
+            trace.error(textTransmitNoFunction);
+            break;
+        case 0x21:
+            trace.error(textTransmitLengthZero);
+            break;
+        case 0x22:
+            result = TRANSMITTED;
+            trace.info(textTransmitEndReady);
+            break;
+        case 0x23:
+            result = KILLED;
+            trace.info(textTransmitKilledByReceiver);
+            break;
+        case 0x24:
+            trace.error(textTransmitBusy);
+            break;
+        case 0x8:
+            trace.info(textTransmitKilledByTransmitter);
+            result = KILLED;
+            break;
+        default:
+            trace.error(textTransmitUnknownStatus);
+            break;
+        }
+        if (result == TRANSMITTED) {
+            if (telegram->m_type == 0) {
+                telegram->m_type = 0xff;
+                CGNalMessage *message = new CGNalTransmitMessage(address, CGNalDataStream(0), 1, result);
+                trace.info(textTransmitted);
+                nalCallbacks->m_onTransmitted(message);
+            } else if (telegram->m_type == 0x16) {
+                telegram->m_type = 0xff;
+                MhpConnection header;
+                header.m_address = telegram->m_header.m_address;
+                header.m_fblock = telegram->m_header.m_fblock;
+                header.m_instance = telegram->m_header.m_instance;
+                header.m_function = telegram->m_header.m_function;
+                header.m_operation = telegram->m_header.m_operation;
+                if (closeMhpConnection(&header, 0))
+                    trace.error(textCloseFailed, telegram->m_header.m_fblock);
+                else
+                    trace.info(textClosed, telegram->m_header.m_fblock);
+            }
+        } else {
+            CGNalMessage *message = new CGNalTransmitMessage(address, CGNalDataStream(0), 1, result);
+            trace.info(textTransmitFailed);
+            nalCallbacks->m_onTransmitted(message);
+        }
+        if (isPresent(telegram->m_data) & 1) {
+            delete[] telegram->m_data;
+            telegram->m_data = 0;
+        }
+    }
+    return 0;
+}
 
 int mhpTxConStatus(int status, const MhpTransmitTelegram *telegram) __asm__("FUN_093c8e7c");
 int mhpTxConStatus(int status, const MhpTransmitTelegram *telegram)

@@ -37,7 +37,7 @@ public:
         int *attributes) __asm__("FUN_08e91b4c");
     int getNext(SCdmDriver *driver, SCdmDirectoryIterator *iterator, SCdmFileHandle *file) __asm__("FUN_08e91c78");
     int getParent(SCdmDriver *driver, const SCdmFileHandle *file, SCdmFileHandle *parent) __asm__("FUN_08e91d88");
-    int read(SCdmDriver *driver, const SCdmFileHandle *file, void *buffer, long long offset, int length)
+    int read(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, int length)
         __asm__("FUN_08e91e04");
     void getState(SCdmDriver *driver, SCdmDriverState *state) __asm__("FUN_08e91fb4");
 

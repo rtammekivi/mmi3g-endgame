@@ -20,6 +20,8 @@ struct SGMapSignLimits {
     int m_changes;
 };
 
+void releaseSections(SGMapNameSection *sections) __asm__("FUN_09294000");
+
 static inline void joinNumber(CGMapSignShape *shape)
 {
     joinSignNumber(shape->number(), shape->number());
@@ -58,3 +60,25 @@ int CGMapNameStreetSign::update(CGMapNameContext *view, int changes, SGMapStreet
     return m_signs != 0;
 }
 
+
+int CGMapNameStreetSign::show(CGMapNameContext *view, int changes, void *target, SGMapStreetSignSource &source, CGMapNameDrawContext *const context,
+                              int mode)
+{
+    releaseImages(view, SGMapNamePoint(0, 0), context, target, mode);
+    view->m_collision->remove(this);
+    if (!m_signs) {
+        clearSections();
+        if (source.m_sections) {
+            releaseSections(source.m_sections);
+            source.m_sections = 0;
+        }
+    } else {
+        clearSections();
+        m_sections = source.m_sections;
+        source.m_sections = 0;
+        SGMapSignLimits limits(view, changes);
+        placeImages(view, limits);
+        updateBounds();
+    }
+    return m_signs != 0;
+}

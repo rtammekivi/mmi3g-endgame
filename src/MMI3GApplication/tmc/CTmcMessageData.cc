@@ -5,9 +5,112 @@
 extern const char s_receptionInfo[] __asm__("s_093e7120");
 extern const char s_listSeparator[] __asm__("s_093e717c");
 extern const char s_space[] __asm__("s_093e7180");
+extern const char s_message[] __asm__("s_093e7184");
 extern const char s_pair[] __asm__("s_093e71d8");
 extern const char s_affectedLocations[] __asm__("s_093e71e0");
 extern const char s_wgs84[] __asm__("s_093e71f8");
+extern const char s_header[] __asm__("s_093e7204");
+extern const char s_road[] __asm__("s_093e725c");
+extern const char s_generalPart[] __asm__("s_093e7274");
+extern const char s_trafficEvent[] __asm__("s_093e7290");
+extern const char s_route[] __asm__("s_093e72b4");
+extern const char s_text[] __asm__("s_093e730c");
+extern const char s_area[] __asm__("s_093e7314");
+
+int CTmcMessageData::id() const
+{
+    return m_id;
+}
+
+int CTmcMessageData::changeCount() const
+{
+    return m_changeCount;
+}
+
+bool CTmcMessageData::isOnRoute() const
+{
+    return (m_flags & 128) > 0;
+}
+
+bool CTmcMessageData::isExtremelyUrgent() const
+{
+    return (m_flags & 64) > 0;
+}
+
+bool CTmcMessageData::isUrgent() const
+{
+    return (m_flags & 32) > 0;
+}
+
+bool CTmcMessageData::isRouteCalculationAffected() const
+{
+    return (m_flags & 16) > 0;
+}
+
+bool CTmcMessageData::isBothDirections() const
+{
+    return (m_flags & 8) > 0;
+}
+
+int CTmcMessageData::priority() const
+{
+    return m_flags & 7;
+}
+
+int CTmcMessageData::locationTableNumber() const
+{
+    return m_code & 63;
+}
+
+int CTmcMessageData::routeId() const
+{
+    return m_routeId;
+}
+
+unsigned short CTmcMessageData::length() const
+{
+    return m_length;
+}
+
+unsigned short CTmcMessageData::averageSpeed() const
+{
+    return m_averageSpeed;
+}
+
+int CTmcMessageData::distance() const
+{
+    return m_distance;
+}
+
+int CTmcMessageData::distanceToEnd() const
+{
+    return m_distanceToEnd;
+}
+
+int CTmcMessageData::lastExit() const
+{
+    return m_lastExit;
+}
+
+const CTmcReceptionInfo &CTmcMessageData::receptionInfo() const
+{
+    return m_receptionInfo;
+}
+
+int CTmcMessageData::countryCode() const
+{
+    return (unsigned)m_code >> 8 & 15;
+}
+
+unsigned short CTmcMessageData::country() const
+{
+    return m_country;
+}
+
+const CHBString &CTmcMessageData::countryName() const
+{
+    return m_countryName;
+}
 
 CTmcMessageData::CTmcMessageData()
     : m_id(0), m_code(0), m_changeCount(0), m_flags(0), m_country(0), m_routeId(0), m_length(0), m_averageSpeed(0),
@@ -95,6 +198,11 @@ CTmcEventData &CTmcEventData::operator=(const CTmcEventData &other)
     m_lastExit = other.m_lastExit;
     m_providerName = other.m_providerName;
     return *this;
+}
+
+bool CTmcMessageData::isArea() const
+{
+    return !m_quantifiers.count();
 }
 
 CHBString CTmcMessageData::receptionInfoToString() const
@@ -327,6 +435,15 @@ unsigned CTmcMessageData::roadClass() const
     return roadClass;
 }
 
+CHBString CTmcMessageData::toString() const
+{
+    CHBString text;
+    text.format(s_message, id(), changeCount(), isOnRoute(), isArea(), isUrgent(), isExtremelyUrgent(),
+                roadName().c_str(), firstDirection().c_str(), secondDirection().c_str(), beginLocation().c_str(),
+                endLocation().c_str());
+    return text;
+}
+
 CHBString CTmcMessageData::locationText() const
 {
     CHBString none;
@@ -374,4 +491,31 @@ CHBString CTmcMessageData::phraseTexts() const
         text.append(m_phrases[i].m_text);
     }
     return text;
+}
+
+void CTmcMessageData::dump(CTmcStringList &lines) const
+{
+    CHBString line;
+    line.format(s_header, id(), changeCount(), roadClass(), isUrgent(), isExtremelyUrgent(), isRouteCalculationAffected(),
+                priority());
+    lines.append(line);
+    line.format(s_road, roadName().c_str(), roadNumber().c_str(), roadLetter().c_str());
+    lines.append(line);
+    line.format(s_generalPart, firstDirection().c_str(), secondDirection().c_str(), furtherDirections().c_str());
+    lines.append(line);
+    line.format(s_trafficEvent, beginLocation().c_str(), endLocation().c_str(), otherLocation().c_str(),
+                phraseTexts().c_str());
+    lines.append(line);
+    line.format(s_route, isOnRoute(), routeId(), length(), averageSpeed(), distance(), distanceToEnd(), lastExit(),
+                isBothDirections());
+    lines.append(line);
+    line.format(s_area, isArea(), locationText().c_str(), locationTableNumber(), roadCode().c_str(), countryCode(), country(),
+                countryName().c_str(), providerName().c_str());
+    lines.append(line);
+    line.format(s_text, stretchesToString().c_str());
+    lines.append(line);
+    line.format(s_text, quantifiersToString().c_str());
+    lines.append(line);
+    line.format(s_text, receptionInfoToString().c_str());
+    lines.append(line);
 }

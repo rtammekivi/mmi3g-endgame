@@ -1,7 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
-/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c __ashldi3=0x08048cec __lshrdi3=0x093caae0 memcpy=0x08049910 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBParaBoolField7recoverEv=0x08c580b4 _ZN16CHBParaBoolField13writeToStreamEP9CHBStream=0x08c58134 _ZN16CHBParaBoolField14readFromStreamEP9CHBStreami=0x08c58234 _ZN16CHBParaBoolField14validateStreamEP9CHBStream=0x08c583ac */
+/* asmtree-syms: _ZN12CHBParameterC2Ev=0x0809e198 _ZTV16CHBParaBoolField=0x098017f0 _ZN16CHBParaBoolFieldC1Ej=0x08c57ec8 _Znaj=0x0807e760 _ZdaPv=0x0807e79c __ashldi3=0x08048cec __lshrdi3=0x093caae0 memcpy=0x08049910 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBParaBoolField7recoverEv=0x08c580b4 _ZN16CHBParaBoolField13writeToStreamEP9CHBStream=0x08c58134 _ZN16CHBParaBoolField14readFromStreamEP9CHBStreami=0x08c58234 _ZN16CHBParaBoolField14validateStreamEP9CHBStream=0x08c583ac */
 #include "CHBParaBoolField.h"
 
+extern const char sourceFileParaBoolField[] __asm__("s_09801878");
 extern const CHBTraceInfo traceSetValueBool __asm__("d_09d0a7dc");
 extern const CHBTraceInfo traceWriteToStream __asm__("d_09d0a7d0");
 extern const CHBTraceInfo traceReadFromStream __asm__("d_09d0a7c4");
@@ -9,6 +10,20 @@ extern const CHBTraceInfo traceValidateStream __asm__("d_09d0a7b8");
 extern const char msgOutOfRange[] __asm__("s_09801890");
 extern const char msgIncomplete[] __asm__("s_098018ac");
 extern const char msgInvalid[] __asm__("s_098018d4");
+
+CHBParaBoolField::CHBParaBoolField(const unsigned size)
+{
+    m_value.m_bits = 0;
+    m_setValue.m_bits = 0;
+    if (size <= 64) {
+        m_value.m_size = size;
+        m_setValue.m_size = size;
+    } else {
+        hbAssertFailed(57, sourceFileParaBoolField);
+        m_value.m_size = 64;
+        m_setValue.m_size = 64;
+    }
+}
 
 int CHBParaBoolField::setValueBool(int value, unsigned position)
 {

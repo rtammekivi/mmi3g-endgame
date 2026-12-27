@@ -73,3 +73,9 @@
 0804f620 src/PSSBSSProcess/libps/ps_obj_store.c
 0804f700 src/PSSBSSProcess/libps/ps_obj_open.c
 0804f860 src/PSSBSSProcess/libps/ps_obj_unlink.c
+0804f960 libgcc34:movstr_i4
+0804f9b0 libgcc34:udivsi3_i4
+0804f9e0 libgcc34:set_fpscr .data=080537fc
+0804fa00 libgcc34:divdi
+0804faa0 libgcc34:udivmoddi4
+0804faa0 libgcc34:clz .rodata=08052558

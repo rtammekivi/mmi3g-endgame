@@ -49,7 +49,7 @@ void MapPresCtrl::onLocationsUpdate(int change)
         break;
     case 4:
         if (m_hasDestinationFlags)
-            setRemainingWaypoints(m_locations.pendingWaypoints());
+            setTargetPois(m_locations.targetPois());
         break;
     case 0:
         trace.info(s_mapPresCtrlNewManoeuverLD);

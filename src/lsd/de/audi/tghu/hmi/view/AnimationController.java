@@ -40,7 +40,7 @@ implements IAnimationController {
     public static final int WIDGET_BUTTON_CONTAINER = 7;
     protected static final int[] noAnimationNeeded = new int[]{25, 25};
     private final int menuClippingWidth = 700;
-    public final ArrayList[] actualAnimations = new ArrayList[32];
+    public final ArrayList[] actualAnimations = new ArrayList[63];
     protected ArrayList fadingWidgets = new ArrayList(10);
     private int borderPageFlipTop;
     private int borderPageFlipBottom;
@@ -162,7 +162,7 @@ implements IAnimationController {
 
     public void stopAllAnimations(boolean bl) {
         for (int i = 0; i < this.actualAnimations.length; ++i) {
-            if (bl && i == 17) continue;
+            if (bl && (i == 17 || i == 62)) continue;
             this.stopAnimation(i);
         }
     }

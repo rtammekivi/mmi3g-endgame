@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 src=${1:-out/build-hnav/fw/card}
-img=${2:-out/emu/sd-card.img}
+img=${2:-out/emu-hnav/sd-card.img}
 mb=${SD_MB:-256}
 [ -f "$src/metainfo2.txt" ] || { echo "mksd: no metainfo2.txt in $src" >&2; exit 1; }
 mkdir -p "$(dirname "$img")"

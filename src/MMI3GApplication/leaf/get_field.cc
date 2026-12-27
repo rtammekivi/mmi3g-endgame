@@ -36,8 +36,6 @@ int FUN_080f4048(char *p) { return *(int *)(p + 4); }
 int FUN_080f4058(char *p) { return *(int *)(p + 8); }
 int FUN_080f4068(char *p) { return *(int *)(p + 12); }
 int FUN_080f58ec(char *p) { return *(int *)(p + 4); }
-int FUN_080f6980(char *p) { return *(int *)(p + 0); }
-int FUN_080f6990(char *p) { return *(int *)(p + 8); }
 int FUN_080f80fa(char *p) { return *(int *)(p + 0); }
 int FUN_080f810a(char *p) { return *(int *)(p + 4); }
 int FUN_080f811a(char *p) { return *(int *)(p + 12); }

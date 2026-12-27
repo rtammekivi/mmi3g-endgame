@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/nav */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 */
 #include "navPoint.h"
 
 struct SMutex;
@@ -17,12 +18,55 @@ struct SNewsIterator {
 SGuidanceOptions *currentOptions() __asm__("FUN_0829ab84");
 int isScenicRoute(SGuidanceOptions *options) __asm__("FUN_0829ad00");
 
+extern "C" void *memset(void *d, int c, unsigned int n) __asm__("FUN_0804b7cc");
+extern "C" int memcmp(const void *a, const void *b, unsigned int n) __asm__("FUN_0804b0cc");
 extern "C" int abs(int value) __asm__("FUN_08049574");
+
+extern const char s_listName[] __asm__("s_094629a8");
 
 int readInt(const unsigned char *data) __asm__("FUN_082afc1c");
 int pointDistance(const SNavPoint *first, const SNavPoint *second) __asm__("FUN_0827c6ac");
 unsigned int headingDifference(int first, int second) __asm__("FUN_082afd5c");
+int findNews(const unsigned char *list, const SNavPoint *position, int from, int to, SNewsIterator *news) __asm__("FUN_082afc48");
 int nextNews(SNewsIterator *news) __asm__("FUN_082afdac");
+
+static inline int isEither(int first, int second)
+{
+    return first | second;
+}
+
+int findNews(const unsigned char *list, const SNavPoint *position, int from, int to, SNewsIterator *news)
+{
+    if (!isScenicRoute(currentOptions()))
+        return 0;
+    if (isEither(!list, !position) || !news)
+        return 0;
+    memset(news, 0, sizeof(*news));
+    if (memcmp(list, s_listName, 8))
+        return 0;
+    if ((unsigned int)readInt(list + 8) <= 27)
+        return 0;
+    int left = readInt(list + 14) - 40;
+    int x = position->m_x;
+    if (x < left)
+        return 0;
+    int bottom = readInt(list + 18) - 10;
+    int y = position->m_y;
+    if (y < bottom)
+        return 0;
+    if (x > readInt(list + 22) + 40)
+        return 0;
+    if (y > readInt(list + 26) + 10)
+        return 0;
+    news->m_next = list + 30;
+    news->m_data = 0;
+    news->m_flags[1] = list[12];
+    news->m_flags[0] = list[13];
+    news->m_position = *position;
+    news->m_from = from;
+    news->m_to = to;
+    return 1;
+}
 
 int nextNews(SNewsIterator *news)
 {

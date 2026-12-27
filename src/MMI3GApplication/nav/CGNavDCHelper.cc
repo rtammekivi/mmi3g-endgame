@@ -6,7 +6,7 @@ extern const char deviceName[] __asm__("s_0984dd80");
 
 CGNavDCHelper::CGNavDCHelper()
     : CGMapEventSource(-2, 255), m_proxy(CGNavMapDeviceProxy::getInstance(deviceName)), m_vehiclePosition(0.0, 0.0), m_mapPosition(0.0, 0.0),
-      m_distance(0), m_guidanceState(255), m_isWaypointPending(0)
+      m_roadClass(0), m_guidanceState(255), m_isVicinityPending(0)
 {
     registerClient();
     m_proxy->requestNotification(0xc000002b, this);

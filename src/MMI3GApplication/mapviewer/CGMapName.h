@@ -87,7 +87,7 @@ public:
     CGMapNameRect &unite(const CGMapNameRect &other) __asm__("FUN_08cf9dd0");
     CGMapNameRect &operator=(const CGMapNameRect &other) __asm__("FUN_080bbd40");
     CGMapNameRect &intersect(const CGMapNameRect &other) __asm__("FUN_08d51ac0");
-    void normalize() __asm__("FUN_080bc260");
+    CGMapNameRect &normalize() __asm__("FUN_080bc260");
     CGMapNameRect intersected(const CGMapNameRect &other) const __asm__("FUN_08cfd3e4");
     int contains(const SGMapNamePoint &point) const
     {
@@ -122,6 +122,20 @@ public:
     int bottom() const { return m_origin.m_y + m_size.m_height; }
     void setPosition(const SGMapNamePoint &position) { m_origin = position; }
     void move(const SGMapNamePoint &offset) { m_origin = SGMapNamePoint(m_origin.m_x + offset.m_x, m_origin.m_y + offset.m_y); }
+    void setSize(const SGMapNameSize &size)
+    {
+        m_size.m_width = size.m_width;
+        m_size.m_height = size.m_height;
+        normalize();
+    }
+    void setCorners(int left, int top, int right, int bottom)
+    {
+        m_origin.m_x = left;
+        m_origin.m_y = top;
+        int width = right - left + 1;
+        int height = bottom - top + 1;
+        setSize(SGMapNameSize(width, height));
+    }
     void setWidth(int width)
     {
         m_size.setWidth(width);

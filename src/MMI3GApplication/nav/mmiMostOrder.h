@@ -127,7 +127,7 @@ typedef struct SMostContext {
     SMostVersion m_oldNavigation;
     SMostVersion m_oldMap;
     SMostVersion m_oldUpdate;
-    char m_10092[40];
+    SMostVersion m_oldUpdateMap;
     void *m_updates;
     void *m_results;
     void *m_requests;

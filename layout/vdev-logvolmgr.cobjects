@@ -43,3 +43,10 @@ split src/vdev-logvolmgr/tool_scramble.c
 split src/vdev-logvolmgr/tool_shmem.c
 split src/vdev-logvolmgr/tool_xor.c
 split src/vdev-logvolmgr/vdev_logvolmgr.c
+08064d20 libgcc34:movstr_i4
+08064d80 libgcc34:sdivsi3_i4
+08064d90 libgcc34:udivsi3_i4
+08064dc0 libgcc34:set_fpscr .data=0806e4e8
+08064de0 libgcc34:divdi
+08064e80 libgcc34:udivmoddi4
+08064e80 libgcc34:clz .rodata=0806b524

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/libgcc34.sh"
 . "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/usr/bin/dev-i2c-hbfpga
 ifs=$root/firmware/${FW_TREE}ifs-root_41
@@ -58,6 +59,12 @@ while read -r addr src rest; do
             *) flags+=" $f" ;;
         esac
     done
+    case $src in libgcc34:*)
+        name+=_${src#libgcc34:}
+        libgcc34 "${src#libgcc34:}" "c/$name" sh4a
+        echo "$name c/$name.o $addr$sections" >> cplace.txt
+        continue ;;
+    esac
     src=${src//\$OPENQNX/$OPENQNX}
     src=${src//\$QNX_SLOG/$QNX_SLOG}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac

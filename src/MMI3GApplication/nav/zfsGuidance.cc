@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 */
+#include "ISpeechOutput.h"
 #include "rgTrace.h"
 
 extern "C" void *memset(void *s, int c, unsigned int n);
@@ -109,6 +110,21 @@ void rememberDistance(unsigned int flags, SManeuverState *state, int distance, i
         state->m_distance = distance;
 }
 
+extern signed char speechPending __asm__("d_09cb3f5c");
+
+struct SSpeechBuffer {
+    char m_data[528];
+};
+
+void initSpeechBuffer(SSpeechBuffer *buf) __asm__("FUN_082d2d9c");
+int buildAnnouncement(SSpeechBuffer *buf, int mode, int announcement, int arg) __asm__("FUN_082a56c8");
+void startSpeech() __asm__("FUN_082a4740");
+int finishSpeechBuffer(SSpeechBuffer *buf) __asm__("FUN_082d3110");
+int getSpeechDelay() __asm__("FUN_082b5a98");
+int getCurrentTime() __asm__("FUN_082ad058");
+void continueOutput(int delay) __asm__("FUN_082a603c");
+void sayAnnouncement(int announcement, int option) __asm__("FUN_082a6ab8");
+
 void selectLane(SAnnouncementPlan *plan, const SManeuverState *state)
 {
     short lane = state->m_lane + 1;
@@ -119,4 +135,22 @@ void selectLane(SAnnouncementPlan *plan, const SManeuverState *state)
         plan->m_lane = count;
     else
         plan->m_lane = lane;
+}
+
+void sayAnnouncement(int announcement, int option)
+{
+    SSpeechBuffer buf;
+    initSpeechBuffer(&buf);
+    speechOutput->stop();
+    buildAnnouncement(&buf, 1, announcement, 0);
+    startSpeech();
+    finishSpeechBuffer(&buf);
+    int delay = getSpeechDelay();
+    if (delay > 0)
+        speechOutput->finishAt(getCurrentTime() + delay / 10);
+    if (option)
+        speechOutput->setLast(1);
+    speechOutput->setPhrase(announcementPhrase());
+    continueOutput(556);
+    speechPending = 0;
 }

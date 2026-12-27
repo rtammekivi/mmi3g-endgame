@@ -107,8 +107,6 @@ public:
 private:
     enum { DetailAmount = 11 };
 
-    void select(CLwtEntryDetail *detail) { m_selected[m_amount++] = detail; }
-
     CLwtEntryDetail *m_selected[DetailAmount];
     unsigned short m_amount;
     CLwtEntryDetail *m_details[DetailAmount];
@@ -160,4 +158,61 @@ int CLwtDetailsWriter::print(const CLwtDetailParts *parts, char *target, unsigne
         part = getNextPart(part);
     }
     return written;
+}
+
+void CLwtDetailsWriter::select(unsigned flags, const int *vehicle)
+{
+    m_amount = 0;
+    if (flags >> 12 & 1) {
+        m_selected[m_amount] = m_times;
+        m_amount++;
+    }
+    if (flags & 1) {
+        m_selected[m_amount] = m_type;
+        m_amount++;
+    }
+    if (flags >> 1 & 1 || flags >> 2 & 1) {
+        if (vehicle[0] || vehicle[1]) {
+            m_position.setPosition(*(const SLwtDetailPosition *)vehicle);
+        } else {
+            SLwtDetailPosition position;
+            int identifier = vehicle[1];
+            unsigned state = getCurrentPosition(&identifier, &position, g_creator);
+            m_position.setPosition(state >> 1 & 1 ? position : g_noPosition);
+        }
+        m_selected[m_amount] = &m_position;
+        m_amount++;
+    }
+    if (flags >> 11 & 1) {
+        m_selected[m_amount] = m_address;
+        m_amount++;
+    }
+    if (flags >> 13 & 1) {
+        m_selected[m_amount] = m_pair;
+        m_amount++;
+    }
+    if (flags >> 14 & 1) {
+        m_selected[m_amount] = m_name;
+        m_amount++;
+    }
+    if (flags >> 3 & 1) {
+        m_selected[m_amount] = m_flag;
+        m_amount++;
+    }
+    if (flags >> 7 & 1) {
+        m_selected[m_amount] = m_ways;
+        m_amount++;
+    }
+    if (flags >> 10 & 1) {
+        m_selected[m_amount] = m_mark;
+        m_amount++;
+    }
+    if (flags >> 9 & 1) {
+        m_selected[m_amount] = m_area;
+        m_amount++;
+    }
+    if (flags >> 8 & 1) {
+        m_selected[m_amount] = m_identifier;
+        m_amount++;
+    }
 }

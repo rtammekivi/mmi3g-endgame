@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops */
 /* asmtree-syms: _ZTV10CIOSObject=0x0808b094 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD0Ev=0x08045038 _ZN10CIOSObjectD1Ev=0x08045088 _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV6TList2=0x0808b118 _ZN6TList2D1Ev=0x08045018 _ZN6TList2D0Ev=0x08045118 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ev=0x08048910 _ZN6TList2C1EP10CIOSObjectRKiS3_=0x08045358 */
 #include <stdlib.h>
 #include <string.h>
@@ -294,10 +295,7 @@ int TList2::add(int key, CIOSObject *obj, int arg)
         if (i < 0)
             return -1;
     }
-    TListEntry e;
-    e.key = key;
-    e.arg = arg;
-    e.obj = obj;
+    TListEntry e(key, arg, obj);
     memcpy(&mData[i], &e, sizeof(e));
     mCount++;
     return i;
@@ -360,14 +358,7 @@ int TList2::replace(int key, CIOSObject *obj, int arg)
 void TList2::removeAt(int i)
 {
     if (i < mCount - 1) {
-        TListEntry e;
-        register TListEntry *p __asm__("r1") = &mData[mCount - 1];
-        int k = p->key;
-        register int a __asm__("r0") = p->arg;
-        CIOSObject *o = p->obj;
-        e.key = k;
-        e.arg = a;
-        e.obj = o;
+        TListEntry e(mData[mCount - 1].key, mData[mCount - 1].arg, mData[mCount - 1].obj);
         memcpy(&mData[i], &e, sizeof(e));
         mData[mCount - 1].key = -3;
         mCount--;
@@ -379,12 +370,7 @@ void TList2::removeAt(int i)
 
 void TList2::setArg(int i, int arg)
 {
-    TListEntry e;
-    register int k __asm__("r0") = mData[i].key;
-    register int a __asm__("r2") = mData[i].arg;
-    e.key = k;
-    e.arg = a;
-    e.obj = (CIOSObject *)arg;
+    TListEntry e(mData[i].key, mData[i].arg, (CIOSObject *)arg);
     memcpy(&mData[i], &e, sizeof(e));
 }
 
@@ -423,4 +409,45 @@ void globalInit()
 void globalExit()
 {
     staticInit(0, 0xffff);
+}
+
+int TList2::remove(CIOSObject *obj, int arg)
+{
+    int n = 0;
+    for (int i = mCount - 1; i >= 0; i--) {
+        if (arg != -1) {
+            if (mData[i].obj == obj && mData[i].arg == arg) {
+                removeAt(i);
+                n++;
+            }
+        } else if (mData[i].obj == obj) {
+            removeAt(i);
+            n++;
+        }
+    }
+    return n;
+}
+
+int TList2::findKey(int key)
+{
+    int i;
+    for (i = 0; i < mCapacity; i++) {
+        if (mData[i].key == -3)
+            break;
+        if (mData[i].key == key)
+            return i;
+    }
+    return -4;
+}
+
+CIOSObject *TList2::objOfKey(int key)
+{
+    if (key < 0)
+        return mInvalid;
+    for (int i = 0; i < mCapacity; i++) {
+        TListEntry &e = mData[i];
+        if (e.key == key)
+            return e.obj;
+    }
+    return mInvalid;
 }

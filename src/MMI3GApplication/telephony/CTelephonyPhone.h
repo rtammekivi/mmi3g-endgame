@@ -426,8 +426,18 @@ public:
 
 struct CTelDeviceStatus {
     const int &getAttachState() const { return m_attachState; }
+    const int &getAttachState(int &validity) const
+    {
+        validity = m_linkState;
+        return m_attachState;
+    }
     const int &getPowerStatus() const { return m_powerStatus; }
     const int &getLockState() const { return m_lockState; }
+    const int &getLockState(int &validity) const
+    {
+        validity = m_lockStateValidity;
+        return m_lockState;
+    }
     const int &getLinkState() const { return m_linkState; }
 
     char m_0[0x78];

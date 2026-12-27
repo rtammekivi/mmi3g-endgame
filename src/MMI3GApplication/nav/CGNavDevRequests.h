@@ -243,17 +243,17 @@ class CGNavDevStartGuidance : public CGNavDevFunction {
 public:
     void setRouteHandle(unsigned short routeHandle) __asm__("FUN_08d7271c");
     int prepare() __asm__("FUN_08193974");
+    const CGNavDevRouteHandleValue &routeHandle() const { return m_routeHandle; }
+
+private:
+    int m_0[114];
+    CGNavDevRouteHandleValue m_routeHandle;
 };
 
 class CGNavDevStopGuidance : public CGNavDevFunction {
 public:
     int clear() __asm__("FUN_08c666fc");
     int prepare() __asm__("FUN_08c66730");
-};
-
-class CGNavDevImportTours : public CGNavDevFunction {
-public:
-    int prepare() __asm__("FUN_081a6f80");
 };
 
 class CGNavDevByteValue {
@@ -416,6 +416,130 @@ public:
 
 private:
     int m_0[5];
+};
+
+class CGNavDevDistanceValue {
+public:
+    short get() const { return value(); }
+
+private:
+    int value() const __asm__("FUN_0809d3e4");
+
+    int m_0[6];
+};
+
+class CGNavDevImportTours : public CGNavDevFunction {
+public:
+    int prepare() __asm__("FUN_081a6f80");
+    const CGNavDevNumberValue &routeHandle() const { return m_routeHandle; }
+    const CGNavDevTextValue &path() const { return m_path; }
+
+private:
+    int m_0[108];
+    CGNavDevNumberValue m_routeHandle;
+    CGNavDevTextValue m_path;
+};
+
+class CGNavDevManeuverDistanceStatus : public CGNavDevFunction {
+public:
+    const CGNavDevDistanceValue &distance() const { return m_distance; }
+    const CGNavDevSignedValue &hasBarGraph() const { return m_hasBarGraph; }
+    const CGNavDevByteValue &barGraph() const { return m_barGraph; }
+    const CGNavDevAngleValue &longDistance() const { return m_longDistance; }
+
+private:
+    int m_0[106];
+    CGNavDevDistanceValue m_distance;
+    CGNavDevSignedValue m_hasBarGraph;
+    CGNavDevByteValue m_barGraph;
+    CGNavDevAngleValue m_longDistance;
+};
+
+class CGNavDevTripDestination : public CGNavDevFunction {
+public:
+    const CGNavDevByteValue &id() const { return m_id; }
+    const CGNavDevAngleValue &flags() const { return m_flags; }
+    const CGNavDevByteValue &softId() const { return m_softId; }
+    const CGNavDevAngleValue &softFlags() const { return m_softFlags; }
+
+private:
+    int m_0[107];
+    CGNavDevByteValue m_id;
+    CGNavDevAngleValue m_flags;
+    CGNavDevByteValue m_softId;
+    CGNavDevAngleValue m_softFlags;
+};
+
+class CGNavDevTextStatus : public CGNavDevFunction {
+public:
+    const CGNavDevTextValue &text() const { return m_text; }
+
+private:
+    int m_0[106];
+    CGNavDevTextValue m_text;
+};
+
+class CGNavDevAnnouncementTime : public CGNavDevFunction {
+public:
+    const CGNavDevAngleValue &maneuverTime() const { return m_maneuverTime; }
+    const CGNavDevAngleValue &announcementTime() const { return m_announcementTime; }
+    const CGNavDevAngleValue &distance() const { return m_distance; }
+    const CGNavDevNumberValue &unit() const { return m_unit; }
+
+private:
+    int m_0[106];
+    CGNavDevAngleValue m_maneuverTime;
+    CGNavDevAngleValue m_announcementTime;
+    CGNavDevAngleValue m_distance;
+    CGNavDevNumberValue m_unit;
+};
+
+class CGNavDevDestinationDistance : public CGNavDevFunction {
+public:
+    const CGNavDevAngleValue &distance() const { return m_distance; }
+    const CGNavDevAngleValue &airDistance() const { return m_airDistance; }
+    const CGNavDevAngleValue &time() const { return m_time; }
+    const CGNavDevByteValue &direction() const { return m_direction; }
+
+private:
+    int m_0[112];
+    CGNavDevAngleValue m_distance;
+    CGNavDevAngleValue m_airDistance;
+    CGNavDevAngleValue m_time;
+    CGNavDevByteValue m_direction;
+};
+
+class CGNavDevUnfulfilledOptions : public CGNavDevFunction {
+public:
+    const CGNavDevShortValue &routeHandle() const { return m_routeHandle; }
+    const CGNavDevShortValue &options() const { return m_options; }
+
+private:
+    int m_0[106];
+    CGNavDevShortValue m_routeHandle;
+    CGNavDevShortValue m_options;
+};
+
+class CGNavDevRouteSummary : public CGNavDevFunction {
+public:
+    const unsigned char &count() const { return m_count; }
+    int isValid(int record) { return getInt(m_valid, record); }
+    unsigned short status(int record) { return getShort(m_status, record); }
+
+private:
+    struct Column {
+        int m_0[8];
+    };
+
+    int getInt(const Column &column, int record) __asm__("FUN_08c626d8");
+    int getShort(const Column &column, int record) __asm__("FUN_08c624e0");
+
+    int m_0[108];
+    unsigned char m_432[2];
+    unsigned char m_count;
+    int m_436;
+    Column m_valid;
+    Column m_status;
 };
 
 class CGNavDevTrackpointModeStatus : public CGNavDevFunction {
@@ -634,6 +758,15 @@ private:
     CGNavDevStreamValue m_announcement;
 };
 
+class CGNavDevManeuverIcon : public CGNavDevFunction {
+public:
+    const CGNavDevStreamValue &icon() const { return m_icon; }
+
+private:
+    int m_0[112];
+    CGNavDevStreamValue m_icon;
+};
+
 class CGNavDevManeuverPosition : public CGNavDevFunction {
 public:
     const CGNavDevShortValue &maneuverId() const { return m_maneuverId; }
@@ -771,6 +904,18 @@ public:
     CGNavDevStartGuidance *startGuidance() __asm__("FUN_081a8e14");
     CGNavDevStopGuidance *stopGuidance() __asm__("FUN_081a8e2c");
     CGNavDevImportTours *importTours() __asm__("FUN_081a95dc");
+    CGNavDevManeuverDistanceStatus *maneuverDistance() __asm__("FUN_081a8e8c");
+    CGNavDevTripDestination *tripDestination() __asm__("FUN_081a8dfc");
+    CGNavDevTextStatus *currentStreet() __asm__("FUN_081a8ebc");
+    CGNavDevTextStatus *turnToStreet() __asm__("FUN_081a8eec");
+    CGNavDevTextStatus *nextTurnToStreet() __asm__("FUN_081a8f04");
+    CGNavDevTextStatus *rerouteInformation() __asm__("FUN_081a90fc");
+    CGNavDevAnnouncementStatus *maneuverList() __asm__("FUN_081a966c");
+    CGNavDevManeuverIcon *maneuverIcon() __asm__("FUN_081a8f4c");
+    CGNavDevAnnouncementTime *announcementTime() __asm__("FUN_081a8f64");
+    CGNavDevDestinationDistance *destinationDistance() __asm__("FUN_081a8d94");
+    CGNavDevUnfulfilledOptions *unfulfilledOptions() __asm__("FUN_081a9534");
+    CGNavDevRouteSummary *routeSummary() __asm__("FUN_081a8d44");
 
 private:
     int m_4[15];
@@ -1065,8 +1210,29 @@ private:
 
 void extractSectionInfo(const CNavSectionInfo &info, const CGNavDevByteList &infoIds, CGRouteSegment &segment) __asm__("FUN_08d8c320");
 
+class CNavManeuverElements;
+class CNavSignposts;
+struct CGNavDevLaneInfos;
+
+class CGNavDevGuidanceRequests {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual int signpost(unsigned short &messageId, CNavSignposts &signposts) const;
+    virtual int laneDescription(unsigned char &descriptionId, unsigned char &maneuverId, CGNavDevLaneInfos &infos) const;
+
+private:
+    int m_4[46];
+};
+
 class CGNavDevRequests {
 public:
+    int nextManeuver(unsigned char &direction, unsigned char &angle, CNavManeuverElements &elements) const __asm__("FUN_08e2c060");
+    int nextManeuverEx(unsigned char &direction, unsigned char &angle, CNavManeuverElements &elements) const __asm__("FUN_08e2c110");
+    int changedTrip(int request, int &routeHandle, int isComplete) const __asm__("FUN_08e2be84");
+    int changedTour(CGSegmentId &segmentId) const __asm__("FUN_08e2bfc4");
+    int deletedTours(CGNavDevTextList &paths) const __asm__("FUN_08e2cc08");
     void newTrip(const CNavTripDefinition &definition, int options, const CNavTripStart &start) __asm__("FUN_08e2bc38");
     int routeChange(int &routeHandle, CGSegmentId &segmentId, int &changes) const __asm__("FUN_08e2bef8");
     int testTrip(int &command, CGNavDevTestTrip &trip) const __asm__("FUN_08e2c1c0");
@@ -1082,7 +1248,7 @@ public:
     void setTourVisibility(const CGSegmentId &segmentId, const int &visibility) __asm__("FUN_08e2bd08");
 
 private:
-    int m_0[94];
+    int m_0[47];
 };
 
 class CGNavDevCtrl;
@@ -1104,6 +1270,7 @@ public:
     CGNavDevListRequests &lists() { return m_lists; }
     CGNavDevPositionRequests &position() { return m_position; }
     CGNavDevRequests &requests() { return m_requests; }
+    CGNavDevGuidanceRequests &guidance() { return m_guidance; }
     CGNavDevDatabaseRequests &database() { return m_database; }
     CGNavDevTrackpointRequests &trackpoints() { return m_trackpoints; }
     CGNavDevTrailRequests &trails() { return m_trails; }
@@ -1114,6 +1281,7 @@ private:
     CGNavDevListRequests m_lists;
     CGNavDevPositionRequests m_position;
     CGNavDevRequests m_requests;
+    CGNavDevGuidanceRequests m_guidance;
     CGNavDevDatabaseRequests m_database;
     CGNavDevTrackpointRequests m_trackpoints;
     CGNavDevTrailRequests m_trails;

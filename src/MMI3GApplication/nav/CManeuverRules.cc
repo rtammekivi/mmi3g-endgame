@@ -32,15 +32,28 @@ public:
     virtual ~CManeuverRules();
 
     int key(int rule) __asm__("FUN_08295e1c");
+    int check(int rule, CRGRouteList *list, int index) __asm__("FUN_08295fec");
     int isFound(int rule) __asm__("FUN_082960a0");
     int isPassed(CRGRouteList *list, int index) __asm__("FUN_082960dc");
 
     CManeuverRuleSet m_rules;
+
+private:
+    int call(const RuleTest &test, CRGRouteList *list, int index);
 };
+
+struct SRuleTestParts {
+    int m_function;
+    int m_delta;
+};
+
+typedef int (*RuleFunction)(char *rules, CRGRouteList *list, int index);
 
 extern const RuleTest firstRule __asm__("d_0945c520");
 extern const RuleTest secondRule __asm__("d_0945c528");
 extern const RuleTest thirdRule __asm__("d_0945c530");
+
+int distanceTo(CRGRouteList *list, int index) __asm__("FUN_0829899c");
 
 CManeuverRule::CManeuverRule() : m_index(-1), m_distance(-1), m_test(0)
 {
@@ -51,6 +64,28 @@ CManeuverRules::CManeuverRules()
     m_rules.at(key(0))->m_test = firstRule;
     m_rules.at(key(1))->m_test = secondRule;
     m_rules.at(key(2))->m_test = thirdRule;
+}
+
+inline int CManeuverRules::call(const RuleTest &test, CRGRouteList *list, int index)
+{
+    const SRuleTestParts parts = *(const SRuleTestParts *)&test;
+    return ((parts.m_function & 1)
+                ? *(RuleFunction *)(*(int *)((char *)this + parts.m_delta) + parts.m_function - 1)
+                : (RuleFunction)parts.m_function)((char *)this + parts.m_delta, list, index);
+}
+
+int CManeuverRules::check(int rule, CRGRouteList *list, int index)
+{
+    int isPassed = 0;
+    if (rule <= 2) {
+        int position = key(rule);
+        if (call(m_rules.at(position)->m_test, list, index)) {
+            m_rules.at(position)->m_index = index;
+            m_rules.at(position)->m_distance = distanceTo(list, index);
+            isPassed = 1;
+        }
+    }
+    return isPassed;
 }
 
 int CManeuverRules::isFound(int rule)

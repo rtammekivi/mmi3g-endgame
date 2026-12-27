@@ -1,7 +1,7 @@
 # libscp_core
 
-`make libscp_core hnav` is byte identical: C objects in `src/libscp_core` (and libparsercreator's `gcflexer.c`), the rest
-generated from the firmware file.
+`make libscp_core hnav` is byte identical: C objects in `src/libscp_core` (and libparsercreator's `gcflexer.c`), only data
+tables are generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libparsercreator.so libtools.so libm.so.2 libasound.so.2
   libsocket.so.2 libgcc.a libc.so.2 crtend crtn`, ld 2.16.1 `-z now -z nocombreloc`, version script exporting the
@@ -195,41 +195,10 @@ generated from the firmware file.
 - An inlined helper's own `ret` that also stores its zero (`*g = r8` after `free`) starts as `int ret = 0;` in the helper,
   with no `ret = 0;` in the success arm (`sSharedLock_DeInit` in `SSSConfigMgr_Free`); an early `return 2;` for two
   guards is two `if (...) return 2;` statements, `||` puts the return block between them.
-## Parked
-
-  comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
-  sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
-  *len = 0;` at the end is a `clrt; movt r0` zero. With `sConfigMgr_GetValueString` and the split written as an
-  inlined helper 44 of 82 halfwords differ: the original reads the character straight into `r0` and lays the blocks
-  out end, match, next; explicit flags, a `char` local and direct `*p` tests did not get there.
-- Eleventh pass parked drafts (ret/param register swaps unless noted): `Monitor_GetTcpData`, `Queue_Add`, `ISCore_CheckDefVerNum`, `ISCore_GetDefVerNum` (ISCore `ret`/param register swap), `SasMsg_Event`, `GCFRouter_RemoveChannel`, `Rmss_RmClose`, `PosixQ_Open`, `SAM_StopWorkers`, `Config_StoreEntry`, `SCFService_EvalError`.
-- Eleventh pass matched: `Tracer_DeleteTraceObject`, `sSAM_StopInternal`, `SSSConfigMgr_RequestEx`, ConfigSvc LoadFile and StoreFile callbacks, `sSSS_GetValueArray`.
-- Patterns: a switch over `{0, 5, 9}` gives the `movt` bit test; `default:` written last restores the original block order; `7 - (rc == 9)` compiles to `subc`; a pointer field plus `GCFRouter_DeInit(&sam->router)` models an embedded router; shared strings inside a C object's span are named hidden globals, not `d_<addr>` labels.
-- Twelfth pass parked drafts (compiled, one difference each):
-- Twelfth pass matched: `monitorsvc` GCFGetStrValue, `sRmss_Detach`, `StarRec_RmssSub_RmUnblock`, `StarRec_RmssSub_DeInit`, `sSCFService_DeleteFile`, `sGCFChannel_SendMsg2Router`.
-- Twelfth pass patterns: a `q = p` copy inside a test reproduces the original's bf.s-slot copy; `path = NULL` after a free keeps the zero register shared; a string shared by several C objects goes in as one array in memory order (`monitorFile` in `monitorsvc_cmp.c`, hidden global); `extern const char k[] __asm__ ("d_<addr>") __attribute__ ((visibility ("hidden")))` for strings outside any C span; a `sed /^object x/i` insert also matches longer names with the same prefix (check for a duplicate link line).
-- Read, not drafted: the smaller entries `FUN_000289a0`, `FUN_00048764`, `FUN_0002c9f0`, `FUN_0004dc0c`, `FUN_0003ef80`, `FUN_0004ceb4`, `FUN_0001c9fc`.
-- Thirteenth pass parked drafts (compiled):
-- Thirteenth pass matched: `sSCFService_EvaluateSCFError`, `sMonitorSvc_CBStart`.
-- Thirteenth pass matched (continued): `sMQueue_Close`, `GCFChannel_SendCtrlRegf`, `GCFChannel_SendCtrlRack`. A string used by several C objects whose first user sits in the middle of its span (`gcfchannel_tools.c` file literal, `";"`) is a named hidden global between `static const char[] aligned(4)` arrays of that object, in memory order; the other objects declare it `extern`. A single-unit diff must mask only pc-relative pool loads: a wrong field offset (`mov.l @(60,r8)` against `@(56,r8)`) passes a diff that masks every `mov.l`.
-- `CDispatcher_GetSvcCompHandle` (`0x14fb4`): shape read from the listing: `return 2` for a null `d`/`name`/`handle`, `*handle = NULL`, an inlined name splitter (`ret = 0; ok = 1;` null check of `name` giving 2, `*idx = 1; n = strlen(name); *len = n; sep = strrchr(name, '_');`, digits checked by `if (*p == 0) ok = 0; else do { if (*p < '0') ok = 0; else if (*p > '9') ok = 0; else p++; } while ((*p != 0) & (ok != 0));`, then `strtoi(sep + 1, strlen(sep + 1), idx) != 1` giving 4, `*len = n - strlen(sep)`, `*idx == 0` giving 2) whose non-zero result returns 4, then `while ((s != NULL) & (found != 1))` over `d->services` (`@16`, next `@36`) and `s->comps` (`@12`) with `strncmp(c->desc->name, name, len) == 0 && strlen(c->desc->name) == len`, `idx > c->count` returning 2, `*handle = c->insts[idx - 1]; found = 1;`, and the not-found error returning 4. Draft is 172/212 halfwords off: the original has `idx` at `@0` and `len` at `@4` (ours the reverse for either declaration order), `d`, `found`, the `idx` pointer and the splitter's result in frame slots 8/12/16/20 with `name` in r11 and `handle` in r13, ours spills `handle` and keeps the result in a register.
-
-
-## Fourteenth pass (high)
-
-Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (0x34930).
-
-
-Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
-
-## Sixteenth pass A
-
-
-## Sixteenth pass B
-
-
-## Round three
-
+- A switch over `{0, 5, 9}` gives the `movt` bit test; `default:` written last restores the original block order; `7 - (rc == 9)` compiles to `subc`; a pointer field plus `GCFRouter_DeInit(&sam->router)` models an embedded router; shared strings inside a C object's span are named hidden globals, not `d_<addr>` labels.
+- A `q = p` copy inside a test reproduces the original's bf.s-slot copy; `path = NULL` after a free keeps the zero register shared; a string shared by several C objects goes in as one array in memory order (`monitorFile` in `monitorsvc_cmp.c`, hidden global); `extern const char k[] __asm__ ("d_<addr>") __attribute__ ((visibility ("hidden")))` for strings outside any C span; a `sed /^object x/i` insert also matches longer names with the same prefix (check for a duplicate link line).
+- A string used by several C objects whose first user sits in the middle of its span (`gcfchannel_tools.c` file literal, `";"`) is a named hidden global between `static const char[] aligned(4)` arrays of that object, in memory order; the other objects declare it `extern`. A single-unit diff must mask only pc-relative pool loads: a wrong field offset (`mov.l @(60,r8)` against `@(56,r8)`) passes a diff that masks every `mov.l`.
+- A shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
 - A `switch` whose constant cases share one store block that sits behind the second case (`a`, `b`, store, then `t`, `n`, `v`
   jumping back to it) has the pointer increment and the flag reset inside every case (`*p++ = 7; esc = 0; break;`), not behind
   the `switch`: the longer common tail is merged from the first pair on, a join behind the `switch` leaves the store in the

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN15CGRouteSettingsC1ERKS_=0x09340f3c _ZN15CGRouteSettingsC1Ev=0x09341720 _ZN15CGRouteSettingsD1Ev=0x09341474 _ZN12CGRouteEntryC1Ev=0x09341df8 _ZN19CGRouteSegmentEntryC1Ev=0x08d31374 _ZN19CGRouteSegmentEntryC1Eiii=0x08d3138c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN15CGRouteSettingsC1ERKS_=0x09340f3c _ZN15CGRouteSettingsC1Ev=0x09341720 _ZN15CGRouteSettingsD1Ev=0x09341474 _ZN12CGRouteEntryC1Ev=0x09341df8 _ZN19CGRouteSegmentEntryC1Ev=0x08d31374 _ZN19CGRouteSegmentEntryC1Eiii=0x08d3138c _ZN19CGRouteTrafficRangeC1Ev=0x08d313d4 */
 #include "CGRouteData.h"
 #include "CHBTrace.h"
 
@@ -7,6 +7,7 @@ extern const CHBTraceInfo traceProcess __asm__("d_09d8aacc");
 extern const CHBTraceInfo traceContainerReceived __asm__("d_09d8aac0");
 extern const CHBTraceInfo traceLogRouteData __asm__("d_09d8aa90");
 extern const CHBTraceInfo traceTrailMarkers __asm__("d_09d8aae4");
+extern const CHBTraceInfo traceBlockageMarkers __asm__("d_09d8aaf0");
 extern const char s_clientCreated[] __asm__("s_09a12448");
 extern const char s_layersUpdated[] __asm__("s_09a12474");
 extern const char s_loadContainers[] __asm__("s_09a124a0");
@@ -19,6 +20,11 @@ extern const char s_noAccessor[] __asm__("s_09a12574");
 extern const char s_newRoute[] __asm__("s_09a125a4");
 extern const char s_notifyRoute[] __asm__("s_09a125bc");
 extern const char s_removeAccessor[] __asm__("s_09a125d8");
+extern const char s_blockageMarkers[] __asm__("s_09a11f5c");
+extern const char s_blockage[] __asm__("s_09a11f80");
+extern const char s_blockageInvalid[] __asm__("s_09a11fac");
+extern const char s_blockageStart[] __asm__("s_09a11fe0");
+extern const char s_blockageEnd[] __asm__("s_09a12020");
 extern const char s_trailInvalid[] __asm__("s_09a1224c");
 extern const char s_trailMarker[] __asm__("s_09a12284");
 extern const char s_trailCount[] __asm__("s_09a122c8");
@@ -68,6 +74,41 @@ void CGRouteData::logRouteData()
     CHBTrace trace(&traceLogRouteData);
     if (trace.isEnabled(8))
         reportRouteData();
+}
+
+void CGRouteData::collectBlockageMarkers()
+{
+    CHBTrace trace(&traceBlockageMarkers);
+    int count = m_traffic.count();
+    trace.info(s_blockageMarkers, count);
+    for (int i = 0; i < count; i++) {
+        CGRouteEntry *entry = m_traffic.entryAt(i).m_entry;
+        trace.info(s_blockage, i, entry->m_id, entry->m_segment, entry->m_length);
+        if (!entry->isReady()) {
+            trace.error(s_blockageInvalid, i, entry->m_accessor != 0);
+        } else {
+            unsigned char kind;
+            unsigned char subKind;
+            CGRouteTrafficRange marker;
+            int index;
+            CGRoutePoint point;
+            int count;
+            entry->m_accessor->start(index, point);
+            marker.m_x = point.m_x;
+            marker.m_y = point.m_y;
+            marker.m_kind = 0;
+            trace.info(s_blockageStart, marker.m_x, marker.m_y, i, 0);
+            m_traffic.entryAt(i).m_settings.assign(entry->m_settings);
+            m_traffic.entryAt(i).m_range = marker;
+            entry->m_accessor->destination(count, index, point, kind, subKind);
+            marker.m_x = point.m_x;
+            marker.m_y = point.m_y;
+            marker.m_kind = 1;
+            trace.info(s_blockageEnd, marker.m_x, marker.m_y, i, 1);
+            m_traffic.entryAt(i).m_settings.assign(entry->m_settings);
+            m_traffic.entryAt(i).m_range = marker;
+        }
+    }
 }
 
 void CGRouteData::resetSettings()

@@ -49,6 +49,13 @@ extern const char sFailedToSendMessageRcI[] __asm__("s_09971d18");
 extern const char sMmeMostDevSendMessageToDSP1[] __asm__("s_09971d38");
 extern const char sMmeMostDevSendMessageToDSP2[] __asm__("s_09971d60");
 extern const char sMmeMostDevSendMessageToDSPSentSuccessfully[] __asm__("s_09971d88");
+extern const CHBTraceInfo traceProcessMessage __asm__("d_09d7cd60");
+extern const char sMessageFromDSPLength[] __asm__("s_09971a04");
+extern const char sProcessEvent1[] __asm__("s_09971a2c");
+extern const char sProcessEvent2[] __asm__("s_09971a50");
+extern const char sInAnswer[] __asm__("s_09971a74");
+extern const char sInvalidFBlockID[] __asm__("s_09971a8c");
+extern const char sNoLogDev[] __asm__("s_09971abc");
 
 CDTCPBuffer CGDSPSinkDTCPExchange::payload(const CGMmeDSPMessage &message)
 {
@@ -400,6 +407,35 @@ void CGDSPSinkDTCPExchange::processDSPMessage(const CGMmeDSPMessage &message)
         trace.warning(sDspUnimplementedFunctionId03x, message.m_functionId);
         break;
     }
+}
+
+void CGDSPSinkDTCPExchange::processMessage(const CDSPMessageNotification &event)
+{
+    CHBTrace trace(&traceProcessMessage);
+    char text[128] = {0};
+    char byte[4] = {0};
+    const CGMmeDSPMessage *message = &event.m_message;
+    const unsigned char *bytes = message->m_bytes;
+    trace.info(sMessageFromDSPLength, (unsigned char)(message->m_words * 4));
+    unsigned char i;
+    for (i = 0; i < (unsigned char)(message->m_words * 4); i++) {
+        sprintf(byte, s02hX, bytes[i]);
+        strcat(text, byte);
+        if ((i & 31) == 31) {
+            trace.info(sProcessEvent1, text);
+            text[0] = 0;
+        }
+    }
+    if (i & 31)
+        trace.info(sProcessEvent2, text);
+    if (m_sink) {
+        if (m_sink->m_fblockId == message->m_fblockId || m_source->m_fblockId == message->m_fblockId) {
+            trace.info(sInAnswer);
+            processDSPMessage(*message);
+        } else
+            trace.error(sInvalidFBlockID, message->m_fblockId);
+    } else
+        trace.error(sNoLogDev, message->m_fblockId);
 }
 
 void CGDSPSinkDTCPExchange::sendMessage(const CGMmeDSPMessage &message)

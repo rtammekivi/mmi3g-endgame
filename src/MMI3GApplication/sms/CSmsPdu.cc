@@ -1,7 +1,12 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/sms -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN11CSmsAddressC1Ev=0x08f7cf3c _ZN14CSmsDeliverPduC1EP7CSmsPdu=0x08f7a2e4 _ZN13CSmsSubmitPduC1EP7CSmsPdu=0x08f79c48 _ZN19CSmsStatusReportPduC1EP7CSmsPdu=0x08f79558 _ZN7CSmsPduC1EP15CSmsPduSettings=0x08f77a7c _ZTV11CSmsAddress=0x09935580 _ZTV7CSmsPdu=0x09934d54 memcpy=0x08049910 */
+/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN11CSmsAddressC1Ev=0x08f7cf3c _ZN14CSmsDeliverPduC1EP7CSmsPdu=0x08f7a2e4 _ZN13CSmsSubmitPduC1EP7CSmsPdu=0x08f79c48 _ZN19CSmsStatusReportPduC1EP7CSmsPdu=0x08f79558 _ZN7CSmsPduC1EP15CSmsPduSettings=0x08f77a7c _ZTV11CSmsAddress=0x09935580 _ZTV7CSmsPdu=0x09934d54 memcpy=0x08049910 _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
 #define CHBSTRING_UNSIGNED_AT
 #include "CSmsPdu.h"
+
+static inline bool isEqual(const unsigned &a, const unsigned &b)
+{
+    return a == b;
+}
 
 void *smsFill(void *target, int value, unsigned size) __asm__("FUN_0804b7cc");
 
@@ -208,5 +213,26 @@ int CSmsPdu::ports(CSmsPorts16 &ports)
         ports.m_originator = (*element << 8) | originatorLow;
         result = SmsOk;
     }
+    return result;
+}
+
+int CSmsPdu::decode(const int storage, const CHBString &hex)
+{
+    unsigned size = (unsigned)hex.length() >> 1;
+    unsigned char *octets = new unsigned char[size];
+    unsigned count = smsHexToOctets(size, octets, hex);
+    int result = SmsMalformed;
+    if (isEqual(count, size)) {
+        unsigned offset = m_serviceCentre.decodeServiceCentre(size, octets);
+        unsigned used = offset + 1;
+        if (used <= size) {
+            unsigned char first = octets[offset];
+            m_hasHeader = first >> 6 & 1;
+            result = CSmsPdu::setType(storage, smsMessageType(storage, first));
+            if (!result)
+                result = m_message->decode(first, count - used, octets + used);
+        }
+    }
+    delete[] octets;
     return result;
 }

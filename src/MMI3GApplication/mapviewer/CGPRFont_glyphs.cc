@@ -110,3 +110,47 @@ void CGPRFont::getBounds(unsigned code, CScreenRect &bounds) const
     int height = *data++;
     bounds = CScreenRect(CScreenPoint(left, top), CScreenSize(width, height));
 }
+
+bool CGPRFont::placeGlyph(CGPRFGlyph &glyph) const
+{
+    if (!m_isRotated)
+        hbAssertFailed(365, s_file);
+    int rotation = m_rotations[glyph.m_angle] & 63;
+    int index = findGlyph(glyph.m_code);
+    if (!m_glyphs)
+        return false;
+    const UInt8 *base = m_glyphs[rotation];
+    const UInt8 *entry = base + index * 4 + 4;
+    const CGPRFShort *data = reinterpret_cast<const CGPRFShort *>(base + readGlyphOffset(entry));
+    if (glyph.m_quadrant != (m_rotations[glyph.m_angle] & 192) >> 6)
+        hbAssertFailed(372, s_file);
+    int left = *data++;
+    int top = *data++;
+    glyph.m_width = *data++;
+    glyph.m_height = *data++;
+    data += 2;
+    glyph.m_data = reinterpret_cast<const char *>(data);
+    switch (glyph.m_quadrant) {
+    case 0: {
+        const CScreenPoint &origin = glyph.m_origin;
+        glyph.m_position = CScreenPoint(origin.m_x + left, origin.m_y - top - glyph.m_height + 1);
+        break;
+    }
+    case 1: {
+        const CScreenPoint &origin = glyph.m_origin;
+        glyph.m_position = CScreenPoint(origin.m_x - top - glyph.m_height + 1, origin.m_y - left - glyph.m_width + 1);
+        break;
+    }
+    case 2: {
+        const CScreenPoint &origin = glyph.m_origin;
+        glyph.m_position = CScreenPoint(origin.m_x - left - glyph.m_width + 1, origin.m_y + top);
+        break;
+    }
+    case 3: {
+        const CScreenPoint &origin = glyph.m_origin;
+        glyph.m_position = CScreenPoint(origin.m_x + top, origin.m_y + left);
+        break;
+    }
+    }
+    return true;
+}

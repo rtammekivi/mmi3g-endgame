@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
-/* asmtree-syms: _ZN7CGColorC2Ehhhh=0x08cf937c _ZN7CGColorC1Ehhhh=0x08cf93ae glColor4x=0x0804cf34 __fpscr_values=0x09a61230 */
+/* asmtree-syms: _ZN7CGColorC1Ehhhh=0x08cf937c _ZN7CGColorC2Ehhhh=0x08cf93ae glColor4x=0x0804cf34 __fpscr_values=0x09a61230 */
 #include "CGColor.h"
 
 extern "C" void glColor4x(int red, int green, int blue, int alpha);
@@ -45,4 +45,13 @@ void CGColor::select() const
     unsigned green = (m_green << 16) / 255u;
     unsigned red = (m_red << 16) / 255u;
     glColor4x(red, green, blue, alpha);
+}
+
+CGColor CGColor::scale(float factor) const
+{
+    return CGColor(
+        static_cast<UInt8>(m_red * factor),
+        static_cast<UInt8>(m_green * factor),
+        static_cast<UInt8>(m_blue * factor),
+        static_cast<UInt8>(m_alpha * factor));
 }

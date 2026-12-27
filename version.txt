@@ -1,3 +1,0 @@
-release=endgame
-ifs-root=2003
-efs-system=2003

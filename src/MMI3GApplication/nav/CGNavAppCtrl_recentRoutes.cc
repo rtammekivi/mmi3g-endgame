@@ -26,6 +26,11 @@ extern const char s_detailLD[] __asm__("s_093f11b0");
 extern const char s_guidableLD[] __asm__("s_093f11c4");
 extern const char s_state[] __asm__("s_093f11dc");
 extern const char s_routeInfo[] __asm__("s_093f11f0");
+extern const char s_sendDMRecentRoutesGetAllResult[] __asm__("s_093f0e8c");
+extern const char s_receivedDMRecentRoutesReplaceAll[] __asm__("s_093f0ee0");
+extern const char s_routeId[] __asm__("s_093f0ed4");
+extern const char s_warningIgnoredDMRecentRoutesReplaceAll[] __asm__("s_093f0f18");
+extern const char s_sendingErrorDMRecentRoutesReplaceAll[] __asm__("s_093f0f44");
 extern const CHBTraceInfo traceInterfaceSGNavAppRGIN __asm__("d_09a6ce44");
 extern const CHBTraceInfo traceInterfaceSGNavAppDMIN __asm__("d_09a6ceec");
 extern const CHBTraceInfo traceInterfaceSGNavAppDMOUT __asm__("d_09a6cee0");
@@ -175,4 +180,58 @@ void CGNavAppCtrl::setRIC_Routes(const CGNavAppRouteList &routes)
         }
     }
     m_stub.setRIC_Routes(routes);
+}
+
+void CGNavAppCtrl::sendDM_RecentRoutes_GetAllResult(const int &resultCode, const CNavNumberedRoutes &routes)
+{
+    CHBTrace trace(&traceInterfaceSGNavAppDMOUT);
+    if (trace.isEnabled(64))
+        trace.debug(s_sendDMRecentRoutesGetAllResult, resultCode, routes.count());
+    if (trace.isEnabled(8)) {
+        for (int i = 0; i < routes.count(); i++) {
+            if (trace.isEnabled(64))
+                trace.debug(s_routeId, i, routes.at(i).id());
+            bool isShort = true;
+            if (trace.isEnabled(8)) {
+                isShort = false;
+                CNavStringList lines;
+                routes.at(i).route().getDescription(lines);
+                for (int j = 0; j < lines.count(); j++)
+                    trace.info(s_format, lines.at(j).c_str());
+            }
+            if (isShort && trace.isEnabled(64))
+                trace.debug(s_format, routes.at(i).route().toString().c_str());
+        }
+    }
+    m_stub.sendDM_RecentRoutes_GetAllResult(resultCode, routes);
+}
+
+void CGNavAppCtrl::requestDM_RecentRoutes_ReplaceAll(const CNavNumberedRoutes &routes)
+{
+    CHBTrace trace(&traceInterfaceSGNavAppDMIN);
+    if (trace.isEnabled(64))
+        trace.debug(s_receivedDMRecentRoutesReplaceAll, routes.count());
+    if (trace.isEnabled(8)) {
+        for (int i = 0; i < routes.count(); i++) {
+            if (trace.isEnabled(64))
+                trace.debug(s_routeId, i, routes.at(i).id());
+            bool isShort = true;
+            if (trace.isEnabled(8)) {
+                isShort = false;
+                CNavStringList lines;
+                routes.at(i).route().getDescription(lines);
+                for (int j = 0; j < lines.count(); j++)
+                    trace.info(s_format, lines.at(j).c_str());
+            }
+            if (isShort && trace.isEnabled(64))
+                trace.debug(s_format, routes.at(i).route().toString().c_str());
+        }
+    }
+    if (m_onOff->isReady()) {
+        m_recentRoutes->replaceAll(routes);
+    } else {
+        trace.warning(s_warningIgnoredDMRecentRoutesReplaceAll);
+        trace.warning(s_sendingErrorDMRecentRoutesReplaceAll);
+        m_stub.sendError(82);
+    }
 }

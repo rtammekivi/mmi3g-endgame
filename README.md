@@ -3,20 +3,29 @@
 Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 > [!WARNING]
-> Tested on one car so far: an Audi A5 B8 Coupé with the MMI 3G High (head unit 8R0 906 961) on
-> HNav_EU_K0257_6_D1. Don't install it on anything else for now. The 3G Basic build has only run in the emulator.
+> Only tested on the 3G High head units [listed below](#tested-head-units), all on HNav_EU_K0257_6_D1. Don't install it
+> on any other unit or firmware for now. The 3G Basic build has only run in the emulator.
 
 | Car | 3G Basic | 3G High | 3G+ |
 | --- | :---: | :---: | :---: |
 | **Latest firmware** | BNav_EU_K0260_1_D1 | HNav_EU_K0257_6_D1 | HN+_EU_AU3G_K0942_3 |
 | A4 B8 | ⏳ | ⏳ | ❌ |
 | A5 B8 | ⏳ | ✅ | ❌ |
-| A6 C6 | ⏳ | ⏳ | ❌ |
+| A6 C6 | ⏳ | ✅ | ❌ |
 | A8 D3 | ❌ | ⏳ | ❌ |
 | Q5 8R | ⏳ | ⏳ | ❌ |
 | Q7 4L | ⏳ | ⏳ | ❌ |
 
 ✅ tested, ⏳ untested, ❌ not supported.
+
+### Tested head units
+
+| Head unit | Tested |
+| --- | :---: |
+| A5 B8 Coupé (MU9307) | ✅ |
+| 4E0 035 666 J | ✅ |
+| 8T2 035 666 | ✅ |
+| 8T2 035 666 E | ✅ |
 
 ## Added features
 
@@ -28,18 +37,24 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 | Feature | 3G Basic (BNav) | 3G High (HNav) | |
 | --- | :---: | :---: | --- |
-| **Bluetooth audio (A2DP)** | SBC | SBC, AAC | Music from the phone with track info, play/pause/next/previous, and volume synced both ways. |
+| **Bluetooth audio (A2DP)** | SBC | SBC, AAC | Music from the phone with track info, play/pause/next/previous, seeking from the Control menu, and volume synced both ways. |
 | **Android Auto** | ❌ | ✅ | Plug an Android phone into the AMI socket (with an [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and it just starts. See [Android Auto](#android-auto). |
 | **Navigation maps off** | ❌ | ✅ | Keeps the stock navigation's map database from starting, for those who only navigate with Android Auto. The cluster arrows and the car GPS for the phone keep working. |
 | **adblink** | ❌ | ✅ | Shell and file transfer on the MMI through the phone on the USB, even while Android Auto runs on it. See [`DEBUGGING.md`](DEBUGGING.md). |
 | **Display off shortcut** | ✅ | ✅ | Hold the top-left soft key for 0.8 s on any screen; hold it again or press any application key to wake the display. Also a "Display off" entry in the radio's band list in the cluster. |
-| **MMI 3G endgame page** | ✅ | ✅ | In SETUP MMI: version and project page. The High also has the switches for Android Auto, navigation maps and Bluetooth AAC. |
+| **GPS time** | ✅ | ✅ | A third time source in SETUP > Time: the clock follows the GPS receiver, with a time zone and automatic summer time, as on the 3G+. |
+| **Volume pop-up** | ✅ | ✅ | The 3G+'s [volume pop-up](docs/images/volume-popup.png): turning the volume knob shows what is being adjusted and its level. A checkbox in SETUP MMI turns it off. |
+| **MMI 3G endgame page** | ✅ | ✅ | In SETUP MMI: version, project page and the volume pop-up switch. The High also has the switches for Android Auto, navigation maps and Bluetooth AAC. |
 | **Unattended update** | ✅ | ✅ | No more waiting around to press OK; the update runs through and restarts by itself. |
 
 ✅ included, ❌ not included. The 3G Basic build has only run in the emulator.
 
+If the phone shows no PIN confirmation when pairing it as a media player, pair it as a hands-free telephone first.
+Bluetooth audio then connects too, and the hands-free connection can be turned off again.
+
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
-`CLUSTER.md` for what the cluster can show, `NAV-MAPS.md` for the maps switch.
+`CLUSTER.md` for what the cluster can show, `NAV-MAPS.md` for the maps switch,
+`GPS-TIME.md` for the clock.
 
 ## Android Auto
 
@@ -99,3 +114,4 @@ What the phone gets from the car:
 - [`INSTALL.md`](INSTALL.md): installing a release
 - [`BUILD.md`](BUILD.md): building a card
 - [`DEBUGGING.md`](DEBUGGING.md): logs on the MMI and a shell on the car through the phone
+- [`research/RELATED-PROJECTS.md`](research/RELATED-PROJECTS.md): other projects for the MMI 3G and similar units

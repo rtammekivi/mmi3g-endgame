@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc48ec _ZN16CGdbTileGeometryC1EPK12CGdbTileData=0x092533f0 _ZN16CGdbTileGeometryD1Ev=0x09250d14 */
+/* asmtree-syms: memcpy=0x08049910 _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc48ec _ZN16CGdbTileGeometryC1EPK12CGdbTileData=0x092533f0 _ZN16CGdbTileGeometryD1Ev=0x09250d14 __sdivsi3_i4=0x08048e3c */
 #include "CGdb.h"
 #include "CGdbConvRouteRefIterator.h"
 #include "CGdbRouteMatcher.h"
@@ -329,4 +329,45 @@ int CGdbConvRouteRefIterator::calculateDirection(CGdb *gdb, int level, const CGd
     }
     CGdbLineRef::operator=(*current);
     return 1;
+}
+
+static inline int isEqual(int first, int second) { return first == second; }
+
+int getSegmentDistance(const int x, const int y, int x1, int y1, int x2, int y2)
+{
+    if (isEqual(x1, x2) & isEqual(y1, y2))
+        return absValue(x - x1) + absValue(y - y1);
+    if (absValue(x1 - x2) > absValue(y1 - y2)) {
+        int firstX = x1;
+        int firstY = y1;
+        int lastX = x2;
+        int lastY = y2;
+        if (x1 > x2) {
+            firstX = x2;
+            firstY = y2;
+            lastX = x1;
+            lastY = y1;
+        }
+        if (x <= firstX)
+            return absValue(x - firstX) + absValue(y - firstY);
+        if (x >= lastX)
+            return absValue(x - lastX) + absValue(y - lastY);
+        return absValue(y1 + (y2 - y1) * (x - x1) / (x2 - x1) - y);
+    } else {
+        int firstX = x1;
+        int firstY = y1;
+        int lastX = x2;
+        int lastY = y2;
+        if (y1 > y2) {
+            firstX = x2;
+            firstY = y2;
+            lastX = x1;
+            lastY = y1;
+        }
+        if (y <= firstY)
+            return absValue(x - firstX) + absValue(y - firstY);
+        if (y >= lastY)
+            return absValue(x - lastX) + absValue(y - lastY);
+        return absValue(x1 + (x2 - x1) * (y - y1) / (y2 - y1) - x);
+    }
 }

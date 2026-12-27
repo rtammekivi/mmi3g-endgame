@@ -88,6 +88,35 @@ unsigned decodeUtf8(const char *from, unsigned *to, unsigned size)
     return count;
 }
 
+unsigned decodeText(int isUtf8, char *text, unsigned size, unsigned *to, unsigned length, int isLatin)
+{
+    unsigned count = 0;
+    if (((to != 0) & (size != 0)) != 0) {
+        if (text) {
+            *to = 0;
+            if (isUtf8) {
+                count = decodeUtf8(text, to, size);
+            } else {
+                if (!isLatin)
+                    convertToLatin(text, 0);
+                unsigned i = 0;
+                unsigned *next = to;
+                do {
+                    *next++ = (unsigned char)text[i];
+                    if (!text[i])
+                        break;
+                    i++;
+                } while (i < size);
+                count = (unsigned short)i;
+                if (count >= size)
+                    count = size - 1;
+                to[size - 1] = 0;
+            }
+        }
+    }
+    return count;
+}
+
 unsigned short readObjectName(const CGMapTextTilePointer &tile, int object, CGMapTextBuffer *buffer, int isUtf8, int isShort, SGMapTextInfo *const info,
                               CGMapStyleDB *styles, int type)
 {

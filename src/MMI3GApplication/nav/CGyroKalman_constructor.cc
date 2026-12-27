@@ -19,7 +19,7 @@ CGyroKalman::CGyroKalman()
       m_initialWheelScale(0), m_1040(0), m_1044(0), m_1048(0), m_1052(0), m_1056(0), m_1060(0), m_1064(0), m_1068(0), m_1072(0), m_1076(0),
       m_angleNoise(0), m_1084(0), m_correctionCount(0), m_1092(1), m_1096(1), m_isStandstill(0), m_1104(), m_1128(0), m_standstillCount(0), m_isStanding(1), m_wheelGap(0), m_1144(0),
       m_1148(0), m_1150(0), m_1152(0), m_isOffsetForced(0), m_1160(0), m_gpsDistance(0), m_1168(0), m_1172(0),
-      m_1176(0), m_1180(0), m_1720(32767), m_1724(0), m_reportedAngle(0), m_1732(0), m_1736(), m_1748(0), m_1752(0),
+      m_1176(0), m_1180(0), m_1720(32767), m_1724(0), m_reportedAngle(0), m_1732(0), m_lastTelegram(), m_1748(0), m_1752(0),
       m_1754(0), m_1756(0), m_1760(0), m_flags(0), m_isBiasUsed(0), m_1796(0)
 {
     if (maximumIndex() != Size)

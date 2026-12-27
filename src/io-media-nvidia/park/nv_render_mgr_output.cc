@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c __fpscr_values=0x0837a6b4 */
 extern "C" int atexit(void (*f)(void));
 extern "C" void *_Znaj(unsigned int n);
@@ -19,7 +19,7 @@ void nv_trace_printf(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_
 
 static inline nv_trace *nv_trace_get(void)
 {
-    if (__builtin_expect(nv_trace_guard == 0, 0)) {
+    if (nv_trace_guard == 0) {
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
@@ -45,36 +45,45 @@ extern const char s_tmds[] __asm__("s_082b1560");
 extern const char s_lvds[] __asm__("s_082b157c");
 
 struct NvSize {
-    int w;
-    int h;
+    unsigned long w;
+    unsigned long h;
+};
+
+struct NvPoint {
+    int x;
+    int y;
 };
 
 struct NvRect {
-    int x;
-    int y;
+    NvPoint pos;
     NvSize size;
 };
+
+enum NvMonitor { MON0 = 0, MON1 = 1, MON2 = 2, MON3 = 3 };
+enum NvMode0 { M0_1 = 1 };
+enum NvMode16 { M16_3 = 3 };
+enum NvMode24 { M24_1 = 1 };
 
 struct NvOutCfg {
     int width;
     int height;
     float aspect;
     float refresh;
-    int monitor;
+    NvMonitor monitor;
     int direct;
     int edid_size;
     void *edid;
 };
 
 struct NvOutMode {
-    int x0;
+    NvMode0 x0;
     int width;
     int height;
     int refresh;
-    int x16;
+    NvMode16 x16;
     float aspect;
-    int x24;
-    int monitor;
+    NvMode24 x24;
+    NvMonitor monitor;
     int x32;
     int x36;
     int x40;
@@ -85,22 +94,21 @@ struct NvOutMode {
 
 struct NvOutInfo {
     int x0[5];
-    int id;
+    long id;
 };
 
 struct NvRenderCb {
     void *vt;
 };
 
-struct NvRenderIf;
-struct NvRenderIfVt {
-    int (*create)(NvRenderIf *o, const char *path, NvRenderCb *cb, bool windowed, NvSize size, NvOutInfo *out);
-    int (*release)(NvRenderIf *o);
-    void *s2[4];
-    int (*set_mode)(NvRenderIf *o, int *x8, NvOutMode *m);
-};
 struct NvRenderIf {
-    NvRenderIfVt *vt;
+    virtual int create(const char *path, NvRenderCb *cb, bool windowed, unsigned long w, unsigned long h, NvOutInfo *out) = 0;
+    virtual int release() = 0;
+    virtual void pad2() = 0;
+    virtual void pad3() = 0;
+    virtual void pad4() = 0;
+    virtual void pad5() = 0;
+    virtual int set_mode(int *x8, NvOutMode *m) = 0;
 };
 
 NvRenderIf *nv_iface_get1(void) __asm__("FUN_08096720");
@@ -111,67 +119,67 @@ struct CNvmRenderManagerBase {
 
 struct CNvmRenderManager : CNvmRenderManagerBase, NvRenderCb {
     int x8;
-    int id;
+    long id;
     NvRect rect;
     int SetOutput(NvOutCfg *c) __asm__("FUN_0810e620");
 };
 
 int CNvmRenderManager::SetOutput(NvOutCfg *c)
 {
-    if (!c->width || !c->height)
+    if (__builtin_expect(!c->width, 0))
         return 0x8000000f;
-    if (c->aspect == 0.0f || c->refresh == 0.0f)
+    if (__builtin_expect(!c->height, 0))
+        return 0x8000000f;
+    if (__builtin_expect(c->aspect == 0.0f, 0))
+        return 0x8000000f;
+    if (__builtin_expect(c->refresh == 0.0f, 0))
         return 0x8000000f;
     nv_trace_printf(nv_trace_get(), 3, s_width, c->width);
     nv_trace_printf(nv_trace_get(), 3, s_height, c->height);
     nv_trace_printf(nv_trace_get(), 3, s_aspect, (double)c->aspect);
     nv_trace_printf(nv_trace_get(), 3, s_refresh, (double)c->refresh);
-    switch (c->monitor) {
-    case 0:
+    if (c->monitor == 0)
         nv_trace_printf(nv_trace_get(), 3, s_crt);
-        break;
-    case 1:
+    else if (c->monitor == 1)
         nv_trace_printf(nv_trace_get(), 3, s_lvds);
-        break;
-    case 2:
+    else if (c->monitor == 2)
         nv_trace_printf(nv_trace_get(), 3, s_tmds);
-        break;
-    case 3:
+    else if (c->monitor == 3)
         nv_trace_printf(nv_trace_get(), 3, s_any);
-        break;
-    }
     nv_trace_printf(nv_trace_get(), 3, s_direct, c->direct);
     nv_trace_printf(nv_trace_get(), 3, s_edid, c->edid_size);
     NvRenderIf *o = nv_iface_get1();
-    NvRect r = {0, 0, {c->width, c->height}};
-    rect = r;
     NvOutInfo info;
-    if (__builtin_expect(o->vt->create(o, s_path, c->direct ? (NvRenderCb *)this : 0, c->direct == 0, rect.size, &info) < 0, 1))
+    NvRect *rp = &this->rect;
+    NvRect r;
+    unsigned long w = c->width, h = c->height;
+    r.pos.x = 0;
+    r.pos.y = 0;
+    rp->pos = r.pos;
+    r.size.w = w;
+    r.size.h = h;
+    rp->size = r.size;
+    int cr = o->create(s_path, c->direct ? this : 0, c->direct == 0, rp->size.w, rp->size.h, &info);
+    if ((unsigned)cr >> 31)
         return 0x8000000a;
-    id = info.id;
-    NvOutMode m = {1, c->width, c->height};
+    this->id = info.id;
+    NvOutMode m = {M0_1, c->width, c->height};
     m.refresh = (int)c->refresh;
-    m.x16 = 3;
+    m.x24 = M24_1;
+    m.x16 = M16_3;
     m.aspect = c->aspect;
-    m.x24 = 1;
-    switch (c->monitor) {
-    case 0:
-        m.monitor = 1;
-        break;
-    case 1:
-        m.monitor = 2;
-        break;
-    case 2:
-        m.monitor = 3;
-        break;
-    case 3:
-        m.monitor = 0;
-        break;
-    }
+    if (c->monitor == 1)
+        m.monitor = MON2;
+    else if (c->monitor == 2)
+        m.monitor = MON3;
+    else if (c->monitor == 0)
+        m.monitor = MON1;
+    else if (c->monitor == 3)
+        m.monitor = MON0;
     m.edid_size = c->edid_size;
     m.edid = c->edid;
-    if (o->vt->set_mode(o, &x8, &m) < 0) {
-        o->vt->release(o);
+    if (o->set_mode(&this->x8, &m) < 0) {
+        o->release();
         return 0x8000000a;
     }
     return 0;

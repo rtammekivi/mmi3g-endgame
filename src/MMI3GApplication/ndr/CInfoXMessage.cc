@@ -43,12 +43,38 @@ CInfoXMessage::CInfoXMessage(const CInfoXMessage &message)
     CInfoXMessage::operator=(message);
 }
 
+CInfoXOutput &operator<<(CInfoXOutput &stream, const CValue &value)
+{
+    unsigned size = value.size();
+    const void *data = value.data();
+    stream.transfer(data, size);
+    return stream;
+}
+
 CInfoXOutput &operator<<(CInfoXOutput &stream, const CInfoXMessage &message)
 {
     stream << message.id();
     stream << message.type();
     stream << message.index();
     stream << message.value();
+    return stream;
+}
+
+CInfoXInput &operator>>(CInfoXInput &stream, CValue &value)
+{
+    int type = 0;
+    stream >> type;
+    unsigned length = 0;
+    stream >> length;
+    value.resize(length);
+    void *buffer = value.buffer();
+    stream.transfer(buffer, length);
+    CValueData *data = const_cast<CValueData *>(value.data());
+    if (data) {
+        data->m_type = type;
+        data->m_length = length;
+    }
+    value.updateValue(length, value.buffer());
     return stream;
 }
 

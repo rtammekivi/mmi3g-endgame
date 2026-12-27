@@ -333,3 +333,134 @@ void sml_MD5Auth(struct sml_auth *a, char *dest)
     MD5Final(digest, &ctx);
     sml_b64Digest(dest, digest);
 }
+
+extern const char sml_colon[] __asm__("s_082e5f14");
+
+struct sml_cred2 {
+    char *type;
+    char *user;
+    char *pwd;
+    char *data;
+    short len;
+    char pad12[6];
+    char *out;
+    unsigned short outlen;
+    char pad1e[2];
+    char *format;
+};
+
+static __inline__ int sml_SetMd5Cred(struct sml_cred2 *c, char *nonce, unsigned short nlen)
+{
+    struct MD5Context ctx;
+    unsigned char digest[16];
+    char buf[28];
+
+    if (nonce == 0 || nlen == 0)
+        return 18;
+    if ((c->data == 0 && c->pwd == 0) ||
+        (c->data != 0 && (c->pwd != 0 || bt_os_strlen(c->data) > 25)))
+        return 18;
+    c->out = internStarRec_PAL_malloc(25);
+    if (c->out == 0)
+        return 12;
+    if (c->pwd != 0) {
+        sml_MD5Auth((struct sml_auth *)c, buf);
+        MD5Init(&ctx);
+        MD5Update(&ctx, (unsigned char *)buf, bt_os_strlen(buf));
+    } else {
+        MD5Init(&ctx);
+        MD5Update(&ctx, (unsigned char *)c->data, bt_os_strlen(c->data));
+    }
+    MD5Update(&ctx, (unsigned char *)sml_colon, 1);
+    MD5Update(&ctx, (unsigned char *)nonce, nlen);
+    MD5Final(digest, &ctx);
+    c->outlen = sml_b64Digest(c->out, digest);
+    c->format = (char *)sml_lit;
+    return 0;
+}
+
+typedef unsigned short __attribute__((may_alias)) sml_u16a;
+enum sml_size { SML_SIZE_MAX = 0x7fff } __attribute__((packed));
+enum sml_count { SML_COUNT_MAX = 0x7fff } __attribute__((packed));
+
+int sml_SetCredData(struct sml_cred2 *c, char *nonce, unsigned short nlen) __asm__("FUN_080d84d8");
+int sml_SetCredData(struct sml_cred2 *c, char *nonce, unsigned short nlen)
+{
+    int ret;
+
+    if (bt_os_strcmp(c->type, sml_authBasic) == 0) {
+        c->format = 0;
+        if (c->pwd == 0) {
+            ret = 18;
+        } else {
+            struct {
+                char pad00[8];
+                unsigned short len;
+                sml_u16a pos;
+                enum sml_size size;
+                char pad0e[2];
+                unsigned char *data;
+            } in;
+            struct {
+                char pad00[8];
+                unsigned short len;
+                sml_u16a pos;
+                unsigned short size;
+                char pad0e[2];
+                unsigned char *data;
+            } out;
+            struct sml_b64 sv;
+            unsigned short n, plen, ulen;
+
+            bt_memset(&sv, 0, 5);
+            plen = bt_os_strlen(c->pwd);
+            ulen = bt_os_strlen(c->user);
+            n = ((ulen + plen) * 4 + 4) / 3 + 4;
+            c->out = internStarRec_PAL_malloc(n);
+            if (c->out == 0) {
+                ret = 12;
+            } else {
+                register unsigned char *p __asm__ ("r0") = (unsigned char *)c->out;
+                register sml_u16a *pos __asm__ ("r1");
+
+                out.size = n;
+                pos = &out.pos;
+                __asm__ ("");
+                *pos = 0;
+                *(unsigned char **)&out.data = p;
+                *(enum sml_count *)&out.len = 0;
+                in.size = ulen;
+                *(unsigned short *)&in.len = ulen;
+                *(short **)&in.data = (short *)c->user;
+                in.pos = 0;
+                sml_b64Encode((struct sml_buf *)&out, (struct sml_buf *)&in, &sv, 0);
+                in.data = (unsigned char *)sml_colon;
+                in.len = 1;
+                in.size = 1;
+                in.pos = 0;
+                sml_b64Encode((struct sml_buf *)&out, (struct sml_buf *)&in, &sv, 0);
+                in.len = plen;
+                in.size = plen;
+                *(enum sml_count *)&in.pos = 0;
+                in.data = (unsigned char *)c->pwd;
+                sml_b64Encode((struct sml_buf *)&out, (struct sml_buf *)&in, &sv, 1);
+                out.data[out.len] = 0;
+                c->outlen = out.len;
+                ret = 0;
+            }
+        }
+        return ret;
+    } else if (bt_os_strcmp(c->type, sml_authMd5) == 0 ||
+               bt_os_strcmp(c->type, sml_authMac) == 0) {
+        return sml_SetMd5Cred(c, nonce, nlen);
+    } else {
+        short dl;
+        char *d;
+        if ((d = c->data) == 0 || (dl = c->len) == 0)
+            return 18;
+        c->out = d;
+        c->format = c->pwd;
+        c->outlen = dl;
+        return 0;
+    }
+}

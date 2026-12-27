@@ -3,6 +3,7 @@
 #include "CPatternType.h"
 
 extern const char sourceFileConstituentSet[] __asm__("s_0986e258");
+extern const CTypeInfo nodeSetType __asm__("d_09d114f4");
 
 class CPattern;
 class CExtFD;
@@ -228,4 +229,21 @@ void CConstituentSet::addValues(CValueSet *target, CNodeSet *source)
         SFeaturePath *path = getPath(m_pattern, node, 0);
         target->m_values.append(new CFeatureValue(path));
     }
+}
+
+CConstituentNode *CConstituentSet::getMember(CSetContent *content, int index)
+{
+    CNodeSet *nodes = content ? (CNodeSet *)content->castTo(&nodeSetType) : 0;
+    CExtFD *description = getDescription(getCastable(m_pattern));
+    CConstituentNode *member = 0;
+    if (nodes) {
+        member = nodes->m_nodes[index];
+    } else {
+        CPathSet *paths = getPathSet(content);
+        if (paths)
+            member = findPathNode(description, paths->m_paths[index]);
+    }
+    if (!member)
+        hbAssertFailed(249, sourceFileConstituentSet);
+    return member;
 }

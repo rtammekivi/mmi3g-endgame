@@ -38,6 +38,8 @@ extern const char g_file[] __asm__("s_09876090");
 void *memset(void *target, int value, unsigned size);
 void *allocateMemory(unsigned size) __asm__("FUN_0807e738");
 void constructSemaphore(SSemaphore *semaphore, int count) __asm__("FUN_08e8843c");
+void destroySemaphore(SSemaphore *semaphore) __asm__("FUN_08e88454");
+void freeMemory(void *memory) __asm__("FUN_0807e414");
 int waitSemaphore(SSemaphore *semaphore, int milliseconds) __asm__("FUN_08e88538");
 void postSemaphore(SSemaphore *semaphore) __asm__("FUN_08e88db4");
 void reportAssertion(int condition, const char *file, int line) __asm__("FUN_08e8ba78");
@@ -54,6 +56,7 @@ void resetAccessLock(SAccessLock *lock) __asm__("FUN_08e891d0");
 int takeBinaryLock(SBinaryLock *lock, int timeout) __asm__("FUN_08e88eec");
 int initChannelLock(SChannelLock *lock) __asm__("FUN_08e88f64");
 int prepareChannelLock(SChannelLock *lock) __asm__("FUN_08e88ff4");
+int destroyChannelLock(SChannelLock *lock) __asm__("FUN_08e8903c");
 int takeChannelLock(SChannelLock *lock, int timeout) __asm__("FUN_08e890c4");
 int giveChannelLock(SChannelLock *lock) __asm__("FUN_08e8916c");
 int prepareAccessLock(SAccessLock *lock) __asm__("FUN_08e89238");
@@ -111,6 +114,29 @@ int prepareChannelLock(SChannelLock *lock)
     default:
         result = initChannelLock(lock);
         break;
+    }
+    unlockTasks();
+    return result;
+}
+
+int destroyChannelLock(SChannelLock *lock)
+{
+    int result;
+    if (lock->m_count)
+        reportAssertion(0, g_file, 315);
+    if (lock->m_state != ChannelFree)
+        return -1;
+    result = -1;
+    lockTasks();
+    SSemaphore *semaphore = lock->m_semaphore;
+    if (semaphore) {
+        lock->m_semaphore = 0;
+        lock->m_count = 0;
+        lock->m_owner = NoTask;
+        lock->m_state = 0;
+        result = 0;
+        destroySemaphore(semaphore);
+        freeMemory(semaphore);
     }
     unlockTasks();
     return result;

@@ -39,6 +39,13 @@ extern const char cdmNavDbDriverCopyText[] __asm__("s_0987c800");
 extern const char navDbInfoEntryHasText[] __asm__("s_0987c83c");
 extern const char copyingNavDbInfoFromText[] __asm__("s_0987c874");
 extern const char cdmNavDbDriverCopyText2[] __asm__("s_0987c898");
+extern const char getFileNameFailedText[] __asm__("s_0987c8ec");
+extern const char discIdMaskText[] __asm__("s_0987c904");
+extern const char readingHeaderText[] __asm__("s_0987c91c");
+extern const char readFailedText[] __asm__("s_0987c948");
+extern const char readingDirectoryText[] __asm__("s_0987c954");
+extern const char dbFileIdxText[] __asm__("s_0987c984");
+extern const char errorReadingText[] __asm__("s_0987c9a4");
 extern const char dBDRVAddNewDiscIdText[] __asm__("s_0987ca04");
 extern const char dBDRVRemoveDriversForDiscText[] __asm__("s_0987ca54");
 extern const char emptyText[] __asm__("s_0987ca7c");
@@ -478,6 +485,55 @@ int copyNavDbEntry(int target, int source)
     }
     CDM_TRACE(cdmError, cdmNavDbDriverCopyText2, target, source);
     return CDM_INVALID_PARAMETER;
+}
+
+int loadNavDb(const SCdmFileHandle *file, int disc, int *index)
+{
+    char fileName[256];
+    if (getCdmFileName(file, fileName, sizeof(fileName)))
+        CDM_TRACE(cdmInfo, getFileNameFailedText);
+    int discs = getDiscMask(disc);
+    CDM_TRACE(cdmInfo, discIdMaskText, getDiscName(disc), discs);
+    char *buffer = 0;
+    unsigned int size = 0;
+    int result = storeNavDb(&buffer, &size, discs, index, fileName);
+    if (result == -104) {
+        unsigned int maxSize = 2048;
+        if (index && *index) {
+            int fileSize;
+            maxSize = 0x20000;
+            getCdmFileInfo(file, 0, 0, 0, &fileSize, 0);
+            if (fileSize < (int)maxSize)
+                maxSize = fileSize;
+        }
+        if (size > maxSize)
+            size = maxSize;
+        CDM_TRACE(cdmInfo, readingHeaderText, size);
+        if (readCdmSectors(file, 0, buffer, size)) {
+            CDM_TRACE(cdmError, readFailedText);
+            return -108;
+        }
+        result = storeNavDb(&buffer, &size, discs, index, fileName);
+        if (result == -104) {
+            CDM_TRACE(cdmInfo, readingDirectoryText, size);
+            if (readCdmSectors(file, 0, buffer, size)) {
+                CDM_TRACE(cdmError, readFailedText);
+                return -108;
+            }
+            result = storeNavDb(&buffer, &size, discs, index, fileName);
+        }
+    }
+    if (CDM_UNLIKELY(IS_NAV_DB_INDEX(result) && file)) {
+        memcpy(&navDbEntries[result].m_file, file, sizeof(SCdmFileHandle));
+        navDbEntries[result].m_index = result;
+        copyNavDb(result, result);
+        CDM_TRACE(cdmInfo, dbFileIdxText, result);
+        return CDM_OK;
+    }
+    CDM_TRACE(cdmInfo, errorReadingText, result, fileName);
+    if (result > NAV_DB_COUNT)
+        result = CDM_INVALID_PARAMETER;
+    return result;
 }
 
 static inline int isNavDbOnDiscs(int index, int discs)

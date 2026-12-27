@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-omit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop */
-/* asmtree-syms: memset=0x0804b7cc _ZNK14CHBCreatorListIPFP14CHBAlphaStreamP26CHBXimBitmapImplementationEE2atEi=0x0806baf8 _ZNK14CHBCreatorListIPFP14CHBColorStreamP26CHBXimBitmapImplementationEE2atEi=0x0806baf8 _ZN23CHBBitmapImplementationC2Ev=0x08c83810 _ZN23CHBBitmapImplementationC2ERKS_=0x08c83878 _ZTV26CHBXimBitmapImplementation=0x099f0258 _ZN26CHBXimBitmapImplementationC1ERKS_=0x09242c04 _ZN26CHBXimBitmapImplementationC1ERK12CHBXimHeader=0x09242f94 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN17CHBMutexSemaphore4lockEv=0x0807c6b4 _ZN17CHBMutexSemaphore6unlockEv=0x0807c6cc */
+/* asmtree-syms: _ZNK14CHBCreatorListIPFP14CHBAlphaStreamP26CHBXimBitmapImplementationS1_EE2atEi=0x0806baf8 _ZN20CHBMaskedAlphaStreamC1EP14CHBAlphaStream=0x09242b94 memset=0x0804b7cc _ZNK14CHBCreatorListIPFP14CHBAlphaStreamP26CHBXimBitmapImplementationEE2atEi=0x0806baf8 _ZNK14CHBCreatorListIPFP14CHBColorStreamP26CHBXimBitmapImplementationEE2atEi=0x0806baf8 _ZN23CHBBitmapImplementationC2Ev=0x08c83810 _ZN23CHBBitmapImplementationC2ERKS_=0x08c83878 _ZTV26CHBXimBitmapImplementation=0x099f0258 _ZN26CHBXimBitmapImplementationC1ERKS_=0x09242c04 _ZN26CHBXimBitmapImplementationC1ERK12CHBXimHeader=0x09242f94 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN17CHBMutexSemaphore4lockEv=0x0807c6b4 _ZN17CHBMutexSemaphore6unlockEv=0x0807c6cc */
 #include "CHBXimBitmapImplementation.h"
 #include "CHBTrace.h"
 
@@ -36,14 +36,20 @@ struct CHBCreatorList {
 };
 
 typedef CHBAlphaStream *(*CreateMask)(CHBXimBitmapImplementation *bitmap);
+typedef CHBAlphaStream *(*CreateAlpha)(CHBXimBitmapImplementation *bitmap, CHBAlphaStream *mask);
 typedef CHBColorStream *(*CreateColor)(CHBXimBitmapImplementation *bitmap);
 
 extern CHBMutexSemaphore creatorMutex __asm__("d_09d836e0");
 extern CHBCreatorList<CreateMask> maskCreators __asm__("d_09d836b0");
+extern CHBCreatorList<CreateAlpha> alphaCreators __asm__("d_09d836c0");
 extern CHBCreatorList<CreateColor> colorCreators __asm__("d_09d836d0");
+extern const CHBTraceInfo traceScanAdditionalData __asm__("d_09d836e8");
+extern const char sInvalidAdditionalData[] __asm__("s_099f029c");
 extern const CHBTraceInfo traceCreateMaskStream __asm__("d_09d836f4");
+extern const CHBTraceInfo traceCreateAlphaStream __asm__("d_09d83700");
 extern const CHBTraceInfo traceCreateColorStream __asm__("d_09d8370c");
 extern const char sNoMaskStreamDriverFound[] __asm__("s_099f02c4");
+extern const char sNoAlphaStreamDriverFound[] __asm__("s_099f02e0");
 extern const char sNoColorStreamDriverFound[] __asm__("s_099f0300");
 extern const int compressionIds[] __asm__("d_099f0470");
 extern const int color32Types[] __asm__("d_099f047c");
@@ -148,6 +154,28 @@ int CHBXimBitmapImplementation::alphaStreamType() const
     return type;
 }
 
+void CHBXimBitmapImplementation::scanAdditionalData()
+{
+    CHBTrace trace(&traceScanAdditionalData);
+    const unsigned *data = m_additionalData;
+    if (data) {
+        unsigned rest = *data;
+        data++;
+        const unsigned *entry = data;
+        while (rest) {
+            unsigned id = entry[0];
+            unsigned size = entry[1];
+            if (((id == 0) | (size <= 3)) != 0) {
+                trace.warning(sInvalidAdditionalData);
+                break;
+            }
+            processAdditionalData(id, size - 4, entry + 2);
+            entry += size / 4;
+            rest -= size;
+        }
+    }
+}
+
 CHBXimBitmapImplementation *CHBXimBitmapImplementation::create(const void *data)
 {
     CHBXimBitmapImplementation *bitmap = 0;
@@ -209,6 +237,30 @@ CHBAlphaStream *CHBXimBitmapImplementation::createMaskStream()
         if (!stream)
             trace.warning(sNoMaskStreamDriverFound);
     }
+    return stream;
+}
+
+CHBAlphaStream *CHBXimBitmapImplementation::createAlphaStream()
+{
+    CHBAlphaStream *stream = 0;
+    CHBTrace trace(&traceCreateAlphaStream);
+    CHBAlphaStream *mask = createMaskStream();
+    if (m_alpha) {
+        CHBMutexLock lock(creatorMutex);
+        for (int i = 0; i < alphaCreators.count(); i++) {
+            stream = alphaCreators.at(i)(this, mask);
+            if (stream) {
+                i = alphaCreators.count();
+                mask = 0;
+            }
+        }
+        if (!stream)
+            trace.warning(sNoAlphaStreamDriverFound);
+    } else if (mask) {
+        stream = new CHBMaskedAlphaStream(mask);
+        mask = 0;
+    }
+    delete mask;
     return stream;
 }
 

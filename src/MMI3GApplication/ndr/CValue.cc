@@ -234,6 +234,65 @@ void CValue::import(unsigned size, const void *data)
     }
 }
 
+void CValue::updateValue(unsigned size, const void *data)
+{
+    if (data != 0) {
+        switch (type()) {
+        case Empty:
+        case Array:
+        case Text:
+            m_value = 0;
+            break;
+        case SByte:
+            if (size >= 1)
+                m_value = *(const signed char *)data;
+            break;
+        case UByte:
+            if (size >= 1)
+                m_value = *(const unsigned char *)data;
+            break;
+        case Int:
+            if (size >= sizeof m_value)
+                memcpy(&m_value, data, sizeof m_value);
+            break;
+        case Short:
+            if (size >= sizeof(short)) {
+                short part = 0;
+                memcpy(&part, data, sizeof part);
+                m_value = part;
+            }
+            break;
+        case UShort:
+            if (size >= sizeof(unsigned short)) {
+                unsigned short part = 0;
+                memcpy(&part, data, sizeof part);
+                m_value = part;
+            }
+            break;
+        case Long:
+            if (size >= sizeof m_value)
+                memcpy(&m_value, data, sizeof m_value);
+            break;
+        case ULong:
+            if (size >= sizeof m_value)
+                memcpy(&m_value, data, sizeof m_value);
+            break;
+        case Float:
+            if (size >= sizeof(float)) {
+                float part = 0;
+                memcpy(&part, data, sizeof part);
+                m_value = (unsigned long)part;
+            }
+            break;
+        default:
+            m_value = 0;
+            break;
+        }
+    } else {
+        m_value = 0;
+    }
+}
+
 CValue &CValue::operator=(const CValue &other)
 {
     if (this != &other)

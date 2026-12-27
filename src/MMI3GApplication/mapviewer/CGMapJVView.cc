@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN10CGTileDataC1EPKvi=0x08d2f8f0 _ZN20CG3dJVSegmentFactoryC1Ev=0x080c58a0 _Znwj=0x0807e738 _ZN20CGMapJVIntersectionsC2Ev=0x08d55f58 _ZN9CHBClientC2Ev=0x08108aec _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN22CGMapSymbolicJVStyleDBC1EP18CGMapStyleProviderPKci=0x080bfea8 _ZN20CGManeuverAppearanceC1Ev=0x08340e70 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN11CG3dJVSceneC1Ev=0x080bee64 _ZN7CHBListI11CGMapJVSignEC1Ev=0x08d2fbcc _ZN14CGManeuverTileC1Ev=0x08d57c94 _ZN10CGManeuverC1Ev=0x08d572c4 _ZN14CGManeuverPathC1Ev=0x08d5641c _ZN12CGeoPositionC1ERKiS1_=0x080c0750 _ZN18CG3dJVSymbolicTurnC1Ev=0x080c33bc _ZN11CGMapJVViewC1EP19CGMapJVConfiguratorP21CGMapJVStatusListener=0x080c13ec _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZTV11CGMapJVView=0x093e13ec _ZN11CGMapJVViewD1Ev=0x080c1290 _ZN11CGMapJVViewD0Ev=0x080c1118 _ZN20CGManeuverAppearanceD1Ev=0x08052a70 _ZN7CHBListI11CGMapJVSignED1Ev=0x080c0930 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN22CGMapSymbolicJVStyleDBD1Ev=0x080bef94 _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN9CHBClientD2Ev=0x08108b10 _ZN12CGeoPositionD1Ev=0x0834043a _ZN14CGManeuverTileD1Ev=0x08d57d54 */
+/* asmtree-syms: _ZN13CGArrayReaderC1EPKvj=0x08d2f8f0 _ZN20CG3dJVSegmentFactoryC1Ev=0x080c58a0 _Znwj=0x0807e738 _ZN20CGMapJVIntersectionsC2Ev=0x08d55f58 _ZN9CHBClientC2Ev=0x08108aec _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN22CGMapSymbolicJVStyleDBC1EP18CGMapStyleProviderPKci=0x080bfea8 _ZN20CGManeuverAppearanceC1Ev=0x08340e70 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN11CG3dJVSceneC1Ev=0x080bee64 _ZN7CHBListI11CGMapJVSignEC1Ev=0x08d2fbcc _ZN14CGManeuverTileC1Ev=0x08d57c94 _ZN10CGManeuverC1Ev=0x08d572c4 _ZN14CGManeuverPathC1Ev=0x08d5641c _ZN12CGeoPositionC1ERKiS1_=0x080c0750 _ZN18CG3dJVSymbolicTurnC1Ev=0x080c33bc _ZN11CGMapJVViewC1EP19CGMapJVConfiguratorP21CGMapJVStatusListener=0x080c13ec _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZTV11CGMapJVView=0x093e13ec _ZN11CGMapJVViewD1Ev=0x080c1290 _ZN11CGMapJVViewD0Ev=0x080c1118 _ZN20CGManeuverAppearanceD1Ev=0x08052a70 _ZN7CHBListI11CGMapJVSignED1Ev=0x080c0930 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN22CGMapSymbolicJVStyleDBD1Ev=0x080bef94 _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN9CHBClientD2Ev=0x08108b10 _ZN12CGeoPositionD1Ev=0x0834043a _ZN14CGManeuverTileD1Ev=0x08d57d54 */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
+#include "CGArrayReader.h"
 #include "CGMapJVView.h"
 #include "CHBTrace.h"
 #include "CG3dJVSegmentFactory.h"
@@ -42,11 +43,11 @@ CGMapJVView::CGMapJVView(CGMapJVConfigurator *configurator, CGMapJVStatusListene
         m_navigation->request(0xc0000045, this);
     }
     CGManeuverTile tile;
-    CGTileData data(d_followTile, 128);
+    CGArrayReader reader(d_followTile, 128);
     CGManeuver maneuver;
     maneuver.m_id = FollowManeuver;
     maneuver.m_flags = maneuver.m_flags & ~7 | CGManeuver::Roundabout;
-    tile.load(data, maneuver, 1, 0);
+    tile.load(reader, &maneuver, 1, 0);
     CG3dJVSegmentFactory factory;
     m_tileScene.m_isValid = factory.create(&tile, FollowManeuver, &m_tileScene, &m_styles);
 }

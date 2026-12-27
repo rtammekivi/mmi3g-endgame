@@ -11,3 +11,18 @@ void CAtlasSceneryIterator::getPosition(SAtlasPosition &position) const
     position.m_y = origin.readCoordinate(&SAtlasSceneryContainer::m_y);
     position.m_z = origin.readCoordinate(&SAtlasSceneryContainer::m_z);
 }
+
+void CAtlasSceneryIterator::getBounds(SAtlasBounds &bounds) const
+{
+    CGnTraceNull trace;
+    CAtlasPointer<SAtlasSceneryContainer, SAtlasBounds> area;
+    CAtlasPointer<SAtlasSceneryContainer, SAtlasBounds> minimum;
+    CAtlasPointer<SAtlasSceneryContainer, SAtlasBounds> maximum;
+    area = m_scenery.getPart<SAtlasBounds>(&SAtlasSceneryContainer::m_bounds);
+    minimum = area.getPart<SAtlasBounds>(&SAtlasSceneryContainer::m_minimum);
+    maximum = area.getPart<SAtlasBounds>(&SAtlasSceneryContainer::m_maximum);
+    bounds.m_left = minimum.readCoordinate(minimum.m_container->m_x);
+    bounds.m_bottom = minimum.readCoordinate(minimum.m_container->m_y);
+    bounds.m_right = maximum.readCoordinate(maximum.m_container->m_x);
+    bounds.m_top = maximum.readCoordinate(maximum.m_container->m_y);
+}

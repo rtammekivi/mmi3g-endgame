@@ -68,6 +68,12 @@ extern const char textOutOfOrder[] __asm__("s_09a27a48");
 extern const char textIncompleteFrame[] __asm__("s_09a27a9c");
 extern const char textUnknownFragment[] __asm__("s_09a27ad4");
 extern const char textIncompleteMessage[] __asm__("s_09a27cd8");
+extern const CHBTraceInfo traceTransmitStatus __asm__("d_09da9d00");
+extern const char textTxSucceeded[] __asm__("s_09a27b1c");
+extern const char textTxWrongTarget[] __asm__("s_09a27b68");
+extern const char textTxErrorBusy[] __asm__("s_09a27bb4");
+extern const char textTxFailed[] __asm__("s_09a27c18");
+extern const char textTxStatus[] __asm__("s_09a27c90");
 extern int netReadySent __asm__("d_09a60644");
 extern CGNalMessage *receivedMessage __asm__("d_09a60648");
 
@@ -381,6 +387,43 @@ void CHBIpcDecoder::read()
             assembleEvent((unsigned short)(size - 1), m_buffer + 1);
             break;
         }
+    }
+}
+
+void CHBIpcDecoder::handleTransmitStatus(CGNalMessage *const message)
+{
+    CHBTrace trace(&traceTransmitStatus);
+    const unsigned char *data = message->m_data.data();
+    if (data) {
+        message->setFunctionId(((data[1] << 8) | data[2]) & 0xfff);
+        message->m_operation = data[3];
+        message->setLength(0);
+        switch (data[0]) {
+        case 0x10:
+            message->m_retries = 1;
+            trace.info(textTxSucceeded);
+            break;
+        case 0x00:
+            message->m_retries = 3;
+            trace.info(textTxWrongTarget);
+            break;
+        case 0x20:
+        case 0x21:
+        case 0x80:
+            message->m_retries = 4;
+            trace.info(textTxErrorBusy);
+            break;
+        default:
+            message->m_retries = 2;
+            trace.error(textTxFailed, data[0]);
+            break;
+        }
+        int dev = message->deviceId();
+        unsigned char fb = message->m_fblock;
+        unsigned char inst = message->m_instance;
+        int fn = message->functionId();
+        unsigned char op = message->m_operation;
+        trace.info(textTxStatus, dev, fb, inst, fn, op);
     }
 }
 

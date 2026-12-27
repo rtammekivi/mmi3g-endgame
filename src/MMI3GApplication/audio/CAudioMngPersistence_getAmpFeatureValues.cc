@@ -6,10 +6,25 @@ extern const CHBTraceInfo tracePersistence __asm__("d_09cd918c");
 extern const char msgAmpFeatureValue[] __asm__("s_09496978");
 extern const char msgAmpFeatureNullpointer[] __asm__("s_094969c8");
 extern const char msgAmpFeatureUnknown[] __asm__("s_09496a00");
+extern const char msgStoreFeature[] __asm__("s_09496a54");
+extern const char msgSettingStored[] __asm__("s_09496a88");
+extern const char msgFeatureNotConfigured[] __asm__("s_09496aac");
+
+class CHBByteStreamBase {
+public:
+    void write(const short &value) __asm__("FUN_0810f3ba");
+};
+
+class CHBByteStream {
+public:
+    int m_0;
+    CHBByteStreamBase m_base;
+};
 
 class CAmpFeatureValues {
 public:
     short get(unsigned element) __asm__("FUN_08368cbc") __attribute__((pure));
+    int count() __asm__("FUN_08368dd4");
 };
 
 class CSoundSettingTable {
@@ -20,10 +35,12 @@ public:
 class CAudioMngPersistence {
 public:
     void getAmpFeatureValues(int feature, unsigned short count, CSoundSettingTable *table, short element) __asm__("FUN_08368ce0");
+    void storeSoundSettings(int feature, CHBByteStream &stream) __asm__("FUN_08368de4");
 
 private:
     char m_pad[988];
-    CAmpFeatureValues *m_ampFeatures[1];
+    CAmpFeatureValues *m_ampFeatures[36];
+    short m_version;
 };
 
 void CAudioMngPersistence::getAmpFeatureValues(int feature, unsigned short count, CSoundSettingTable *table, short element)
@@ -46,5 +63,20 @@ void CAudioMngPersistence::getAmpFeatureValues(int feature, unsigned short count
         }
     } else {
         trace.info(msgAmpFeatureUnknown);
+    }
+}
+
+void CAudioMngPersistence::storeSoundSettings(int feature, CHBByteStream &stream)
+{
+    CHBTrace trace(&tracePersistence);
+    stream.m_base.write(m_version);
+    if (m_ampFeatures[feature]) {
+        trace.info(msgStoreFeature, feature);
+        for (int i = 0; i < m_ampFeatures[feature]->count(); i++) {
+            stream.m_base.write(m_ampFeatures[feature]->get(i));
+            trace.info(msgSettingStored, i, m_ampFeatures[feature]->get(i));
+        }
+    } else {
+        trace.info(msgFeatureNotConfigured, feature);
     }
 }

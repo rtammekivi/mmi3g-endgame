@@ -183,3 +183,35 @@ void CGGR2DFramebufferBackendFloat::drawArrays(int mode, int first, int count)
         }
     }
 }
+
+void CGGR2DFramebufferBackendFloat::drawElements(int mode, int count, int type, const void *indices)
+{
+    if (type != GL_UNSIGNED_SHORT) {
+        hbAssertFail(310, backendFile);
+        return;
+    }
+    if (count > 1 && m_points.ensure(count)) {
+        count--;
+        switch (m_vertices.m_type) {
+        case GL_SHORT:
+            switch (mode) {
+            case GL_LINE_STRIP: {
+                const unsigned short *index = static_cast<const unsigned short *>(indices);
+                const unsigned short *vertices = static_cast<const unsigned short *>(m_vertices.m_data) + *index++ * m_vertices.m_stride;
+                read(m_points[0], vertices);
+                project(m_points[0]);
+                CGGRPointF *from = m_points.begin();
+                CGGRPointF *to = from + 1;
+                do {
+                    vertices = static_cast<const unsigned short *>(m_vertices.m_data) + *index++ * m_vertices.m_stride;
+                    read(*to, vertices);
+                    project(*to);
+                    drawSegment(*from++, *to++);
+                } while (--count);
+                break;
+            }
+            }
+            break;
+        }
+    }
+}

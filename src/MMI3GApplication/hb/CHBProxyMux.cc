@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN12CHBProxyBaseD2Ev=0x080724fc _ZN20CHBComponentRegistryD1Ev=0x0806d81c _ZN12CHBProxyListD1Ev=0x0805f374 _ZN17CHBProxyIndexListD1Ev=0x080714fc _ZN13CHBProxyIndexC1ERK16CHBThreadAddressi=0x080710a8 _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN16CHBThreadAddressC1ERKS_=0x08072692 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZTV11CHBProxyMux=0x093cb008 _ZN11CHBProxyMuxD1Ev=0x080715b8 _ZN11CHBProxyMuxD0Ev=0x08071538 */
+/* asmtree-syms: _ZN15CHBFormatStringC1EPKcz=0x0806dd60 _ZN15CHBFormatStringD1Ev=0x0806da00 _ZN12CHBProxyBaseD2Ev=0x080724fc _ZN20CHBComponentRegistryD1Ev=0x0806d81c _ZN12CHBProxyListD1Ev=0x0805f374 _ZN17CHBProxyIndexListD1Ev=0x080714fc _ZN13CHBProxyIndexC1ERK16CHBThreadAddressi=0x080710a8 _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN16CHBThreadAddressC1ERKS_=0x08072692 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZTV11CHBProxyMux=0x093cb008 _ZN11CHBProxyMuxD1Ev=0x080715b8 _ZN11CHBProxyMuxD0Ev=0x08071538 */
 #pragma interface
 #include "CHBString.h"
 #include "CHBTrace.h"
@@ -8,6 +8,7 @@ int hbThreadId() __asm__("FUN_08083014");
 void **hbThreadSlot(int key) __asm__("FUN_08080f34");
 int hbCurrentThreadSlots() __asm__("FUN_08080fa0");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+void hbCheckFailed(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 int hbLength(const char *text) __asm__("FUN_0804cc08");
 int hbCompare(const char *a, const char *b, unsigned size) __asm__("FUN_0804b0cc");
 
@@ -25,6 +26,8 @@ struct CHBThreadAddress {
     int m_process;
     short m_thread;
 };
+
+int isSameThread(const CHBThreadAddress &a, const CHBThreadAddress &b) __asm__("FUN_08073cb0");
 
 extern const CHBThreadAddress noThread __asm__("d_09a6b3b0");
 extern const CHBThreadAddress noProxyAddress __asm__("d_09a6b37c");
@@ -120,6 +123,7 @@ public:
     virtual void receive(CHBMessage &message) __asm__("FUN_080716a0");
     CHBProxyBase *at(int i) const { return m_proxies.at(i); }
     CHBProxyBase *proxy(const char *name, CHBThreadAddress &address) const __asm__("FUN_08071970");
+    CHBProxyBase *proxy(const char *name, int &isKnown) const __asm__("FUN_08071a84");
     void remove(CHBProxyBase *proxy) __asm__("FUN_08071c44");
     CHBThreadAddress add(CHBProxyBase *proxy, const char *name) __asm__("FUN_08071f54");
     static void install(CHBProxyMux *mux) __asm__("FUN_08071138");
@@ -130,6 +134,14 @@ public:
     static CHBThreadAddress registerProxy(CHBProxyBase *proxy, const char *name) __asm__("FUN_080720dc");
 
 private:
+    void find(const CHBThreadAddress &address, CHBProxyBase *&proxy) const
+    {
+        CHBProxyIndex index(address, -1);
+        int i = m_indices.find(index);
+        if (i >= 0)
+            proxy = at(m_indices.at(i).m_index);
+    }
+
     CHBComponentRegistry m_registry;
     CHBProxyIndexList m_indices;
     CHBProxyList m_proxies;
@@ -210,6 +222,15 @@ CHBProxyBase *CHBProxyMux::proxy(const char *name, CHBThreadAddress &address) co
     } else {
         trace.warning(unknownComponent, name);
     }
+    return result;
+}
+
+CHBProxyBase *CHBProxyMux::proxy(const char *name, int &isKnown) const
+{
+    CHBProxyBase *result = 0;
+    const CHBThreadAddress &address = m_registry.address(name);
+    isKnown = isSameThread(address, noThread) ^ 1;
+    !isKnown ? hbCheckFailed(169, proxyMuxFile, CHBFormatString(unknownComponent, name).c_str()) : find(address, result);
     return result;
 }
 

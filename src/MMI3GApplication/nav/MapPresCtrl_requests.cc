@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN10SGViewPortC1Ev=0x08d663f4 _ZN10SGPositionC1Ev=0x08340410 _ZN10SGPositionD1Ev=0x0834043a __fpscr_values=0x09a61230 __sdivsi3_i4=0x08048e3c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN10SGViewPortC1Ev=0x08d663f4 _ZN10SGPositionC1Ev=0x08340410 _ZN10SGPositionD1Ev=0x0834043a _ZN11CViewFreezeC1Eii=0x08560a88 __fpscr_values=0x09a61230 __sdivsi3_i4=0x08048e3c */
 #include "MapPresCtrl.h"
 
 extern const CHBTraceInfo traceSendMapRotation __asm__("d_09ce047c");
@@ -14,6 +14,7 @@ extern const CHBTraceInfo traceManoeuvreView __asm__("d_09ce059c");
 extern const CHBTraceInfo traceBlockSegments __asm__("d_09ce0548");
 extern const CHBTraceInfo traceRouteBrowserPosition __asm__("d_09ce04c4");
 extern const CHBTraceInfo traceStartScroll __asm__("d_09ce0614");
+extern const CHBTraceInfo traceRequestViewFreeze __asm__("d_09ce06ec");
 extern const char sMapPresCtrlSendMapRotationI[] __asm__("s_0955de9c");
 extern const char sDiffXDDiffYDKordXDKordYD[] __asm__("s_0955df3c");
 extern const char sMapPresCtrlRequestSetScreenViewportViewIndexDScreenViewPortS[] __asm__("s_0955df68");
@@ -38,6 +39,8 @@ extern const char sMapPresCtrlRequestRBBlockSegmentsIgnoredBecauseMapNotInRouteB
 extern const char sMapPresCtrlRequestRBSetPositionStartScrollFromDestination[] __asm__("s_0955eb14");
 extern const char sMapPresCtrlRequestRBSetPositionStartScrollFromCarPosition[] __asm__("s_0955eb58");
 extern const char sMapPresCtrlRequestStartScrollToDirectionCurveScrollDirectionUi[] __asm__("s_0955ed20");
+extern const char sMapPresCtrlRequestViewFreezeViewIndexIFreezeI[] __asm__("s_0955fd6c");
+extern const char sMapPresCtrlRequestViewFreezeIgnoredOnlyAllowedForMap[] __asm__("s_0955fda8");
 
 void MapPresCtrl::sendMapRotation()
 {
@@ -244,4 +247,16 @@ void MapPresCtrl::requestStartScrollToDirection(const unsigned short &direction)
     scroll();
     if (!m_scrollTimer.isRunning())
         m_scrollTimer.start(m_scrollSettings.m_delay, 2);
+}
+
+void MapPresCtrl::requestViewFreeze(const unsigned char &view, const int &freeze)
+{
+    CHBTrace trace(&traceRequestViewFreeze);
+    trace.info(sMapPresCtrlRequestViewFreezeViewIndexIFreezeI, view, freeze);
+    if (view == m_viewIndices[0]) {
+        m_viewFreezes.append(CViewFreeze(freeze, 0));
+        setFrozen(view, freeze);
+    } else {
+        trace.warning(sMapPresCtrlRequestViewFreezeIgnoredOnlyAllowedForMap);
+    }
 }

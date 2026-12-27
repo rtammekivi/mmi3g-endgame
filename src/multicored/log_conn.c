@@ -71,6 +71,47 @@ buffer_t *log_first_buffer(conn_t *conn, int id)
     return buffers->file;
 }
 
+buffer_t *log_next_buffer(conn_t *conn, int id)
+{
+    conn_buffers_t *buffers = NULL;
+    int steps = 0;
+
+    if (conn != NULL)
+        buffers = conn->buffers;
+    pthread_mutex_lock((pthread_mutex_t *)buffers->out);
+    if (!(conn->flags & 0x28) && buffers->sock != buffers->file) {
+        buffers->sock = buffers->out->first->next;
+        while (buffers->sock->next != buffers->out->first && buffers->sock != buffers->file) {
+            buffers->sock->used = 0;
+            buffers->sock = buffers->sock->next;
+        }
+        buffers->sock->used = 0;
+    }
+    while (1) {
+        if (buffers->file != buffers->out->first) {
+            if (buffers->file->used == 0) {
+                buffers->file = buffers->file->next;
+                steps++;
+                continue;
+            }
+            goto done;
+        }
+        buffers->sync = 1;
+        break;
+    }
+done:
+    if (!(conn->flags & 8) && buffers->sock == buffers->out->first->next)
+        buffers->sock = buffers->sock->next;
+    MC_DEBUG(1, 0x20000, "get_next_outbuff_file (conn %d): steps %04d, n=%04d, %04d bytes, sync %d\n", id, steps,
+             buffers->file->number, buffers->file->used, buffers->sync);
+    MC_DEBUG(2, 0x20000, "                                            n=%04d, %04d bytes\n",
+             buffers->file->next->number, buffers->file->next->used);
+    MC_DEBUG(2, 0x20000, "                                            n=%04d, %04d bytes\n",
+             buffers->out->first->next->number, buffers->out->first->used);
+    pthread_mutex_unlock((pthread_mutex_t *)buffers->out);
+    return buffers->file;
+}
+
 int log_move_old(logfile_t *log)
 {
     char old[0x100];

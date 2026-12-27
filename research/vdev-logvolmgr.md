@@ -27,21 +27,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 
 ## Parked
 
-- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords: the same instructions, three registers rotated (the input
-  buffer's `rd` base in `r9`, `c` in `r11`, the line offset `0x4030` in `r12`; ours `r11`, `r12`, `r9`) and `mov #0,r0` in
-  two delay slots. Global allocation has to rank base > `comm` > `c` > offset; ours ranks offset (922) > `comm` (891) >
-  base (766) > `c` (711). With the line-end arm predicted at 27 to 34% instead of 50% the order comes out right, but a
-  `goto` in the arm (30%) moves the arm out of line; nothing natural gives it the call prediction, its first block has
-  no call. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can never hold (`do { while
-  (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer addresses to the entry. Ruled
-  out: no outer loop, `for (;;)` with `continue` for the retry, `goto` and `do` forms of the retry, `continue`, `return 0`
-  and `goto` at `c < 0`, `continue` for the line end, a local pointer to the input buffer, inline helpers for the line end,
-  `if (c >= 0) {...; continue; }` forms of the read loop (78 at best). The firmware's `bf.s`/`bt.s` with `mov #0,r0` say
-  its `c < 0` exit is predicted taken while the loop stays hot; ours predicts it as a loop exit (5%).
-  Also ruled out: `if (c < 0) continue;` (the exit is then predicted 25% by the continue and opcode heuristics instead
-  of 5% as a loop exit, the slots stay empty and the order becomes `comm`, base, offset, `c`; 41), the whole character
-  handling in an inline that returns at `c < 0` (same code as the draft), the line end as a flag or an inline predicate
-  compared with 1 or 0, `__builtin_expect`. Draft: `out/drafts/vdev-logvolmgr/res_comm_check_input.c`.
 - `res_filedef_check_integrity` (`0x08052120`): 1208 of 2144 halfwords, 1038 of 1431 instructions equal; exact up to
   `0x080521a6`, so the prologue and both flags in `r13`/`r14` match. Draft `out/drafts/vdev-logvolmgr/
   res_filedef_check_integrity.c`. What the allocator says is still missing:
@@ -71,4 +56,5 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   twice), and the rest follows from it: the epilogue's scratch (`r3`, ours `r9`), `DESTROY` (`i` in `r11`, the lookup's
   address in `r14`), `INSTALL`. In the recalculation's "Failed to bind" arm the firmware has `mov #3,r3` in the slot of
   the branch around the trace, ours has `stuff_delay_slot` there. Ruled out: every single move of one `case` from this
-  order (moving `LOCK` ahead of `4` fixes that chain and breaks 80 others).
+  order (moving `LOCK` ahead of `4` fixes that chain and breaks 80 others). Also ruled out: one statement added at any point ahead of
+  `case 4` (deleted compares, empty `asm`s that need one to five reloads, loop notes; 1300 variants) and 13 forms of each `state = 3`.

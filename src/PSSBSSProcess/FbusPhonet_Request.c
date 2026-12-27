@@ -50,7 +50,7 @@ int FbusPhonet_Request(struct FbusPhonet *p, struct FbusPhonetEvent *msg)
             return 4;
         }
         p->index = first;
-        p->count = last;
+        p->last = last;
         p->req = 4;
         return 0;
     }

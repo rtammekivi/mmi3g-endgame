@@ -4,9 +4,12 @@
 
 extern const CHBTraceInfo traceErrorStorage __asm__("d_09d0fef0");
 extern const CHBTraceInfo traceTrigger __asm__("d_09d0fefc");
+extern const CHBTraceInfo traceRestart __asm__("d_09d0ff08");
+extern const CHBTraceInfo traceInicMessage __asm__("d_09d0ff14");
 extern const CHBTraceInfo traceRequest __asm__("d_09d0ff20");
 extern const CHBTraceInfo traceTimer __asm__("d_09d0ff2c");
-extern const CHBTraceInfo traceRestart __asm__("d_09d0ff08");
+extern const char s_gotAnswer[] __asm__("s_09857604");
+extern const char s_alreadyStored[] __asm__("s_09857640");
 extern const char s_file[] __asm__("s_098576a4");
 extern const char s_monitorNode[] __asm__("s_098576c0");
 extern const char s_errorCandidate[] __asm__("s_09857718");
@@ -55,6 +58,43 @@ CGApplicationMonitor::CGApplicationMonitor(CGDeviceScanner *scanner, CHBNetworkM
       m_services(services), m_netService(netService), m_startDelay(this), m_wait(this), m_propertyTimeout(this),
       m_cycle(this), m_slaves(0)
 {
+}
+
+static inline int hasSlaves(int count)
+{
+    if (count)
+        return 1;
+    return 0;
+}
+
+void CGApplicationMonitor::onInicMsg(const CHBMostChipMessage &message)
+{
+    CHBTrace trace(&traceInicMessage);
+    if (message.fblockId == FBLOCK_NET_BLOCK && message.functionId() == FUNCTION_NODE_ADDRESS) {
+        int count = m_slaves.count();
+        int i = 0;
+        if (hasSlaves(count)) {
+        }
+        int first = 0;
+        if (first < count) {
+            for (; i < count; i++) {
+                if (m_slaves.at(i).nodeAddress() == m_scanner->positionAddress(message.deviceId())) {
+                    CGAppMonSlave &slave = m_slaves.at(i);
+                    if (slave.errorState() != CGAppMonSlave::ERROR_STORED) {
+                        if (message.opType == OP_ERROR ||
+                            (message.opType == OP_STATUS && message.data.m_size == 1 &&
+                             *streamBytes(&message.data) == ERROR_FUNCTION_ID)) {
+                            slave.setAnswered();
+                            trace.info(s_gotAnswer, slave.nodeAddress());
+                        }
+                    } else {
+                        trace.error(s_alreadyStored, slave.nodeAddress());
+                    }
+                    break;
+                }
+            }
+        }
+    }
 }
 
 int CGApplicationMonitor::nextNode()

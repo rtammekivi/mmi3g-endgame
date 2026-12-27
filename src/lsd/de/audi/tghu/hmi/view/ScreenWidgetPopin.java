@@ -262,7 +262,14 @@ AnimationListener {
         }
     }
 
-    private void doCheckedRepaint() {
+    public boolean survivesScreenChange() {
+        return false;
+    }
+
+    public void screenChanged() {
+    }
+
+    protected void doCheckedRepaint() {
         if (this.terminal.getAnimationController().isAnimationRunning()) {
             this.terminal.getAnimationController().registerPaintTarget(this);
         } else {

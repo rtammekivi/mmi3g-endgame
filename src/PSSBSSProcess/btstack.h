@@ -335,19 +335,38 @@ struct bt_glob {
     unsigned short hwErr;
     unsigned char f2126[10];
     unsigned char f2130;
-    char pad2131[0x21f0 - 0x2131];
-    unsigned short acl;
-    char pad21f2[2];
-    unsigned short sco;
-    char pad21f6[0x2300 - 0x21f6];
+    char pad2131[0x21ee - 0x2131];
+    struct bt_hciBufInfo {
+        unsigned short aclMtu;
+        unsigned short acl;
+        unsigned char scoMtu;
+        char pad5;
+        unsigned short sco;
+    } buf;
+    char pad21f6[2];
+    struct bt_hciBufCmd {
+        struct dl dl;
+        unsigned char op[2];
+        unsigned char len;
+        unsigned char data[7];
+        char pad12[2];
+    } bufCmd;
+    char pad220c[0x22fc - 0x220c];
+    unsigned char coreUp;
+    char pad22fd[3];
     struct bt_conn conn[10];
     unsigned short nconn;
     char pad241a[2];
     unsigned char f241c;
-    char pad241d[3];
+    char pad241d;
+    unsigned char f241e;
+    char pad241f;
     unsigned short cfgA;
     unsigned short cfgB;
-    char pad2424[0x246c - 0x2424];
+    char pad2424[0x2444 - 0x2424];
+    struct bt_timer coreTmr;
+    char pad2444e[0x2468 - 0x2444 - sizeof(struct bt_timer)];
+    void (*coreCb)(unsigned char ev, void *arg);
     struct dl bufq[3];
     struct bt_pbuf {
         struct dl dl;

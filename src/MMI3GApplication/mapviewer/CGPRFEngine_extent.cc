@@ -82,3 +82,76 @@ void CGPRFEngine::getExtent(const int *text, unsigned length, CScreenRect &exten
     }
     }
 }
+
+void CGPRFEngine::getExtent(const CHBString &text, CScreenRect &extent, CScreenPoint *overhang) const
+{
+    if (!m_font)
+        return;
+    int isWide = !isSingleByte(text);
+    const UInt8 *data = isWide ? 0 : reinterpret_cast<const UInt8 *>(text.c_str());
+    if (!isWide) {
+        if (!data)
+            return;
+    }
+    extent.setWidth(0);
+    CGPRFGlyph glyph; int top = 10000; int bottom = -10000; unsigned i = 0;
+    for (; i < static_cast<unsigned>(text.length()); i++) {
+        m_font->createGlyph(static_cast<UInt16>(static_cast<const int &>(isWide ? text.charAt(i) : data[i])), glyph, 0, 1, 0, 0);
+        int previous = extent.m_size.m_width;
+        int width;
+        if (i == static_cast<unsigned>(text.length()) - 1) {
+            width = glyph.m_position.m_x;
+            width += glyph.width();
+            width += previous;
+        } else {
+            width = static_cast<int>(glyph.m_direction.m_x) + previous;
+        }
+        extent.setWidth(width);
+        if (glyph.m_position.m_y < top)
+            top = glyph.m_position.m_y;
+        int lowest = glyph.height() + glyph.m_position.m_y - 1;
+        if (bottom < lowest)
+            bottom = lowest;
+    }
+    CScreenPoint position(0, top);
+    extent.setPosition(position);
+    extent.setHeight(bottom - top + 1);
+    if (overhang) {
+        int next = static_cast<int>(glyph.m_direction.m_x) + extent.m_size.m_width;
+        int end = glyph.m_position.m_x;
+        end += glyph.width();
+        overhang->m_x = next - end;
+        overhang->m_y = 0;
+    }
+    switch (m_horizontal) {
+    case AlignCenter:
+        position.m_x = extent.m_position.m_x;
+        position.m_x -= extent.m_size.m_width / 2;
+        position.m_y = extent.m_position.m_y;
+        extent.setPosition(position);
+        break;
+    case AlignRight:
+        position.m_x = extent.m_position.m_x - extent.m_size.m_width;
+        position.m_y = extent.m_position.m_y;
+        extent.setPosition(position);
+        break;
+    }
+    switch (m_vertical) {
+    case AlignMiddle: {
+        int x = extent.m_position.m_x;
+        int y = extent.m_position.m_y - ((bottom + top) >> 1);
+        position.m_x = x;
+        position.m_y = y;
+        extent.setPosition(position);
+        break;
+    }
+    case AlignBottom: {
+        int x = extent.m_position.m_x;
+        int y = extent.m_position.m_y + bottom;
+        position.m_x = x;
+        position.m_y = y;
+        extent.setPosition(position);
+        break;
+    }
+    }
+}

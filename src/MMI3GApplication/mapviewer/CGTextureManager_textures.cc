@@ -7,6 +7,8 @@
 extern "C" {
 void glGenTextures(int count, unsigned *textures) __asm__("FUN_0804922c");
 void glBindTexture(int target, unsigned texture) __asm__("FUN_0804c1a4");
+void glPixelStorei(int name, int value) __asm__("FUN_08048e58");
+void glTexSubImage2D(int target, int level, int x, int y, int width, int height, int format, int type, const void *pixels) __asm__("FUN_0804bb84");
 void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, const void *pixels) __asm__("FUN_080490f8");
 int fprintf(void *file, const char *format, ...);
 extern char stderr[];
@@ -19,6 +21,7 @@ extern const char invalidTexture[] __asm__("s_09a028a8");
 extern const char namingConsumer[] __asm__("s_09a028c8");
 
 enum {
+    GL_UNPACK_ALIGNMENT = 0xcf5,
     GL_TEXTURE_2D = 0xde1,
     GL_RGBA = 0x1908,
     GL_LINEAR = 0x2601,
@@ -49,6 +52,52 @@ void CGTextureManager::removeListeners()
     }
     m_listeners.resize(0, 0);
     m_mutex.unlock();
+}
+
+static inline int maximum(int a, int b)
+{
+    return a >= b ? a : b;
+}
+
+int CGTextureManager::update(const SGMapStyleTexture &texture, const void *pixels, const SGTextureSize &size,
+    const SGTexturePosition &offset, int alignment)
+{
+    int isUpdated = 0;
+    if (m_pages.find(CGTexturePageEntry(texture.m_texture, SGTexturePage())) == -1)
+        hbAssertFailed(203, textureManagerFile);
+    if (!pixels) {
+        hbAssertFailed(205, textureManagerFile);
+    } else {
+        int width = size.width();
+        int height = size.height();
+        if (width > texture.m_width - 2)
+            hbAssertFailed(210, textureManagerFile);
+        if (height > texture.m_height - 2)
+            hbAssertFailed(211, textureManagerFile);
+        glBindTexture(GL_TEXTURE_2D, texture.m_texture);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
+        int format = GL_RGBA;
+        int type = GL_UNSIGNED_SHORT_4_4_4_4;
+        glTexSubImage2D(GL_TEXTURE_2D, 0, texture.m_x + offset.m_x + 1, texture.m_y + offset.m_y + 1, width, height,
+            format, type, pixels);
+        int count = maximum(width + 2, height + 2);
+        char *border = new char[count * 4];
+        for (int i = 0; i < count * 4; i++)
+            border[i] = 0;
+        glTexSubImage2D(GL_TEXTURE_2D, 0, texture.m_x + offset.m_x, texture.m_y + offset.m_y + height + 1, width + 2, 1,
+            format, type, border);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, texture.m_x + offset.m_x, texture.m_y + offset.m_y, width + 2, 1,
+            format, type, border);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, texture.m_x + offset.m_x, texture.m_y + offset.m_y + 1, 1, height,
+            format, type, border);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, texture.m_x + offset.m_x + width + 1, texture.m_y + offset.m_y + 1, 1, height,
+            format, type, border);
+        delete[] border;
+        if (alignment != 4)
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        isUpdated = 1;
+    }
+    return isUpdated;
 }
 
 int CGTextureManager::contains(const SGMapStyleTexture &texture)

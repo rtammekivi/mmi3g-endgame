@@ -31,6 +31,7 @@ struct CHBDispatchKey {
 
     unsigned short fblockKey() const { return (m_value & 0xffff000) >> 12; }
     unsigned functionId() const { return m_value & 0xfff; }
+    static unsigned short instanceOf(unsigned value) { return (value & 0xff000) >> 12; }
     unsigned short instanceId() const { return (m_value & 0xff000) >> 12; }
 
     unsigned m_value;
@@ -78,12 +79,13 @@ private:
     int removeNotification(CHBDispatchKey key, int contextId) __asm__("FUN_08de3914");
     int removeNotifications(int fblockKey, int contextId) __asm__("FUN_08de39cc");
     void addTarget(int kind, CHBDispatchKey key, int contextId, unsigned short handle) __asm__("FUN_08de3cf4");
+    void addTarget(int kind, unsigned key, int contextId, unsigned short handle) __asm__("FUN_08de3cf4");
     int processNotificationCommand(const CHBMostChipMessage &message, int contextId) __asm__("FUN_08de3e50");
     void addBroadcastSession(CHBDispatchKey key, int isExternal, int contextId, unsigned short handle)
         __asm__("FUN_08de4014");
     void addWildcardSession(CHBDispatchKey key, int isExternal, int contextId, unsigned short handle)
         __asm__("FUN_08de40d8");
-    void addSession(CHBDispatchKey key, int isExternal, int contextId, unsigned short handle)
+    void addSession(unsigned key, int isExternal, int contextId, unsigned short handle)
         __asm__("FUN_08de419c");
     void processReport(const CHBMostChipMessage &message, CHBList<unsigned short> &targets) __asm__("FUN_08de4360");
 

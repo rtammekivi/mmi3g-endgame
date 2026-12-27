@@ -183,3 +183,40 @@ void CGdbMrdWay::Dump()
         m_new.m_rawRoute->checkEntryAndExitConsistency();
     }
 }
+
+void CGdbMrdWay::Destroy()
+{
+    CGnTraceNull trace;
+    m_state = StateDestroyed;
+    if (m_rawRoute.isValid()) {
+        m_administration->ProcessRoute(m_identifier, 1);
+        m_rawRoute->m_data.m_isObsolete = 1;
+        m_rawRoute->freeAllConvRoutes();
+        m_rawRoute = CGdbRawRoutePointer();
+    }
+    m_new.m_rawRoute = CGdbRawRoutePointer();
+    m_gdb = 0;
+    m_identifier = CRouteIdentifier();
+    m_index = 0;
+    m_change.m_flags = 0;
+    m_change.m_offset = 0;
+    m_trip = CGdbMrdObjectPointer();
+    m_72 = 0;
+    m_76 = 0;
+    m_80 = 0;
+    m_new.m_length = 0;
+    m_new.m_destinationIndex = 0;
+    m_new.m_startIndex = 0;
+    m_new.m_destinationId = 0;
+    m_84 = 0;
+    m_86 = 0;
+    m_routeType = 0;
+    m_new.m_startX = 0;
+    m_new.m_startY = 0;
+    m_new.m_entryX = 0;
+    m_new.m_entryY = 0;
+    m_new.m_destinationX = 0;
+    m_new.m_destinationY = 0;
+    m_new.m_exitX = 0;
+    m_new.m_exitY = 0;
+}

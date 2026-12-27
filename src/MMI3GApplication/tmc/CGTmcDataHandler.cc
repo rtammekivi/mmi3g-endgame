@@ -1,9 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN19CTmcDataServiceBaseC2Ev=0x080ef744 _ZN19CTmcDataServiceBaseD2Ev=0x080ef778 _ZN16CTmcDataRequestsC1Ev=0x080dd2b4 _ZN16CTmcDataRequestsD1Ev=0x080dd1d8 _ZN17CTmcEventCodeListC1Ei=0x080dd584 _ZN17CTmcEventCodeListD1Ev=0x080dd418 _ZN15CTmcDataRequestC1ERK19CTmcMessageRequestsP16CTmcDataListenerii=0x080dd364 _ZN15CTmcDataRequestD1Ev=0x080dd1bc _ZN16CGTmcDataHandlerC1EP19CGTmcCentralBuilder=0x080dd5a8 _ZN16CGTmcDataHandlerD1Ev=0x080dd4e0 _ZN16CGTmcDataHandlerD0Ev=0x080dd430 _ZTV16CGTmcDataHandler=0x093e3720 memcpy=0x08049910 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN19CTmcDataServiceBaseC2Ev=0x080ef744 _ZN19CTmcDataServiceBaseD2Ev=0x080ef778 _ZN16CTmcDataRequestsC1Ev=0x080dd2b4 _ZN16CTmcDataRequestsD1Ev=0x080dd1d8 _ZN17CTmcEventCodeListC1Ei=0x080dd584 _ZN17CTmcEventCodeListD1Ev=0x080dd418 _ZN15CTmcDataRequestC1ERK19CTmcMessageRequestsP16CTmcDataListenerii=0x080dd364 _ZN15CTmcDataRequestD1Ev=0x080dd1bc _ZN16CGTmcDataHandlerC1EP19CGTmcCentralBuilder=0x080dd5a8 _ZN16CGTmcDataHandlerD1Ev=0x080dd4e0 _ZN16CGTmcDataHandlerD0Ev=0x080dd430 _ZTV16CGTmcDataHandler=0x093e3720 memcpy=0x08049910 __udivdi3_i4=0x0804c428 __udivsi3_i4=0x0804a33c _ZN20CTmcEventMessageListC1Ei=0x080dd674 _ZN20CTmcEventMessageListD1Ev=0x080dd230 _ZN9CTmcEventC1ERK13CTmcEventDataP16CTmcSharedMemoryjP17CTmcEventResolveri=0x080f534c _ZN9CTmcEventD1Ev=0x080d5454 _ZN14CTmcStringListC1Ev=0x080642b0 _ZN14CTmcStringListD1Ev=0x0804d4b0 */
 #include "CGTmcDataHandler.h"
 #include "CHBTrace.h"
 #include "CTmcSharedMemory.h"
 #include "CTmcStorageIdUpdates.h"
+#include "tmcEvents.h"
 
 enum { TRACE_LINES = 8, TRACE_DEBUG = 64 };
 
@@ -13,6 +14,26 @@ public:
         __asm__("FUN_080df088");
 };
 
+class CTmcEventDataList {
+public:
+    int count() const { return m_count; }
+    const CTmcEventData &operator[](int index) const __asm__("FUN_080dd6e8");
+
+private:
+    int m_count;
+};
+
+class CTmcEventMessageList {
+public:
+    CTmcEventMessageList(int capacity);
+    ~CTmcEventMessageList();
+    void append(const CTmcEvent &message) __asm__("FUN_080de18c");
+
+private:
+    int m_data[49];
+};
+
+unsigned long long hbElapsed(unsigned long long start) __asm__("FUN_08096730");
 unsigned long long hbClockTime(unsigned long long *time) __asm__("FUN_080807f0");
 
 extern const CHBTraceInfo traceLifecycle __asm__("d_09a6c820");
@@ -37,6 +58,11 @@ extern const char s_insertLine[] __asm__("s_093e3948");
 extern const char s_deleteLine[] __asm__("s_093e3954");
 extern const char s_updateLine[] __asm__("s_093e3960");
 extern const char s_updatePath[] __asm__("s_093e3974");
+extern const char s_duration[] __asm__("s_093e399c");
+extern const char s_durations[] __asm__("s_093e39c4");
+extern const char s_requestDetails[] __asm__("s_093e39e8");
+extern const char s_storageId[] __asm__("s_093e3a18");
+extern const char s_line[] __asm__("s_093e3a28");
 
 CGTmcDataHandler::CGTmcDataHandler(CGTmcCentralBuilder *builder)
     : m_builder(builder), m_task(0), m_memory(0), m_startTime(0), m_messageCount(0), m_minimumTime(-1),
@@ -200,5 +226,55 @@ void CGTmcDataHandler::clear()
 void CGTmcDataHandler::requestMessages(const CTmcMessageRequests &requests, CTmcDataListener *listener, int context, int mode)
 {
     m_requests.append(CTmcDataRequest(requests, listener, context, mode));
+    sendNext();
+}
+
+void CGTmcDataHandler::requestTmcData_Details(const int &clientId, const CTmcEventDataList &events,
+                                              const CTmcIdList &storageIds)
+{
+    {
+        CHBTrace trace(&traceTiming);
+        if (trace.isEnabled(TRACE_LINES) && events.count()) {
+            unsigned duration = hbElapsed(m_startTime) / 1000;
+            trace.info(s_duration, duration, events.count());
+            unsigned average = duration / events.count();
+            if (average < m_minimumTime)
+                m_minimumTime = average;
+            if (average > m_maximumTime)
+                m_maximumTime = average;
+            if (!m_averageTime)
+                m_averageTime = average;
+            m_averageTime = (m_averageTime + average) / 2;
+            trace.info(s_durations, m_minimumTime, m_averageTime, m_maximumTime);
+        }
+    }
+    CHBTrace trace(&traceRequest);
+    if (trace.isEnabled(TRACE_DEBUG))
+        trace.debug(s_requestDetails, events.count(), storageIds.count());
+    if (m_requests.count()) {
+        CTmcEventMessageList messages(events.count());
+        for (int i = 0; i < events.count(); i++) {
+            const CTmcEventData &event = events[i];
+            const int &storageId = storageIds[i];
+            int context = m_requests[0].context();
+            CTmcEvent message(event, m_memory, storageId, (CTmcEventResolver *)context, (int)&m_eventCodes);
+            if (trace.isEnabled(TRACE_DEBUG))
+                trace.debug(s_storageId, storageIds[i]);
+            bool isShort = true;
+            if (trace.isEnabled(TRACE_LINES)) {
+                isShort = false;
+                CTmcStringList lines;
+                message.dump(lines);
+                for (int line = 0; line < lines.count(); line++)
+                    trace.info(s_line, lines[line].c_str());
+            }
+            if (isShort && trace.isEnabled(TRACE_DEBUG))
+                trace.debug(s_line, message.toString().c_str());
+            messages.append(message);
+        }
+        m_requests[0].respond(messages, storageIds);
+        m_requests.remove(0, 0);
+    }
+    m_isPending = 0;
     sendNext();
 }

@@ -1,17 +1,29 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: memset=0x0804b7cc */
+/* asmtree-syms: memset=0x0804b7cc strlen=0x0804cc08 strcpy=0x08048cd0 strtol=0x0804a400 */
 #include "tmcSourceSelection.h"
 
 extern const char s_transmitServices[] __asm__("s_0942dd58");
 extern const char s_receiveServices[] __asm__("s_0942dd74");
 extern const char s_serviceSelected[] __asm__("s_0942dd90");
 extern const char s_transmitCommand[] __asm__("s_0942ddc0");
+extern const char s_programme[] __asm__("s_0942dddc");
+extern const char s_hexadecimal[] __asm__("s_0942dde0");
+extern const char s_serviceKey[] __asm__("s_0942dde4");
+extern const char s_parameterError[] __asm__("s_0942dde8");
+extern const char s_serviceKeyFailed[] __asm__("s_0942de28");
+extern const char s_groupsFailed[] __asm__("s_0942de60");
+extern const char s_unknownParameter[] __asm__("s_0942de94");
 extern const char s_formatServiceKey[] __asm__("s_0942ded4");
 extern const char s_formatProgramme[] __asm__("s_0942dedc");
 extern const char s_formatGroups[] __asm__("s_0942dee4");
 extern const char s_transmitSource[] __asm__("s_0942deec");
 extern const char s_updateFailed[] __asm__("s_0942df50");
 
+enum { TMC_PARAMETER_NONE, TMC_PARAMETER_SERVICE_KEY, TMC_PARAMETER_PROGRAMME, TMC_PARAMETER_GROUPS };
+
+int compareText(const char *text, const char *other) __asm__("FUN_08e85694");
+long strtol(const char *text, char **end, int base);
+int parseGroups(TmcSourceEntry *entry, const char *text) __asm__("FUN_08257c00");
 int serviceAuthorised() __asm__("FUN_08256dd8");
 int availableServices() __asm__("FUN_08260304");
 int activeServices() __asm__("FUN_0826031c");
@@ -131,6 +143,67 @@ void tmcDriverCommand(TmcSourceSelection *const selection, const int type, const
     job.m_type = TMC_JOB_DRIVER_COMMAND;
     tmcTrace(&tmcTraceInfo, s_transmitCommand, TMC_JOB_DRIVER_COMMAND, jobName(TMC_JOB_DRIVER_COMMAND), job.m_text);
     sendJob(selection->m_queue, &job, 256, 1);
+}
+
+void tmcParseParameters(TmcSourceSelection *const selection, const char *const parameters, TmcSourceEntry *const entry)
+{
+    char text[10];
+    unsigned programme = 0;
+    unsigned length = 0;
+    int parameter = TMC_PARAMETER_NONE;
+    const unsigned size = strlen(parameters) + 1;
+    unsigned i;
+    text[0] = 0;
+    for (i = 0; i < size && length < sizeof(text); i++) {
+        if (parameter == TMC_PARAMETER_NONE) {
+            if (parameters[i] == '=') {
+                text[length] = 0;
+                if (compareText(s_programme, text) == 0) {
+                    parameter = TMC_PARAMETER_PROGRAMME;
+                    strcpy(text, s_hexadecimal);
+                    length = 2;
+                } else if (compareText(s_serviceKey, text) == 0) {
+                    parameter = TMC_PARAMETER_SERVICE_KEY;
+                    text[0] = 0;
+                    length = 0;
+                }
+            } else if (parameters[i] == ';') {
+                tmcTrace(&tmcTraceError, s_parameterError, text);
+                text[0] = 0;
+                length = 0;
+            } else {
+                text[length++] = parameters[i];
+            }
+        } else if (parameters[i] == ';' || parameters[i] == 0) {
+            text[length] = 0;
+            switch (parameter) {
+            case TMC_PARAMETER_SERVICE_KEY: {
+                const unsigned key = strtol(text, 0, 10);
+                if (key <= 7)
+                    entry->m_serviceKey = key;
+                else
+                    tmcTrace(&tmcTraceError, s_serviceKeyFailed, parameters, key);
+                break;
+            }
+            case TMC_PARAMETER_PROGRAMME:
+                programme = strtol(text, 0, 16);
+                entry->m_programme = programme;
+                break;
+            case TMC_PARAMETER_GROUPS:
+                if (!parseGroups(entry, text))
+                    tmcTrace(&tmcTraceError, s_groupsFailed, parameters, text);
+                break;
+            default:
+                tmcTrace(&tmcTraceError, s_unknownParameter, parameter);
+                break;
+            }
+            parameter = TMC_PARAMETER_NONE;
+            text[0] = 0;
+            length = 0;
+        } else {
+            text[length++] = parameters[i];
+        }
+    }
 }
 
 int tmcSendSources(TmcSourceSelection *const selection, const int count)

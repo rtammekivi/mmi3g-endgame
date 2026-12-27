@@ -4,8 +4,8 @@ Harman's MV2 trace resource manager (`usr/bin/dev-mv2trace`), C++ (libecpp-ne), 
 link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 
 - Link: `crt1 crti crtbegin <units> libsocket.so.2 <libsupc++ __cxa_pure_virtual> libecpp-ne.so.4 <libgcc>
-  libc.so.2 slog crtend crtn`, crt objects with `SHARED=1`. `__cxa_pure_virtual` (`0x0804d160`, its string at
-  `0x0804ed80`) is PIC: `linkasm.py --pic` names its `_Stderr@GOT` and `fwrite`/`_ZSt9terminatev` PLT words.
+  libc.so.2 slog crtend crtn`, crt objects with `SHARED=1`. `__cxa_pure_virtual` is libsupc++'s
+  `pure.cc` (QNX GCC 3.3.5, PIC, dev-irc's line); `linkasm.py --pic` names the GOT and PLT words.
 - `.ctors`/`.dtors` hold static constructors and destructors, unit sections of their own.
 - 43 imports were referenced only by collected code (`gcname`; `wait` shares `pthread_cond_wait`'s string).
 - slog's globals are `-u` roots: the units reach it through raw addresses, so `--gc-sections` would drop it.

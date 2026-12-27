@@ -9,6 +9,11 @@ extern const char s_jobMOkMInitFrom[] __asm__("s_098276c4");
 extern const char s_noMessage[] __asm__("s_098276dc");
 extern const char s_false[] __asm__("s_098276e0");
 
+unsigned long long CISGdbLitBlockEntry::getOffset() const
+{
+    return m_offset | (unsigned long long)m_offsetHigh << 32;
+}
+
 void CISGdbLitDirectory::onLoaded(CHeapJobBase *job)
 {
     CGnTraceScope trace(&traceOnLoaded);

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fcheck-new */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN13CTmcAllocatednwEj=0x0807e738 _ZdlPv=0x0807e414 _ZN18CTmcMessageRequestC1Eiii=0x080f7fe6 _ZN19CTmcMessageRequestsC1Ev=0x080d3984 _ZN19CTmcMessageRequestsD1Ev=0x080d3768 _ZN16CTmcDataListenerD2Ev=0x080d2f20 _ZN19CGTmcCentralBuilderC1EP16CTmcDataListenerP16CSGTmcWndCmdStubP11CPTmcConfig=0x080df690 _ZN16CSGTmcWndCmdStubC2Ev=0x080ed690 _ZN16CSGTmcWndCmdStubD2Ev=0x080ed654 _ZN14CGTmcComponentC2Ev=0x08075388 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN15CGTmcShmDevCtrlC1EP11CPTmcConfig=0x080d3018 _ZN15CGTmcShmDevCtrlD0Ev=0x080d3190 _ZTV15CGTmcShmDevCtrl=0x093e2370 _ZTV16CTmcDataListener=0x093e2408 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN14CTmcStringListC1Ev=0x080642b0 _ZN14CTmcStringListD1Ev=0x0804d4b0 _ZN13CTmcAllocatednwEj=0x0807e738 _ZdlPv=0x0807e414 _ZN18CTmcMessageRequestC1Eiii=0x080f7fe6 _ZN19CTmcMessageRequestsC1Ev=0x080d3984 _ZN19CTmcMessageRequestsD1Ev=0x080d3768 _ZN16CTmcDataListenerD2Ev=0x080d2f20 _ZN19CGTmcCentralBuilderC1EP16CTmcDataListenerP16CSGTmcWndCmdStubP11CPTmcConfig=0x080df690 _ZN16CSGTmcWndCmdStubC2Ev=0x080ed690 _ZN16CSGTmcWndCmdStubD2Ev=0x080ed654 _ZN14CGTmcComponentC2Ev=0x08075388 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN15CGTmcShmDevCtrlC1EP11CPTmcConfig=0x080d3018 _ZN15CGTmcShmDevCtrlD0Ev=0x080d3190 _ZTV15CGTmcShmDevCtrl=0x093e2370 _ZTV16CTmcDataListener=0x093e2408 */
 #include "CGTmcShmDevCtrl.h"
 
 enum { TRACE_LINES = 8, TRACE_WARNING = 32, TRACE_DEBUG = 64, ATTRIBUTE_VALID = 2, DETAILS_MESSAGES = 0xef };
@@ -16,6 +16,8 @@ extern const char s_currentCountry[] __asm__("s_093e24d4");
 extern const char s_responseSourceTable[] __asm__("s_093e2598");
 extern const char s_line[] __asm__("s_093e25c4");
 extern const char s_requestSourceTable[] __asm__("s_093e25c8");
+extern const char s_responseMessages[] __asm__("s_093e25f4");
+extern const char s_messageLine[] __asm__("s_093e261c");
 extern const char s_locationTables[] __asm__("s_093e2620");
 extern const char s_requestDetails[] __asm__("s_093e2650");
 extern const char s_id[] __asm__("s_093e2698");
@@ -23,6 +25,27 @@ extern const char s_noDataHandler[] __asm__("s_093e269c");
 extern const char s_requestMessages[] __asm__("s_093e26b4");
 
 void traceNotice(CHBTrace *trace, const char *format, ...) __asm__("FUN_08079ae4");
+
+class CTmcStringList {
+public:
+    CTmcStringList();
+    ~CTmcStringList();
+    int count() const { return m_count; }
+    const CHBString &operator[](int index) const __asm__("FUN_080643b4");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+void dumpTmcEventMessage(const CTmcEventMessage *message, CTmcStringList &lines) __asm__("FUN_080f54c4");
+
+static inline int startIndex(int index)
+{
+    if (index)
+        return 0;
+    return 0;
+}
 
 CHBString tmcCountryName(const unsigned short &country)
 {
@@ -94,6 +117,33 @@ void CGTmcShmDevCtrl::responseSetTmcSourceTable(const CTmcSourceTable &table)
             trace.info(s_line, table[i].toString().c_str());
     }
     CSGTmcWndCmdStub::responseSetTmcSourceTable(table);
+}
+
+void CGTmcShmDevCtrl::responseTmcMessages(const CTmcEventMessages &messages)
+{
+    CHBTrace trace(&traceStub);
+    if (trace.isEnabled(TRACE_DEBUG))
+        trace.debug(s_responseMessages, messages.count());
+    if (trace.isEnabled(TRACE_LINES)) {
+        for (int i = 0; i < messages.count(); i++) {
+            if (trace.isEnabled(TRACE_LINES)) {
+                CTmcStringList lines;
+                dumpTmcEventMessage(&messages[i], lines);
+                int j = 0;
+                if (startIndex(i) < lines.count()) {
+                    do {
+                        trace.info(s_messageLine, lines[j].c_str());
+                        j++;
+                    } while (j < lines.count());
+                }
+            } else {
+                while (0) {}
+                if (trace.isEnabled(TRACE_DEBUG))
+                    trace.debug(s_messageLine, messages[i].toString().c_str());
+            }
+        }
+    }
+    CSGTmcWndCmdStub::responseTmcMessages(messages);
 }
 
 void CGTmcShmDevCtrl::requestSetTmcSourceTable(const CTmcSourceTable &table)

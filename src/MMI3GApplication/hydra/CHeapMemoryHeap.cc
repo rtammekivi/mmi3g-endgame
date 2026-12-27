@@ -1,8 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN15CHeapFreeObjectC1Ev=0x080b8990 _ZN15CHeapMemoryHeapC1EjPS_=0x080b9378 _ZN15CHeapMemoryHeapC1EPvjPS_i=0x080b9444 _ZN15CHeapMemoryHeapD1Ev=0x080b9528 _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
+/* asmtree-syms: _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN15CHeapFreeObjectC1Ev=0x080b8990 _ZN15CHeapMemoryHeapC1EjPS_=0x080b9378 _ZN15CHeapMemoryHeapC1EPvjPS_i=0x080b9444 _ZN15CHeapMemoryHeapD1Ev=0x080b9528 memset=0x0804b7cc __udivdi3_i4=0x0804c428 _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
 #include "CHeapMemoryHeap.h"
 #include "CHeapObject.h"
+#include "CHeapManagement.h"
 #include "CGnTrace.h"
+
+extern "C" void *memset(void *, int, unsigned);
 
 enum { MaximumFreeSize = 0x10000, MaximumSizeClass = 15, RecoveredTime = -1 };
 
@@ -13,6 +16,7 @@ extern const char s_noMemory[] __asm__("s_093dfd34");
 extern const char s_noHeap[] __asm__("s_093dfd8c");
 extern const CGnTraceContext traceStartRecovery __asm__("d_093e042c");
 extern const CGnTraceContext traceFinishRecovery __asm__("d_093e0438");
+extern const CGnTraceContext traceAllocate __asm__("d_093e0444");
 extern const CGnTraceContext traceDump __asm__("d_093e0450");
 extern const CGnTraceContext traceGetAllocatedMemorySize __asm__("d_093e045c");
 extern const char s_startingRecovery[] __asm__("s_093dfe38");
@@ -33,6 +37,14 @@ extern const char s_lastTooShort[] __asm__("s_093e000c");
 extern const char s_foundValid[] __asm__("s_093e0048");
 extern const char s_finishingRecovery[] __asm__("s_093e0088");
 extern const char s_foundReplaced[] __asm__("s_093e00b4");
+extern const char s_firstObject[] __asm__("s_093e013c");
+extern const char s_firstObjectNotInit[] __asm__("s_093e014c");
+extern const char s_objectInHeap[] __asm__("s_093e0164");
+extern const char s_objectOutside[] __asm__("s_093e01b4");
+extern const char s_isFree[] __asm__("s_093e01e8");
+extern const char s_notFree[] __asm__("s_093e01d0");
+extern const char s_isInvalid[] __asm__("s_093e0218");
+extern const char s_invalidObject[] __asm__("s_093e0200");
 extern const char s_heapDump[] __asm__("s_093e02b8");
 extern const char s_dumpHeader[] __asm__("s_093e02e0");
 extern const char s_dumpObject[] __asm__("s_093e0314");
@@ -272,4 +284,173 @@ void CHeapMemoryHeap::getFreeMemorySize(int *counts, unsigned *sizes)
         counts[sizeClass]++;
         sizes[sizeClass] += size;
     }
+}
+
+static inline int isBefore(CHeapObject *object, CHeapObject *end)
+{
+    return (object != 0) & (object < end);
+}
+
+CHeapObject *CHeapMemoryHeap::allocate(unsigned size, CHeapObject *object, CHeapManagement *const management)
+{
+    CGnTraceScope trace(&traceAllocate);
+    if (!object || !m_memory) {
+        if (!object)
+            GN_ASSERT(&traceAllocate, GnError, 561, s_firstObject, (s_firstObjectNotInit));
+        if (!m_memory)
+            GN_ASSERT(&traceAllocate, GnError, 562, s_mem, (s_memNotInit));
+        return 0;
+    }
+    size = alignHeapSize(size);
+    if (!((char *)object >= m_memory && (char *)object + size <= m_memory + m_size))
+        GN_ASSERT(&traceAllocate, GnError, 573, s_objectInHeap, (s_objectOutside));
+    CHeapObject *end = (CHeapObject *)((char *)object + size);
+    CHeapObject *current = object;
+    while (isBefore(current, end)) {
+        if (!current->saveCallIsFree())
+            GN_ASSERT(&traceAllocate, GnError, 581, s_isFree, (s_notFree));
+        CHeapObject *next = current->m_next;
+        if (current->isValidObject()) {
+            if (current->isInUse()) {
+                char description[80];
+                current->getDescription(description);
+                GN_DISABLED_TRACE(&traceAllocate);
+            }
+            current->onRemove();
+            management->onRemove(current);
+            CHeapObject::remove(current);
+            if (current->isValidObject())
+                GN_ASSERT(&traceAllocate, GnError, 618, s_isInvalid, (s_invalidObject));
+            current->m_type = CHeapObjectType::Allocated;
+        }
+        current = next;
+    }
+    if (!(size >= 0))
+        GN_ASSERT(&traceAllocate, GnError, 630, s_sizeLargeEnough, (s_blockTooSmall));
+    char *limit = (char *)current;
+    if (!limit)
+        limit = m_memory + m_size;
+    if (object) {
+        if ((char *)end + sizeof(CHeapFreeObject) < limit) {
+            CHeapObject *rest = new (end, limit - (char *)end) CHeapFreeObject;
+            object->m_next = rest;
+            object->m_size = size;
+            rest->m_next = current;
+        } else {
+            size = limit - (char *)object;
+            object->m_size = size;
+            object->m_next = current;
+        }
+        object->m_references = 9999;
+        size -= sizeof(CHeapFreeObject);
+        if (size > 0x100000)
+            size = 0x100000;
+        if (size)
+            memset(object + 1, 204, size);
+    }
+    return object;
+}
+
+static inline int isMissing(CHeapObject *object, unsigned found, unsigned size)
+{
+    return (found < size) & (object != 0);
+}
+
+static inline int getHigherClass(int first, int second)
+{
+    if (first > second)
+        return first;
+    return second;
+}
+
+static inline int getLowerClass(int first, int second)
+{
+    if (first < second)
+        return first;
+    return second;
+}
+
+int CHeapMemoryHeap::find(const unsigned size, int time, CHeapObject **const best, int *const bestTime,
+                          int *const bestInUse)
+{
+    CGnTraceNull trace;
+    unsigned sizes[17];
+    memset(sizes, 0, sizeof(sizes));
+    unsigned used = 0;
+    for (CHeapObject *object = m_first;; object = object->m_next) {
+        if (!object)
+            break;
+        unsigned objectSize = object->getSize();
+        if (!object->saveCallIsFree()) {
+            unsigned char sizeClass = getSizeClass(objectSize);
+            sizes[sizeClass + 1] += objectSize;
+        } else {
+            used += objectSize;
+        }
+    }
+    unsigned char i = 0;
+    do {
+        unsigned char last = i++;
+        unsigned sum = sizes[last] + (used >> 4);
+        sizes[i] += sum;
+    } while (i <= MaximumSizeClass);
+    int sizeClass = getSizeClass(size);
+    char *start = (char *)m_first + (unsigned long long)sizes[getHigherClass(sizeClass - 6, 0)] * m_size / sizes[16];
+    char *end = (char *)m_first + (unsigned long long)sizes[getLowerClass(sizeClass + 2, 16)] * m_size / sizes[16];
+    if (m_size <= 0xffffff) {
+        start = (char *)m_first;
+        end = (char *)m_first + m_size;
+    }
+    *best = 0;
+    *bestTime = time + 1;
+    *bestInUse = 1;
+    unsigned available = 0;
+    for (CHeapObject *object = m_first; object; object = object->m_next) {
+        if (((char *)object + object->m_size >= start) & ((char *)object <= end)) {
+            if (object->saveCallIsFree()) {
+                int objectTime = 0;
+                int inUse = 0;
+                if (object->isValidObject()) {
+                    objectTime = object->getTimestamp();
+                    inUse = object->isInUse();
+                }
+                if (objectTime < time) {
+                    int anyInUse = inUse;
+                    available += object->m_size;
+                    unsigned found = object->m_size;
+                    int newest = objectTime;
+                    for (CHeapObject *next = object->m_next;
+                         isMissing(next, found, size) && next->saveCallIsFree() && next->getTimestamp() < time;
+                         next = next->m_next) {
+                        int nextTime = next->getTimestamp();
+                        if (!(newest >= nextTime))
+                            newest = nextTime;
+                        if (next->isInUse())
+                            anyInUse = 1;
+                        found += next->m_size;
+                    }
+                    if (found >= size && (anyInUse == *bestInUse ? newest < *bestTime : anyInUse < *bestInUse)) {
+                        *bestTime = newest;
+                        *bestInUse = anyInUse;
+                        *best = object;
+                        if (newest == 0)
+                            break;
+                    }
+                }
+            }
+        }
+    }
+    if (*best)
+        return 1;
+    if (available < size)
+        return 0;
+    unsigned largest = 0;
+    for (CHeapObject *object = m_first; object; object = object->m_next) {
+        unsigned found = 0;
+        for (CHeapObject *next = object; isMissing(next, found, size) && next->saveCallIsFree(); next = next->m_next)
+            found += next->m_size;
+        if (largest < found)
+            largest = found;
+    }
+    return largest <= size;
 }

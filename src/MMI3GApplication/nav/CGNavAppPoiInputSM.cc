@@ -791,3 +791,270 @@ void CGNavAppPoiInputSM::updateValidCharacters(const CHBString &characters, int 
     m_app->onPoiFullMatchChanged(m_state.m_isFullMatch);
     m_app->onPoiInputChanged(m_state.m_shownInput);
 }
+
+extern const char s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetV[] __asm__("s_093f80b4");
+extern const char s_Received_event_type_RESULT_INVALID_for_SGNav_LI[] __asm__("s_093f80fc");
+extern const char s_Received_event_type_RESULT_DATA_INVALID_for_SGNa[] __asm__("s_093f8148");
+extern const char s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN[] __asm__("s_093f8198");
+extern const char s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa[] __asm__("s_093f81e8");
+extern const char s_Received_unexpectd_LI_GetValueCountResult[] __asm__("s_093f8238");
+extern const char s_Warning_Could_not_read_SGNav_ResultCode[] __asm__("s_093f8264");
+extern const char s_Received_error_in_LI_GetValueCountResult[] __asm__("s_093f8290");
+extern const char s_Warning_Could_not_read_SGNav_Count[] __asm__("s_093f82bc");
+extern const char s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetS[] __asm__("s_093f82e4");
+extern const char s_Received_event_type_RESULT_INVALID_for_SGNav_LI_[] __asm__("s_093f832c");
+extern const char s_Received_event_type_RESULT_DATA_INVALID_for_SGNa_[] __asm__("s_093f8378");
+extern const char s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN_[] __asm__("s_093f83c8");
+extern const char s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa_[] __asm__("s_093f8418");
+extern const char s_Received_unexpectd_LI_GetSpellerDataResult[] __asm__("s_093f8468");
+extern const char s_Received_error_in_LI_GetSpellerDataResult[] __asm__("s_093f8494");
+extern const char s_Warning_Could_not_read_SGNav_ValidCharacters[] __asm__("s_093f84c0");
+extern const char s_Warning_Could_not_read_SGNav_IsFullMatch[] __asm__("s_093f84f0");
+extern const char s_Warning_Could_not_read_SGNav_UniqueCharacters[] __asm__("s_093f851c");
+extern const char s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetV_[] __asm__("s_093f854c");
+extern const char s_Received_event_type_RESULT_INVALID_for_SGNav_LI__[] __asm__("s_093f8590");
+extern const char s_Received_event_type_RESULT_DATA_INVALID_for_SGNa__[] __asm__("s_093f85d8");
+extern const char s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN__[] __asm__("s_093f8628");
+extern const char s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa__[] __asm__("s_093f8678");
+extern const char s_Received_unexpectd_LI_GetValueListResult[] __asm__("s_093f86c8");
+extern const char s_Received_error_in_LI_GetValueListResult[] __asm__("s_093f86f4");
+extern const char s_Warning_Could_not_read_SGNav_Data[] __asm__("s_093f871c");
+extern const char s_OriginalName_t_18[] __asm__("s_093f8740");
+extern const char s_Name_t_1[] __asm__("s_093f8754");
+extern const char s_Warning_Could_not_read_SGNav_HasNextPage[] __asm__("s_093f875c");
+extern const char s_Warning_Could_not_read_SGNav_HasPrevPage[] __asm__("s_093f8788");
+extern const char s_Set_mAutoSelectListItem_to_true[] __asm__("s_093f87b4");
+extern const char s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetD[] __asm__("s_093f87d4");
+extern const char s_Received_event_type_RESULT_INVALID_for_SGNav_LI___[] __asm__("s_093f8818");
+extern const char s_Received_event_type_RESULT_DATA_INVALID_for_SGNa___[] __asm__("s_093f8860");
+extern const char s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN___[] __asm__("s_093f88ac");
+extern const char s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa___[] __asm__("s_093f88f8");
+extern const char s_Received_unexpectd_LI_GetDetails[] __asm__("s_093f8944");
+extern const char s_Warning_Could_not_read_SGNav_Ld[] __asm__("s_093f8968");
+void CGNavAppPoiInputSM::processEvent(const CSGNavAppNotificationEvent &event)
+{
+    CHBTrace trace(&s_trace);
+    if (event.m_id == 0x80000008) {
+        NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetV, s_Received_event_type_RESULT_INVALID_for_SGNav_LI, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa)
+    }
+    if (event.m_id == 0x80000008) {
+        if (!m_isValueCountPending) {
+            trace.warning(s_Received_unexpectd_LI_GetValueCountResult);
+        } else {
+        int state;
+        int result = m_app->navDevCtrl()->getResultCode(state);
+        NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ResultCode)
+        if (state == NAV_STATE_VALID) {
+        if (result) {
+            trace.warning(s_Received_error_in_LI_GetValueCountResult);
+            m_isValueCountPending = 0;
+            m_result = 1;
+            checkDone();
+            return;
+        }
+        {
+            int state;
+            m_state.m_valueCount = m_app->navDevCtrl()->getLI_Count(state);
+            NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_Count)
+            if (state == NAV_STATE_VALID)
+                m_app->onPoiValueCountChanged(m_state.m_valueCount);
+            m_isValueCountPending = 0;
+            checkDone();
+        }
+        }
+        }
+        return;
+    }
+    if (event.m_id == 0x80000001) {
+        NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetS, s_Received_event_type_RESULT_INVALID_for_SGNav_LI_, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa_, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN_, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa_)
+    }
+    if (event.m_id == 0x80000001) {
+        if (!m_isSpellerDataPending) {
+            trace.warning(s_Received_unexpectd_LI_GetSpellerDataResult);
+        } else {
+        int state;
+        int result = m_app->navDevCtrl()->getResultCode(state);
+        NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ResultCode)
+        if (state == NAV_STATE_VALID) {
+        if (result) {
+            trace.warning(s_Received_error_in_LI_GetSpellerDataResult);
+            m_isSpellerDataPending = 0;
+            m_result = 1;
+            checkDone();
+            return;
+        }
+        {
+            int state;
+            m_state.m_validCharacters = m_app->navDevCtrl()->getLI_ValidCharacters(state);
+            NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ValidCharacters)
+            if (state == NAV_STATE_VALID) {
+                int state;
+                m_state.m_isFullMatch = m_app->navDevCtrl()->getLI_IsFullMatch(state);
+                NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_IsFullMatch)
+                if (state == NAV_STATE_VALID) {
+                    int state;
+                    m_state.m_input = m_app->navDevCtrl()->getLI_UniqueCharacters(state);
+                    NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_UniqueCharacters)
+                    if (state == NAV_STATE_VALID)
+                        updateValidCharacters(m_state.m_validCharacters, m_state.m_isFullMatch, m_state.m_input);
+                }
+                m_isSpellerDataPending = 0;
+            }
+            checkDone();
+        }
+        }
+        }
+        return;
+    }
+    if (event.m_id == 0x80000000) {
+        NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetV_, s_Received_event_type_RESULT_INVALID_for_SGNav_LI__, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa__, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN__, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa__)
+    }
+    if (event.m_id == 0x80000000) {
+        if (!m_isValueListPending) {
+            trace.warning(s_Received_unexpectd_LI_GetValueListResult);
+        } else {
+        int state;
+        int result = m_app->navDevCtrl()->getResultCode(state);
+        NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ResultCode)
+        if (state == NAV_STATE_VALID) {
+        if (result) {
+            trace.warning(s_Received_error_in_LI_GetValueListResult);
+            m_isValueListPending = 0;
+            m_result = 1;
+            checkDone();
+            return;
+        }
+        m_isValueListPending = 0;
+        if (m_operation == POI_ENTER_BY_NAME && m_isNameSearch) {
+            m_isNameSearch = 0;
+            int isOriginalName = 0;
+            int isName = 0;
+            int state;
+            m_state.m_values = m_app->navDevCtrl()->getLI_Data(state);
+            NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_Data)
+            if (state == NAV_STATE_VALID) {
+                for (int i = 0; i < m_state.m_values.count(); i++) {
+                    if (m_state.m_values[i].m_criterion == 1) {
+                        isName = 1;
+                        break;
+                    }
+                    if (m_state.m_values[i].m_criterion == 18) {
+                        isOriginalName = 1;
+                        break;
+                    }
+                }
+            }
+            CNavLocation location(m_state.m_currentLD);
+            if (isOriginalName) {
+                lastEntry(location).setName(CHBString(s_OriginalName_t_18));
+            } else if (isName) {
+                lastEntry(location).setName(CHBString(s_Name_t_1));
+            } else {
+                m_result = 1;
+                checkDone();
+                return;
+            }
+            location.addValue(CHBString());
+            m_state.m_currentLD = location;
+            m_app->onPoiCurrentLDChanged(m_state.m_currentLD);
+            spell();
+        } else {
+            int state;
+            const CNavValueListPage &page = m_app->navDevCtrl()->getLI_Data(state);
+            NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_Data)
+            if (state == NAV_STATE_VALID) {
+                int state;
+                int hasNextPage = m_app->navDevCtrl()->getLI_HasNextPage(state);
+                NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_HasNextPage)
+                if (state == NAV_STATE_VALID) {
+                    int state;
+                    int hasPrevPage = m_app->navDevCtrl()->getLI_HasPrevPage(state);
+                    NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_HasPrevPage)
+                    if (state == NAV_STATE_VALID) {
+                        if (m_direction) {
+                            if (m_valueListRequestCount == 1) {
+                                m_state.m_values.m_hasPrevPage = hasPrevPage;
+                                m_state.m_values = page;
+                            } else {
+                                for (int i = 1; i < page.count(); i++)
+                                    m_state.m_values.append(page[i]);
+                            }
+                            if (m_state.m_values.count() < m_pageSize && hasNextPage) {
+                                CHBString text(page[page.count() - 1].toString());
+                                requestValues(text, m_direction, m_pageSize - m_state.m_values.count() + 1);
+                                return;
+                            }
+                            m_state.m_values.m_hasNextPage = hasNextPage;
+            if (!m_state.m_values.m_hasNextPage && !m_state.m_values.m_hasPrevPage && m_state.m_values.count() == 1 && !m_state.m_values[0].isNavigable() && m_state.m_criterion == NAV_LD_CRITERION && m_isListItemAutoSelected) {
+                TRACE_DEBUG((s_Set_mAutoSelectListItem_to_true));
+                m_isListItemSelected = 1;
+            } else {
+                m_app->onPoiValueListChanged(m_state.m_values);
+            }
+                        } else {
+                            if (m_valueListRequestCount == 1) {
+                                m_state.m_values.m_hasNextPage = hasNextPage;
+                                m_state.m_values = page;
+                            } else {
+                                for (int i = page.count() - 2; i >= 0; i--)
+                                    m_state.m_values.insert(0, 1, &page[i]);
+                            }
+                            if (m_state.m_values.count() < m_pageSize && hasPrevPage) {
+                                CHBString text(page[0].toString());
+                                requestValues(text, m_direction, m_pageSize - m_state.m_values.count() + 1);
+                                return;
+                            }
+                            m_state.m_values.m_hasPrevPage = hasPrevPage;
+            if (!m_state.m_values.m_hasNextPage && !m_state.m_values.m_hasPrevPage && m_state.m_values.count() == 1 && !m_state.m_values[0].isNavigable() && m_state.m_criterion == NAV_LD_CRITERION && m_isListItemAutoSelected) {
+                TRACE_DEBUG((s_Set_mAutoSelectListItem_to_true));
+                m_isListItemSelected = 1;
+            } else {
+                m_app->onPoiValueListChanged(m_state.m_values);
+            }
+                        }
+                    }
+                }
+            }
+        }
+        checkDone();
+        }
+        }
+        return;
+    }
+    if (event.m_id == 0x80000003) {
+        NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LI_GetD, s_Received_event_type_RESULT_INVALID_for_SGNav_LI___, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa___, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN___, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa___)
+    }
+    if (event.m_id == 0x80000003) {
+        if (!m_isDetailsPending) {
+            trace.warning(s_Received_unexpectd_LI_GetDetails);
+        } else {
+        int state;
+        int result = m_app->navDevCtrl()->getResultCode(state);
+        NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ResultCode)
+        if (state == NAV_STATE_VALID) {
+        if (result) {
+            trace.warning(s_Received_error_in_LI_GetValueListResult);
+            m_isDetailsPending = 0;
+            m_result = 1;
+            checkDone();
+        } else        {
+            int state;
+            m_details = m_app->navDevCtrl()->getLI_TransformResult(state);
+            NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_Ld)
+            m_isDetailsPending = 0;
+            if (m_operation != POI_GET_DETAILS) {
+                m_state.m_selectedLD = m_details;
+                m_app->onPoiSelectedLDChanged(m_state.m_selectedLD);
+                {
+                    CNavLocation empty;
+                    setSelectedDetails(CNavLocationDetails(m_state.m_currentLD, m_state.m_selectedLD, empty, CHBString(s_format)));
+                }
+                m_app->onPoiSelectedDetailsChanged(m_state.m_selectedDetails);
+            }
+            checkDone();
+        }
+        }
+        }
+        return;
+    }
+}

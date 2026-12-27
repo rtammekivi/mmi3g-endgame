@@ -22,13 +22,16 @@ public:
     CGNavDevManeuverDistance();
     ~CGNavDevManeuverDistance();
 
-private:
-    int m_0[4];
+    int m_isValid;
+    int m_distance;
+    int m_hasBarGraph;
+    int m_barGraph;
 };
 
 class CGNavDevRerouteInformation {
 public:
     CGNavDevRerouteInformation();
+    explicit CGNavDevRerouteInformation(const CHBString &text);
 
 private:
     int m_0[4];
@@ -37,6 +40,8 @@ private:
 class CGNavDevDistanceInformation {
 public:
     CGNavDevDistanceInformation();
+    CGNavDevDistanceInformation(int maneuverTime, int announcementTime, int distance, int unit);
+    CGNavDevDistanceInformation(const CGNavDevDistanceInformation &other);
 
 private:
     int m_0[4];
@@ -89,9 +94,9 @@ public:
     void setRT_DestinationAttributeListL1(const CGNavDevSegments &segments) __asm__("FUN_08104c78");
     void setRT2_GuidedTours(const CGNavDevSegments &segments) __asm__("FUN_08104a5c");
     void setRT2_Previous(const CGNavDevSegments &segments) __asm__("FUN_081049fc");
-    void setRT2_Blocks(const CGNavDevSegments &segments) __asm__("FUN_0810499c");
+    void setRT2_Blocks(const CGNavDevSegments &segments) __asm__("FUN_08104abc");
     void setRT2_Ways(const CGNavDevSegments &segments) __asm__("FUN_0810493c");
-    void setRT2_Route(const CGNavDevSegments &segments) __asm__("FUN_08104abc");
+    void setRT2_Route(const CGNavDevSegments &segments) __asm__("FUN_0810499c");
     CGNavDevSegments &ways() { return m_ways; }
 
 private:
@@ -207,7 +212,7 @@ public:
     virtual void setRG_TimeToNextDestination(int time) __asm__("FUN_08d7c734");
     virtual void setRG_TimeToNextDestinationEx(int time) __asm__("FUN_08d7c7a8");
     virtual void setRG_DirectionToNextDestination(int direction) __asm__("FUN_08d7c81c");
-    virtual void setRG_BlockActive(const int &isActive) __asm__("FUN_08d7c890");
+    virtual void setRG_BlockActive(int isActive) __asm__("FUN_08d7c890");
     virtual void setRG_UnfulfilledRouteOptions(const CNavRouteOption &options) __asm__("FUN_08d7c904");
     virtual void setRG_LaneRecommendation(const CGNavDevLanes &lanes) __asm__("FUN_08d83068");
     virtual void setRG_ManeuverAnnouncement(const CHBMemoryStream &announcement) __asm__("FUN_08d7c998");

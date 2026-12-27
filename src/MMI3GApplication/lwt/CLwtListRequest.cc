@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fcheck-new -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c __ashldi3=0x08048cec memcpy=0x08049910 sprintf=0x0804bf58 */
+/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c __ashldi3=0x08048cec memcpy=0x08049910 sprintf=0x0804bf58 sscanf=0x0804b4d8 */
 #pragma interface
 
 #include "CLwtListReply.h"
@@ -11,12 +11,16 @@
 
 extern "C" {
 int sprintf(char *text, const char *format, ...);
+int sscanf(const char *text, const char *format, ...);
 }
+
+enum { MaximumAmount = 29, EmptyNumber = 4098 };
 
 struct SLwtSearchResult : public CISLitSearchResult {
     SLwtSearchResult();
 };
 
+extern const char numberFormat[] __asm__("s_099215f4");
 extern const char categoryFormat[] __asm__("s_099215f8");
 extern const char indexFormat[] __asm__("s_09921600");
 
@@ -44,6 +48,7 @@ private:
     int m_values[4];
 };
 
+int getResultAmount(const CISLitSearchPool *pool) __asm__("FUN_08f0dd74");
 int getItemKind() __asm__("FUN_08f1e68c");
 void writeItemValue(const CLwtListItemValue *value, void *entry) __asm__("FUN_0938a14c");
 CLwtListReply *getListReply(CLwtJobBase *job, void *request, int size) __asm__("FUN_08f0da54");
@@ -97,6 +102,36 @@ int CLwtListRequest::prepare(const CISLitColumns *columns)
     return result;
 }
 
+int CLwtListRequest::select(const CISLitColumns *columns, const CISLitSearchResult *results, unsigned amount, int isReset, int isBackward)
+{
+    if (isReset || !columns->m_columns[columns->m_type].m_text[0]) {
+        m_first = 0;
+        short end = -1;
+        m_amount = isBackward ? end : (short)amount;
+        if (isBackward)
+            m_hasPrevious = amount > 1;
+    } else {
+        int number;
+        if (sscanf(columns->m_columns[columns->m_type].m_text, numberFormat, &number) == 1) {
+            for (m_first = amount - 1; m_first >= 0; m_first--) {
+                if (results[m_first].m_number == number) {
+                    if (isBackward) {
+                        m_hasPrevious = m_first != (int)amount - 1;
+                        m_amount = -1;
+                    } else {
+                        m_hasNext = m_first != 0;
+                        m_amount = amount;
+                    }
+                    break;
+                }
+            }
+        } else {
+            m_first = -1;
+        }
+    }
+    return m_first >= 0;
+}
+
 void CLwtListRequest::readItems(const CISLitSearchResult *results, unsigned amount, short country)
 {
     CLwtListItem *item = m_items;
@@ -136,6 +171,36 @@ int CLwtListRequest::addItem(const CLwtListItem *item, CLwtListReply *reply)
         }
     }
     return entry != 0;
+}
+
+int CLwtListRequest::request(CISLitColumns *const columns, int isReset, int isBackward)
+{
+    int result = -1;
+    if (m_pool) {
+        int type = prepare(columns);
+        if (type > 0) {
+            if (m_pool->prepare(columns, 1)) {
+                unsigned last = getResultAmount(m_pool) - 1;
+                if (last < MaximumAmount) {
+                    SLwtSearchResult results[MaximumAmount + 2];
+                    int isMore;
+                    int found = m_pool->getResults(0, last, results, &isMore);
+                    unsigned short amount = found;
+                    readItems(results, amount, columns->m_number);
+                    if (select(columns, results, amount, isReset, isBackward))
+                        result = (short)found;
+                }
+            }
+        } else if (type < 0) {
+            SLwtSearchResult entry;
+            result = 1;
+            entry.m_number = EmptyNumber;
+            readItems(&entry, 1, columns->m_number);
+            m_first = 0;
+            m_amount = result;
+        }
+    }
+    return result;
 }
 
 int CLwtListRequest::handleRequest(CNavDataQueue *queue)

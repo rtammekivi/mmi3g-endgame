@@ -90,6 +90,10 @@ extern const char sHash[] __asm__("s_09967284");
 extern const char sFirstName[] __asm__("s_0996728c");
 extern const char sLastName[] __asm__("s_09967298");
 extern const char sRespAddressBookViewErrorAppendingData[] __asm__("s_099672a4");
+extern const CHBTraceInfo traceRespPbkIndentification __asm__("d_09d78648");
+extern const char sRespPbkIndentificationEventPhonebookIdentification[] __asm__("s_09966580");
+extern const char sRespPbkIndentificationNoStruct[] __asm__("s_099665a4");
+extern const char sRespPbkIndentificationErrorAppending[] __asm__("s_099665f0");
 
 void CtemicBthsApi::onPbkReadProperty(BTHSAPI_CB_IF *callback, GCFStruct *gcf)
 {
@@ -105,6 +109,36 @@ void CtemicBthsApi::onPbkReadProperty(BTHSAPI_CB_IF *callback, GCFStruct *gcf)
                 trace.error(sOnPbkReadPropertyCallbackDoesNotWorkedCorrect);
         }
     }
+}
+
+int CtemicBthsApi::respPbkIndentification(int book, int identifier, int editable, int result, CtemicGcfRef *ref)
+{
+    GCFStruct *gcf = 0;
+    int ok = 1;
+    CHBTrace trace(&traceRespPbkIndentification);
+    if (!ref)
+        gcf = createEvent(m_service.c_str(), sRespPbkIndentificationEventPhonebookIdentification);
+    else
+        gcf = getGCFfromObj(ref);
+    if (!gcf)
+        trace.error(sRespPbkIndentificationNoStruct);
+    else {
+        if (GCFStruct_AppendIdentFV(gcf, sPhonebook, bthsEnumName(bthsPhonebookNames, book))
+            || GCFStruct_AppendIntFV(gcf, sIdentifier, identifier) || GCFStruct_AppendIntFV(gcf, sEditable, editable)) {
+            trace.error(sRespPbkIndentificationErrorAppending);
+            ok = 0;
+        }
+        if (ref) {
+            if (ok && GCFStruct_AppendIdentFV(gcf, sResult, bthsResultNames[result])) {
+                trace.error(sRespPbkIndentificationErrorAppending);
+                ok = 0;
+            }
+        }
+        if (ok)
+            return sendGCF(&gcf);
+        freeGCF(&gcf);
+    }
+    return 0;
 }
 
 int CtemicBthsApi::respPbkReadProperty(int book, int identifier, int editable, int used, int total, int result,

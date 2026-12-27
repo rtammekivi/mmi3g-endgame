@@ -45,6 +45,7 @@ class CGNavDevLaneDirections {
 public:
     int count() const { return m_count; }
     const signed char &at(int index) const __asm__("FUN_08085ec0");
+    unsigned char &at(int index) __asm__("FUN_08085ef4");
 
 private:
     int m_count;
@@ -63,12 +64,17 @@ class CGNavDevLaneInfoList {
 public:
     int count() const { return m_count; }
     const CGNavDevLaneInfo &at(int index) const __asm__("FUN_08d76488");
+    CGNavDevLaneInfo &at(int index) __asm__("FUN_08d74858");
 
 private:
     int m_count;
+    int m_4[10];
 };
 
 struct CGNavDevLaneInfos {
+    CGNavDevLaneInfos();
+    ~CGNavDevLaneInfos();
+
     int m_0;
     CGNavDevLaneInfoList m_lanes;
 };
@@ -151,23 +157,23 @@ protected:
     int m_hasStartPosition;
     CNavLocation m_startPosition;
     CGNavDevDetailGet m_detailGet;
+    int m_isBlockActive;
     int m_distance;
-    int m_time;
-    unsigned short m_maneuver;
-    unsigned char m_maneuverState;
+    short m_time;
+    unsigned char m_direction;
     int m_isRoadDistanceActive;
     int m_isRoadDistanceCancelled;
     int m_isRestartedAfterReboot;
     int m_isBlocked;
     int m_isGuidanceActive;
     unsigned short m_activeRouteHandle;
-    int m_188;
+    int m_changeRequest;
     int m_isStopPending;
     CNavRoute m_route;
     CNavRoute m_pendingRoute;
     int m_guidanceState;
-    int m_voiceHandle;
-    int m_isRestartAllowed;
+    int m_destinationId;
+    int m_isDestinationReached;
 };
 
 #endif

@@ -261,7 +261,7 @@ public:
 
 private:
     CSGExternalMediaPlayerDevCtrl *self() __asm__("FUN_08f90000");
-    const char *eventName(int event) __asm__("FUN_08f90010");
+    const char *eventName(int event) __asm__("FUN_08f90010") __attribute__((const));
     void dumpQueue() __asm__("FUN_08f90ff4");
     void enqueue(int event) __asm__("FUN_08f920ec");
 

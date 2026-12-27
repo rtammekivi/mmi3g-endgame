@@ -4,16 +4,21 @@
 
 extern "C" void *memcpy(void *dst, const void *src, unsigned n);
 
-enum { IdSize = 16 };
+enum { IdSize = 16, TwidsPerMask = 16, LastTwid = -1 };
 
 extern const char g_idMismatch[] __asm__("s_09a1e9f8");
+extern const char g_wrongDatabase[] __asm__("s_09a1ea18");
+extern const char g_emptyTwidBlock[] __asm__("s_09a1ea38");
+extern const char g_emptyTwidChunk[] __asm__("s_09a1ea5c");
 
 typedef int (*LinkReader)(unsigned position, unsigned link, unsigned short kind, void *context);
+typedef int (*TwidReader)(unsigned short start, unsigned short end, int isFirst, void *context);
 
 int checkDatabaseId(CStreamData *stream, const char *id) __asm__("FUN_0938e01c");
 
 int readPositionLinks(const char *data, int size, const char *id, LinkReader read, void *context) __asm__("FUN_0938e098");
 int readComment(const char *data, int size, char *text, int textSize) __asm__("FUN_0938e200");
+int readTwids(const char *data, int size, const char *id, TwidReader read, void *context) __asm__("FUN_0938e450");
 
 static inline int isSame(char expected, char value)
 {
@@ -112,4 +117,69 @@ int readComment(const char *data, int size, char *text, int textSize)
                 *text = 0;
         }
     }
+}
+
+int readTwids(const char *data, int size, const char *id, TwidReader read, void *context)
+{
+    CStreamData stream;
+    stream.open(data, data + size);
+    for (;;) {
+        CFileBlock file;
+        if (!file.read(&stream))
+            break;
+        if (file.getKind() != CFileBlock::Route)
+            continue;
+        CStreamData route;
+        if (!file.open(&route)) {
+            warnStream(&g_streamWarning, g_emptyTwidChunk);
+            goto error;
+        }
+        if (!checkDatabaseId(&route, id)) {
+            warnStream(&g_streamWarning, g_wrongDatabase);
+            continue;
+        }
+        for (;;) {
+            CDirectoryBlock block;
+            if (!block.read(&route))
+                break;
+            if (block.getKind() != CDirectoryBlock::Twids)
+                continue;
+            CStreamData twids;
+            if (!block.open(&twids)) {
+                warnStream(&g_streamWarning, g_emptyTwidBlock);
+                goto error;
+            }
+            int isFirst = 1;
+            int left = 1;
+            unsigned short mask = 0x8000;
+            unsigned short last = 0;
+            for (;;) {
+                unsigned short value;
+                if (!twids.readShort(&value))
+                    break;
+                if (--left == -1) {
+                    left = TwidsPerMask;
+                    mask = value;
+                    continue;
+                }
+                if ((short)mask < 0) {
+                    if ((short)value == LastTwid)
+                        break;
+                    last = value;
+                    if (!twids.readShort(&value))
+                        break;
+                    if (read(last, value, isFirst, context))
+                        goto error;
+                    isFirst = 0;
+                } else {
+                    if (read(last, value, 0, context))
+                        goto error;
+                }
+                mask *= 2;
+            }
+        }
+    }
+    return 0;
+error:
+    return -1;
 }

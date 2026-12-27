@@ -4,8 +4,10 @@
 
 enum { GnDetail = 64 };
 
+extern const CGnTraceContext traceRequest __asm__("d_09809d58");
 extern const CGnTraceContext traceResponse __asm__("d_09809d64");
 extern const char textFalse[] __asm__("s_09809304");
+extern const char textResponseReceived[] __asm__("s_0980930c");
 extern const char textBadType[] __asm__("s_09809328");
 extern const char textNoRequest[] __asm__("s_09809340");
 extern const char textRequestCondition[] __asm__("s_09809368");
@@ -34,6 +36,44 @@ extern unsigned short layerTraceInterval __asm__("d_09a5a060");
 template <> const SGContainerElement &CHBList<SGContainerElement>::operator[](int i) const;
 
 #define IS_TRACED(count, interval) (interval <= 1 || count % interval == 1)
+
+void CGClient::processRequestEvent(const CGHydraEvent &event)
+{
+    CGnTraceScope trace(&traceRequest);
+    const CGHydraEventHeader &header = event.m_header;
+    switch (event.m_header.m_type) {
+    case EventResponse:
+        GN_ASSERT(&traceRequest, GnError, 1141, textFalse, (textResponseReceived));
+        break;
+    case EventRequestFailed:
+    case EventServerLost:
+    case EventServerUnknown: {
+        CGClientEvent clientEvent;
+        GN_ASSERT(&traceRequest, GnWarning, 1154, textFalse, (textBadType, header.m_type, header.m_id));
+        unsigned i;
+        int requestId = header.m_requestId;
+        for (i = 0; i < RequestAmount; i++) {
+            if (m_requests[i].getId() == requestId) {
+                clientEvent.m_type = header.m_type;
+                clientEvent.m_id = header.m_id;
+                clientEvent.m_requestId = requestId;
+                m_requests[i].getConsumer()->processEvent(clientEvent);
+                break;
+            }
+        }
+        if (i >= RequestAmount)
+            GN_ASSERT(&traceRequest, GnError, 1176, textRequestCondition, (textNoRequest));
+        break;
+    }
+    case EventAttribute:
+    case EventAttributeInvalid:
+        GN_ASSERT(&traceRequest, GnError, 1184, textFalse, (textAttributeReceived));
+        break;
+    default:
+        GN_ASSERT(&traceRequest, GnError, 1192, textFalse, (textUnknownType, header.m_type));
+        break;
+    }
+}
 
 void CGClient::processResponseEvent(const CGHydraEvent &event)
 {

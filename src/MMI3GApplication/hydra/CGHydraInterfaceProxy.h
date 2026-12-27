@@ -66,6 +66,8 @@ public:
 
 class CHBProxyEndpoint {
 public:
+    CHBProxyEndpoint(const char *client, const char *server, int interface, const void *description, int *states,
+                     int *requests);
     virtual ~CHBProxyEndpoint();
     CHBAddress address() const __asm__("FUN_0809313c");
     void requestAttribute(unsigned id, CGHydraInterfaceListener *listener) __asm__("FUN_08094208");
@@ -90,6 +92,7 @@ class CGHydraInterfaceProxy : public CHBProxyEndpoint {
 public:
     enum { Valid = 2 };
 
+    CGHydraInterfaceProxy(const char *client, const char *server);
     int requestCreate(CGHydraInterfaceListener *listener, const int &consumer) __asm__("FUN_08c89750");
     void requestFreeContainer(const SGSingleContainer &container) __asm__("FUN_08c89800");
     void requestAttribute(unsigned id, CGHydraInterfaceListener *listener) __asm__("FUN_08c89700");
@@ -148,11 +151,17 @@ public:
     SGSingleContainer m_responseContainer;
     CHBList<SGSingleContainer> m_responseMultipleContainers;
     int m_success;
+    CHBList<int> m_responseIds;
+    CHBList<SGElementHandle> m_responseHandles;
+    CHBList<SGElementText> m_responseTexts;
+    SGMatchedPosition m_responsePosition;
+    int m_916;
 
 private:
     CGHydraRequestMessage *createRequest(unsigned id) const __asm__("FUN_08c8970c");
 };
 
+const void *getHydraInterfaceDescription() __asm__("FUN_08c8989c");
 CGHydraInterfaceProxy *openHydraInterface(const char *name) __asm__("FUN_08c896cc");
 void closeHydraInterface(CGHydraInterfaceProxy *proxy) __asm__("FUN_08c896f4");
 

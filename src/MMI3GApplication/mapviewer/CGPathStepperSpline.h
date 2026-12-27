@@ -13,12 +13,6 @@ struct CGSplineSection {
     CGFixedValue m_factor;
 };
 
-struct CGPathLabel {
-    int m_0[7];
-    unsigned short m_width;
-    unsigned short m_height;
-};
-
 struct CGSplinePosition {
     int x() const { return m_point[0].rounded(); }
     int y() const { return m_point[1].rounded(); }
@@ -41,9 +35,9 @@ public:
     virtual ~CGPathStepperSpline();
     virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward);
-    virtual CGFloatValue step(const CGFloatValue &length);
-    virtual void moveSideways(int distance, int *result);
-    virtual int move(int *result);
+    virtual int moveLabel(const CGPathBox &label, int distance, CGPathPoint *point, unsigned short *angle, unsigned char flags);
+    virtual void moveSideways(int distance, int isAngleKept);
+    virtual int move(int isAngleKept);
     virtual unsigned short angle() const;
     virtual int pixelX() const;
     virtual int pixelY() const;
@@ -62,7 +56,6 @@ private:
                           CGPathAngleCorrection *correction, int isForward) __asm__("FUN_08cffae0");
     void advance(CGFixedValue remaining);
     CGFixedValue scaled(int index, int distance) const;
-    int moveLabel(const CGPathLabel &label, int distance, CGPathPoint *point, unsigned short *angle);
     void update()
     {
         evaluate(m_position.m_offset.rounded(), m_position.m_index, m_position.m_point[0], m_position.m_point[1]);

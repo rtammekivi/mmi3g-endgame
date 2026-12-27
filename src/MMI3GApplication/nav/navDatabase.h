@@ -34,7 +34,8 @@ struct SNavDatabase {
     int m_0[2];
     short m_isValid;
     short m_10;
-    int m_12;
+    short m_status;
+    short m_14;
     char m_language[4];
     SChunkList m_kept;
     SChunkList m_visited;

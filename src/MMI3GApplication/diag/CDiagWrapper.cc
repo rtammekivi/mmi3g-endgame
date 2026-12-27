@@ -1,8 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
-/* asmtree-syms: _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN8CDiagKeyC1Eiiih=0x08fd7190 _ZN15CDiagClientListC1Ev=0x08fd72b0 _ZN15CDiagClientListD1Ev=0x08fd7354 _ZN12CDiagHandlerC1EsPv=0x08fd723e _ZN12CDiagHandlerD1Ev=0x08fd7250 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN8CDiagKeyC1Eiiih=0x08fd7190 _ZN15CDiagClientListC1Ev=0x08fd72b0 _ZN15CDiagClientListD1Ev=0x08fd7354 _ZN12CDiagHandlerC1EsPv=0x08fd723e _ZN12CDiagHandlerD1Ev=0x08fd7250 _ZN15CDiagClientListC1ERKS_=0x08fd7400 */
 #include "CDiagWrapper.h"
 
-
+extern const char sReceiveBegin[] __asm__("s_0996fa94");
+extern const char sReceiveEnd[] __asm__("s_0996fab4");
 
 enum {
     DIAG_NOTIFY = 6,
@@ -99,6 +100,36 @@ int CDiagWrapper::receive(int scope, int id, int subIndex, unsigned char operati
                           int unused, int isDenied)
 {
     return m_impl->receive(scope, id, subIndex, operation, parameters, unused, isDenied);
+}
+
+int CDiagWrapperImpl::receive(int scope, int id, int subIndex, unsigned char operation, CDiagParameters *parameters, int, int isDenied)
+{
+    CDiagKey key(scope, id, subIndex, operation);
+    diagLog(sReceiveBegin);
+    unsigned short index = m_clients.find(key);
+    if (index == NO_CLIENTS)
+        return 0;
+    if (m_clients.at(index).m_clients) {
+        CDiagClientList *registered = m_clients.at(index).m_clients;
+        CDiagClientList clients(*registered);
+        if (operation != DIAG_SUBSCRIBE) {
+            delete registered;
+            m_clients.remove(index);
+        }
+        if (isDenied == 1)
+            operation = DIAG_DENIED;
+        int more;
+        CDiagClient *client = nextClient(&clients, operation, 1, &more);
+        for (;;) {
+            if (client)
+                client->onRequest(scope, id, parameters, operation);
+            if (more != 1)
+                break;
+            client = nextClient(&clients, operation, 0, &more);
+        }
+    }
+    diagLog(sReceiveEnd);
+    return 1;
 }
 
 int CDiagWrapperImpl::registerClient(int scope, int id, int subIndex, unsigned char operation, CDiagClient *client,

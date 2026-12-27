@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN18CTmcMessageRequestC1Eiii=0x080f7fe6 _ZN13CTmcEventDataD1Ev=0x080d5334 _ZN18CTmcCurrentDetailsC1Ev=0x080e8d0c _ZN19CTmcDetailsRequestsC1Ev=0x080e8d70 _ZN16CTmcDetailsQueueC1EP20CGTmcMsgQueueManagerP11CTmcDataFSM=0x080e8ff8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN18CTmcMessageRequestC1Eiii=0x080f7fe6 _ZN13CTmcEventDataD1Ev=0x080d5334 _ZN18CTmcCurrentDetailsC1Ev=0x080e8d0c _ZN19CTmcDetailsRequestsC1Ev=0x080e8d70 _ZN16CTmcDetailsQueueC1EP20CGTmcMsgQueueManagerP11CTmcDataFSM=0x080e8ff8 _ZN18CTmcCurrentDetailsC1Eii=0x080e8cb8 */
 #include "CTmcDetailsQueue.h"
 
 extern const CHBTraceInfo traceDetails __asm__("d_09a6c978");
@@ -49,4 +49,12 @@ void CTmcDetailsQueue::onDetails(const int &detailsError)
         if (m_requests.count())
             send(m_requests[0].m_requests[0]);
     }
+}
+
+void CTmcDetailsQueue::send(const CTmcMessageRequest &request)
+{
+    int jobId = 0;
+    m_queueManager->requestDetails(request.messageId(), request.details(), jobId);
+    m_current = CTmcCurrentDetails(jobId, request.storageId());
+    m_current.m_data.m_id = request.messageId();
 }

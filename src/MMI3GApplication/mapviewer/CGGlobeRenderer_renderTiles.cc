@@ -442,3 +442,7 @@ int CGGlobeRenderer::renderTiles(CGGRTile *const *tiles, unsigned count, const C
     m_7544 = 0;
     return 1;
 }
+
+SGGlobeBounds::SGGlobeBounds(float left, float top, float right, float bottom) : m_minimum(left, top), m_maximum(right, bottom)
+{
+}

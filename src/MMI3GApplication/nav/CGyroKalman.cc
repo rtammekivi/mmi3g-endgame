@@ -1,7 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: __fpscr_values=0x09a61230 memset=0x0804b7cc absolute=0x08049f68 abs=0x0804cdac _FSin=0x0804a10c squareRoot=0x08049788 __sdivsi3_i4=0x08048e3c */
+/* asmtree-syms: __fpscr_values=0x09a61230 memset=0x0804b7cc memcpy=0x08049910 absolute=0x08049f68 abs=0x0804cdac _FSin=0x0804a10c squareRoot=0x08049788 __sdivsi3_i4=0x08048e3c */
 #include "CSensorPhalanx.h"
 
+extern "C" void *memcpy(void *target, const void *source, unsigned int size);
 extern "C" float absolute(float value);
 extern "C" float squareRoot(float value);
 extern "C" float _FSin(float value, unsigned quadrant);
@@ -27,6 +28,7 @@ extern unsigned short sampleTolerance __asm__("d_09a5f9f8");
 extern unsigned short sensorState9fc __asm__("d_09a5f9fc");
 extern unsigned short sensorState9fe __asm__("d_09a5f9fe");
 extern const char textWheelScale[] __asm__("s_09a1ba08");
+extern const char textLoadData[] __asm__("s_09a1bacc");
 extern const char textInit[] __asm__("s_09a1bad8");
 extern const char formatInit[] __asm__("s_09a1bae0");
 extern const char textMismatchIgnored[] __asm__("s_09a1bc00");
@@ -367,4 +369,79 @@ int CGyroKalman::checkSamples()
         }
     }
     return 1;
+}
+
+int CGyroKalman::load(CSensorDataReader &reader)
+{
+    if (reader.identifier() == 1000) {
+        m_gyroScale = reader.readFloat();
+        m_savedGyroScale = m_gyroScale;
+        return 1;
+    } else if (reader.identifier() == 1001) {
+        m_gyroOffset = reader.readFloat();
+        m_savedGyroOffset = m_gyroOffset;
+        return 1;
+    } else if (reader.identifier() == 1002) {
+        m_wheelScale = reader.readFloat();
+        m_savedWheelScale = m_wheelScale;
+        return 1;
+    } else if (reader.identifier() == 1010) {
+        if (reader.length() == sizeof(float[Size])) {
+            float variances[Size];
+            memcpy(variances, reader.data(), sizeof variances);
+            for (int i = 0; i < Size; i++) {
+                for (int j = 0; j < Size; j++)
+                    m_covariance[i][j] = 0;
+                m_covariance[i][i] = variances[i];
+            }
+            initializeCovariance(m_initial.m_count <= 2);
+            return 1;
+        }
+    } else if (reader.identifier() == 1011) {
+        return 1;
+    } else if (reader.identifier() == 1012) {
+        m_1084 = reader.readInteger();
+        return 1;
+    } else if (reader.identifier() == 1031) {
+        m_latitude = reader.readFloat();
+        m_latitudeCosine = cosine(m_latitude.value());
+        if (m_latitudeCosine != 0)
+            m_inverseCosine = 1 / m_latitudeCosine;
+        return 1;
+    } else if (reader.identifier() == 1032) {
+        m_longitude = reader.readFloat();
+        return 1;
+    } else if (reader.identifier() == 1030) {
+        m_heading = reader.readFloat();
+        checkHeading(textLoadData);
+        if (m_longitude.value() != 0 && m_latitude.value() != 0)
+            m_state = 2;
+        else
+            m_state = 1;
+        m_isLoaded = 1;
+        return 1;
+    } else if (reader.identifier() == 1013) {
+        int isSet = reader.readShort() != 0;
+        m_isStandstill = isSet;
+        return 1;
+    } else if (reader.identifier() == 1003) {
+        m_initialCount = reader.readShort();
+        return 1;
+    } else if (reader.identifier() == 1004) {
+        m_initialGyroScale = reader.readFloat();
+        return 1;
+    } else if (reader.identifier() == 1005) {
+        m_initialGyroOffset = reader.readFloat();
+        return 1;
+    } else if (reader.identifier() == 1006) {
+        m_initialWheelScale = reader.readFloat();
+        CSensorInitialValues &initial = m_initial;
+        initial.set(m_initialCount, m_initialGyroOffset, m_initialGyroScale, m_initialWheelScale);
+        useInitialWheelScale();
+        initializeCovariance(initial.m_count <= 2);
+        return 1;
+    } else if (m_bias.CISGyroBiasKalman::load(reader)) {
+        return 1;
+    }
+    return 0;
 }

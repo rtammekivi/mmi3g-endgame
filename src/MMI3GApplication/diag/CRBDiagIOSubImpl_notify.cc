@@ -7,6 +7,7 @@ extern "C" int printf(const char *format, ...);
 
 extern const char textFile[] __asm__("s_09a266e8");
 extern const char textCannotClearNotify[] __asm__("s_09a266d4");
+extern const char textNotifyNoAsyncSection[] __asm__("s_09a266f8");
 
 enum { EventNotification = 2 };
 
@@ -34,6 +35,52 @@ int CRBDiagIOSub::Impl::clearNotify(CRBDiagExecInfo *execInfo, CDiagParameters *
     }
     delete parameters;
     return waitForStatus(execInfo);
+}
+
+int CRBDiagIOSub::Impl::notify(CRBDiagExecInfo *execInfo, CDiagParameters *values, int isGet, int isMultiple)
+{
+    int target = scope(values);
+    int index;
+    int identifier = id(values);
+    CDiagParameters *parameters = 0;
+    copyParameters(values, &parameters);
+    m_type = type(values);
+    int wasRequested = 0;
+    if (m_indexed)
+        index = AnyIndex;
+    else
+        index = subIndex(values);
+    if (identifier == -1) {
+        delete parameters;
+        return ResultOutput;
+    }
+    unsigned short position = m_notifications.find(identifier);
+    if (position != CDiagNotifyMap::NotFound) {
+        delete parameters;
+        return ResultOutput;
+    }
+    int isNew = CDiagWrapper::instance()->registerClient(target, identifier, index, parameters, this, m_isLocal);
+    if (!isNew) {
+        wasRequested = 1;
+        if (isGet == 1) {
+            CDiagParameters *answer;
+            get(execInfo, values, &answer, 0);
+        }
+    }
+    unsigned char count;
+    if (m_isLocal || (wasRequested |= isGet == 1))
+        count = 1;
+    else
+        count = 2;
+    m_notifications.insert(identifier, count);
+    if (!enter(execInfo, EventNotification, isMultiple)) {
+        diagError(1800, textNotifyNoAsyncSection);
+        delete parameters;
+        return ResultError;
+    }
+    m_isAnswered = 0;
+    delete parameters;
+    return ResultOutput;
 }
 
 inline int isDone(int isCounted)

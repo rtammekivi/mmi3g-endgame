@@ -28,10 +28,12 @@ extern const char tay[] __asm__("s_0947aa5c");
 extern const char una[] __asm__("s_0947aa64");
 extern const char un[] __asm__("s_0947aa68");
 extern const char pnz[] __asm__("s_0947aa6c");
+extern const char pause200ms[] __asm__("s_0947aaf4");
 
 int appendMexicanOrdinal(CSpeechText *text, short value, int isFeminine) __asm__("FUN_082e574c");
 
 int appendMexicanNumber(CSpeechText *text, int isFinal, int value, int isCounting, int isFeminine) __asm__("FUN_082e545c");
+int appendMexicanNumberForms(CSpeechText *text, short value, unsigned int forms) __asm__("FUN_082e5798");
 
 int appendMexicanNumber(CSpeechText *text, int isFinal, int value, int isCounting, int isFeminine)
 {
@@ -135,5 +137,32 @@ tens:
 end:
     if (!isFinal)
         appendText(text, pnz);
+    return 1;
+}
+
+int appendMexicanNumberForms(CSpeechText *text, short value, unsigned int forms)
+{
+    bool isAppended = false;
+    if (forms & 1) {
+        isAppended = appendMexicanNumber(text, text->m_isFinal, value, 0, 1) > 0;
+        if (isAppended)
+            appendText(text, pause200ms);
+        isAppended = appendMexicanNumber(text, text->m_isFinal, value, 0, 0) > 0;
+        if (value >= 500 && value <= 599) {
+            if (isAppended)
+                appendText(text, pause200ms);
+            isAppended = appendMexicanNumber(text, text->m_isFinal, value, 1, 0) > 0;
+        }
+    }
+    if (value >= 1 && value <= 12 && hasForm(forms, NUMBER_ORDINAL)) {
+        if (isAppended)
+            appendText(text, pause200ms);
+        isAppended = appendMexicanOrdinal(text, value, 1) > 0;
+    }
+    if (hasForm(forms, NUMBER_SPELLED)) {
+        if (isAppended)
+            appendText(text, pause200ms);
+        appendDigits(text, value, s_mexicanDigits, s_mexicanFinalDigits);
+    }
     return 1;
 }

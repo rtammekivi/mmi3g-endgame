@@ -228,3 +228,34 @@ int appendLitText(char *target, const char *source)
     strcat(target, source);
     return 1;
 }
+
+int CISLitRectangle::getDistance(int x, int y) const
+{
+    int distance = 0;
+    int edge;
+    int offset;
+    edge = m_left;
+    if (edge > x) {
+        offset = edge - x;
+        if (distance < offset)
+            distance = offset;
+    }
+    edge = m_bottom;
+    if (edge > y) {
+        offset = edge - y;
+        if (distance < offset)
+            distance = offset;
+    }
+    edge = m_right;
+    if (edge < x) {
+        offset = x - edge;
+        if (distance < offset)
+            distance = offset;
+    }
+    if (m_top < y) {
+        offset = y - m_top;
+        if (distance < offset)
+            distance = offset;
+    }
+    return distance;
+}

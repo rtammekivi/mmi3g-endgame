@@ -35,32 +35,20 @@ public:
 struct CGSceneryImageKey {
     CGSceneryImageKey() : m_index(0) {}
     CGSceneryImageKey(const CGHydraTileId &container, unsigned index) : m_container(container), m_index(index) {}
+    int operator>(const CGSceneryImageKey &other) const
+    {
+        if (m_index > other.m_index || (m_index == other.m_index && m_container > other.m_container))
+            return true;
+        return false;
+    }
+
     CGHydraTileId m_container;
     unsigned m_index;
 };
 
 struct CGCompareImageKeys {
     ~CGCompareImageKeys() {}
-    int operator()(const CGSceneryImageKey &a, const CGSceneryImageKey &b) const
-    {
-        if (a.m_index > b.m_index
-            || (a.m_index == b.m_index
-                && (a.m_container.m_layer > b.m_container.m_layer
-                    || (a.m_container.m_layer == b.m_container.m_layer && a.m_container.m_tile > b.m_container.m_tile))))
-            return -1;
-        return isGreater(b, a) ? 1 : 0;
-    }
-
-private:
-    static bool isGreater(const CGSceneryImageKey &a, const CGSceneryImageKey &b)
-    {
-        if (a.m_index > b.m_index
-            || (a.m_index == b.m_index
-                && (a.m_container.m_layer > b.m_container.m_layer
-                    || (a.m_container.m_layer == b.m_container.m_layer && a.m_container.m_tile > b.m_container.m_tile))))
-            return true;
-        return false;
-    }
+    int operator()(const CGSceneryImageKey &a, const CGSceneryImageKey &b) const { return a > b ? -1 : b > a ? 1 : 0; }
 };
 
 struct CGSceneryTextureSize {

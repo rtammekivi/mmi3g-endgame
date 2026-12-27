@@ -30,6 +30,10 @@ public class ConnectionList {
         }
     }
 
+    int[] toArray() {
+        return this.list.toArray();
+    }
+
     public String toString() {
         StringBuffer stringBuffer = new StringBuffer();
         int[] nArray = this.list.toArray();

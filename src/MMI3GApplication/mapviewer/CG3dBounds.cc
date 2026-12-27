@@ -11,7 +11,7 @@ CG3dBounds::CG3dBounds()
 {
     m_minimum.fill(maximumCoordinate);
     CG3dPoint2 &maximum = m_maximum;
-    maximum.m_coordinates[1] = maximum.m_coordinates[0] = minimumCoordinate;
+    maximum.m_y = maximum.m_x = minimumCoordinate;
 }
 
 void CG3dBounds::clear()
@@ -20,16 +20,16 @@ void CG3dBounds::clear()
     center.fill(0.0f);
     m_minimum.fill(maximumCoordinate);
     CG3dPoint2 &maximum = m_maximum;
-    maximum.m_coordinates[1] = maximum.m_coordinates[0] = minimumCoordinate;
+    maximum.m_y = maximum.m_x = minimumCoordinate;
 }
 
 float CG3dPoint2::at(int index) const
 {
     switch (index) {
     case 0:
-        return m_coordinates[0];
+        return m_x;
     case 1:
-        return m_coordinates[1];
+        return m_y;
     }
     hbAssertFailed(318, s_file);
     return 0.0f;

@@ -85,6 +85,30 @@ void CISPosFalt::save(CISPosWriter &stream)
     stream.write(m_match.m_mean);
 }
 
+void CISPosFalt::load(CISPosReader &stream)
+{
+    m_isLoaded = 1;
+    int offset;
+    stream.readLong(offset);
+    m_offset = offset;
+    navTrace(&posInfoTrace, s_toEnd, m_offset);
+    m_state = stream.readValue(4);
+    navTrace(&posInfoTrace, s_mode, m_state);
+    if (m_state == State_54)
+        m_uturn.m_state = 2;
+    stream.readPosition(&m_position);
+    navTrace(&posInfoTrace, s_position, reinterpret_cast<const CISPosPoint *>(&m_position)->m_x, reinterpret_cast<const CISPosPoint *>(&m_position)->m_y);
+    stream.readPosition(&m_start);
+    navTrace(&posInfoTrace, s_start, reinterpret_cast<const CISPosPoint *>(&m_start)->m_x, reinterpret_cast<const CISPosPoint *>(&m_start)->m_y);
+    int value;
+    stream.readLong(value);
+    m_match.add(value);
+    navTrace(&posInfoTrace, s_matchValue, m_match.m_mean);
+    updateTolerance(1);
+    updateEndTurn();
+    updatePosition();
+}
+
 short CISPosFalt::updateEndTurn()
 {
     if (getSuccessorAmount() == 3) {

@@ -7,6 +7,30 @@ static inline int isNew(int page, int oldCount)
     return page >= oldCount;
 }
 
+CGIZIndex *CGIZPagedArray::at(unsigned short index) const
+{
+    CGIZIndex *result = 0;
+    if (index < m_size && m_pages) {
+        unsigned short page = index >> 5;
+        if (m_pages[page])
+            result = &m_pages[page]->m_values[index & 31];
+    }
+    return result;
+}
+
+int CGIZPagedArray::set(unsigned short index, const CGIZIndex &value)
+{
+    int result = 0;
+    if (index < m_size && m_pages) {
+        unsigned short page = index >> 5;
+        if (m_pages[page]) {
+            m_pages[page]->m_values[index & 31] = value;
+            result = 1;
+        }
+    }
+    return result;
+}
+
 void CGIZPagedArray::resize(unsigned int size)
 {
     int oldCount = (m_size + PageSize - 1) >> 5;

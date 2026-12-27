@@ -31,6 +31,11 @@ struct CDTCPJob {
     CDTCPJob(int state, int handle, int sourceId, int sinkId);
 
     unsigned short source() const { return m_sourceFBlock << 8 | m_sourceInstance; }
+    unsigned short sourceKey() const
+    {
+        unsigned key = m_sourceFBlock << 8;
+        return key |= m_sourceInstance;
+    }
     unsigned short sink() const { return m_sinkFBlock << 8 | m_sinkInstance; }
 
     int m_handle;
@@ -133,6 +138,9 @@ struct CCKEKey {
 };
 
 struct CCKEEntry {
+    unsigned short sourceFBlockKey() const { return m_source >> 16; }
+    unsigned short sinkFBlockKey() const { return m_sink >> 16; }
+
     unsigned m_source;
     unsigned m_sink;
     CDTCPJob *m_job;
@@ -155,6 +163,11 @@ private:
 };
 
 struct CDTCPConnection {
+    unsigned char sinkFBlock() const { return m_sink >> 8; }
+    unsigned char sinkInstance() const { return m_sink; }
+    unsigned char sourceFBlock() const { return m_source >> 8; }
+    unsigned char sourceInstance() const { return m_source; }
+
     unsigned short m_sink;
     unsigned short m_source;
 };

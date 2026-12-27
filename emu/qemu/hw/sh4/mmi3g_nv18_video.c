@@ -17,7 +17,9 @@
 #define PME_SU_STATE 0x20045c
 #define PME_RM_STATE 0x200460
 #define PME_LINE_BYTES 0x2004f0
+#define PCRTC_GPIO_EXT 0x60081c
 
+#define GPIO_VCAP_DSP 0x10000
 #define INTR_IMAGE 0x01
 #define CAPTURE_ENABLE 0x01
 #define ME_DONE(i) (1u << (4 * (i)))
@@ -140,8 +142,9 @@ static void dsp_stamp(uint8_t *p, uint32_t pts, uint32_t serial,
 
 static void video_fill(NV18Video *v, unsigned i)
 {
-    const char *cam = adv7180_camera(v->decoder);
-    const MMI3GPicture *pic = mmi3g_dm642_picture();
+    bool dsp = reg(v, PCRTC_GPIO_EXT) & GPIO_VCAP_DSP;
+    const char *cam = dsp ? NULL : adv7180_camera(v->decoder);
+    const MMI3GPicture *pic = dsp ? mmi3g_dm642_picture() : NULL;
     uint32_t line = MIN(reg(v, PME_LINE_BYTES), LINE_MAX);
     uint32_t pitch = reg(v, PME_BUF_PITCH(i));
     uint32_t off = reg(v, PME_BUF_OFFSET(i));
@@ -184,11 +187,11 @@ static void video_fill(NV18Video *v, unsigned i)
         }
         memory_region_set_dirty(vram, o, line);
     }
-    if (v->logged != 1 + !!pic) {
-        v->logged = 1 + !!pic;
+    if (v->logged != 1 + dsp) {
+        v->logged = 1 + dsp;
         qemu_log_mask(LOG_UNIMP, "nv18: capture field %u at 0x%x, %u lines "
                       "of %u bytes, pitch %u, %s\n", i, off, lines, line,
-                      pitch, pic ? "dm642" : cam ? cam : "free-run black");
+                      pitch, dsp ? "dm642" : cam ? cam : "free-run black");
     }
 }
 

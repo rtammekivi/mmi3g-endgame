@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN13CLwtSDSFileIOC1Ev=0x08f238a4 _ZN19CLwtSDSOptionStringC1EPKccci=0x08f204fc _ZN19CLwtSDSOptionStringD1Ev=0x08f2056c opendir=0x0804ba88 readdir=0x08049f4c closedir=0x0804cee0 fopen=0x0804b778 fclose=0x0804b98c feof=0x08049be8 fgetc=0x0804bf04 fseek=0x0804ab8c */
+/* asmtree-syms: _ZN13CLwtSDSFileIOC1Ev=0x08f238a4 _ZN19CLwtSDSOptionStringC1EPKccci=0x08f204fc _ZN19CLwtSDSOptionStringD1Ev=0x08f2056c opendir=0x0804ba88 readdir=0x08049f4c closedir=0x0804cee0 fopen=0x0804b778 fclose=0x0804b98c feof=0x08049be8 fgetc=0x0804bf04 fseek=0x0804ab8c memset=0x0804b7cc */
 #include "CLwtSDSFileIO.h"
 #include "CLwtSDSFileHeader.h"
 #include "CLwtSDSOptionString.h"
@@ -9,6 +9,7 @@ extern "C" {
 DIR *opendir(const char *path);
 SLwtDirectoryEntry *readdir(DIR *directory);
 int closedir(DIR *directory);
+void *memset(void *data, int value, unsigned size);
 FILE *fopen(const char *path, const char *mode);
 int fclose(FILE *file);
 int feof(FILE *file);
@@ -26,6 +27,9 @@ extern const char sdsDirectory[] __asm__("s_0992266c");
 extern const char temporaryName[] __asm__("s_09922674");
 extern const char fileStillOpen[] __asm__("s_09922680");
 extern const char writeMode[] __asm__("s_099226bc");
+extern const char invalidName[] __asm__("s_09922780");
+extern const char hexFormat[] __asm__("s_099227c4");
+int formatText(char *text, const char *format, ...) __asm__("FUN_08e85900");
 extern const char readFileStillOpen[] __asm__("s_099226c0");
 extern const char pathSeparator[] __asm__("s_09922704");
 extern const char readMode[] __asm__("s_09922708");
@@ -264,6 +268,46 @@ int CLwtSDSFileIO::getDirectoryType(int column)
         break;
     }
     return type;
+}
+
+static inline int isDigit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+static inline int isUpper(char c)
+{
+    return c >= 'A' && c <= 'Z';
+}
+
+static inline int isEmpty(const char *text)
+{
+    return text == 0 || *text == 0;
+}
+
+int CLwtSDSFileIO::convertLocationName(const char *name, char *text)
+{
+    int result = 1;
+    if (isSet(name) & isSet(text)) {
+        memset(text, 0, 4);
+        if (isEmpty(name)) {
+            lwtTrace(lwtTraceInfo, invalidName);
+            result = 0;
+        } else {
+            int from = 0;
+            int to = 0;
+            for (char c = name[from]; c; c = name[++from]) {
+                if (isDigit(c) | isUpper(c) || (c >= 'a' && c <= 'z')) {
+                    text[to++] = c;
+                } else {
+                    formatText(text + to, hexFormat, (unsigned char)c);
+                    to += 3;
+                }
+            }
+            text[to] = 0;
+        }
+    }
+    return result;
 }
 
 int CLwtSDSFileIO::setLocation(const CISLitColumns &location, const char *extension, const char *language, int number)

@@ -77,7 +77,7 @@ static int sFbusPhonet_SendEntry(struct FbusPhonet *p)
             ret = 5;
         else {
             p->index++;
-            if (p->index <= p->count)
+            if (p->index <= p->last)
                 p->phase = 2;
             else
                 p->phase = 3;

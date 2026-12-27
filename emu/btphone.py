@@ -32,6 +32,7 @@ Commands:
   hangup                     the far end ends the call
   play | pause | stop         the phone's player (AVRCP notifications; a pause suspends the stream after 3 s)
   next | prev | track N      change track
+  scan seek|playing          what the phone reports while the car holds FF or REW (default seek)
   a2dp [S] | avrcp           the phone opens AVDTP, discovers the car's sinks and leaves SET_CONFIGURATION to the
                              car's own connect; without one within S guest seconds (default 4) it configures the
                              stream itself (AAC when both have it) / the phone opens AVRCP
@@ -737,8 +738,12 @@ class Player:
         self.cache = {}
         self.listeners = []
         self.track_ms = TRACK_MS
+        self.scan = 0
 
     def position(self):
+        if self.scan:
+            moved = int((guest_now() - self.pos_at) * 1000) * self.scan * SCAN_SPEED
+            return max(0, min(self.track_ms, self.pos_ms + moved))
         if self.status == 1 and self.pos_at is not None:
             return min(self.track_ms, self.pos_ms + int((guest_now() - self.pos_at) * 1000))
         return self.pos_ms
@@ -802,8 +807,9 @@ class Player:
             f"in {time.monotonic() - t0:.1f}s")
         return out
 
-    def set(self, status=None, track=None):
+    def set(self, status=None, track=None, scan=0):
         pos = self.position()
+        self.scan = scan
         if track is not None:
             self.track = track % len(TRACKS)
             pos = 0
@@ -1012,15 +1018,15 @@ class A2dp:
     def media_open(self, cid):
         self.media = cid
         log("a2dp: media channel open")
-        if self.player.status == 1:
+        if self.player.status in (1, 3, 4):
             self.command(0x07, bytes([self.int_seid << 2]))
 
     def stream_start(self):
         self.state = "streaming"
         self.t0 = guest_now()
         self.sent = 0
-        log(f"a2dp: streaming track {self.player.track + 1} ({'playing' if self.player.status == 1 else 'paused'})")
-        if self.player.status != 1:
+        log(f"a2dp: streaming track {self.player.track + 1} ({'playing' if self.player.status in (1, 3, 4) else 'paused'})")
+        if self.player.status not in (1, 3, 4):
             self.player.set(status=1)
         self.ctl.a2dp_tick()
 
@@ -1043,7 +1049,7 @@ class A2dp:
             self.suspend_at = None
             self.command(0x09, bytes([self.int_seid << 2]))
             return
-        silent = self.player.status != 1
+        silent = self.player.status not in (1, 3, 4)
         if silent and self.suspend_at is None:
             self.t0 = guest_now()
             self.sent = 0
@@ -1094,6 +1100,7 @@ def pick(mask, order):
 AVDTP_NAMES = {1: "DISCOVER", 2: "GET_CAPABILITIES", 3: "SET_CONFIGURATION", 4: "GET_CONFIGURATION",
                5: "RECONFIGURE", 6: "OPEN", 7: "START", 8: "CLOSE", 9: "SUSPEND", 10: "ABORT",
                12: "GET_ALL_CAPABILITIES", 13: "DELAYREPORT"}
+SCAN_SPEED = 10
 PASS_NAMES = {0x41: "VOLUME_UP", 0x42: "VOLUME_DOWN", 0x44: "PLAY", 0x45: "STOP", 0x46: "PAUSE",
               0x48: "REWIND", 0x49: "FAST_FORWARD", 0x4b: "FORWARD", 0x4c: "BACKWARD"}
 AVC_STABLE, AVC_ACCEPTED, AVC_REJECTED, AVC_NOT_IMPL, AVC_CHANGED, AVC_INTERIM = 0x0c, 0x09, 0x0a, 0x08, 0x0d, 0x0f
@@ -1152,7 +1159,9 @@ class Avrcp:
             self.send(label, 1, bytes([AVC_ACCEPTED, f[1], 0x7c]) + ops)
             op, rel = ops[0] & 0x7f, ops[0] & 0x80
             log(f"avrcp: car {'releases' if rel else 'presses'} {PASS_NAMES.get(op, hex(op))}")
-            if not rel:
+            if op in (0x48, 0x49):
+                self.ctl.phone.scan_key(-1 if op == 0x48 else 1, not rel)
+            elif not rel:
                 self.ctl.phone.key(op)
         elif opcode == 0x00 and len(ops) >= 7:
             self.vendor_cmd(label, ops[3], ops[7:7 + struct.unpack(">H", ops[5:7])[0]])
@@ -1280,6 +1289,8 @@ class Phone:
         self.sdp = SdpServer(phone_records())
         self.ring_on = False
         self.player = Player()
+        self.scan_status = "seek"
+        self.before_scan = 0
         self.a2dp_wait = 4.0
         self.player.listeners.append(self.player_changed)
 
@@ -1290,11 +1301,12 @@ class Phone:
                 self.link.a2dp.t0 = guest_now()
                 self.link.a2dp.sent = 0
         log(f"player: track {self.player.track + 1} {self.player.meta()[1]!r} "
-            f"{['stopped', 'playing', 'paused'][self.player.status]}")
+            f"{['stopped', 'playing', 'paused', 'seeks forward', 'seeks back'][self.player.status]} "
+            f"at {self.player.position() / 1000:.1f} s")
 
     def check_end(self):
         pl = self.player
-        if pl.status != 1 or pl.position() < pl.track_ms:
+        if pl.status != 1 or pl.scan or pl.position() < pl.track_ms:
             return
         a2dp = self.link.a2dp if self.link else None
         if self.link:
@@ -1310,6 +1322,17 @@ class Phone:
             pl.set(status=0)
             if a2dp:
                 a2dp.pause()
+
+    def scan_key(self, way, down):
+        pl = self.player
+        if down and pl.scan != way:
+            self.before_scan = pl.status if not pl.scan else self.before_scan
+            log(f"player: seeks {'forward' if way > 0 else 'back'} from {pl.position() / 1000:.1f} s")
+            pl.set(status=(3 if way > 0 else 4) if self.scan_status == "seek" else pl.status, scan=way)
+            if self.scan_status == "playing" and self.link:
+                self.link.avrcp.notify(1)
+        elif not down and pl.scan:
+            pl.set(status=self.before_scan)
 
     def key(self, op):
         pl = self.player
@@ -2536,6 +2559,10 @@ class Module:
         elif c == "avrcp":
             if ph.link and ph.link.avrcp.cid not in ph.link.chans:
                 ph.link.avrcp.connect()
+        elif c == "scan":
+            if a[1] not in ("seek", "playing"):
+                return "scan seek|playing"
+            ph.scan_status = a[1]
         elif c == "track":
             ph.player.set(track=int(a[1]) - 1)
         else:

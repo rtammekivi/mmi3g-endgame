@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: sqrt=0x08048dcc fabs=0x08048d78 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: sqrt=0x08048dcc fabs=0x08048d78 __movstrSI12_i4=0x0804d180 memcpy=0x08049910 _ZN19CGdbRouteKnotKillerC1EiijPK19CGdbRawRoutePointerPP20TGdbRouteContentLinejRK18TGdbRouteRectanglei=0x08cba878 */
 #include "CGdbRouteKnotKiller.h"
 #include "CGnTrace.h"
 
@@ -229,4 +229,18 @@ int CGdbRouteKnotKiller::slimRoute()
         }
     }
     return amount;
+}
+
+CGdbRouteKnotKiller::CGdbRouteKnotKiller(int mode, int level, unsigned scale, const CGdbRawRoutePointer *route, TGdbRouteContentLine **lines, unsigned numberOfLines, const TGdbRouteRectangle &rectangle, int flags)
+{
+    while (0)
+        CGnTraceNull();
+    m_level = level;
+    m_route = route;
+    m_mode = mode;
+    m_scale = scale;
+    m_lines = lines;
+    m_numberOfLines = numberOfLines;
+    m_rectangle = rectangle;
+    m_flags = flags;
 }

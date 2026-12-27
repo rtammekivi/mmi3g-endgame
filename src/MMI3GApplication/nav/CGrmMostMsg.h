@@ -33,7 +33,8 @@ public:
     void setPosition(int position) __asm__("FUN_08204570");
     void advance(int size) __asm__("FUN_08204140");
     char *data() const __asm__("FUN_08204154");
-    int size() const __asm__("FUN_082046ac");
+    unsigned short size() const __asm__("FUN_082046ac");
+    int isEmpty() const { return isZero(size()); }
     unsigned available() const __asm__("FUN_082046bc");
     int hasSpace(unsigned size) const { return available() >= size; }
     int writeByte(const char &value) __asm__("FUN_08204a44");
@@ -44,6 +45,8 @@ public:
     void replaceNetworkLong(const CNetworkLong &value, int position) __asm__("FUN_082045b4");
 
 private:
+    static int isZero(const unsigned short &value) { return value == 0; }
+
     int m_0;
     CMostMsgBuffer *m_buffer;
     int m_position;

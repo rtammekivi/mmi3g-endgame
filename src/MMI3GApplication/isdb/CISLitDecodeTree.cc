@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN15CISLitTreeTableC1Ev=0x08cdc534 _ZN16CISLitDecodeTreeC1Eiii=0x08cdc54c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN15CISLitTreeTableC1Ev=0x08cdc534 _ZN16CISLitDecodeTreeC1Eiii=0x08cdc54c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 __lshrdi3=0x093caae0 */
 #include "CISLitDecodeTree.h"
 
 extern const CISLitCodeEntry s_codes1[] __asm__("d_09a5ae08");
@@ -209,6 +209,42 @@ int CISLitDecodeTree::decode(const unsigned char *text, int maximum, short *char
         }
     } while (hasMore);
     return amount;
+}
+
+unsigned long long CISLitDecodeTree::findCode(unsigned long long key) const
+{
+    const CISLitTreeNode *table = m_table.m_nodes;
+    const CISLitTreeNode *node;
+    for (int shift = 56;; shift -= 8) {
+        node = &table[(unsigned char)(key >> shift)];
+        unsigned long long next = (node->code ^ 1) & 1;
+        if (!(int)next)
+            break;
+        table = node->next;
+        if (isMissing(table) | isLast(shift))
+            return 0;
+    }
+    return node->code;
+}
+
+unsigned long long CISLitDecodeTree::findNode(const unsigned char **text) const
+{
+    const unsigned char *cursor = *text;
+    if (!cursor)
+        return 0;
+    const CISLitTreeNode *table = m_table.m_nodes;
+    for (;;) {
+        const CISLitTreeNode *node = &table[*cursor++];
+        unsigned long long next = (node->code ^ 1) & 1;
+        if ((int)next) {
+            table = node->next;
+            if (!table)
+                return 0;
+        } else {
+            *text = cursor;
+            return node->code;
+        }
+    }
 }
 
 static inline unsigned readShort(const char *&data)

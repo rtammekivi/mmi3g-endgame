@@ -9,6 +9,7 @@ struct CGMapPoiInfo {
     ~CGMapPoiInfo();
     CGMapPoiInfo &operator=(const CGMapPoiInfo &other) __asm__("FUN_08114380");
     CHBString toString() const __asm__("FUN_08d67448");
+    bool operator==(const CGMapPoiInfo &other) const __asm__("FUN_08d3140c");
     int isUnnamed() const { return m_type == 0 || m_type == 7; }
     int isListed() const { return m_type == 3 || m_type == 4 || m_type == 5 || m_type == 8; }
 

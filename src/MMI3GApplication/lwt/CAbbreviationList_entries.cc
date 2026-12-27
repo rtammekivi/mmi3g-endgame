@@ -65,6 +65,35 @@ private:
     CWordMap m_expansions;
 };
 
+const char *CAbbreviationList::readText(const char *text, char **target, int *size) const
+{
+    const char *result;
+    int isUsable = text && target;
+    if (isUsable) {
+        char *out = *target;
+        if (*text == '"') {
+            result = text + 1;
+            for (; *size && *result && *result != '"' && *result != '\n'; (*size)--)
+                *out++ = *result++;
+            if (*result == '"') {
+                result++;
+                if (*result)
+                    result++;
+                while (isBlank(*result))
+                    result++;
+            }
+            *out = 0;
+            if (*size)
+                *target = out + 1;
+        } else {
+            result = 0;
+        }
+    } else {
+        result = 0;
+    }
+    return result;
+}
+
 unsigned CAbbreviationList::readEntries(FILE *file, CAbbreviationEntry *entries, unsigned amount) const
 {
     char line[LineSize];

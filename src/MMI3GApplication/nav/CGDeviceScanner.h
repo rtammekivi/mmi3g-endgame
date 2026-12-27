@@ -73,6 +73,12 @@ private:
                m_state == STATE_WAIT_AFTER_NCE;
     }
 
+    int canSendDevices() const
+    {
+        return m_state == STATE_VALIDATING || m_state == STATE_ON || m_state == STATE_WAIT_AFTER_NCE ||
+               m_state == STATE_COMPLETE;
+    }
+
     int isRescanPossible() const
     {
         return m_state == STATE_ON || m_state == STATE_VALIDATING || m_state == STATE_COMPLETE ||

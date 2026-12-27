@@ -79,17 +79,16 @@ extern void vgAppendPathData(VGPath path, int n, const unsigned char *segments, 
 extern void vgModifyPathCoords(VGPath path, int start, int n, const void *data);
 extern void vgClearPath(VGPath path, int caps);
 extern void vgRemovePathCapabilities(VGPath path, int caps);
-extern float vgPathLength(VGPath path, int start, int n) __asm__("FUN_000295a8");
-extern void vgPointAlongPath(VGPath path, int start, int n, float distance, float *x, float *y, float *tx, float *ty)
-    __asm__("FUN_00029704");
-extern void vgPathBounds(VGPath path, float *minX, float *minY, float *width, float *height) __asm__("FUN_00029934");
-extern void vgDrawPath(VGPath path, int modes) __asm__("FUN_00028cbc");
-extern VGPaint vgCreatePaint(void) __asm__("FUN_00029b24");
-extern void vgDestroyPaint(VGPaint paint) __asm__("FUN_00029bd0");
-extern void vgSetPaint(VGPaint paint, int modes) __asm__("FUN_00029c64");
-extern VGPaint vgGetPaint(int mode) __asm__("FUN_00029d80");
-extern void vgSetColor(VGPaint paint, unsigned rgba) __asm__("FUN_00029df4");
-extern unsigned vgGetColor(VGPaint paint) __asm__("FUN_00029f1c");
+extern float vgPathLength(VGPath path, int start, int n);
+extern void vgPointAlongPath(VGPath path, int start, int n, float distance, float *x, float *y, float *tx, float *ty);
+extern void vgPathBounds(VGPath path, float *minX, float *minY, float *width, float *height);
+extern void vgDrawPath(VGPath path, int modes);
+extern VGPaint vgCreatePaint(void);
+extern void vgDestroyPaint(VGPaint paint);
+extern void vgSetPaint(VGPaint paint, int modes);
+extern VGPaint vgGetPaint(int mode);
+extern void vgSetColor(VGPaint paint, unsigned rgba);
+extern unsigned vgGetColor(VGPaint paint);
 extern int vguLine(VGPath path, float x0, float y0, float x1, float y1);
 extern int vguPolygon(VGPath path, const float *points, int count, int closed);
 extern int vguRect(VGPath path, float x, float y, float width, float height);

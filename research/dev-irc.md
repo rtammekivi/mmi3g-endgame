@@ -65,3 +65,12 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   The firmware's code is srv_drivehandler's backtrace writer in the same shape (`research/srv_drivehandler.md` has the
   frame facts and what gcse does to the header loads): a source for one ports to the other. The `start = sp + 1` form
   drops the `mov.l r8,@r8` store of `start = &start`; the `asm volatile` form of srv_drivehandler keeps it.
+
+  Further: everything outside the header block matches, registers of the dump loop included, with the `asm volatile` form and `while (0) { }`
+  behind `ThreadCtl(_NTO_TCTL_THREADS_HOLD, 0)` instead of behind the `description` text. In the header block (`p = start` to `text[0] = 0`)
+  the firmware shares `strlen` (r10) and `&s_file` (r11) over both outputs but loads `write` for each, and `p` conflicts with r11. With empty
+  `asm` references (`"+m" (s_file)`, dead compares on `p`) 40 of about 420 instructions still differ, all in that block or `p` itself. An output helper
+  `put(text, bool echo) { if (echo) write(1, text, strlen(text)); write(s_file, text, strlen(text)); }` called with a constant `int echo = 0` gives
+  the exact size and the reloads in the "not found" output without any trick, because the `int` to `bool` test only folds behind gcse; its
+  `-1` is then shared with the header's and takes r8, which shifts the rest by one. Ruled out for the folded test: 170 conditions, 16 other
+  bodies of its arm, both orders, the length in a local.

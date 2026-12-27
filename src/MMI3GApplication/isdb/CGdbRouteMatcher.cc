@@ -374,3 +374,67 @@ int CGdbRouteMatcher::getNextUnconvertedRoutePart(CGdbRoutePartDescription &part
     }
 }
 
+CGdbRouteMatcher::CGdbRouteMatcher(CGdb *gdb)
+    : m_gdb(gdb), m_cache(150)
+{
+    m_level = 0;
+    m_tile = CGdbTilePointer();
+    m_bag = CGdbElementBagPointer();
+    m_waitForData = 1;
+    m_24 = 1;
+    m_useLastPosition = 0;
+    m_lastRawVector = 0;
+    m_referenceAmount = 0;
+    m_nextReference = -1;
+    m_currentReference = -1;
+    m_lastX = 0;
+    m_lastY = 0;
+    m_startPosition = 0;
+    m_endPosition = 0;
+    m_visibleBox.m_left = 0;
+    m_visibleBox.m_bottom = 0;
+    m_visibleBox.m_right = 0;
+    m_visibleBox.m_top = 0;
+    m_lastRawVector = 0;
+    m_visibleBlock = 0;
+    m_lastRawPos = 0;
+    m_endState = 0;
+    m_startId = 0;
+    m_destinationId = 0;
+}
+
+extern const CGnTraceContext traceFirstRaw __asm__("d_0982231c");
+extern const CGnTraceContext traceFirstPart __asm__("d_09822328");
+extern const char s_false[] __asm__("s_09821c1c");
+extern const char s_noRawVectorsFoundAtAll[] __asm__("s_0982220c");
+
+int CGdbRouteMatcher::getFirstUnconvertedRoutePart(CGdbRoutePartDescription &part)
+{
+    CGdbConvRoutePointer route(m_iterator.getRoutePointer());
+    if (!m_rawRoute.isValid() || !route.isValid())
+        return 0;
+    if (!((CGdbConvRoute *)route.m_object)->isForRawRoute(m_rawRoute->m_data.m_id))
+        return 0;
+    m_tile = CGdbTilePointer();
+    CGnTraceNull enter, tile, position, reference, amount;
+    m_lastRawVector = m_rawRoute->m_data.getVectorAmount() - 1;
+    m_endState = 0;
+    m_visibleBlock = -1;
+    m_iterator.setRawVectorAmount(m_lastRawVector);
+    m_referenceAmount = 0;
+    m_nextReference = -1;
+    m_currentReference = -1;
+    if (m_unconvertedTiles.isEmpty()) {
+        if (!m_iterator.moveToRest())
+            return getEndRoutePart(part);
+    } else if (!m_iterator.moveToFirst()) {
+        GN_LIGHT_ASSERT(false, &traceFirstRaw, GnError, 736, s_false, (s_noRawVectorsFoundAtAll));
+        return getEndRoutePart(part);
+    }
+    if (!getCurrentElementInTile(part))
+        return 0;
+    GN_LIGHT_ASSERT(part.m_bag.isValid() || ((part.m_x1 || part.m_y1) && (part.m_x2 || part.m_y2)), &traceFirstPart, GnError, 746, s_rpdMBagRpdMX1, (s_yetAnotherWeirdAssertionYAWA));
+    if (!skipRawRouteElementsByCoordBoundings(part) || !clipRoutePart(part) || !(part.m_bag.isValid() || isVisible(part.m_x1, part.m_y1, part.m_x2, part.m_y2, 1)))
+        return getNextUnconvertedRoutePart(part);
+    return 1;
+}

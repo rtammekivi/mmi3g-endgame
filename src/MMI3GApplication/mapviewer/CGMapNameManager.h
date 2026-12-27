@@ -154,7 +154,9 @@ static inline int hasInt(unsigned kinds, int kind) { return (kinds >> kind) & 1;
 static inline int hasMask(unsigned kinds, unsigned mask) { return kinds & mask; }
 
 struct SGMapNameKindFlags {
-    unsigned m_0 : 5;
+    unsigned m_0 : 2;
+    unsigned m_hasSigns : 1;
+    unsigned m_3 : 2;
     unsigned m_hasAreas : 1;
     unsigned m_hasPois : 1;
     unsigned m_7 : 1;

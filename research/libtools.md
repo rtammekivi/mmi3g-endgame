@@ -2,8 +2,8 @@
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
 reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools hnav` is byte identical; zlib
-is built from its source, the rest from C except the functions listed under Parked, which are asm generated from the
-firmware file.
+is built from its source, the rest from C except `PDI_ParseLines` (`layout/libtools.park`); the data no C object owns is asm generated
+from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2
   crtend crtn`, ld 2.16.1 `-z now -z nocombreloc`, version script exporting the 513 functions as `VERSION`,
@@ -68,23 +68,6 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `StarRec_ANS_Encoder_Encode` (`0x3559c`): a draft has the right size and 745 of 1112 halfwords off. Settled: the
-  argument checks are an `else if` chain like the decoder's; four inlined helpers, the frame-count writer (an `else if`
-  chain on `h`, `dst`, `n`, then `found`, `rc`, `bit` and `nbits = bit + 1`, the test as `m = 1u << bit; if (n & m)`),
-  the common shift (`if (buf != 0) if (n > 0)`, `_Bool odd`), the predictor choice (`abs()` sums, an inlined
-  `min(a, b)`, nested `if (s0 >= min(min(s1, s2), s3)) { mode = 1; ...`, results through `int *best, int *first`) and
-  the estimate (`int *width, int *shift`, the five divisions written plainly); a signed copy of `n` is made before
-  the pre-shift and used from there on; the coding loops are indexed and call through `r = ...; if (r != 0) rc = 3`.
-  Open: the zero stores of `width` and `shift` at the entry use the reload register of `allocated = 0` (r0); with
-  `int width = 0` they get a pseudo in r1 and the `rc = 1` arms merge differently. `shift = width = allocated;` gives
-  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. `width = 0; shift = 0;
-  allocated = 0; rc = 0;` as statements (or one chain ending in `width = 0`) gives the order 8, 12, 36, 40 but all
-  four from a zero pseudo in r1 and 1060 halfwords off: the firmware's zero is rematerialised by reload (r0), so its
-  pseudo did not get a register, which a zero shared by later stores on the same path would explain. In the predictor loop the
-  firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
-  r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
-  scrambled orders reach 116. A walking pointer in the predictor loop (`*p++`, `p++` in the step, `*buf++`, counting
-  down) leaves the frame at 112. Draft with the 112 frame: `out/drafts/libtools/StarRec_ANS_Encoder_Encode.c`.
 
 ## Build facts for C objects
 

@@ -52,7 +52,7 @@ struct hd_xform {
     virtual void idct4(short *b);
     virtual void scan8(char *c, short *b, int ll);
     virtual void dequant8(short *b, int qp, unsigned char *s);
-    virtual void idct8(short *b);
+    virtual int idct8(short *b);
     virtual void dequant_dc16(short *d, int qp, int s);
     virtual void idct_dc16(short *d);
     virtual void dequant_dc(short *b, int qp, int s);
@@ -97,13 +97,13 @@ void hd_frame_i8(hd_gdc *g)
     nv_blk8 pc[8];
     short b[16];
     short b8[64];
-    int i, r, k, c;
+    int i, r, k, c, x, y;
 
     for (k = 0; k < 4; k++) {
-        int x = (k & 1) * 8;
-        int y = (k & 2) * 4;
+        x = (k & 1) * 8;
+        y = (k & 2) * 4;
         if (!g->nopred)
-            { pred8(g, g->q.slc->imode8[k], g->q.slc->pl[0] + g->q.slc->ystride * y + x, g->q.slc->ystride, p,
+            { pred8(g, g->q.slc->imode8[k], g->q.slc->pl[0] + (g->q.slc->ystride * y + x), g->q.slc->ystride, p,
                   (y == 0) & (g->q.slc->top == 0), (x == 0) & (g->q.slc->left == 0)); }
         if ((g->q.mb->cbp8 >> k) & 1) {
             g->q.xf->scan8(g->q.slc->coef8[k], b8, g->q.slc->lossless != 0);
@@ -114,7 +114,7 @@ void hd_frame_i8(hd_gdc *g)
         g->q.xf->idct8(b8);
         for (r = 0; r < 8; r++)
             for (i = 0; i < 8; i++)
-                { g->q.slc->pl[0][g->q.slc->ystride * (y + r) + x + i] = hd_clip(p[r][i] + b8[r * 8 + i]); }
+                { g->q.slc->pl[0][g->q.slc->ystride * (y + r) + (x + i)] = hd_clip(p[r][i] + b8[r * 8 + i]); }
     }
     for (c = 0; c < 2; c++) {
         if (!g->nopred)
@@ -126,24 +126,24 @@ void hd_frame_i8(hd_gdc *g)
             short *z = g->q.slc->dc[c];
             z[0] = 0;
             z[1] = 0;
-            z[3] = 0;
             z[2] = 0;
+            z[3] = 0;
         }
         for (k = 0; k < 4; k++) {
-            int x = (k & 1) * 4;
-            int y = (k >> 1) * 4;
+            x = (k & 1) * 4;
+            y = (k >> 1) * 4;
             if ((g->q.mb->ac[c] >> k) & 1) {
                 g->q.xf->scan4(g->q.slc->coefc[c * 4 + k], b, g->q.slc->lossless != 0);
                 g->q.xf->dequant4(b, g->q.pps->qpc[c], g->q.slc->scale4[c + 1]);
             } else {
                 hd_memset(b, 0, sizeof b);
             }
-            b[0] = *(g->q.slc->dc[c] + k);
+            b[0] = g->q.slc->dc[c][k];
             g->q.xf->idct4(b);
             for (r = 0; r < 4; r++)
                 for (i = 0; i < 4; i++)
-                    { g->q.slc->pl[1 + c][g->q.slc->cstride * (y + r) + x + i] =
-                        hd_clip(b[r * 4 + i] + pc[y + r][x + i]); }
+                    { g->q.slc->pl[1 + c][g->q.slc->cstride * (y + r) + (x + i)] =
+                        hd_clip(pc[y + r][x + i] + b[r * 4 + i]); }
         }
     }
 }

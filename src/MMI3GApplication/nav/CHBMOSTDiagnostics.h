@@ -92,7 +92,8 @@ protected:
 
 class CHBMOSTDiagnostics : public CHBMOSTDiagnosticsStub, public CHBTimerListener {
 public:
-    CHBMOSTDiagnostics *instance() __asm__("FUN_08dd6948");
+    CHBMOSTDiagnostics();
+    CHBMOSTDiagnostics *instance() __asm__("FUN_08dd6948") __attribute__((pure));
     void reportShortUnlockEvent() __asm__("FUN_08dd6958");
     void dumpAll() __asm__("FUN_08dd69cc");
     void reportMPRChangedDelayedEvent(int oldPosition, int newPosition) __asm__("FUN_08dd6ac4");

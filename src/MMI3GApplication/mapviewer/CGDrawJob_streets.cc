@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN14CGDrawPolylineC1Ev=0x09271760 _ZN14CGDrawPolylineD1Ev=0x09256aac _ZN18CGDrawPolylineListC1Ev=0x09338c60 _ZN18CGDrawPolylineListD1Ev=0x09338694 _ZN17CGDrawTilePointerC1Ev=0x0925a5d0 _ZN17CGDrawTilePointerC1ERKS_=0x0925a604 _ZN17CGDrawTilePointerD1Ev=0x0925a654 _ZN9CGDrawBoxC1Ev=0x08d0b728 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN14CGDrawPolylineC1Ev=0x09271760 _ZN14CGDrawPolylineD1Ev=0x09256aac _ZN18CGDrawPolylineListC1Ev=0x09338c60 _ZN18CGDrawPolylineListD1Ev=0x09338694 _ZN17CGDrawTilePointerC1Ev=0x0925a5d0 _ZN17CGDrawTilePointerC1ERKS_=0x0925a604 _ZN17CGDrawTilePointerD1Ev=0x0925a654 _ZN9CGDrawBoxC1Ev=0x08d0b728 _ZN15SGMapLineStylesC1Ev=0x09336a00 _ZN11CGNameColorC1Effff=0x08cf9324 _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 */
 #include "CGDrawJob.h"
+#include "CGMapLineStyles.h"
 
 void CGDrawJob::appendStreet(CGDrawPolylineList &lines, int index, CGDrawTilePointer content, int &style) const
 {
@@ -53,4 +54,39 @@ void CGDrawJob::drawStreets(CGDrawTileRequest *const *requests, int requestCount
             m_owner->m_pool->end();
         }
     }
+}
+
+void CGDrawJob::createStreetLayers(int style)
+{
+    if (!style)
+        return;
+    const SGMapLineStyles *source = m_owner->m_pool->line(style);
+    int bottom = source->m_bottomLine.m_borderWidth;
+    int middle = source->m_middleLine.m_borderWidth;
+    int maxFirst;
+    if (bottom > middle)
+        maxFirst = bottom;
+    else
+        maxFirst = middle;
+    int top = source->m_topLine.m_borderWidth;
+    int width;
+    if (maxFirst > top)
+        width = maxFirst;
+    else
+        width = top;
+    SGMapLineStyles styles;
+    for (unsigned i = 0; i < 5; i++)
+        m_owner->m_streetLayers[i] = m_owner->m_pool->allocateLine(styles);
+    styles.m_middleLine.m_borderWidth = width + 12;
+    styles.m_middleLine.m_colors[0] = CGNameColor(0.0f, 0.0f, 0.0f, 1.0f);
+    m_owner->m_pool->setLine(m_owner->m_streetLayers[0], styles);
+    styles.m_middleLine.m_borderWidth = width + 10;
+    styles.m_middleLine.m_colors[0] = CGNameColor(1.0f, 0.3f, 0.0f, 1.0f);
+    m_owner->m_pool->setLine(m_owner->m_streetLayers[1], styles);
+    styles.m_middleLine = source->m_bottomLine;
+    m_owner->m_pool->setLine(m_owner->m_streetLayers[2], styles);
+    styles.m_middleLine = source->m_middleLine;
+    m_owner->m_pool->setLine(m_owner->m_streetLayers[3], styles);
+    styles.m_middleLine = source->m_topLine;
+    m_owner->m_pool->setLine(m_owner->m_streetLayers[4], styles);
 }

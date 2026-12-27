@@ -84,3 +84,22 @@ CNetworkMasterDevice::CNetworkMasterDevice(unsigned char instance, int fblock, i
 {
     init(instance, previous);
 }
+
+void CNetworkMasterDevice::init(unsigned char instance, void *previous)
+{
+    m_instance = instance;
+    if (previous == 0)
+        setActive(1);
+    registerFunction(&m_mmiState);
+    registerFunction(&m_systemState);
+    registerFunction(&m_shutDownState);
+    registerFunction(&m_diagnosis);
+    m_timeouts[0] = 2;
+    m_notificationMode = 1;
+    m_timeouts[1] = 4;
+    int none = 0;
+    m_timeouts[2] = none;
+    m_retries[0] = 2;
+    m_retries[1] = 4;
+    m_retries[2] = none;
+}

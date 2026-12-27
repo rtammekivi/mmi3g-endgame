@@ -1,6 +1,6 @@
 #include "vg.h"
 
-extern const unsigned char vguEllipseSegments[] __asm__("d_00049b3c") __attribute__((visibility("hidden")));
+extern const unsigned char vguEllipseSegments[] __attribute__((visibility("hidden")));
 extern void vguAppend(VGPath path, int n, const unsigned char *segs, int coords, const float *data);
 
 static __inline__ int vguNonPositive(float v)

@@ -45,7 +45,7 @@ typedef union VGIWide {
     } w;
 } VGIWide;
 
-extern const unsigned char vgiReciprocals[256] __asm__("d_0004a684") __attribute__((visibility("hidden")));
+extern const unsigned char vgiReciprocals[256] __attribute__((visibility("hidden")));
 extern VGIColor16 vgiTexelPoint(const VGITexelFill *p, const VGITexelSource *t, int x, int y);
 extern VGIColor16 vgiTexelLinear(const VGITexelFill *p, const VGITexelSource *t, const VGITexelLevel *l, int x, int y);
 

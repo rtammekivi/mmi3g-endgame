@@ -46,7 +46,9 @@ struct CNvDirectory {
     static int GetFileInfo(const CNvUnicode &path, NvFileInfo &info);
 };
 __asm__(".set _ZN12CNvDirectory11GetFileInfoERK10CNvUnicodeR10NvFileInfo, FUN_0822af00\n"
-        ".global FUN_08292340\n.set FUN_08292340, _ZN17CNvSpecialFolders10EnumDrivesERSt6vectorI7NvDriveSaIS1_EE");
+        ".global FUN_08292340\n.set FUN_08292340, _ZN17CNvSpecialFolders10EnumDrivesERSt6vectorI7NvDriveSaIS1_EE\n"
+        ".global FUN_08293a20\n.set FUN_08293a20, _Z20__gthread_mutex_lockP5_sync\n"
+        ".global FUN_08293a60\n.set FUN_08293a60, _Z22__gthread_mutex_unlockP5_sync");
 
 struct CNvSpecialFolders {
     static int EnumDrives(std::vector<NvDrive> &drives);

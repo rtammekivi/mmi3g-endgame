@@ -1,15 +1,17 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV10CGProvider=0x09a10f1c _ZN8CHBMutexC1Eii=0x080847d8 _ZN8CHBMutexD1Ev=0x080847ec _ZN16CGProviderRoutesC1EP15CGRouteListenerP13CGProviderMapP18CGProviderNotifierRK16CGProviderConfig=0x093457fc _ZN15CGProviderLabelC1Ev=0x0925a6d4 _ZN15CGProviderLabelD1Ev=0x0925a6fc _ZN14CGProviderAreaC1Ev=0x080bbd60 _ZN16CGProviderCameraC1Ev=0x08d30aa4 _ZN10CGProviderC1EP13CGProviderMapP15CGRouteListenerRK16CGProviderConfig=0x0933e3cc memcpy=0x08049910 memset=0x0804b7cc __fpscr_values=0x09a61230 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV10CGProvider=0x09a10f1c _ZN8CHBMutexC1Eii=0x080847d8 _ZN8CHBMutexD1Ev=0x080847ec _ZN16CGProviderRoutesC1EP15CGRouteListenerP13CGProviderMapP18CGProviderNotifierRK16CGProviderConfig=0x093457fc _ZN15CGProviderLabelC1Ev=0x0925a6d4 _ZN15CGProviderLabelD1Ev=0x0925a6fc _ZN14CGProviderAreaC1Ev=0x080bbd60 _ZN14CGProviderAreaC1ERK15CGProviderPointRK14CGProviderSize=0x080bc2a0 _ZN13CGProviderBoxC1Ev=0x09267b1c _ZN13CGProviderBoxD1Ev=0x09267b44 _ZN16CGProviderCameraC1Ev=0x08d30aa4 _ZN10CGProviderC1EP13CGProviderMapP15CGRouteListenerRK16CGProviderConfig=0x0933e3cc memcpy=0x08049910 memset=0x0804b7cc __fpscr_values=0x09a61230 */
 #include "CGProvider.h"
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceSetElement __asm__("d_09d8a9b8");
+extern const CHBTraceInfo traceUpdateArea __asm__("d_09d8a9ac");
 extern const CHBTraceInfo traceOverviewCamera __asm__("d_09d8a9c4");
 extern const CHBTraceInfo traceUpdateViewport __asm__("d_09d8a988");
 extern const char s_invalidElement[] __asm__("s_09a10f40");
 extern const char s_viewportCenter[] __asm__("s_09a10f80");
 extern const char s_overviewScale[] __asm__("s_09a110e8");
 extern const char s_viewportScale[] __asm__("s_09a11114");
+extern const char s_boxAndSpan[] __asm__("s_09a11148");
 
 CGProvider::CGProvider(CGProviderMap *map, CGRouteListener *listener, const CGProviderConfig &config)
     : m_map(map), m_routes(listener, map, this, config), m_maxScale(config.m_maxScale), m_minScale(config.m_minScale),
@@ -43,6 +45,63 @@ void CGProvider::setElement(const CGProviderPlace &place, int first, int last, c
     } else {
         m_isChanged = 0;
     }
+}
+
+void CGProvider::updateArea()
+{
+    CHBTrace trace(&traceUpdateArea);
+    CGProviderBox box;
+    box.add(CGProviderPoint());
+    CGProviderPoint hotspot;
+    int i;
+    for (i = m_map->bitmaps().count() - 1; i != -1; i--) {
+        CGProviderBitmap *bitmap = m_map->bitmaps().at(i, hotspot);
+        if (bitmap) {
+            CGProviderPoint corner;
+            corner.set(-hotspot.x(), -hotspot.y());
+            box.add(corner);
+            corner.set(bitmap->width() - hotspot.x(), bitmap->height() - hotspot.y());
+            box.add(corner);
+        }
+    }
+    CGProviderPoint size;
+    {
+        CGProviderBitmap *bitmap = m_map->bitmaps().find(6, 0);
+        if (bitmap) {
+            bitmap->extent(size, hotspot, -1);
+            CGProviderPoint corner(-hotspot.m_x, -hotspot.m_y);
+            box.add(corner);
+            corner.set(size.m_x - hotspot.m_x, size.m_y - hotspot.m_y);
+            box.add(corner);
+        }
+    }
+    {
+        CGProviderBitmap *bitmap = m_map->bitmaps().find(1, 0);
+        if (bitmap) {
+            bitmap->extent(size, hotspot, -1);
+            CGProviderPoint corner(-hotspot.m_x, -hotspot.m_y);
+            box.add(corner);
+            corner.set(size.m_x - hotspot.m_x, size.m_y - hotspot.m_y);
+            box.add(corner);
+        }
+    }
+    for (i = 19; i != -1; i--) {
+        CGProviderBitmap *bitmap = m_map->bitmaps().find(0, i);
+        if (bitmap) {
+            bitmap->extent(size, hotspot, -1);
+            CGProviderPoint corner(-hotspot.m_x, -hotspot.m_y);
+            box.add(corner);
+            corner.set(size.m_x - hotspot.m_x, size.m_y - hotspot.m_y);
+            box.add(corner);
+        }
+    }
+    m_viewport = CGProviderArea(CGProviderPoint(box.minX(), box.minY()),
+                                CGProviderSize(box.maxX() - box.minX(), box.maxY() - box.minY()));
+    CGProviderArea &vp = m_viewport;
+    CGProviderPoint span(-vp.left() - vp.right(), vp.size().y() + vp.top() + vp.top());
+    vp.setOrigin(span);
+    trace.info(s_boxAndSpan, box.minX(), box.minY(), box.maxX(), box.maxY(), vp.size().x(), vp.size().y(),
+               vp.left(), vp.top());
 }
 
 const CGProviderCamera &CGProvider::overviewCamera()

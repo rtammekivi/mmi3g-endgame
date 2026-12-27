@@ -60,3 +60,39 @@ void CGdbContentPointIterator::open(const SGdbTileHeader *header)
     m_angle = -1;
     m_reader = s_noReader;
 }
+
+void CGdbContentPointIterator::close()
+{
+    m_12 = 0;
+    m_16 = 0;
+    m_pointBits = 0;
+    m_shift = 0;
+    m_32 = 2;
+    m_pointAmount = 0;
+    m_extraBits = 0;
+    m_extraKind = -1;
+    m_pointSize = 0;
+    m_56 = 0;
+    m_64 = 0;
+    m_firstBit = 0;
+    m_xBits = 0;
+    m_yBits = 0;
+    m_xBase = 0;
+    m_yBase = 0;
+    m_pointIndex = 0xffff;
+    m_position = -1;
+    m_angle = -1;
+    m_secondEdge = 0;
+    m_firstEdge = 0;
+    m_8 = 0;
+    m_xOffset = 0;
+    m_yOffset = 0;
+    m_36 = 0;
+    m_points = 0;
+    m_bits = 0;
+    m_extras = 0;
+    m_triangleState = 0;
+    m_readMember = s_noMember;
+    m_lowerLeft.clear();
+    m_upperRight.clear();
+}

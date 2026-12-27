@@ -206,6 +206,21 @@ CPatType::CPatType(CPattern *pattern, CPatType *other)
         hbAssertFailed(460, sourceFilePatternType);
 }
 
+void CPatType::rebuild()
+{
+    CPatternNodesRef nodes(new CPatternNodes(m_table.m_items.count()));
+    for (int i = 0; i < m_table.items().count(); i++)
+        nodes->m_items.append(m_table.m_items.at(i));
+    delete[] m_matches;
+    m_table.m_items.clear();
+    m_text.clear();
+    m_rows.clear();
+    m_states.clear();
+    CPatternSource source(new SPatternSource(nodes));
+    if (!unify(source, 0))
+        hbAssertFailed(582, sourceFilePatternType);
+}
+
 CPatType::CPatType(CPatType *other, const CPatternSpecRef &spec)
     : m_source(0), m_table(0), m_pattern(other ? other->m_pattern : 0),
       m_isOpen(other && (other->m_isOpen || spec->m_isOpen))

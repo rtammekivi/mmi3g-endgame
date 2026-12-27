@@ -54,6 +54,7 @@ object set_data .text 000078e0 00007a10
 object set_phone .text 00007a10 00007d5c .rodata 000346b4 000347b4
 object sse_set_param .text 00007d5c 00008090 .rodata 000347b4 000347cc
 object alloc_rows .text 00008090 0000828c
+object sse_initialize .text 0000828c 0000a8b0 .rodata 000347cc 00034dfc
 object sse_init .text 0000a8b0 0000ad78 .rodata 00034dfc 00034e4c
 object copy_bufs .text 0000ad78 0000ae54
 object process_input .text 0000ae54 0000bf30 .rodata 00034e4c 00034e7c
@@ -233,6 +234,7 @@ object export_rate_pair .text 000217d8 00021958
 object init_types28 .text 00021958 00021bec
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
+object postfilter .text 00021e04 00022c48
 object get_reduction_param .text 00022c48 00023114
 object set_reduction_param .text 00023114 00023a90
 object get_field_ptr2 .text 00023a90 00023afc
@@ -329,6 +331,7 @@ object noise_reset .text 0002b520 0002b770
 object noise_new .text 0002b770 0002bd50 .rodata 0003cfd0 0003d048
 object release_obj7 .text 0002bd50 0002be48
 object nearest .text 0002be48 0002bec8
+object pitch_step .text 0002bec8 0002d174
 object init_types_multi .text 0002d174 0002d444
 object export_rates .text 0002d444 0002d540
 object release_obj13 .text 0002d540 0002d66c

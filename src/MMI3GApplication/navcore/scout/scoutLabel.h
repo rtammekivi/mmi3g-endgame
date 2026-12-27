@@ -38,7 +38,9 @@ typedef struct ScoutLabel {
         unsigned m_options;
         struct {
             unsigned m_roadClass : 3;
-            unsigned m_reservedOption3 : 18;
+            unsigned m_reservedOption3 : 6;
+            unsigned m_state : 4;
+            unsigned m_reservedOption13 : 8;
             unsigned m_isBackward : 1;
             unsigned m_isMeeting : 1;
             unsigned m_isJoined : 1;
@@ -49,11 +51,18 @@ typedef struct ScoutLabel {
     union {
         unsigned m_flags;
         struct {
-            unsigned m_reservedFlag0 : 1;
+            unsigned short m_isStart : 1;
             unsigned m_isTurn : 1;
             unsigned m_isPenalised : 1;
             unsigned m_restrictionState : 2;
-            unsigned m_reservedFlag5 : 27;
+            unsigned m_reservedFlag5 : 3;
+            unsigned m_isMinor : 1;
+            unsigned m_reservedFlag9 : 9;
+            unsigned short m_isAvoided : 1;
+            unsigned short m_isMarkBlocked : 1;
+            unsigned m_reservedFlag20 : 2;
+            unsigned m_lowerCount : 2;
+            unsigned m_reservedFlag24 : 8;
         };
     };
     int m_limit;
@@ -68,7 +77,8 @@ typedef struct ScoutLabel {
     short m_firstRegion;
     short m_reserved136;
     unsigned short m_lastRegion;
-    int m_reserved140;
+    short m_reserved140;
+    short m_leadLength;
     short m_context;
 } ScoutLabel;
 

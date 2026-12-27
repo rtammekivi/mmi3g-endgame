@@ -7,6 +7,7 @@
 extern "C" {
 void *memcpy(void *target, const void *source, unsigned size);
 void qsort(void *elements, unsigned amount, unsigned size, int (*compare)(const void *, const void *));
+int sprintf(char *buffer, const char *format, ...);
 unsigned strlen(const char *text);
 }
 
@@ -20,6 +21,7 @@ int compareEntryIndices(const void *first, const void *second) __asm__("FUN_08f2
 int compareEntryNames(const void *first, const void *second) __asm__("FUN_08f2c218");
 
 extern const char noText[] __asm__("s_099232ac");
+extern const char coordFormat[] __asm__("s_099232b0");
 
 static inline int isEqual(int first, int second)
 {
@@ -184,6 +186,44 @@ CLwtPoiResultEntry *CLwtPoiResultList::find(const CISLitLocation &location, int 
         }
     }
     return i < m_amount ? entry : 0;
+}
+
+int CLwtPoiResultList::add(const CLwtPoiResultEntry &entry, int isReplacing)
+{
+    const char *name = isReplacing ? entry.m_name : 0;
+    CLwtPoiResultEntry *found = find(entry.m_location, entry.m_type, entry.m_number, name);
+    if (!found) {
+        char text[128];
+        int x, y;
+        convertCoordinates(3, entry.m_position.m_x, entry.m_position.m_y, 5, &x, &y);
+        sprintf(text, coordFormat, x, y);
+        if (m_amount < m_capacity) {
+            CLwtPoiResultEntry *slot = getFree();
+            if (slot) {
+                *slot = entry;
+                insert(slot, 0);
+            }
+        } else if (entry.m_index < m_tail->m_index) {
+            CLwtPoiResultEntry *pos = findPosition(entry.m_index);
+            if (pos && m_tail) {
+                CLwtPoiResultEntry *tail = m_tail;
+                CLwtPoiResultEntry *prev = tail->m_previous;
+                *tail = entry;
+                if (pos != prev) {
+                    prev->m_next = 0;
+                    m_tail = prev;
+                    insert(tail, pos);
+                }
+            }
+        }
+    } else if (isReplacing) {
+        if (found->getIndex() > entry.getIndex()) {
+            remove(found);
+            *found = entry;
+            insert(found, 0);
+        }
+    }
+    return 1;
 }
 
 unsigned short CLwtPoiResultList::finish(unsigned maximum, int isNumbered)

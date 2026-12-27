@@ -91,6 +91,8 @@ struct SGMapFoundName {
 struct SGMapNameSource : SGMapSourceHead, SGMapFoundName {
     SGMapNameSource();
     ~SGMapNameSource();
+    int priority() const { return m_priority; }
+    unsigned long long tile() const { return m_tile; }
 
     CGMapStylePOI *m_style;
     CGMapNameText *m_text;
@@ -139,17 +141,12 @@ public:
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_0929ddc4");
     virtual int isElement(unsigned long long tile, unsigned short element) __asm__("FUN_0929e49e");
     virtual void updateBounds(SGMapNameSize *size, SGMapNamePoint *anchor);
+    const SGMapNamePoint &geoPosition() const { return m_geoPosition; }
+    int globalLow() const { return m_globalLow; }
+    int globalHigh() const { return m_globalHigh; }
     int shownPriority() __asm__("FUN_0929dbb0");
     int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_0929ddf2");
     void screenRect(CGMapNameRect *rect, CGMapNameDrawContext *context) __asm__("FUN_0929e5fc");
-
-    void contain(CGMapNameContext *view, const SGMapNamePoint &position, unsigned short element, int globalLow, int globalHigh,
-                 int priority, unsigned long long tile, CGMapStylePOI *style)
-    {
-        m_type = TypeContained;
-        init(view, position, globalLow, globalHigh, element, priority, tile, style);
-        m_flag1 = 1;
-    }
 
 protected:
     friend class CGMapNameIconContainer;
@@ -157,8 +154,8 @@ protected:
     friend class CGMapNameManager;
 
     int isSameElement(const SGMapNameSource &source) const { return m_element == source.m_element && m_tile == source.m_tile; }
-    void init(CGMapNameContext *view, const SGMapNamePoint &position, int globalLow, int globalHigh, unsigned short element, int priority,
-              unsigned long long tile, CGMapStylePOI *style)
+    void init(CGMapNameContext *view, const SGMapNamePoint &position, int globalLow, int globalHigh, unsigned short element, const int &priority,
+              const unsigned long long &tile, CGMapStylePOI *style)
     {
         m_priority = priority;
         m_kind = m_type;

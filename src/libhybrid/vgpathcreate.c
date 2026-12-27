@@ -21,7 +21,7 @@ typedef struct VGIPathObject {
     int lengthDirty;
 } VGIPathObject;
 
-extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
+extern void *vgiAllocTagged(unsigned tag, int size);
 
 static __inline__ int vgiDatatypeSize(int t)
 {

@@ -157,3 +157,26 @@ void CISLitColumns::moveSeparator(int column)
     }
     *text = 0;
 }
+
+static inline int isEvenType(int type) { return ~type & 1; }
+
+int CISLitColumns::getValueIndex() const
+{
+    return isAttribute() && isEvenType(m_type) ? ((int)m_type - FirstAttribute) / 2 : -1;
+}
+
+static inline int isNamedColumnType(unsigned type) { return type < 19 || type > 0x7fffffff || type == 35; }
+
+int CISLitColumns::getNextColumn(int column) const
+{
+    for (;;) {
+        column++;
+        if ((unsigned)column >= ColumnAmount)
+            return -1;
+        if (m_columns[column].m_text[0] ||
+            (column >= 8 && column <= 16 && isNamedColumnType(m_type) && m_columns[column - 1].m_text[0] &&
+             (m_columns[column + 1].m_text[0] || m_type == column || m_type == column + 1)))
+            return column;
+    }
+    return -1;
+}

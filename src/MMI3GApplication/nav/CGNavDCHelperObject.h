@@ -4,6 +4,7 @@
 #pragma interface
 #include "CGMap2DCtrl.h"
 #include "CNavLocation.h"
+#include "CStreetInfoList.h"
 
 class CHBEventBase;
 
@@ -11,6 +12,7 @@ class CGMapEventSource {
 public:
     CGMapEventSource(int instance, unsigned char role);
     virtual ~CGMapEventSource();
+    void notify(int id) __asm__("FUN_0811e570");
 
 private:
     int m_listeners;
@@ -29,11 +31,79 @@ private:
     int m_4[3];
 };
 
+struct CNavSignpost {
+    CNavSignpost();
+    ~CNavSignpost();
+    CNavSignpost &operator=(const CNavSignpost &other) __asm__("FUN_08341458");
+    void getDescription(CStreetDescription &description) const __asm__("FUN_08341064");
+
+    int m_0[6];
+};
+
+class CGNavManeuverInfo {
+public:
+    CGNavManeuverInfo();
+    ~CGNavManeuverInfo();
+    CGNavManeuverInfo &operator=(const CGNavManeuverInfo &other) __asm__("FUN_08340234");
+
+private:
+    int m_0[6];
+};
+
+class CGNavManeuverDistance {
+public:
+    CGNavManeuverDistance();
+    ~CGNavManeuverDistance();
+    CGNavManeuverDistance &operator=(const CGNavManeuverDistance &other) __asm__("FUN_08345608");
+
+private:
+    int m_0[4];
+};
+
+class CGNavRouteGuidance {
+public:
+    int getState() const __asm__("FUN_08da8814");
+
+private:
+    int m_0[3];
+};
+
 class CGNavMapDeviceProxy {
 public:
     static CGNavMapDeviceProxy *getInstance(const char *name) __asm__("FUN_08105b50");
     void requestNotification(unsigned id, CGNavMapClient *client) __asm__("FUN_08105c50");
     int setNextWaypoint(CGNavMapClient *client, const CNavLocation &location) __asm__("FUN_0810619c");
+    int requestVicinityDescription(CGNavMapClient *client, const CNavLocation &location, int requestSignpost, const int &optionFlags) __asm__("FUN_08106b40");
+    const CGNavManeuverDistance &getManeuverDistance(int &state) const { state = m_maneuverDistanceState; return m_maneuverDistance; }
+    const CGNavManeuverInfo &getManeuverInfo(int &state) const { state = m_maneuverInfoState; return m_maneuverInfo; }
+    const CGNavRouteGuidance &getRouteGuidance(int &state) const { state = m_routeGuidanceState; return m_routeGuidance; }
+    const CHBString &getCountryAbbreviation() const { return m_countryAbbreviation; }
+    const CNavLocation &getLocation() const { return m_location; }
+    int getError() const { return m_error; }
+    const CNavSignpost &getSignpost(int &state) const { state = m_signpostState; return m_signpost; }
+
+private:
+    char m_pad0[428];
+    CGNavManeuverDistance m_maneuverDistance;
+    char m_pad444[172];
+    CGNavManeuverInfo m_maneuverInfo;
+    char m_pad640[3604];
+    CGNavRouteGuidance m_routeGuidance;
+    char m_pad4256[556];
+    int m_maneuverDistanceState;
+    int m_maneuverInfoState;
+    char m_pad4820[152];
+    int m_routeGuidanceState;
+    char m_pad4976[212];
+    int m_signpostState;
+    char m_pad5192[92];
+    int m_error;
+    int m_countryAbbreviationState;
+    CHBString m_countryAbbreviation;
+    char m_pad5296[144];
+    CNavLocation m_location;
+    char m_pad5472[1256];
+    CNavSignpost m_signpost;
 };
 
 class CGNavDCHelperBase {
@@ -45,24 +115,6 @@ private:
     int m_4[4];
 };
 
-class CGNavManeuverInfo {
-public:
-    CGNavManeuverInfo();
-    ~CGNavManeuverInfo();
-
-private:
-    int m_0[6];
-};
-
-class CGNavManeuverDistance {
-public:
-    CGNavManeuverDistance();
-    ~CGNavManeuverDistance();
-
-private:
-    int m_0[4];
-};
-
 class CGNavDCHelper : public CGNavDCHelperBase, public CGNavMapClient, public CGMapEventSource {
 public:
     CGNavDCHelper();
@@ -71,6 +123,17 @@ public:
     void setNextWaypoint(const CNavLocation &location) __asm__("FUN_08da8bc4");
 
 protected:
+    void updateGuidanceState() __asm__("FUN_08da8824");
+    void updateVehiclePosition() __asm__("FUN_08da8864");
+    void updatePosition() __asm__("FUN_08da887c");
+    void updateCountryAbbreviation() __asm__("FUN_08da8894");
+    void updateManeuverInfo() __asm__("FUN_08da88ec");
+    void updateManeuverDistance() __asm__("FUN_08da8924");
+    void requestVicinityDescription() __asm__("FUN_08da89e0");
+    void updateRoadLocation() __asm__("FUN_08da8a44");
+    void updateVehicleLocation() __asm__("FUN_08da8b58");
+    void updateRoadClass() __asm__("FUN_08da9028");
+
     CGNavMapDeviceProxy *m_proxy;
     int m_56;
     CGMapPosition m_vehiclePosition;
@@ -78,11 +141,11 @@ protected:
     CNavLocation m_roadLocation;
     CGMapPosition m_mapPosition;
     CGNavManeuverInfo m_maneuverInfo;
-    CHBString m_streetName;
-    int m_distance;
+    CHBString m_countryAbbreviation;
+    int m_roadClass;
     int m_guidanceState;
     CGNavManeuverDistance m_maneuverDistance;
-    int m_isWaypointPending;
+    int m_isVicinityPending;
 };
 
 class CGMapRouteStates {

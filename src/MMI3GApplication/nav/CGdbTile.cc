@@ -43,6 +43,18 @@ int CGdbTile::kind() const
     return 0;
 }
 
+int CGdbTile::layerNumber() const
+{
+    int id = m_id;
+    int number = (unsigned short)id;
+    int layer = 0;
+    if (id < 0)
+        layer = (id & 0x40000000) ? number >> 8 : number >> 12;
+    else if (id & 0x8000)
+        layer = 1;
+    return layer;
+}
+
 int CGdbTile::addUserLock()
 {
     CGHeapLock lock(&gdbHeapMutex);

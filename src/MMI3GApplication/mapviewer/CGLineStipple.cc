@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN13CGLineStippleC1Ev=0x080c488c _ZN13CGLineStippleC1Efj=0x080c492c */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN13CGLineStippleC1Ev=0x080c488c _ZN13CGLineStippleC1Ejf=0x080c492c */
 #include "CGLineStipple.h"
 
 unsigned char CGLineStipple::runLength() const
@@ -28,7 +28,7 @@ CGLineStipple::CGLineStipple()
     reset();
 }
 
-CGLineStipple::CGLineStipple(float length, unsigned pattern)
+CGLineStipple::CGLineStipple(unsigned pattern, float length)
     : m_length(length), m_pattern(pattern), m_bit(1)
 {
     reset();

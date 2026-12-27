@@ -101,6 +101,8 @@ private:
 class CGGRTile {
 public:
     void prepare(SGGRJobContext *context, CGGRTileSource *source) __asm__("FUN_092d1880");
+    void loadBuffers(SGGRJobContext *context) __asm__("FUN_092cf858");
+    void updateLevel(SGGRJobContext &context) __asm__("FUN_092d0eb8");
 
     int m_0[5];
     CGGRTransform m_transform;
@@ -178,6 +180,8 @@ public:
     void drawOverlay(CGGRDrawContext *context, CGGRTileSource *source, CGGRTileOverlay *overlay, unsigned char isMarked, CGGRTileJobList *jobs)
         __asm__("FUN_092b2e2c");
     void drawNextJobs() __asm__("FUN_092b3190");
+    void drawTiles(const CGGRTransform &transform, CGGRTileSource *source, CGMapRenderTarget *target, float scale, const CGGRStopFlag *isStopped, CGGRGraphics *graphics, int flags, int kind, int level, int width, float longest, CGGRTileOverlay *overlay, unsigned char isMarked, int features)
+        __asm__("FUN_092b33a4");
     SGGRJobContext createContext(const CGGRTransform &transform, CGGRTileSource *source, CGMapRenderTarget *target, float scale, const CGGRStopFlag *isStopped, CGGRGraphics *graphics, int flags, int kind, int level, int width, float longest, int features)
         __asm__("FUN_092b29e0");
     void setScale(const CGGRTransform &transform, CGMapRenderTarget *target) __asm__("FUN_092b26bc");

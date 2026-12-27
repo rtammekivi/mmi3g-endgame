@@ -533,9 +533,9 @@ import SAM_Init 08047abc
 import mempool_free 08047aa0
 import StarRec_BStrOpen 08047a84
 import StarRec_LL_remove 08047a68
-gcname read_nr4 080fff40 1
-gcname write_ni4 08100630 1
-gcname write_ni1 08100630 2
-gcname write_nr4 08100630 3
-gcname write_ni2 08100630 4
+gcname read_nr4 080fff44 1
+gcname write_ni4 0810063c 1
+gcname write_ni1 0810063c 2
+gcname write_nr4 0810063c 3
+gcname write_ni2 0810063c 4
 textalign 2

@@ -42,6 +42,39 @@ void CXacFileJob::startLoading()
         handleJobFail(5);
 }
 
+static inline bool isMissing(const void *memory)
+{
+    return !memory;
+}
+
+static inline int isInside(UInt64 end, UInt64 limit, const void *data)
+{
+    int result = !(end > limit || data == 0);
+    return result;
+}
+
+void CXacFileJob::addData(const void *data, UInt64 offset, UInt32 size)
+{
+    char text[24];
+    if (isMissing(m_memory)) {
+        m_error = 0;
+    } else if (offset <= m_offset + m_loadedSize && size + offset > m_offset + m_loadedSize &&
+               isInside(size + offset, m_offset + m_size, data)) {
+        if (offset != m_offset + m_loadedSize)
+            m_loadedSize = (UInt32)offset - (UInt32)m_offset;
+        memcpy((char *)m_memory + m_loadedSize, data, size);
+        m_loadedSize += size;
+        if (m_loadedSize != m_size)
+            return;
+        m_error = 1;
+    } else {
+        if (offset > m_offset + m_loadedSize || (size += m_loadedSize) > m_size)
+            m_error = 0;
+        return;
+    }
+    m_jobQueue->finishJob(m_jobId, m_error ? 0 : 5);
+}
+
 CXacFileJobPool::CXacFileJobPool(int amount, int reserve) : CHeapFileJobPool(amount, reserve, getPool())
 {
 }

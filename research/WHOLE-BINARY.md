@@ -96,6 +96,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   Old-layout binaries use the fileset recipe (section 3). `.rela.bss` alone is not the old layout: ld 2.16.1 with
   `-z nocombreloc` writes it into a new-layout link too (showScreen: 28-byte PLT, `BIND_NOW`, `.ctors .dtors
   .dynamic .data .got`); check the PLT entry size and section order.
+- A third, older layout (eject-cd, built 2003): `.data .ctors .dtors .got .dynamic`, no `.sbss`, `_etext` exported ahead
+  of `.fini`, `.dynamic` ending at its `DT_NULL` without `FLAGS_1`, no shared string tails in `.dynstr` and a PLT0 that
+  loads both GOT words before its jump. ld 2.15 gives it with an edited copy of its own link script,
+  `tools/ld_old_dynamic.py` and a `--poke` for PLT0. Its crti `.fini` has no alignment, crtbegin's is 32-byte aligned.
 - C++ shows only indirectly in a stripped binary: a weak `isprint` in `.dynsym` (QNX's `<ctype.h>` defines it as an
   `inline extern "C"` function for C++, emitted out of line at `-O0`), small out-of-line inlines after `main`
   (`rindex` from `<strings.h>`), assignments in conditions that reload the stored value (C++ assignments are lvalues),
@@ -536,6 +540,9 @@ in `.data` and no `.bss`: `slog-mux.s` (`patches/openqnx/slog-6.3-mux.patch`, th
 PSP3's libgcc.a (vdev-flexgps, a static GCC 3.4.4 link) takes `__divdi3_i4`/`__udivdi3_i4` from QNX's
 `config/sh/divdi.c`, which only the 3.3 branch tree has: `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` with the QNX
 headers gives it byte for byte; `__udivmoddi4` and `__clz_tab` are GCC 3.4.4's own `libgcc2.c` with ndr's recipe.
+`tools/libgcc34.sh` compiles any member of that libgcc: `<address> libgcc34:<member>` in the cobjects list (`movstr_i4`,
+`sdivsi3_i4`, `udivsi3_i4`, `set_fpscr .data=<__fpscr_values>`, `divdi`, `udivmoddi4`, `clz .rodata=<__clz_tab>`). The block at
+the end of the small GCC 3.4.4 binaries is these members; `movstr_i4` starts 8 bytes ahead of `__movstr_i4_even`.
 Its libsupc++.a is PIC and lost the functions and variables nothing references in that link (`set_terminate`,
 `uncaught_exception`, the unused `__gthread_active_ptr` words in `.data`): the `.cc` files are built with
 `-ffunction-sections -fdata-sections` (libstdc++'s `SECTION_FLAGS`) and linked with `--gc-sections`, while
@@ -2344,6 +2351,10 @@ units' share of the original's `.comment` with `tools/comment_unit.py` minus the
 `qnx_usemsg.py --psp3` is that release's usemsg: only `PT_PHDR` loses its `p_paddr`, the non-alloc sections start
 right at the end of the loaded data, the QNX sections are 1-aligned and the section headers 4-aligned.
 
+`splitfuncs.py` keeps only functions named `FUN_<addr>` and drops the others without a message: the unit stays asm and the
+verify is identical all the same. Declare `main` with its address (`int main(int argc, char **argv) __asm__("FUN_080471a0");`,
+the `export` line gives the name back) and check that the address is in `out/build-hnav/<name>/cplace.txt`.
+
 A `split` C++ source whose functions read string literals (ndr) runs `splitfuncs.py --lits=FILE`: the `.rodata`
 blocks go to FILE as global `__lit_` labels, `.gnu.linkonce.r`/`.d` blocks (template vtables) are dropped, and
 `tools/litresolve.py <firmware> FILE.o <split objects>` renames each `__lit_` reference to the `s_` address the
@@ -2450,7 +2461,8 @@ to its start address up to 32 bytes, so a unit at an 8-byte boundary raises the 
 it off the original's start; `textalign 2` in the link description caps it. A unit built with other flags (a non-PIC tail, say) takes a
 `cflags <object> <flags>` line, which build.sh appends to the default `-fPIC`; a later flag overrides an earlier one, and
 `-gcc=3.4` there builds the object with GCC 3.4.4 (libhybrid's non-PIC client tail). A GOT symbol of a real
-object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
+object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. A `name <symbol> <address>` line gives the
+address of a symbol still in asm, so one source serves two firmwares (libhybrid). `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
 libc's static slog (`$QNX_SLOG/slog.s`, an `object` line linked behind `libc.so.2`). The units also carry empty
@@ -2557,6 +2569,11 @@ units call or `.dynsym` exports (with their size), and the unit's `.ident` bytes
 `.ident` section. Link it `-s`, so crt local-symbol order doesn't matter. The merged `e_flags` follows every
 object's ISA: gas 2.16.1 without `--isa` guesses per object and the merge misses SH3E; showScreen assembles every
 object `--isa=sh3e`.
+
+An executable with `.symtab` and debug info whose objects were built with `-ffunction-sections` can go to source file by
+file (`ircCtrl`): `layout/<name>.units` lists the objects in link order with their section starts, `tools/symunit.py` writes
+each object's assembly from GCC's output plus the functions and literals the source lacks, and ld links with
+`--gc-sections` as the original did. `tools/elftail.py` appends the non-loaded sections.
 
 ## 7. Stock QNX binaries from openQNX source
 

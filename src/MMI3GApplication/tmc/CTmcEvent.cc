@@ -7,6 +7,8 @@ void *hbMemset(void *destination, int value, unsigned size) __asm__("FUN_0804b7c
 
 int convertPosition(int from, int x, int y, int to, int *longitude, int *latitude) __asm__("FUN_08ca85c4");
 
+CHBString tmcCountryName(const unsigned short &country) __asm__("FUN_080d2ecc");
+
 extern const char s_receptionInfo[] __asm__("s_093e6de0");
 extern const char s_listSeparator[] __asm__("s_093e6e28");
 extern const char s_number[] __asm__("s_093e6e2c");
@@ -16,6 +18,13 @@ extern const char s_affectedLocations[] __asm__("s_093e6e50");
 extern const char s_wgs84[] __asm__("s_093e6e68");
 extern const char s_space[] __asm__("s_093e6e74");
 extern const char s_summary[] __asm__("s_093e6e78");
+extern const char s_header[] __asm__("s_093e6ee8");
+extern const char s_road[] __asm__("s_093e6f30");
+extern const char s_generalPart[] __asm__("s_093e6f48");
+extern const char s_trafficEvent[] __asm__("s_093e6f64");
+extern const char s_route[] __asm__("s_093e6f8c");
+extern const char s_area[] __asm__("s_093e6fe4");
+extern const char s_text[] __asm__("s_093e702c");
 
 class CTmcEventResolver {
 public:
@@ -456,4 +465,33 @@ CHBString CTmcEvent::locationText() const
             return m_parts[i].m_text;
     }
     return none;
+}
+
+void CTmcEvent::dump(CTmcStringList &lines) const
+{
+    CHBString line;
+    line.format(s_header, id(), roadClass(), isWarning() ? 1 : 0, isUrgent() ? 1 : 0, isExtremelyUrgent() ? 1 : 0,
+                isTmcDirection() ? 1 : 0);
+    lines.append(line);
+    line.format(s_road, roadNumber().c_str(), areaName().c_str(), roadName().c_str());
+    lines.append(line);
+    line.format(s_generalPart, firstDirection().c_str(), secondDirection().c_str(), furtherDirections().c_str());
+    lines.append(line);
+    line.format(s_trafficEvent, beginLocation().c_str(), endLocation().c_str(), otherLocation().c_str(),
+                phraseTexts().c_str(), phraseCodes().c_str());
+    lines.append(line);
+    line.format(s_route, isOnRoute(), routeId(), length(), averageSpeed(), distance(), distanceToEnd(), lastExit(),
+                isOppositeDirection());
+    lines.append(line);
+    line.format(s_area, hasLocationText(), locationText().c_str(), roadCode().c_str(), tmcCountryName(countryCode()).c_str(),
+                providerName().c_str(), areaDistance(), areaDirection());
+    lines.append(line);
+    line.format(s_text, stretchesToString().c_str());
+    lines.append(line);
+    line.format(s_text, quantifiersToString().c_str());
+    lines.append(line);
+    line.format(s_text, receptionInfoToString().c_str());
+    lines.append(line);
+    line.format(s_text, unmappedCodesToString().c_str());
+    lines.append(line);
 }

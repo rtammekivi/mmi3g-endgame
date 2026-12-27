@@ -228,3 +228,15 @@ unsigned CGdbRouteAdministration::ProcessRoute(const CRouteIdentifier &identifie
     }
     return 0;
 }
+
+extern const CGnTraceContext traceReset __asm__("d_09823018");
+
+void CGdbRouteAdministration::Reset()
+{
+    CGnTraceScope trace(&traceReset);
+    CGnTraceNull null;
+    m_lock.lock();
+    ((CGdbMrdRoot *)m_mrd.m_root.m_object)->Reset();
+    m_mrd.m_identifier = CRouteIdentifier(m_navId), m_mrd.m_current = CGdbMrdObjectPointer();
+    m_lock.unlock();
+}

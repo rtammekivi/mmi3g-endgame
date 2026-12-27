@@ -19,6 +19,8 @@ int tmcSelectStored(TmcData *data, unsigned selection, TmcDataOptions options, T
 int tmcHasUsableTable(int country, int table) __asm__("FUN_08256284");
 int tmcTableNature(int country, int table) __asm__("FUN_08256248");
 int tmcHasTable(int kind, int country, int table) __asm__("FUN_082560f0");
+int tmcIsNearRoute(int country, int table, int location) __asm__("FUN_0824da38");
+int tmcHasVisibleEvent(const TmcMessageData *message) __asm__("FUN_08264a80");
 
 static __inline__ int isReady(void)
 {
@@ -127,6 +129,94 @@ int tmcMessageReference(TmcData *data, unsigned selection, int handle, TmcMessag
         }
     }
     return 0;
+}
+
+static __inline__ int isShownKind(const TmcDataFlags *flags)
+{
+    return isUrgent(flags) != 0;
+}
+
+static __inline__ int hasBoth(int first, int second)
+{
+    return first & second;
+}
+
+static __inline__ int isFull(const TmcMessageReference *references, int count)
+{
+    return (references != 0) & (count <= 0);
+}
+
+static __inline__ int selectList(TmcData *data, unsigned channel, unsigned list, TmcDataOptions options,
+                                 TmcMessageReference *references, int count, int total)
+{
+    const TmcChannel *const entry = &data->m_channels[channel];
+    int remaining;
+    unsigned *handles;
+    TmcMessageReference *target;
+    int found;
+    unsigned index;
+    handles = 0;
+    target = references ? &references[total] : references;
+    remaining = references ? count - total : 0;
+    found = 0;
+    index = entry->m_lists[list];
+    while (index) {
+        TmcMessageData message;
+        int visible;
+        const int next = tmcUnpackMessage(data, channel, index, list, &message);
+        if (next < 0) {
+            found = next;
+            break;
+        }
+        visible = isShownKind(&message.m_flags);
+        if (visible) {
+            if (options.m_counted)
+                visible = message.m_flags.m_counted;
+            if (visible
+                && tmcIsNearRoute(message.m_flags.m_country, message.m_flags.m_table, message.m_location)
+                && tmcHasVisibleEvent(&message)) {
+                if (isFull(target, remaining)) {
+                    found = -1;
+                    break;
+                }
+                if (handles)
+                    *handles++ = (((index << 6) | channel) << 4) | list;
+                if (target) {
+                    setReference(target, entry, &message);
+                    target++;
+                    remaining--;
+                }
+                found++;
+            }
+        }
+        index = next;
+    }
+    return found;
+}
+
+int tmcSelectDataMessages(TmcData *data, unsigned selection, TmcDataOptions options, TmcMessageReference *references,
+                          int count)
+{
+    unsigned list;
+    int total = 0;
+    unsigned channel;
+    for (channel = 0; hasBoth(total >= 0, channel < TMC_MAX_CHANNELS); channel++) {
+        const TmcChannel *const entry = &data->m_channels[channel];
+        if (entry->m_id > 0 && (entry->m_kind & selection)) {
+            unsigned i;
+            for (i = 0; i < 10; i++) {
+                int found;
+                list = s_messageLists[i];
+                found = selectList(data, channel, list, options, references, count, total);
+                if (found < 0) {
+                    total = found - 20;
+                    break;
+                }
+                total += found;
+            }
+        }
+    }
+    return total;
 }
 
 int tmcGetDataMessages(unsigned selection, TmcDataOptions options, TmcMessageReference *references, int count)

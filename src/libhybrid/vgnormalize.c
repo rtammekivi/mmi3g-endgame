@@ -9,8 +9,8 @@ typedef struct VGIScaled {
     int e;
 } VGIScaled;
 
-extern const int vgiNormTable[][3] __asm__("d_000496d8") __attribute__((visibility("hidden")));
-extern const int vgiInvLengthTable[][3] __asm__("d_000497f8") __attribute__((visibility("hidden")));
+extern const int vgiNormTable[][3] __attribute__((visibility("hidden")));
+extern const int vgiInvLengthTable[][3] __attribute__((visibility("hidden")));
 
 VGIVec vgiNormalize(int x, int y)
 {

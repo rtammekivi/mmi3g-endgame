@@ -30,6 +30,7 @@ extern const CHBTraceInfo traceEventAvailable __asm__("d_09d787bc");
 extern const CHBTraceInfo traceSwdlFinished __asm__("d_09d787b0");
 extern const CHBTraceInfo traceSwdlProgress __asm__("d_09d787a4");
 extern const CHBTraceInfo traceReadIMEI __asm__("d_09d78894");
+extern const CHBTraceInfo traceGetCallid __asm__("d_09d78d8c");
 extern const char msgSendNoStruct[] __asm__("s_099626c0");
 extern const char msgSendFailed[] __asm__("s_099626e8");
 extern const char msgSendNotFreed[] __asm__("s_09962724");
@@ -95,6 +96,10 @@ extern const char msgReadIMEI[] __asm__("s_099634ec");
 extern const char nameIMEI[] __asm__("s_09963510");
 extern const char msgIMEIAppend[] __asm__("s_09963518");
 extern const char msgIMEIResult[] __asm__("s_0996354c");
+extern const char sGetCallidNoCallid[] __asm__("s_099625ac");
+extern const char sGetCallidGcfStructIsNull[] __asm__("s_099625dc");
+extern const char sCallId[] __asm__("s_09962618");
+extern const char sGetCallidNotAbleToGetValue[] __asm__("s_09962620");
 
 int CtemicBthsApi::dial(const CHBString &number, int type)
 {
@@ -175,6 +180,29 @@ int CtemicBthsApi::getErrorCode(GCFStruct *gcf)
     if (code != 1 && text)
         trace.error(msgResultCode, text);
     return code;
+}
+
+int CtemicBthsApi::getCallid(unsigned *callid, GCFStruct *gcf)
+{
+    int result = 1;
+    register int zero __asm__("r0") = 0;
+    int *value = (int *)zero;
+    CHBTrace trace(&traceGetCallid);
+    if (!callid) {
+        trace.error(sGetCallidNoCallid);
+        result = 0;
+    } else if (!gcf) {
+        trace.error(sGetCallidGcfStructIsNull);
+        result = 0;
+        *callid = 0xffff;
+    } else if (GCFStruct_GetInteger(gcf, sCallId, &value)) {
+        trace.error(sGetCallidNotAbleToGetValue);
+        result = 0;
+        *callid = 0xffff;
+    } else {
+        *callid = *value;
+    }
+    return result;
 }
 
 int CtemicBthsApi::getInteger(GCFStruct *gcf, const char *name, int *value)

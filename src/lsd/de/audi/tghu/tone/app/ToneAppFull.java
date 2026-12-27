@@ -28,6 +28,7 @@ import de.audi.tghu.tone.app.samples.AsiaNaviSamplePlayer;
 import de.audi.tghu.tone.app.samples.NaviSamplePlayer;
 import de.audi.tghu.tone.app.samples.RingtoneSamplePlayer;
 import de.audi.tghu.tone.app.samples.SDSSamplePlayer;
+import de.audi.tghu.tone.app.volume.popup.VolumePopup;
 import de.audi.tghu.waveplayer.WavePlayer;
 import org.dsi.ifc.audiomanagement.DSIAudioManagementListener;
 import org.dsi.ifc.navigation.DSINavigation;
@@ -44,6 +45,7 @@ MessageListener {
     final SDSSamplePlayer sdsSample;
     final NaviSamplePlayer naviSample;
     final MenuVolumeHandler menuVolumeHandler;
+    final VolumePopup volumePopup;
     final SoundSets soundsetHandler = new SoundSets(this);
     final InputGainOffsetHandler inputGainOffset;
     final VolumeAccessController volSliderController;
@@ -53,6 +55,7 @@ MessageListener {
 
     ToneAppFull(ToneAppBase toneAppBase) {
         super(toneAppBase);
+        this.volumePopup = new VolumePopup(this.hmiService, this.connStore, ATIPServices.getSystemModelBank());
         this.menuVolumeHandler = new MenuVolumeHandler(this);
         this.ringtoneSample = new RingtoneSamplePlayer(this);
         this.sdsSample = new SDSSamplePlayer(this);

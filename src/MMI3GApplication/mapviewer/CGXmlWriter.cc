@@ -23,6 +23,7 @@ int remove(const char *name);
 double floor(double value);
 }
 
+#define CGMAPPOSITION_MEMBER_COPY
 #include "CGXmlWriter.h"
 #include "CHBTrace.h"
 
@@ -101,7 +102,7 @@ void CGXmlWriter::setCityName(const char *name)
     m_cityName = CHBString(name);
 }
 
-void CGXmlWriter::findCity(const CGXmlPosition &position)
+void CGXmlWriter::findCity(CGMapPosition position)
 {
     CHBString text;
     if (isDigit(*m_cityName.c_str()) || strlen(m_cityName.c_str()) == 0) {

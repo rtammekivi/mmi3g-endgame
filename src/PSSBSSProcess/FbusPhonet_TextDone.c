@@ -18,7 +18,7 @@ int FbusPhonet_TextDone(struct FbusPhonet *p)
         p->text[0] = 0;
     }
     for (i = p->entries; i <= 4; i++)
-        p->entry[i].len = 0;
+        p->entry[i].num[0] = 0;
     if (p->hasText == 0 && p->entries == 0)
         return 0;
     ev.type = 3;

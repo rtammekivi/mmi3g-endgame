@@ -8,6 +8,8 @@ char *strncpy(char *target, const char *source, unsigned size);
 unsigned strlen(const char *text);
 int strncmp(const char *first, const char *second, unsigned size);
 
+enum { LIST_AFTER = 32, LIST_BEFORE = 64 };
+
 extern const char s_file[] __asm__("s_09919590");
 extern const char s_noName[] __asm__("s_099195fc");
 extern const char s_noListName[] __asm__("s_09919618");
@@ -98,6 +100,76 @@ int mostFindText(char *data, int size, int amount, const char *name, int (*read)
             return i;
     }
     return -2;
+}
+
+int mostFillTexts(SMostTextList *list, char *data, int size, int amount, int first, int maximum, int direction,
+    int (*read)(const char *data, SMostText *text))
+{
+    SMostText text;
+    int i;
+    if (!list | !read) {
+        navTrace(&mostError, s_file, 608, 0);
+        return 0;
+    }
+    SMostText *next = (SMostText *)list->m_data;
+    int space = sizeof(list->m_data) - 12;
+    next->m_previous = 0;
+    list->m_amount = 0;
+    list->m_flags = 0;
+    if (direction > 0) {
+        if (first < 0)
+            first = 0;
+        else if (first > amount - 1)
+            return 0;
+        if (first > 0)
+            list->m_flags |= LIST_BEFORE;
+        for (i = first; (list->m_amount < maximum) & (i < amount); i++) {
+            mostClearText(&text);
+            int length = read(data + size * i, &text);
+            if (length < 0) {
+                navTrace(&mostWarning, s_noListName);
+                continue;
+            }
+            int used = (length + 15) & ~3;
+            if ((space -= used) <= 0)
+                break;
+            mostCopyText(next, &text, length);
+            list->m_amount++;
+            next->m_size = used;
+            next = (SMostText *)((char *)next + used);
+            next->m_size = 0;
+            next->m_previous = used;
+        }
+        if (i < amount)
+            list->m_flags |= LIST_AFTER;
+    } else {
+        if (first > amount - 1)
+            first = amount - 1;
+        else if (first < 0)
+            return 0;
+        if (first < amount - 1)
+            list->m_flags |= LIST_AFTER;
+        for (i = first; (list->m_amount < maximum) & (i >= 0); i--) {
+            mostClearText(&text);
+            int length = read(data + size * i, &text);
+            if (length < 0) {
+                navTrace(&mostWarning, s_noListName);
+                continue;
+            }
+            int used = (length + 15) & ~3;
+            if ((space -= used) <= 0)
+                break;
+            mostCopyText(next, &text, length);
+            list->m_amount++;
+            next->m_size = used;
+            next = (SMostText *)((char *)next + used);
+            next->m_size = 0;
+            next->m_previous = used;
+        }
+        if (i >= 0)
+            list->m_flags |= LIST_BEFORE;
+    }
+    return list->m_amount;
 }
 
 SMostText *mostAddText(SMostTextList *list, const char *name, int kind, int value, SMostText *text)

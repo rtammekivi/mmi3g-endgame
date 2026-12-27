@@ -37,6 +37,9 @@ extern const char crgmultiplemaneuvercalcCalculateManS[] __asm__("s_09467d64");
 
 int passManeuvers(CRGMultipleManeuverCalc *self, int position) __asm__("FUN_082c534c");
 short firstManeuver(CRGMultipleManeuverCalc *self, int isFirst) __asm__("FUN_082c544c");
+int hasClass(void *route, int position) __asm__("FUN_08298924");
+int isTargetKind(SManeuver *maneuver) __asm__("FUN_0828b558");
+int isOffroad() __asm__("FUN_082a1eb8");
 const char *requestName(const SRequestNames *names, int request) __asm__("FUN_082c56c8");
 int isDestination(void *route, int position) __asm__("FUN_08298d18");
 int lengthAt(void *route, int position) __asm__("FUN_0829899c");
@@ -55,6 +58,59 @@ void combineManeuvers(CRGMultipleManeuverCalc *self) __asm__("FUN_082c5e7c");
 int calculateManeuver(CRGMultipleManeuverCalc *self, int index, int mode, int position) __asm__("FUN_082c58b0");
 
 int calculateManeuvers(CRGMultipleManeuverCalc *self) __asm__("FUN_082c6930");
+
+static inline int hasBoth(bool a, bool b)
+{
+    return a & b;
+}
+
+short firstManeuver(CRGMultipleManeuverCalc *self, int isFirst)
+{
+    short result = -1;
+    self->m_mode = 0;
+    for (short i = 1; i <= 7; i++) {
+        if (isManeuverActive(s_maneuvers[i])) {
+            if (isLastManeuver(s_maneuvers[i]))
+                break;
+            int kind = s_maneuvers[i]->m_vectors[69];
+            if (hasBoth(kind != 0, kind != 3))
+                break;
+        } else {
+            if (i == 1) {
+                self->m_mode = 7;
+                if (isOffroad() && s_calculationState == 4)
+                    self->m_mode = 5;
+                result = 1;
+                break;
+            }
+            if (i == 2) {
+                if (hasClass(self->m_route, s_maneuvers[1]->m_endIndex) && !isTargetKind(s_maneuvers[1])
+                    && ((int)s_maneuvers[2]->m_state <= 1 || s_maneuvers[2]->m_length <= 3999)) {
+                    self->m_mode = 4;
+                    result = 2;
+                    break;
+                }
+                if (s_maneuvers[1]->m_removeKind == 1
+                    && (!isManeuverActive(s_maneuvers[i]) || s_maneuvers[i]->m_removeKind == 1)) {
+                    self->m_mode = 6;
+                    result = 2;
+                    break;
+                }
+                if ((int)s_maneuvers[i]->m_state <= 0 || s_maneuvers[i]->m_length <= 999) {
+                    self->m_mode = 3;
+                    result = 2;
+                    break;
+                }
+            }
+            if (isFirst) {
+                self->m_mode = isFirst == 2 ? 4 : 2;
+                result = i;
+            }
+            break;
+        }
+    }
+    return result;
+}
 
 int calculateManeuvers(CRGMultipleManeuverCalc *self)
 {

@@ -87,8 +87,8 @@ public:
     }
     int operator!=(const CGPathKey &other) const
     {
-        return other.m_type != m_type || other.m_tile != m_tile || other.m_object != m_object ||
-               other.m_index != m_index || other.m_level != m_level;
+        return (unsigned char)other.m_type != (unsigned char)m_type || other.m_tile != m_tile ||
+               other.m_object != m_object || other.m_index != m_index || other.m_level != m_level;
     }
 
     int m_tile;
@@ -212,6 +212,20 @@ void CGMapRouteScroller::stop()
     CHBTrace trace(&traceStop);
     if (m_timer.isRunning())
         m_timer.stop();
+}
+
+int CGMapRouteScroller::distanceBetween(const CGPathPosition &first, const CGPathPosition &second)
+{
+    if (first.m_key != second.m_key)
+        return 0x7fffffff;
+    if (first.m_offset != second.m_offset)
+        return first.m_offset - second.m_offset;
+    CGMapGridPoint point = m_route->point(first.m_key, first.m_offset);
+    int firstX = (int)first.m_point.m_x - point.m_x;
+    int firstY = (int)first.m_point.m_y - point.m_y;
+    int secondX = (int)second.m_point.m_x - point.m_x;
+    int secondY = (int)second.m_point.m_y - point.m_y;
+    return firstX * firstX + firstY * firstY - secondX * secondX - secondY * secondY;
 }
 
 float arcTangent(float y, float x)

@@ -121,9 +121,39 @@ Bool CXacDb::loadObject(CHeapObjectBasePointer *pointer, int feature)
     return isLoaded;
 }
 
-inline Bool isPointerFree(const CHeapObjectBasePointer &pointer)
+inline CHeapObject *getObject(const CHeapObjectBasePointer &pointer)
 {
-    return !pointer.m_object || pointer.m_object->isFree();
+    return pointer.m_object;
+}
+
+Bool CXacDb::checkIsFree()
+{
+    if (m_references || m_time == -1)
+        return false;
+    unsigned short i;
+    for (i = 0; i < m_featureAmount; i++) {
+        if (getObject(m_features[i].m_pointer) && !getObject(m_features[i].m_pointer)->isFree())
+            return false;
+    }
+    for (i = 0; i < m_featureGroupAmount; i++) {
+        if (getObject(m_featureGroups[i].m_places) && !getObject(m_featureGroups[i].m_places)->isFree())
+            return false;
+        if (getObject(m_featureGroups[i].m_poi) && !getObject(m_featureGroups[i].m_poi)->isFree())
+            return false;
+        if (getObject(m_featureGroups[i].m_postalCodes) && !getObject(m_featureGroups[i].m_postalCodes)->isFree())
+            return false;
+    }
+    for (i = 0; i < m_level3GroupAmount; i++) {
+        if (getObject(m_level3Groups[i].m_layers[0].m_blocks) && !getObject(m_level3Groups[i].m_layers[0].m_blocks)->isFree())
+            return false;
+        if (getObject(m_level3Groups[i].m_layers[0].m_level1) && !getObject(m_level3Groups[i].m_layers[0].m_level1)->isFree())
+            return false;
+        if (getObject(m_level3Groups[i].m_layers[1].m_blocks) && !getObject(m_level3Groups[i].m_layers[1].m_blocks)->isFree())
+            return false;
+        if (getObject(m_level3Groups[i].m_layers[1].m_level1) && !getObject(m_level3Groups[i].m_layers[1].m_level1)->isFree())
+            return false;
+    }
+    return true;
 }
 
 void CXacDb::describe(char *description)

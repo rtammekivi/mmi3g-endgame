@@ -99,6 +99,20 @@ CIOSObject *CIOSRoot::timeAccess()
     return instance()->member(0x70000003);
 }
 
+int CIOSRoot::start()
+{
+    if (mStarted == 0) {
+        CTimeAccess *t = (CTimeAccess *)timeAccess();
+        if (t->cast(&errorObjectClass) != 0)
+            debugCrit("CTimeAccess not found\n");
+        else
+            t->threadInit();
+        mThreads.threadInit();
+        mStarted = 1;
+    }
+    return mStarted;
+}
+
 void CIOSRoot::shutdown()
 {
     if (mStarted == 0)

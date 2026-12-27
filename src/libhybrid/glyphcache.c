@@ -2,9 +2,6 @@
 #include <string.h>
 #include "hwg.h"
 
-extern int hgFontRender(void *face, short ch, void **bitmap, HWGGlyph *g);
-extern void hgFontFreeBitmap(void *face);
-
 static void *hwgGlyphAlloc(void *ctx, int size)
 {
     return hgAlloc(ctx, size, 0, 0, 0);
@@ -165,7 +162,7 @@ HWGGlyphEntry *hwgGlyphCacheLoad(HWGGlyphCache *c, short ch)
         hwgGlyphCacheRecycle(c, e);
         return 0;
     }
-    if (!hgFontRender(c->font->face, ch, &bitmap, &e->glyph)) {
+    if (!hwgFontRender(c->font, ch, &bitmap, &e->glyph)) {
         hwgGlyphCacheRecycle(c, e);
         return 0;
     }
@@ -176,7 +173,7 @@ HWGGlyphEntry *hwgGlyphCacheLoad(HWGGlyphCache *c, short ch)
         hgPoolOffset(tex, &tx, &ty);
         c->font->context->funcs->textureUpload(r, hgPoolTexture(tex), tx + x, ty + y, e->glyph.w, e->glyph.h, bitmap);
     }
-    hgFontFreeBitmap(c->font->face);
+    hwgFontFreeBitmap(c->font);
     e->ch = ch;
     e->page = page;
     e->x = x;
@@ -193,7 +190,7 @@ void hwgGlyphCacheAdd(HWGGlyphCache *c, short ch)
     HWGGlyphEntry *e = hwgHashGet(c->hash, ch);
 
     if (e == 0) {
-        hgFontSetSize(c->font->face, c->font->size);
+        hwgFontSetSize(c->font);
         e = hwgGlyphCacheLoad(c, ch);
         if (e == 0)
             return;

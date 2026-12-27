@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fweb */
 /* asmtree-syms: _ZTV6CTrace=0x0808b010 _ZN6CTraceD1Ev=0x0804433c _ZN6CTraceD0Ev=0x08044370 */
 #include <stdio.h>
 #include <stdlib.h>
@@ -56,6 +57,47 @@ int CTrace::write(int id, int level, const char *fmt, va_list ap)
 void CTrace::point(int id, int state)
 {
     tracePoint = state + id;
+}
+
+int CTrace::log(int level, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int r = write(tracePoint, level, fmt, ap);
+    va_end(ap);
+    return r;
+}
+
+void debugCrit(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    traceOut0(fmt, ap);
+    va_end(ap);
+}
+
+void debugErr(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    traceOut1(fmt, ap);
+    va_end(ap);
+}
+
+void debugStd(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    traceOut2(fmt, ap);
+    va_end(ap);
+}
+
+void debugInfo(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    traceOut3(fmt, ap);
+    va_end(ap);
 }
 
 int traceLevel()

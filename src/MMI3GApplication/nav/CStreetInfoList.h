@@ -43,6 +43,11 @@ struct CStreetInfo {
 };
 
 struct CStreetDescription {
+#ifdef CSTREETDESCRIPTION_OUT_OF_LINE
+    CStreetDescription();
+    ~CStreetDescription();
+
+#endif
     CHBString m_exitNumber;
     CHBString m_streetNumber;
     CHBString m_street;

@@ -28,13 +28,15 @@ public:
     virtual void drawFill(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca28c");
     virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca2b8");
     int calculate(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dJVLaneSelection *selection,
-                  const CG3dVertex *start, const void *before, const void *after, const void *side, const void *lanes)
+                  const CG3dVertex *start, CG3dVertex *before, CG3dVertex *after, int side, CG3dVertex *lanes)
         __asm__("FUN_080c86cc");
     void drawTunnel(const CGMapSymbolicJVStyleDB *style, int isBehind, int isDouble) __asm__("FUN_080c8800");
     void setSideStreets(const void *symbol, unsigned char before, unsigned char after, unsigned char side)
         __asm__("FUN_080c6d5c");
     void getPoints(CG3dVertex *leftStart, CG3dVertex *rightStart, CG3dVertex *leftEnd, CG3dVertex *rightEnd,
                    CG3dVertex *leftSide, CG3dVertex *rightSide) const __asm__("FUN_080ca310");
+    unsigned char sideStreetsBefore() const { return m_sideStreetsBefore; }
+    int isCalculated() const { return m_isCalculated; }
     void getLeftStart(CG3dVertex *vertex) const
     {
         if (vertex)
@@ -46,8 +48,8 @@ private:
 
     enum { CurveAmount = 36, EdgeAmount = 64, CornerAmount = 6, LineAmount = 2 };
 
-    int calculateStreet(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dVertex *start, const void *before,
-                        const void *after, int isBorder, const void *side, const void *selection)
+    int calculateStreet(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dVertex *start, float *before,
+                        float *after, int isBorder, int side, float *lanes)
         __asm__("FUN_080c6db8");
 
     int m_isSecond;
@@ -109,7 +111,11 @@ private:
     unsigned short m_rightAmount;
     CG3dVertex m_points[LineAmount];
     CG3dPolyline m_line;
+#ifdef CG3DJVSYMBOLICFORK_FLAT_ARROW
+    float m_arrow[ArrowAmount][3];
+#else
     CG3dVertex m_arrow[ArrowAmount];
+#endif
     unsigned m_arrowAmount;
     CG3dJVSymbolicDoubleExit m_leftExit;
     CG3dJVSymbolicDoubleExit m_rightExit;

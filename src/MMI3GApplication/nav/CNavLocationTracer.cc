@@ -92,7 +92,11 @@ private:
 };
 
 void navTrace(void *context, const char *format, ...) __asm__("FUN_08e832b0");
-int readNameText(const CNavParameterView *parameter, CGtmText *text, int criterion) __asm__("FUN_08e9fd60");
+int readNameText(const CNavParameterView *parameter, CGtmText *text) __asm__("FUN_08e9fd60");
+
+extern const char nameOpenText[] __asm__("s_0987ef58");
+extern const char nameCloseLastText[] __asm__("s_0987ef60");
+extern const char failedToGetDataAsStringText[] __asm__("s_0987ef6c");
 
 extern const char locDescText[] __asm__("s_0987efa4");
 extern const char signPostDescText[] __asm__("s_0987efb4");
@@ -120,6 +124,21 @@ CNavLocationTracer::CNavLocationTracer(void *context)
       m_signs(m_signBuffer.m_data, sizeof(m_signBuffer.m_data)),
       m_context(context)
 {
+}
+
+void CNavLocationTracer::traceName(const CNavParameterView *parameter, int criterion)
+{
+    if (readNameText(parameter, &m_text)) {
+        m_line.print(criterion, nameOpenText);
+        m_line.append(m_text.getText());
+        m_index++;
+        if (m_count == m_index)
+            m_line.append(nameCloseLastText);
+        else
+            m_line.append(emptyText2);
+    } else {
+        navTrace(m_context, failedToGetDataAsStringText, criterion);
+    }
 }
 
 void CNavLocationTracer::end(const CNavCriteriaList *list)

@@ -36,3 +36,14 @@ void CGGlobeRendererBase::drawStyle(CGSurfaceQnx *surface, const CScreenRect &ar
         m_context.graphics()->disableClipping(surface);
     }
 }
+
+void CGGlobeRendererBase::invertCorners(SGGRPoint *corners, const CGGRTransform &transform, float left, float top, float right, float bottom) const
+{
+    CGGRTransform inverse = transform.inverse();
+    if (!corners)
+        return;
+    corners[0] = inverse * SGGRPoint(left, top);
+    corners[1] = inverse * SGGRPoint(right, top);
+    corners[2] = inverse * SGGRPoint(right, bottom);
+    corners[3] = inverse * SGGRPoint(left, bottom);
+}

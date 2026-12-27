@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -funswitch-loops */
 /* asmtree-syms: _ZTV9COperator=0x08097af8 _ZN9COperatorC1EiPKcS1_S1_=0x08088c74 _ZN9COperatorD1Ev=0x08088abc _ZN9COperatorD0Ev=0x08088a74 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x0804643c _ZN5TListIP10CIOSObjectED1Ev=0x08046194 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08046334 _ZN5TListIP10CIOSObjectE5countEv=0x08045b0c _ZN5TListIP10CIOSObjectE5objAtEi=0x08045b1c _ZN5TListIP10CIOSObjectE5keyAtEi=0x08046754 _ZN5TListIP10CIOSObjectE5clearEv=0x08046154 _ZTV10CDiagState=0x08097bd0 _ZN10CDiagStateC1EiPKcS1_S1_=0x08088ce8 _ZN10CDiagStateD1Ev=0x08088d40 _ZN10CDiagStateD0Ev=0x08088d7c _ZN10CComponentC2EiPKcS1_S1_=0x080896d4 _ZN10CComponentD2Ev=0x08089700 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1El=0x080483b4 */
 #include "CComponent.h"
 #include "TList.h"
@@ -127,6 +128,64 @@ void CDiagState::notify(CIOSObject *src, int arg)
         update2(CValue((long)state()), -1);
     }
     notifyListeners();
+}
+
+int CDiagState::check(const CValue &cv)
+{
+    CValue &v = (CValue &)cv;
+    int old = mState;
+    if (v.type() == 3) {
+        if (mDelay > 0) {
+            mNext = v.boolValue();
+            enable(mNext);
+        } else {
+            mState = v.boolValue();
+        }
+    } else {
+        switch (mLevel) {
+        case 1:
+            if (mDelay > 0) {
+                mNext = v.equals(mOk);
+                enable(mNext);
+            } else {
+                mState = v.equals(mOk);
+            }
+            break;
+        case 2:
+            if (mDelay > 0) {
+                mNext = v.greater(mOk);
+                enable(mNext);
+            } else {
+                mState = v.greater(mOk);
+            }
+            break;
+        case 3:
+            if (mDelay > 0) {
+                if (old != 0) {
+                    mNext = v.equals(mFail);
+                    enable(mNext);
+                } else {
+                    mNext = v.equals(mOk);
+                    enable(mNext);
+                }
+            } else if (old != 0) {
+                mState = v.equals(mFail);
+            } else {
+                mState = v.equals(mOk);
+            }
+            break;
+        case 4:
+            if (mDelay > 0) {
+                mNext = mFail.greater(v) && v.greater(mOk);
+                enable(mNext);
+            } else {
+                mState = mFail.greater(v) && v.greater(mOk);
+            }
+            break;
+        }
+    }
+    int now = mState;
+    return old != now || value(-1).type() == 0;
 }
 
 void CDiagState::onTimer(int *t)
@@ -289,9 +348,15 @@ public:
     virtual ~COperator();
     virtual int reconstruct(const CValue &v) __asm__("FUN_080883e8");
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08088afc");
-    virtual void addOperand(CIOSObject *o) __asm__("FUN_08088c38");
+    virtual int addOperand(CIOSObject *o) __asm__("FUN_08088c38");
     virtual void addOperator(int op) __asm__("FUN_08088c20");
     virtual CValue &evaluate(int op, CArgList *args) __asm__("FUN_080883f8");
+    virtual CValue &vAnd(CArgList *args);
+    virtual CValue &vOr(CArgList *args);
+    virtual CValue &vNot(CArgList *args);
+    virtual CValue &vSub(CArgList *args);
+    virtual CValue &vDiv(CArgList *args);
+    virtual CValue &vAbs(CArgList *args);
 
     CArgList mArgs;
     CArgList mStack;
@@ -311,13 +376,26 @@ int COperator::reconstruct(const CValue &v)
     return 1;
 }
 
-void COperator::addOperand(CIOSObject *o)
+int COperator::addOperand(CIOSObject *o)
 {
     o->addListener(this, -1);
-    mArgs.add(o->id(), o);
+    return mArgs.add(o->id(), o);
 }
 
 void COperator::addOperator(int op)
 {
     mArgs.add(op, this);
+}
+
+CValue &COperator::evaluate(int op, CArgList *args)
+{
+    switch (op) {
+    case 0x70090001: return vAnd(args);
+    case 0x70090002: return vOr(args);
+    case 0x70090003: return vNot(args);
+    case 0x70090005: return vSub(args);
+    case 0x70090007: return vDiv(args);
+    case 0x70090008: return vAbs(args);
+    default: return (*(CIOSErrorObject *)&errorObject).CIOSErrorObject::value(-1);
+    }
 }

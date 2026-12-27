@@ -11,7 +11,7 @@ int fpga_attach(void **handle, uint16_t vendor, uint16_t device, area_t *area)
 {
     int ret = -1;
     uint32_t phys;
-    void *vaddr;
+    void *vaddr = MAP_FAILED;
 
     if (handle == NULL) {
         hb_error("No place for pci handle");
@@ -23,17 +23,18 @@ int fpga_attach(void **handle, uint16_t vendor, uint16_t device, area_t *area)
         pci_info.dev.DeviceId = device;
         pci_handle = pci_attach_device(NULL, PCI_INIT_ALL | PCI_SHARE | 0x20, 0, &pci_info.dev);
         if (pci_handle != NULL) {
-            while (area != NULL) {
+            for (; area != NULL; area = area->next) {
+                if (ret == 0)
+                    break;
                 phys = area->base + pci_info.dev.CpuBaseAddress[0];
                 vaddr = mmap_device_memory(NULL, area->size, PROT_READ | PROT_WRITE | PROT_NOCACHE,
                                            MAP_SHARED | MAP_PHYS, phys);
                 if (vaddr == MAP_FAILED)
                     break;
                 area->vaddr = (uintptr_t)vaddr;
-                area = area->next;
-                if (area == NULL)
-                    ret = 0;
             }
+            if (vaddr != MAP_FAILED)
+                ret = 0;
             if (ret == 0) {
                 *handle = pci_handle;
             } else {

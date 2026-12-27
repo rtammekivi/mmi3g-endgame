@@ -3,15 +3,15 @@
 
 #include "scoutLabel.h"
 
-struct RoadPlace {
+typedef struct RoadPlace {
     int m_values[3];
-};
+} RoadPlace;
 
-struct RoadAttributes {
+typedef struct RoadAttributes {
     unsigned char m_values[4];
-};
+} RoadAttributes;
 
-struct RoadLink {
+typedef struct RoadLink {
     unsigned m_link;
     RoadPlace m_place;
     union {
@@ -59,27 +59,27 @@ struct RoadLink {
     int m_travelTime;
     int m_angle : 16;
     int m_isReverse : 8;
-};
+} RoadLink;
 
-struct RoadPart {
+typedef struct RoadPart {
     int m_reserved0[3];
     RoadLink m_road;
-};
+} RoadPart;
 
-struct RoadEnds {
+typedef struct RoadEnds {
     int m_from[4];
     RoadPlace m_place;
     RoadAttributes m_attributes;
     int m_reserved32[9];
-};
+} RoadEnds;
 
-struct RoadCrossing {
+typedef struct RoadCrossing {
     int m_reserved0[17];
     short m_count;
     RoadLink m_links[10];
-};
+} RoadCrossing;
 
-struct RoadLead {
+typedef struct RoadLead {
     union {
         unsigned m_options;
         struct {
@@ -97,24 +97,24 @@ struct RoadLead {
     int m_reserved4[2];
     int m_length;
     unsigned m_link;
-};
+} RoadLead;
 
-struct RoadLeads {
+typedef struct RoadLeads {
     signed char m_count;
     RoadLead m_leads[32];
-};
+} RoadLeads;
 
-struct ScoutTurnCosts {
+typedef struct ScoutTurnCosts {
     int m_cost;
     int m_penalty;
-};
+} ScoutTurnCosts;
 
-struct ScoutRestrictionState {
+typedef struct ScoutRestrictionState {
     int m_restriction;
     short m_state;
-};
+} ScoutRestrictionState;
 
-struct ScoutSearchLevel {
+typedef struct ScoutSearchLevel {
     int m_reserved0[10];
     unsigned m_target;
     int m_reserved44[26];
@@ -123,7 +123,7 @@ struct ScoutSearchLevel {
     int m_blockedCost;
     int m_reserved160;
     const void *m_heading;
-};
+} ScoutSearchLevel;
 
 extern char s_isBackward __asm__("d_09c43f38");
 extern ScoutSearchLevel *s_currentLevel __asm__("d_09c45724");

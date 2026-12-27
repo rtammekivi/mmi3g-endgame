@@ -2,7 +2,8 @@
 """Split GCC -ffunction-sections assembly of FUN_xxxxxxxx functions into one file per function (c_xxxxxxxx.s), each
 hidden unless the exports list names it, so every function links as its own object. References to the FUN_ address
 of an import's PLT entry or of an export, and to the d_ address of an imported object, use that name. An optional map of 'symbol address' lines first renames
-symbols GCC names itself (constructors, destructors, thunks, vtables) to their FUN_/d_ address; functions left
+symbols GCC names itself (constructors, destructors, thunks, vtables) to their FUN_/d_ address; a .rodata run whose
+.LC literals are all in the map is dropped, its firmware copy is used; functions left
 without an address are dropped as unused; --data=ADDR is where d_ names start, --lits=FILE moves the
 literals and __FUNCTION__ arrays GCC puts in .rodata into FILE as global __lit_ labels (tools/litresolve.py binds them), --objend=FILE lists the
 addresses of functions that end an original object: two zero bytes follow them. Prints 'name file address' lines for cplace.py."""
@@ -13,6 +14,13 @@ import sys
 SEC = re.compile(r"^\t\.section\t\.(?:text|gnu\.linkonce\.t)\.([^,]+),|^\.section\t\.(FUN_[0-9a-f]{8}),")
 REF = re.compile(r"\bFUN_([0-9a-f]{8})\b")
 DREF = re.compile(r"\bd_([0-9a-f]{8})\b")
+
+
+def drop_bound_literals(text, syms):
+    def drop(m):
+        free = [n for n in re.findall(r"^(\.LC\d+):", m.group(0), re.M) if n not in syms]
+        return m.group(0) if free else ""
+    return re.sub(r"^\t\.section\t\.rodata\b[^\n]*\n(?:(?!\t\.section\t).*\n)*", drop, text, flags=re.M)
 
 
 def main():
@@ -37,6 +45,8 @@ def main():
             if p[0] == "import":
                 imported.setdefault(p[2], p[1])
     text = open(src).read()
+    if any(k.startswith(".LC") for k in syms):
+        text = drop_bound_literals(text, syms)
     if syms:
         text = re.sub(r"(?<![\w$])(" + "|".join(map(re.escape, syms)) + r")\b", lambda r: syms[r.group(1)], text)
         text = re.sub(r"^\t\.(?:local|comm)\t(?:" + "|".join(sorted(set(syms.values()))) + r")\b.*\n", "", text, flags=re.M)

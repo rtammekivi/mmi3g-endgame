@@ -18,8 +18,6 @@ template <class T> void hbListCopy(T *to, const T *from, int count)
 template <> CGSceneryTextureImageList &CGSceneryTextureImageList::operator=(const CHBList &other);
 template <> CGSceneryImageTexture &CHBList<CGSceneryImageTexture>::operator[](int index);
 template <> void CHBList<CGSceneryImageTexture>::insert(int index, int count, const CGSceneryImageTexture *values);
-template <> int hbListLowerBound(const CGSceneryImageTexture *values, int count, const CGSceneryImageTexture &value,
-                              CHBCompareEntries<CGSceneryImageTexture, CGCompareImageKeys> compare);
 
 CGSceneryLoadedImages::CGSceneryLoadedImages()
 {
@@ -48,3 +46,5 @@ template void CGSceneryTextureImageList::insert(int index, int count, const CGSc
 template CHBList<CGHydraTileId>::CHBList(int capacity);
 template int CGSceneryImageTextureMap::find(const CGSceneryImageTexture &value) const;
 template int CGSceneryImageTextureMap::insertSorted(const CGSceneryImageTexture &value);
+template int hbListLowerBound(const CGSceneryImageTexture *values, int count, const CGSceneryImageTexture &value,
+                              CHBCompareEntries<CGSceneryImageTexture, CGCompareImageKeys> compare);

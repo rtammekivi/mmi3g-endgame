@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN12CGMapSubjectC2Ev=0x08d20cbc _ZN20CGCarPositionTimeoutC2Ev=0x0808581c _ZTV17CGCarPositionData=0x098324f4 _ZN13CGCarPositionC1Ev=0x08d203e4 _ZN8CHBTimerC2EP20CGCarPositionTimeout=0x08094968 __fpscr_values=0x09a61230 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN12CGMapSubjectC2Ev=0x08d20cbc _ZN20CGCarPositionTimeoutC2Ev=0x0808581c _ZTV17CGCarPositionData=0x098324f4 _ZN17CGCarPositionDataC1EP9CGMapViewi=0x08d20960 _ZN13CGCarPositionC1Ev=0x08d203e4 _ZN8CHBTimerC2EP20CGCarPositionTimeout=0x08094968 __fpscr_values=0x09a61230 */
 #include "CHBTrace.h"
 #include "CGMapViewCtrl.h"
 #include "CGCarPosition.h"
@@ -110,7 +110,7 @@ public:
     void setSource(CGCarPositionSource *const source) __asm__("FUN_08d204f0");
 
 private:
-    CGCarPositionData *self() __asm__("FUN_08d20450");
+    CGCarPositionData *self() __asm__("FUN_08d20450") __attribute__((pure));
     CGCarPositionTimeout *timeout() { return self(); }
 
     CGCarPosition m_position;
@@ -123,6 +123,12 @@ private:
     int m_isActive;
     CGCarPositionSource *m_source;
 };
+
+CGCarPositionData::CGCarPositionData(CGMapView *view, int interval)
+    : m_distance(10000.0f), m_timer(self()), m_count(0), m_interval(interval), m_view(view), m_isFirst(1), m_isActive(1),
+      m_source(0)
+{
+}
 
 void CGCarPositionData::handleEvent(const CGCarPositionEvent &event)
 {

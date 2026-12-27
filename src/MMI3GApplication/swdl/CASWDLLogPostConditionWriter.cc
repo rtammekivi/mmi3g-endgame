@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CASWDLLogPostConditionWriter.h"
 #include "CASWDownloadCtrlDataContainerCore.h"
 #include "CSWDownloadEventList.h"
@@ -7,8 +7,11 @@
 #include "CSWStringList.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+int combinedResult(int a, int b) __asm__("FUN_08655e38");
+int compareNames(const CSWString &left, const CSWString &right, bool ignoreCase) __asm__("FUN_086e36d8");
 
 extern const char s_file[] __asm__("s_095be1d8");
+extern const char s_empty[] __asm__("d_095be1fc");
 
 int CASWDLLogPostConditionWriter::result(const CSWFileInfo &file)
 {
@@ -124,6 +127,98 @@ short CASWDLLogPostConditionWriter::writeFiles(CSWFileWriter *writer, const CSWS
             if (!countOnly && !writeFile(writer, file))
                 return 0;
             written++;
+        }
+    }
+    return written;
+}
+
+short CASWDLLogPostConditionWriter::writeApplications(CSWFileWriter *writer, const CSWString &device, int number,
+                                                      int countOnly)
+{
+    short written = 0;
+    m_applications.removeAll();
+    if (device.empty())
+        return 0;
+    CSWString otherDevice;
+    CSWString application;
+    CSWString otherApplication;
+    CSWDownloadEventList *events = swdlContainer()->events();
+    unsigned count = events->count();
+    int dataSize = 0;
+    int dataValidSize = 0;
+    int dataCopiedSize = 0;
+    int codeSize = 0;
+    int codeValidSize = 0;
+    int codeCopiedSize = 0;
+    int dataResult = 255;
+    int codeResult = 255;
+    for (unsigned i = 0; i < count; i++) {
+        CSWDownloadEvent &event = events->at(i);
+        application = event.m_application;
+        if (!(device != event.m_device) && number == event.m_number
+            && (application.empty() || !isApplicationListed(application))) {
+            int error;
+            int needed;
+            int installed;
+            int status = event.result(error, needed, installed, 0);
+            if (event.m_isData) {
+                dataSize = event.m_size;
+                dataValidSize = event.m_validSize;
+                dataCopiedSize = event.m_copiedSize;
+                dataResult = status;
+            } else {
+                codeSize = event.m_size;
+                codeValidSize = event.m_validSize;
+                codeCopiedSize = event.m_copiedSize;
+                codeResult = status;
+            }
+            for (unsigned j = i + 1; j < count; j++) {
+                CSWDownloadEvent &other = events->at(j);
+                otherDevice = other.m_device;
+                otherApplication = other.m_application;
+                if (!otherDevice.empty() && compareNames(otherDevice, device, true) == 0 && other.m_number == number
+                    && compareNames(otherApplication, application, true) == 0) {
+                    int otherStatus = other.result(error, needed, installed, 0);
+                    if (other.m_isData) {
+                        dataSize = other.m_size;
+                        dataValidSize = other.m_validSize;
+                        dataCopiedSize = other.m_copiedSize;
+                        dataResult = otherStatus;
+                    } else {
+                        codeSize = other.m_size;
+                        codeValidSize = other.m_validSize;
+                        codeCopiedSize = other.m_copiedSize;
+                        codeResult = otherStatus;
+                    }
+                    status = combinedResult(otherStatus, status);
+                }
+            }
+            if (!application.empty()) {
+                m_applications.append(application);
+                if (!countOnly) {
+                    if (status != 255) {
+                        if (!writer) {
+                            setFailed();
+                            return 0;
+                        }
+                        int failed = !writer->write((unsigned char)0) || !writer->write(event.m_application)
+                            || !writer->write(event.m_applicationNumber) || !writer->write((unsigned char)status)
+                            || !writer->write(dataSize) || !writer->write(dataValidSize)
+                            || !writer->write(dataCopiedSize) || !writer->write(codeSize)
+                            || !writer->write(codeValidSize) || !writer->write(codeCopiedSize)
+                            || !writer->write((unsigned char)0) || !writer->write(CSWString(s_empty))
+                            || !writer->write(CSWString(s_empty)) || !writer->write((unsigned char)dataResult)
+                            || !writer->write((unsigned char)codeResult);
+                        if (failed) {
+                            setFailed();
+                            return 0;
+                        }
+                        writeRetries(writer, event, 1);
+                        writeRetries(writer, event, 0);
+                    }
+                }
+                written++;
+            }
         }
     }
     return written;

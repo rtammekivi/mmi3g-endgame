@@ -6,6 +6,14 @@ void trafficCallback(void *context) __asm__("FUN_08daa26c");
 void routeCallback(void *context) __asm__("FUN_0814dbe8");
 extern const char sCGNavAppPersistence[] __asm__("s_0956391c");
 extern const char sNavAppCtrl[] __asm__("s_09563930");
+extern const CHBTraceInfo traceAdrsm __asm__("d_09ce08c8");
+extern const char s_resultNop[] __asm__("s_095639cc");
+extern const char s_resultInvalid[] __asm__("s_09563a08");
+extern const char s_resultDataInvalid[] __asm__("s_09563a48");
+extern const char s_resultRequestError[] __asm__("s_09563a8c");
+extern const char s_resultRequestBusy[] __asm__("s_09563ad4");
+extern const char s_couldNotRead[] __asm__("s_09563b18");
+extern const char s_receivedSpeaking[] __asm__("s_09563b44");
 
 CSubsystemInterface *CPNavAudiNG3AppConfig::createTrafficSubsystem(void *config)
 {
@@ -39,4 +47,39 @@ void CPNavAudiNG3AppConfig::createDevices(CDeviceContainer *container)
     container->add(new CNavMainDevice(container, 0, 0, 0, 0, 0, 0));
     container->add(new CNavRouteDevice(container, 0, 0, 0, 0, 0, 0));
     container->add(new CNavMapDevice(container, 4, 0, 0, 0, 1, 0));
+}
+
+void CPNavAudiNG3AppADRSM::processEvent(const CNavAppEvent &event)
+{
+    CHBTrace trace(&traceAdrsm);
+    if (event.m_id == 0xc0000008) {
+        switch (event.m_result) {
+        case 0:
+            trace.warning(s_resultNop);
+            break;
+        case 513:
+            trace.warning(s_resultInvalid);
+            break;
+        case 515:
+            trace.warning(s_resultDataInvalid);
+            break;
+        case 516:
+            trace.warning(s_resultRequestError);
+            break;
+        case 517:
+            trace.warning(s_resultRequestBusy);
+            break;
+        default:
+            break;
+        }
+        int status;
+        int speaking = m_listener->state()->getSpeaking(status);
+        if (status != 2)
+            trace.warning(s_couldNotRead);
+        if (status == 2) {
+            if (trace.isEnabled(64))
+                trace.debug(s_receivedSpeaking, speaking);
+            m_listener->setSpeaking(speaking);
+        }
+    }
 }

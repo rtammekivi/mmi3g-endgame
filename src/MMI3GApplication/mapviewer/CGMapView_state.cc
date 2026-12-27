@@ -3,6 +3,11 @@
 #include "CHBTrace.h"
 #include "CGMapView.h"
 
+extern const CHBTraceInfo appearanceTrace __asm__("d_09d0d264");
+extern const char appearanceFormat[] __asm__("s_09833fa0");
+extern const char noTrafficStylesText[] __asm__("s_09833fb4");
+extern const char unknownAppearanceText[] __asm__("s_09833fe8");
+
 struct CMapPerspective {
     CMapPerspective();
 
@@ -199,4 +204,30 @@ void CGMapView::jobFinished(int isIncomplete)
         m_scrolling.requestDraw(m_window);
     } else
         drawingFinished();
+}
+
+void CGMapView::setAppearance(const int &flags)
+{
+    CHBTrace trace(&appearanceTrace);
+    trace.info(appearanceFormat, flags);
+    int kind = flags & 3;
+    int style = 1;
+    if (kind == 1) {
+        style = 1;
+    } else if (kind == 0) {
+        style = 0;
+    } else if (kind == 3) {
+        if (m_styles.hasTrafficStyles())
+            style = 2;
+        else
+            trace.info(noTrafficStylesText);
+    } else {
+        trace.info(unknownAppearanceText);
+    }
+    m_options.m_isTrafficVisible = (flags >> 3) & 1;
+    if (style != m_options.m_style) {
+        m_options.m_style = style;
+        m_isResized = 1;
+        contentChanged(0);
+    }
 }

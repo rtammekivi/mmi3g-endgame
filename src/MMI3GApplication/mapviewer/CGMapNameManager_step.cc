@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN20CGMapObjectSelectionC1Ev=0x08d32a78 _ZN16CGMapNameHitListD1Ev=0x081117ac _ZN20CGMapSelectionLookupC1ERK20CGMapObjectSelectionP22CGMapSelectionListeneri=0x09288790 */
 #define MAPNAME_FILE "s_099fe8b0"
 #include "CGMapNameHit.h"
+#include "CGMapNameIcon.h"
 #include "CGMapNameManager.h"
 
 class CGMapStyleHandler {
@@ -26,6 +27,31 @@ extern const CHBTraceInfo traceRequestPOIStringForInfo __asm__("d_09d85b14");
 extern const char s_099ff394[] __asm__("s_099ff394");
 extern const char s_099ff03c[] __asm__("s_099ff03c");
 extern const char s_099fee58[] __asm__("s_099fee58");
+
+int CGMapNameManager::isLandmarkAllowed(int x, int y)
+{
+    int allowed = 1;
+    if (m_modes[4] == 1 || m_names[4].shownCount() >= m_styles->maximumCount(4)) {
+        unsigned count = 0;
+        for (CGMapNameIcon *name = (CGMapNameIcon *)m_names[4].m_first; name; name = (CGMapNameIcon *)name->m_next) {
+            if (name->isShown()) {
+                int minX = x - m_landmarkSpacing.m_x;
+                int maxX = x + m_landmarkSpacing.m_x;
+                int minY = y - m_landmarkSpacing.m_y;
+                int maxY = y + m_landmarkSpacing.m_y;
+                if (name->geoPosition().m_x < maxX && name->geoPosition().m_x > minX
+                    && name->geoPosition().m_y < maxY && name->geoPosition().m_y > minY) {
+                    count++;
+                    if (count >= m_styles->maximumCount(4)) {
+                        allowed = 0;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return allowed;
+}
 
 int CGMapNameManager::isBelowLimit(const CGMapNameRect &area, int category, unsigned limit)
 {

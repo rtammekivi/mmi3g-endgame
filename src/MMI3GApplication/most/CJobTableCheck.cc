@@ -51,6 +51,75 @@ int CJobTable::checkForReserv(CGRPMJobList &changed)
     return 0;
 }
 
+int CJobTable::checkForRevoc(CGRPMJobList &changed)
+{
+    CHBTrace trace(&jobTableInfo);
+    int isRevoked = 0;
+    int i;
+    if (isIdle())
+        return 0;
+    if (m_available >= allocatedQuantity()) {
+        int total = 0;
+        int limit = 0;
+        for (; m_jobs.count() > limit; limit++) {
+            total += quantityOf(m_jobs.at(limit), 1);
+            if ((unsigned)total > m_available)
+                break;
+        }
+        if (m_jobs.count() == limit) {
+            trace.error(endOfTableText);
+            return 0;
+        }
+        int end = limit - 1;
+        unsigned possible;
+        possible = m_available - allocatedQuantity();
+        for (i = m_jobs.count() - 1; i != end; i--) {
+            if (m_jobs.at(i)->isAllocated())
+                possible += quantityOf(m_jobs.at(i), 1);
+        }
+        if (m_available < allocatedQuantity())
+            hbAssertFailed(786, jobTableFile);
+        unsigned free = m_available - allocatedQuantity();
+        int isBlocked = 0;
+        int j = 0;
+        i = m_jobs.count() - 1;
+        for (; m_jobs.count() != j; j++) {
+            if (j == limit && m_shadowMode != 2)
+                isBlocked = 1;
+            int isAllocated = m_jobs.at(j)->isAllocated();
+            if (!isAllocated) {
+                unsigned quantity = quantityOf(m_jobs.at(j), 1);
+                if (isBlocked)
+                    continue;
+                if (quantity <= possible) {
+                    isRevoked = 1;
+                    while (free < quantity) {
+                        free += doRevoc(i, changed, &isRevoked, m_revokeMode == 1);
+                        i--;
+                        if (i == -1)
+                            hbAssertFailed(817, jobTableFile);
+                    }
+                    possible -= quantity;
+                    free -= quantity;
+                }
+            }
+        }
+    }
+    for (int i = 0; m_jobs.count() > i;) {
+        int index = i;
+        if (m_jobs.at(i)->state() == 1) {
+            int position = i;
+            if (m_jobs.at(index)->isWaitable())
+                i++;
+            if (changed.indexOf((CGRPMJob *)m_jobs.at(index)) == -1)
+                changed.push((CGRPMJob *)m_jobs.at(index));
+            doSetJobState(position, m_jobs.at(index)->isWaitable() ? 2 : 0);
+        } else
+            i++;
+    }
+    return isRevoked;
+}
+
 int CJobTable::setTotAvailQuant(unsigned quantity, CGRPMJobList &changed)
 {
     CHBTrace trace(&jobTableInfo);

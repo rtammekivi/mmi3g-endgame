@@ -82,7 +82,7 @@ public:
 class CMOSTWaveSetUp : public CMOSTProperty {
 public:
     int getIndex() __asm__("FUN_08552080");
-    int getRepeatCount() __asm__("FUN_0855209c");
+    unsigned short getRepeatCount() __asm__("FUN_0855209c");
     int getPulsTime() __asm__("FUN_085520b8");
     int getPauseTime() __asm__("FUN_085520d4");
     int setIndex(unsigned char index) __asm__("FUN_085520f0");
@@ -424,6 +424,12 @@ public:
     void restorePlayState() __asm__("FUN_085475dc");
 
 private:
+    void setReplyReceiver(const SMOSTMessage *msg)
+    {
+        const SMOSTHeader &header = msg->header;
+        if (header.opType == OP_SETGET)
+            m_waveSetUp->setReceiver(header.sender);
+    }
     CGWavePlayerDevImpl *self() __asm__("FUN_08546b3e") __attribute__((const));
     CHBGWavePlayer *createPlayer() __asm__("FUN_08546c20");
     int initStates() __asm__("FUN_08549e80");

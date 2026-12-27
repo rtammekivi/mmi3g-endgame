@@ -86,6 +86,12 @@ int sMediaPlayer_SendCommand(struct MediaPlayer *mp, struct MediaPlayer_cmdData 
             case 2:
                 skip = 1;
                 break;
+            case 4:
+            case 5:
+                key = 3;
+                action = 2;
+                state = 2;
+                break;
             default:
                 ret = 3;
                 break;
@@ -159,6 +165,17 @@ int sMediaPlayer_SendCommand(struct MediaPlayer *mp, struct MediaPlayer_cmdData 
                 ret = 3;
             break;
         case 5:
+            if (mp->lastKey == 4 || mp->lastKey == 5) {
+                key = mp->lastKey;
+                action = 1;
+                state = mp->playStatus == 4 || mp->playStatus == 5 ? mp->prevStatus : mp->playStatus;
+                if (state == 2) {
+                    key = 1;
+                    action = 2;
+                    state = 1;
+                }
+                break;
+            }
             switch (mp->playStatus) {
             case 4:
                 key = 5;
@@ -204,7 +221,7 @@ int sMediaPlayer_SendCommand(struct MediaPlayer *mp, struct MediaPlayer_cmdData 
                     if (reason != 6)
                         ret = 5;
                 } else {
-                    mp->lastKey = key;
+                    mp->lastKey = action == 1 ? 0 : key;
                     mp->playStatus = state;
                     if (state != old)
                         sMediaPlayer_SendMediaState(mp);

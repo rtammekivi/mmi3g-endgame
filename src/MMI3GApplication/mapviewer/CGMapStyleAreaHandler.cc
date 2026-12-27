@@ -1,10 +1,17 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _Znaj=0x0807e760 _ZdlPv=0x0807e414 _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZNK20CGMapStyleProperties4dataERK14CGMapStylePathPPKjPj=0x08d1db96 _ZN14CGMapStyleAreaC1EP17CGMapStyleContextti=0x0927d400 _ZN21CGMapStyleAreaHandlerD1Ev=0x09271fbc */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _Znaj=0x0807e760 _ZdlPv=0x0807e414 _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZNK20CGMapStyleProperties4dataERK14CGMapStylePathPPKjPj=0x08d1db96 _ZN14CGMapStyleAreaC1EP17CGMapStyleContextti=0x0927d400 _ZN21CGMapStyleAreaHandlerD1Ev=0x09271fbc */
+#include "CHBTrace.h"
 #include "CGMapStyleAreaHandler.h"
 
 extern const char s_099fc410[] __asm__("s_099fc410");
 extern const char s_099fc418[] __asm__("s_099fc418");
 extern const char s_099fc420[] __asm__("s_099fc420");
+extern const CHBTraceInfo traceArea __asm__("d_09d85688");
+extern const char s_099fc42c[] __asm__("s_099fc42c");
+extern const char s_099fc448[] __asm__("s_099fc448");
+extern const char s_099fc460[] __asm__("s_099fc460");
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 CGMapStyleAreaHandler::~CGMapStyleAreaHandler()
 {
@@ -48,6 +55,50 @@ void CGMapStyleAreaHandler::loadAreas()
                 m_textures[i] = 0;
         }
     }
+}
+
+static inline bool isReached(unsigned value, unsigned limit)
+{
+    return value >= limit;
+}
+
+static inline int isBelow(unsigned index, unsigned count)
+{
+    if (index >= count)
+        return 0;
+    return 1;
+}
+
+CGMapStyleArea &CGMapStyleAreaHandler::area(const SGMapElementAttribute *const attribute, int height)
+{
+    CHBTrace trace(&traceArea);
+    if (attribute->m_class != 5)
+        hbAssertFailed(157, s_099fc42c);
+    if (height) {
+        if (m_heights && m_heightCount && m_heightAreas) {
+            unsigned index = 0;
+            if (height < 0)
+                trace.error(s_099fc448, height);
+            unsigned scaled = height * 10;
+            while (isReached(scaled, m_heights[index]) && isBelow(index + 1, m_heightCount))
+                index++;
+            if (index >= m_heightCount)
+                hbAssertFailed(175, s_099fc42c);
+            return m_heightAreas[index];
+        }
+        if (!m_areas)
+            hbAssertFailed(178, s_099fc42c);
+        return m_areas[15];
+    }
+    if (!m_areas)
+        hbAssertFailed(183, s_099fc42c);
+
+    unsigned index = (attribute->m_type) - 16;
+    if (((unsigned short)((attribute->m_type) - 16) > 15)) {
+        index = m_areaCount - 1;
+        trace.info(s_099fc460, (attribute->m_type));
+    }
+    return m_areas[index];
 }
 
 void CGMapStyleAreaHandler::update(int isStyleChanged, int scale, int isForced, int mode)

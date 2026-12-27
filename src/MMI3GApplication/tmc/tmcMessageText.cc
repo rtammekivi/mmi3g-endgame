@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: ldiv=0x0804c214 */
+/* asmtree-syms: ldiv=0x0804c214 memcpy=0x08049910 */
 #pragma interface
 #include "tmcStoredMessage.h"
 
@@ -12,8 +12,17 @@ extern "C" ldiv_t ldiv(long numerator, long denominator);
 
 class CTmcTextTable;
 
-struct STmcTextValues;
+struct STmcTextValues {
+    int m_type;
+    int m_value;
+    short (*m_format)(int id, int value, char *text, int size, int language);
+};
 
+struct STmcTextValueSet {
+    STmcTextValues m_values[6];
+};
+
+extern const STmcTextValueSet tmcEventValues __asm__("d_0942fa0c");
 extern unsigned tmcMissingValues __asm__("d_09c9a254");
 
 enum {
@@ -35,9 +44,17 @@ int tmcFormatText(int id, char *text, int size, int language, const STmcTextValu
 int tmcCopyText(int id, char *text, int size, int language) __asm__("FUN_082640e8");
 short tmcFormatKilometres(int id, int metres, char *text, int size, int language) __asm__("FUN_082645f4");
 short tmcFormatMiles(int id, int metres, char *text, int size, int language) __asm__("FUN_08264750");
+short tmcFormatYards(int id, int metres, char *text, int size, int language) __asm__("FUN_082646dc");
 short tmcFormatMinutes(int id, int minutes, char *text, int size, int language) __asm__("FUN_0826484c");
 unsigned short tmcEventTextId(const STmcEvent *event) __asm__("FUN_08264534");
+int textLength(const char *text) __asm__("FUN_0804cc08");
+char *copyText(char *to, const char *from, unsigned size) __asm__("FUN_08edb6a0");
 int navPrint(char *text, int size, const char *format, ...) __asm__("FUN_08e85840");
+
+static inline int hasBoth(const void *first, const void *second)
+{
+    return first && second;
+}
 
 static inline int isWanted(const void *text, int size)
 {
@@ -146,4 +163,49 @@ short tmcFormatMinutes(int id, int minutes, char *text, int size, int language)
         }
     }
     return length;
+}
+
+int tmcFormatEvent(char *text, unsigned size, const char *prefix, const STmcEvent *event, int unit, unsigned *missing)
+    __asm__("FUN_08264928");
+
+int tmcFormatEvent(char *text, unsigned size, const char *prefix, const STmcEvent *event, int unit, unsigned *missing)
+{
+    if (hasBoth(event, text) && size) {
+        STmcTextValueSet set = tmcEventValues;
+        STmcTextValues *values = set.m_values;
+        if ((unsigned)(unit - 2) <= 1) {
+            values[0].m_format = tmcFormatMiles;
+            values[2].m_format = tmcFormatYards;
+        }
+        values[0].m_value = event->m_length;
+        values[2].m_value = event->m_quantifier;
+        values[4].m_value = event->m_supplement;
+        tmcMissingValues = 0;
+        if (event->m_code < 2048 && event->m_quantifier)
+            tmcMissingValues = 1;
+        if (event->m_code < 2048 && event->m_supplement)
+            tmcMissingValues |= 2;
+        char *target = text;
+        unsigned rest = size;
+        unsigned length;
+        if (prefix && *prefix) {
+            copyText(text, prefix, size);
+            target = text + (length = textLength(prefix));
+            if (size < length)
+                return textLength(text);
+            rest = size - length;
+        } else {
+            length = 0;
+        }
+        int result = tmcFormatText(tmcEventTextId(event), target, rest, 0, values, 6, 0);
+        if (result < 0) {
+            *text = 0;
+        } else {
+            result += length;
+            if (missing)
+                *missing = tmcMissingValues;
+        }
+        return result;
+    }
+    return -1;
 }

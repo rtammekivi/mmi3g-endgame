@@ -1,6 +1,7 @@
 /* cflags: -std=gnu99 -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-builtin */
 /* asmtree-syms: memcpy=0x08049910 memcmp=0x0804b44c memset=0x0804b7cc strncpy=0x0804b1ac */
 enum { ConfigVersion = 0x130e2d1, ConfigError = -1, MaxWaits = 20 };
+enum { MarketAmerica = 2 };
 enum { ConfigUnread, ConfigReading, ConfigRead };
 
 typedef struct {
@@ -20,7 +21,16 @@ typedef struct {
     char m_name[16];
 } SSystemConfig;
 
+typedef struct {
+    int m_0[2];
+    int m_market;
+} SNavConfig;
+
+extern const SNavConfig *g_navConfig __asm__("d_09874968");
 extern int g_errorLog __asm__("d_09a5b6a4");
+extern const char g_countryAmerica[] __asm__("s_098750a8");
+extern const char g_countryGermany[] __asm__("s_098750ac");
+extern const char g_defaultName[] __asm__("s_098750b0");
 extern const char g_initFailed[] __asm__("s_098750b4");
 extern const char g_noConfig[] __asm__("s_09875128");
 extern const char g_invalidSize[] __asm__("s_0987519c");
@@ -92,6 +102,30 @@ void copyConfigName(char *target, const char *source)
         memset(target, 0, 16);
         strncpy(target, source, 15);
     }
+}
+
+void setDefaultConfig(SSystemConfig *config)
+{
+    const char *country;
+    memset(config, 0, sizeof(*config));
+    config->m_values[0] = 0;
+    config->m_values[1] = 0;
+    config->m_values[2] = 0;
+    config->m_values[3] = 0;
+    config->m_values[4] = 0;
+    config->m_values[5] = 0;
+    config->m_17 = 0;
+    config->m_timeFormat = 1;
+    config->m_distanceUnit = 1;
+    if (g_navConfig->m_market == MarketAmerica)
+        country = g_countryAmerica;
+    else
+        country = g_countryGermany;
+    copyCountryCode(config->m_country, country);
+    copyCountryCode(config->m_language, country);
+    copyConfigName(config->m_name, g_defaultName);
+    config->m_40 = 0;
+    config->m_version = 0;
 }
 
 void readSystemConfig(SSystemConfig *config)

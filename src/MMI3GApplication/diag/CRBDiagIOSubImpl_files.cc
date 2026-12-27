@@ -40,11 +40,17 @@ extern const char textCannotGetSize[] __asm__("s_09a263c8");
 extern const char textDeleteNotSent[] __asm__("s_09a26424");
 extern const char textCannotDelete[] __asm__("s_09a26460");
 extern const char textSeekNotSent[] __asm__("s_09a26474");
+extern const char textReadNoData[] __asm__("s_09a2621c");
+extern const char textReadNotSent[] __asm__("s_09a26244");
+extern const char textReadNoAsyncSection[] __asm__("s_09a26284");
+extern const char textCannotRead[] __asm__("s_09a262b8");
 
 enum { LocalConfiguration, LocalLog, LocalBuffer };
 enum { SeekStart, SeekEnd = 2 };
+enum { BufferSize = 500 };
 enum {
     OperationFileSize = 5,
+    OperationFileRead = 6,
     OperationFileWrite = 7,
     OperationFileOpen = 8,
     OperationFileClose = 9,
@@ -109,6 +115,56 @@ int CRBDiagIOSub::Impl::openFile(CRBDiagExecInfo *execInfo, CDiagParameters *val
             printf(textCannotOpen);
         delete parameters;
         return waitForStatus(execInfo);
+    }
+    delete parameters;
+    return state;
+}
+
+int CRBDiagIOSub::Impl::readFile(CRBDiagExecInfo *execInfo, CDiagParameters *values, CDiagParameters **const result)
+{
+    int target = scope(values);
+    int identifier = id(values);
+    int index = subIndex(values);
+    int state = ResultNone;
+    if (m_isLocal == 1) {
+        if (identifier == LocalLog || identifier == LocalBuffer) {
+            char bytes[BufferSize + 1];
+            unsigned short size = 0;
+            *result = createParameters(0, 0);
+            if (identifier == LocalLog)
+                size = fread(bytes, BufferSize, 1, localFile);
+            else if (identifier == LocalBuffer)
+                size = diagReadBuffer(BufferSize, bytes);
+            if ((identifier == LocalLog || identifier == LocalBuffer) & (size != 0)) {
+                for (unsigned short i = 0; i < size; i++)
+                    (*result)->append((unsigned char)bytes[i]);
+            }
+        }
+        return ResultOutput;
+    }
+    identifier = id(values);
+    CDiagParameters *parameters;
+    if (!copyParameters(values, &parameters)) {
+        diagError(1803, textReadNoData);
+        return ResultError;
+    }
+    m_isAnswered = 0;
+    if (isExternal(target, identifier)) {
+        if (!CDiagWrapper::instance()->sendReply(OperationFileRead, target, identifier, -1, parameters, *result)) {
+            diagError(1810, textReadNotSent);
+            if (m_hasDenial == 1)
+                continueEvent(FunctionDenial, execInfo, *result, m_block);
+            else
+                state = ResultError;
+        } else
+            state = ResultOutput;
+    } else {
+        if (!enter(execInfo, 1, 0)) {
+            diagError(1804, textReadNoAsyncSection);
+            state = ResultError;
+        }
+        if (!CDiagWrapper::instance()->readFile(target, identifier, index, parameters, this))
+            printf(textCannotRead);
     }
     delete parameters;
     return state;

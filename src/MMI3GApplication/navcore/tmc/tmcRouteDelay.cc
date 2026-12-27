@@ -5,6 +5,22 @@
 
 struct TmcLock;
 
+struct TmcLinkInfo {
+    int m_reserved0[4];
+    int m_end[3];
+    unsigned m_kind : 3;
+    unsigned m_reserved3 : 2;
+    unsigned m_class : 3;
+    unsigned m_reserved8 : 2;
+    unsigned m_way : 3;
+    unsigned m_reserved13 : 13;
+    unsigned m_hasMessages : 1;
+    unsigned m_reserved27 : 5;
+    int m_reserved32[6];
+    int m_length;
+    int m_reserved60[2];
+};
+
 extern const char s_noText[] __asm__("s_09427d0c");
 extern const char s_delay[] __asm__("s_09427d10");
 extern const char s_delaysCleared[] __asm__("s_09427d3c");
@@ -33,6 +49,12 @@ int checkRoute(const TmcRoute *route) __asm__("FUN_08ecc628");
 void clearJobs() __asm__("FUN_0824b06c");
 void createTree(unsigned capacity) __asm__("FUN_0824cb6c");
 const TmcTreeNode *findDelay(unsigned key) __asm__("FUN_0824ccb0");
+
+int readLink(unsigned link, unsigned isReverse, TmcLinkInfo *info) __asm__("FUN_082731a4");
+int readMessageKeys(unsigned link, unsigned isReverse, int kind, int limit, short *count, unsigned *keys)
+    __asm__("FUN_082757ec");
+void getDistance(const void *from, const void *to, int *length, short *heading) __asm__("FUN_0827c708");
+int linkPace(int way, int kind, int linkClass) __asm__("FUN_0827e458");
 
 static inline int isSet(const int value)
 {
@@ -244,6 +266,46 @@ int tmcDelayOver(int passed, int length, unsigned key)
         }
     }
     return delay;
+}
+
+void tmcAddLinkDelay(unsigned link, int length, TmcDelayTotals *totals, int isPassed)
+{
+    TmcLinkInfo info;
+    short count;
+    unsigned keys[10];
+    if (readLink(link & ~0x8001, link & 1, &info) != 0 || !info.m_hasMessages)
+        return;
+    if (readMessageKeys(link & ~0x8001, link & 1, 1, 10, &count, keys) != 0 || count <= 0)
+        return;
+    if (length <= 0) {
+        if (info.m_length > 0)
+            length = info.m_length;
+        else
+            getDistance(info.m_end, &info, &length, 0);
+        if (length <= 0)
+            return;
+    }
+    int pace = linkPace(info.m_way, info.m_kind, info.m_class);
+    int delay = 0;
+    int unknown = 0;
+    for (short i = 0; i < count; i++) {
+        const int part = tmcDelayOver(pace, length, *(keys + i));
+        if (part < 0)
+            unknown = length;
+        else
+            delay += part;
+    }
+    if (delay || unknown) {
+        if (isPassed) {
+            totals->m_delay -= delay;
+            totals->m_data[0] -= unknown;
+            totals->m_data[1]--;
+        } else {
+            totals->m_delay += delay;
+            totals->m_data[0] += unknown;
+            totals->m_data[1]++;
+        }
+    }
 }
 
 int tmcRouteDelay(const TmcRoute *route, TmcRouteDelays *delays, int mode)

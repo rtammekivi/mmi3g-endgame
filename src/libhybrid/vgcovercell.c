@@ -5,7 +5,7 @@ typedef struct VGIEdge {
     int next;
 } VGIEdge;
 
-extern const unsigned vgiCoverTable[2][16] __asm__("d_00049b40") __attribute__((visibility("hidden")));
+extern const unsigned vgiCoverTable[2][16] __attribute__((visibility("hidden")));
 
 static __inline__ unsigned vgiAddBytes(unsigned a, unsigned b)
 {

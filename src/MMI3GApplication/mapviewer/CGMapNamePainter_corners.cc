@@ -89,6 +89,27 @@ void CGMapNamePainter::setMatrix(const CGMapNameMatrix &matrix)
     m_matrix = matrix;
 }
 
+void CGMapNamePainter::boundingRect(const SGMapNameCorner *corners, CGMapNameRect *rect)
+{
+    if (corners) {
+        int right = corners[3].m_x;
+        int left = right;
+        int bottom = corners[3].m_y;
+        int top = bottom;
+        for (int i = 0; i < 4; i++) {
+            if (corners[i].m_x < left)
+                left = corners[i].m_x;
+            else if (corners[i].m_x > right)
+                right = corners[i].m_x;
+            if (corners[i].m_y < top)
+                top = corners[i].m_y;
+            else if (corners[i].m_y > bottom)
+                bottom = corners[i].m_y;
+        }
+        rect->setCorners(left, top, right, bottom);
+    }
+}
+
 void CGMapNamePainter::toMap(const CGMapNameRect &from, CGMapNameRect *to)
 {
     SGMapNameCorner corners[4] = {SGMapNameCorner(from.x(), from.y()), SGMapNameCorner(from.x() + from.m_size.width(), from.y()),

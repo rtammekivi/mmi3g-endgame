@@ -74,12 +74,12 @@ public:
     int initialize(CTmcDataFSM *fsm) __asm__("FUN_080eaaac");
     void requestContinue() __asm__("FUN_080e9bb4");
     void requestStop() __asm__("FUN_080e9c1c");
-    void requestDetails(const int &msgId, const int &details, int &jobId) __asm__("FUN_080e9b00");
+    int requestDetails(const int &msgId, const int &details, int &jobId) __asm__("FUN_080e9b00");
     void selectTmcSources(const int &tmcSources) __asm__("FUN_080e9b64");
     int setTmcSourceTable(const CTmcSourceTable &table) __asm__("FUN_080ea038");
 
 private:
-    CGTmcMsgQueueManager *self() __asm__("FUN_080e9980");
+    CGTmcMsgQueueManager *self() __asm__("FUN_080e9980") __attribute__((const));
     int pendingMsgs() __asm__("FUN_080e99c8");
     const CTmcMsg *nextMsg() __asm__("FUN_080e9a08");
     int releaseMsg() __asm__("FUN_080e9a28");

@@ -11,6 +11,7 @@ Usage: ioc-key.py [-s SOCK] [-m MONITOR] [-v] [ACTION...]
     KEY:S          hold for S seconds (long press)
     turn:N         control knob N steps (N>0 right turn: list cursor up)
     volume:N       volume knob N steps
+    joy:DIR        push the joystick n, ne, e, se, s, sw, w or nw
     wait:S         sleep S seconds
     shot:FILE      screendump to FILE (.png or .ppm) through -m
     keys           list the key names
@@ -30,6 +31,7 @@ import time
 CH_KEYPANEL = 8
 CH_CLOCK = 0xF0
 FRAME = 26
+JOYSTICK_BYTE = 8
 SOURCE = 9
 
 KEYS = {
@@ -44,14 +46,17 @@ KEYS = {
 ALIASES = {"tun": "radio", "med": "media", "mail": "name", "traffic": "info", "set": "setup",
            "menu": "push", "enter": "push", "ok": "push", "power": "volume-push"}
 
+JOYSTICK = (None, "n", "ne", "e", "se", "s", "sw", "w", "nw")
 
-def frame(keys=(), turn=0, volume=0, source=0):
+
+def frame(keys=(), turn=0, volume=0, source=0, joystick=None):
     f = bytearray(FRAME)
     for name in keys:
         byte, mask = KEYS[name]
         f[byte] |= mask
     f[4 if volume > 0 else 5] = min(abs(volume), 255)
     f[6 if turn > 0 else 7] = min(abs(turn), 255)
+    f[JOYSTICK_BYTE] = JOYSTICK.index(joystick)
     f[SOURCE] = source
     return bytes([CH_KEYPANEL, FRAME]) + bytes(f)
 
@@ -137,6 +142,10 @@ class Panel:
             print(" ".join(KEYS), "| aliases:", " ".join(f"{k}={v}" for k, v in ALIASES.items()))
         elif name in ("turn", "volume"):
             self.send(**{name: int(value)})
+            self.send()
+        elif name == "joy":
+            self.send(joystick=value.lower())
+            self.sleep(self.hold)
             self.send()
         else:
             keys = [ALIASES.get(k, k) for k in name.split("+")]

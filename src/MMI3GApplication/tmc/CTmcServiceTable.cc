@@ -5,6 +5,8 @@
 #include "tmcTrace.h"
 
 extern const char textOpen[] __asm__("s_09431c38");
+extern const char textCleared[] __asm__("s_09431c00");
+extern const char textVerified[] __asm__("s_09431c20");
 extern const char textRevoke[] __asm__("s_09431c44");
 extern const char textClearEntry[] __asm__("s_09431c64");
 extern const char textRemove[] __asm__("s_09431c80");
@@ -60,6 +62,34 @@ int CTmcServiceTable::isConsistent(unsigned index)
         }
     }
     return 1;
+}
+
+static inline int isAbove(unsigned value, unsigned limit)
+{
+    return value > limit;
+}
+
+int CTmcServiceTable::verify()
+{
+    char used[64];
+    memset(used, 0, sizeof(used));
+    used[0] = 1;
+    unsigned i;
+    int isBad = isChain(used, m_entries[0].m_next) ^ 1;
+    for (i = 1; !isBad && !isAbove(i, 16); i++)
+        isBad = isChain(used, i) ^ 1;
+    for (i = 0; !isBad && !isAbove(i, 63); i++)
+        isBad = !used[i];
+    for (i = 1; !isBad && !isAbove(i, 16); i++)
+        isBad = isConsistent(i) ^ 1;
+    int isValid = isBad ^ 1;
+    if (isBad) {
+        navTrace(&tmcNotice, textCleared);
+        clear();
+    } else {
+        navTrace(&tmcNotice, textVerified);
+    }
+    return isValid;
 }
 
 void CTmcServiceTable::open(STmcServiceEntry *entries, int isNew)

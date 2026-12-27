@@ -103,6 +103,16 @@ int avrcp_reqAttrText(struct avrcp_conn *c, unsigned char mask) __asm__("FUN_082
 
 int avctp_idleSignal(void);
 static unsigned int avrcp_retry;
+static int avrcp_playSeen;
+
+static void avrcp_playStatus(struct avrcp_conn *c, unsigned char status)
+{
+    avrcp_playSeen = status + 1;
+    c->msg.status = 0x50;
+    c->msg.err = 0;
+    c->msg.v[0] = avrcp_batteryFromStatus(status);
+    avrcp_connMsgNotify(c);
+}
 
 static void avrcp_retryAdd(int ev)
 {
@@ -741,12 +751,16 @@ static void avrcp_onResponse(struct avrcp_conn *c, struct avrcp_ev *e)
         a2dp_dbg_conn("avrcprsp", c->event, e->err, c->active);
         t = c->event;
         ev = t;
-        if (c->active != 1)
+        if (c->active != 1) {
+            if (e->err == 0 && e->u.notif.id == 1 && e->u.notif.u.b + 1 != avrcp_playSeen)
+                avrcp_playStatus(c, e->u.notif.u.b);
             return;
+        }
         if (e->err == 0) {
             c->msg.err = 0;
             switch (ev) {
             case 1:
+                avrcp_playSeen = e->u.notif.u.b + 1;
                 c->msg.status = 0x50;
                 c->msg.v[0] = avrcp_batteryFromStatus(e->u.notif.u.b);
                 break;
@@ -879,10 +893,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
     a2dp_dbg_conn("avrcpnot", e->u.notif.id, e->u.notif.u.i, c->event);
     switch (e->u.notif.id) {
     case 1:
-        c->msg.status = 0x50;
-        c->msg.err = 0;
-        c->msg.v[0] = avrcp_batteryFromStatus(e->u.notif.u.b);
-        avrcp_connMsgNotify(c);
+        avrcp_playStatus(c, e->u.notif.u.b);
         if (c->evPlayStatusOn != 1)
             return;
         if (avrcp_connSetEvent(c, 1, 0) == 2) {
@@ -1071,8 +1082,10 @@ void avrcp_connAvctpEvent(struct avrcp_conn *c, struct avrcp_ev *e)
         avrcp_onNotify(c, e);
         break;
     }
-    if (e->type == 3)
+    if (e->type == 3) {
         avrcp_retry = 0;
+        avrcp_playSeen = 0;
+    }
     if (!avctp_idleSignal() && avrcp_retry)
         avrcp_retryRun(c);
 }

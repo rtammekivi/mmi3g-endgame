@@ -6,6 +6,7 @@
 extern "C" int strcmp(const char *a, const char *b);
 
 extern const CGnTraceContext traceGetAdditionalSize __asm__("d_0982d138");
+extern const CGnTraceContext traceBuildTable __asm__("d_0982d144");
 extern const CGnTraceContext tracePrintTable __asm__("d_0982d150");
 extern const CGnTraceContext traceGetComponent __asm__("d_0982d15c");
 extern const char s_noFeatures[] __asm__("s_0982ce50");
@@ -14,6 +15,13 @@ extern const char s_isBlockSubType[] __asm__("s_0982cea8");
 extern const char s_isLayer1SubType[] __asm__("s_0982cec8");
 extern const char s_false[] __asm__("s_0982cee4");
 extern const char s_wrongSubType[] __asm__("s_0982ceec");
+extern const char s_hasNoFeatures[] __asm__("s_0982cf60");
+extern const char s_hasFeatures[] __asm__("s_0982cf70");
+extern const char s_layer1Title[] __asm__("s_0982cf7c");
+extern const char s_blockTitle[] __asm__("s_0982cf90");
+extern const char s_nameTitle[] __asm__("s_0982cfa4");
+extern const char s_isSizeValid[] __asm__("s_0982cfb8");
+extern const char s_headerTitle[] __asm__("s_0982cfc4");
 extern const char s_description[] __asm__("s_0982d024");
 extern const char s_tableTitle[] __asm__("s_0982d04c");
 extern const char s_tableEntry[] __asm__("s_0982d058");
@@ -61,6 +69,60 @@ void CXacDataBlock::move(CXacDataBlock *target)
         m_table += offset;
     }
     CHeapObject::move(target);
+}
+
+void CXacDataBlock::buildTable()
+{
+    CGnTraceScope trace(&traceBuildTable);
+    if (m_subType != XacMultiBlockNames && m_subType != XacMultiLayer1) {
+        if (m_featureAmount)
+            GN_ASSERT(&traceBuildTable, GnError, 231, s_hasNoFeatures, (s_empty));
+        return;
+    }
+    if (!m_featureAmount)
+        GN_ASSERT(&traceBuildTable, GnError, 234, s_hasFeatures, (s_empty));
+    int feature = 0;
+    const char *blockTitle;
+    const char *nameTitle;
+    if (m_subType == XacMultiLayer1) {
+        blockTitle = s_layer1Title;
+        nameTitle = s_layer1Title;
+    } else {
+        blockTitle = s_blockTitle;
+        nameTitle = s_nameTitle;
+    }
+    SXacComponent *block = m_table;
+    SXacComponent *name = block + m_featureAmount;
+    SXacComponent *blockEnd = name;
+    SXacComponent *nameEnd = name + m_featureAmount;
+    const char *data = m_data;
+    while ((unsigned)(data - m_data) < m_dataSize) {
+        CBlockIterator iterator(data + 16, 0);
+        unsigned size = iterator.readUInt32() + 20;
+        if (size < 20) {
+            GN_ASSERT(&traceBuildTable, GnError, 258, s_isSizeValid, (s_empty));
+            break;
+        }
+        if (!strcmp(data, s_headerTitle)) {
+            iterator.advance(2);
+            feature = static_cast<short>(iterator.readUInt16());
+        } else if (__builtin_expect(!strcmp(data, blockTitle), 1)) {
+            if (block >= blockEnd)
+                break;
+            block->m_feature = feature;
+            block->m_data = data;
+            block++;
+        } else if (!strcmp(data, nameTitle)) {
+            if (name >= nameEnd)
+                break;
+            name->m_feature = feature;
+            name->m_data = data;
+            name++;
+        }
+        data += size;
+    }
+    m_blockAmount = block - m_table;
+    m_nameAmount = name - m_table - m_featureAmount;
 }
 
 void CXacDataBlock::printTable()

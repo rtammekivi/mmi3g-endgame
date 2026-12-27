@@ -3,6 +3,7 @@
 #include "CTmcMessageStore.h"
 
 enum { eFieldCount = 12, eLayoutSize = 72, eFieldAlignment = 4, eExtensionHeader = 8 };
+enum { eRecordLocations = 5 };
 enum { eFieldRouteStart = 4, eFieldRouteEnd, eFieldRouteExit };
 
 void *hbMemset(void *destination, int value, unsigned size) __asm__("FUN_0804b7cc");
@@ -11,6 +12,12 @@ extern "C" void *memcpy(void *destination, const void *source, unsigned size);
 inline int isMissing(const void *a, const void *b)
 {
     return a == 0 || b == 0;
+}
+
+inline void writeCode(unsigned char *bytes, const unsigned short &code)
+{
+    *bytes++ = code >> 8;
+    *bytes = code;
 }
 
 inline int isUsable(const void *memory, unsigned offset)
@@ -329,6 +336,59 @@ unsigned CTmcMessageStore::allocate(int isNew)
             append(&m_layout->m_new, offset);
     }
     return offset;
+}
+
+int CTmcMessageStore::setLocations(CTmcRecord *record, unsigned count, const unsigned short *codes,
+                                   const unsigned char *details)
+{
+    if (isMissing(m_layout, codes) || !details)
+        return 0;
+    unsigned written = 0;
+    unsigned index = 0;
+    unsigned char *bytes = &record->m_locations[0].m_details;
+    while ((index < count) & (index < eRecordLocations)) {
+        unsigned position = index * sizeof(CTmcLocationCode);
+        bytes[position] = details[index];
+        writeCode(bytes + position + 1, codes[index]);
+        written++;
+        index++;
+    }
+    if (!(count > written))
+        return 1;
+    unsigned offset = allocate(0);
+    if (!offset)
+        return 0;
+    CTmcRecordExtension *extension = extensionAt(offset);
+    if (!extension)
+        return 0;
+    extension->m_next = record->m_extension;
+    record->m_extension = offset;
+    bytes = &extension->m_locations[0].m_details;
+    unsigned used = 0;
+    while (written < count) {
+        unsigned position = used * sizeof(CTmcLocationCode);
+        bytes[position] = details[index];
+        writeCode(bytes + position + 1, codes[index]);
+        index++;
+        used++;
+        written++;
+        if ((used >= m_locationsPerExtension) & (written < count)) {
+            extension->m_used = m_locationsPerExtension;
+            offset = allocate(0);
+            if (!offset)
+                return 0;
+            CTmcRecordExtension *next = extensionAt(offset);
+            if (!next)
+                return 0;
+            used = 0;
+            next->m_next = extension->m_next;
+            extension->m_next = offset;
+            extension = next;
+            bytes = &extension->m_locations[0].m_details;
+        }
+    }
+    extension->m_used = used;
+    return 1;
 }
 
 unsigned CTmcMessageStore::copy(unsigned offset, int isNew)

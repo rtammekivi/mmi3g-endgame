@@ -35,10 +35,10 @@ public:
     virtual int visitText(const char *text, void *request);
     const char *copyText(char *text, unsigned size, const char *source) __asm__("FUN_0825dd7c");
     int sendLocation(TmcLocationJob *job, int *remaining, int *count, const char *text, int part) __asm__("FUN_0825ddb0");
-    bool getLocation(const TmcMessage *message, int type, int request, int messageId) __asm__("FUN_0825deb0");
+    bool getLocation(const TmcMessage *message, int type, int request, long messageId) __asm__("FUN_0825deb0");
     bool getPosition(const TmcMessage *message, int type, int request, int messageId) __asm__("FUN_0825dfc8");
     int addAffectedLocation(TmcAffectedLocations *affected, int location, unsigned flags) __asm__("FUN_0825e288");
-    bool getAffectedLocations(const TmcMessage *message, int type, int request, int messageId) __asm__("FUN_0825e360");
+    bool getAffectedLocations(const TmcMessage *message, int type, int request, long messageId) __asm__("FUN_0825e360");
 
 private:
     TmcJobQueue *m_queue;

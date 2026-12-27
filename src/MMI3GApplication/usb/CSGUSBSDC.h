@@ -120,7 +120,7 @@ public:
     virtual void requestPowerState(int device);
     void processMediaLauncher(const CMediaLauncherMessage &message) __asm__("FUN_089c0e58");
     void traceInfo(const CMediaLauncherInfo &info) __asm__("FUN_089c0054");
-    CSGUSBSDC *self() __asm__("FUN_089bf8fc");
+    CSGUSBSDC *self() __asm__("FUN_089bf8fc") __attribute__((const));
 
 private:
     unsigned short m_worker;

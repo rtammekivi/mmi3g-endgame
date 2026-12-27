@@ -38,7 +38,7 @@ struct CISLitSearchSlot {
     int m_isDuplicate;
     CISLitLocation m_first;
     CISLitLocation m_last;
-    char m_extra[20];
+    short m_extra[10];
     int m_isLoaded;
 };
 

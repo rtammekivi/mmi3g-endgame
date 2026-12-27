@@ -29,6 +29,30 @@ extern const CHBTraceInfo insertMarkerTrace __asm__("d_09d0ee30");
 extern const CHBTraceInfo setIntervalTrace __asm__("d_09d0edc4");
 extern const CHBTraceInfo setPositionTrace __asm__("d_09d0f034");
 extern const CHBTraceInfo setPerspectiveTrace __asm__("d_09d0eef0");
+extern const CHBTraceInfo showRegionTrace __asm__("d_09d0ee60");
+
+static inline int selectFlag(int isSet, int flag)
+{
+    return isSet ? flag : 0;
+}
+
+static inline int addFlag(int flags, const int &isSet, int flag)
+{
+    if (isSet)
+        flags |= flag;
+    return flags;
+}
+
+void CGMapViewImpl::requestShowRegion(const int &left, const int &top, const int &size, const int &isLarge, const int &isAnimated)
+{
+    CHBTrace trace(&showRegionTrace);
+    if (!m_server.isConnected())
+        hbAssertFailed(1053, mapViewImplFile);
+    unsigned flags = selectFlag(isLarge, 64);
+    flags = addFlag(flags, isAnimated, 1);
+    flags |= isAnimated ? 514 : 512;
+    m_view->showArea(left, top, size, flags);
+}
 
 void CGMapViewImpl::requestSetMarkerPriority(int id, const int &priority)
 {

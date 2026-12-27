@@ -142,7 +142,26 @@ private:
     int m_data[5];
 };
 
-struct CHydraContainer;
+struct CHydraContainer {
+    CHydraContainer() : m_accessors(0), m_size(0), m_capacity(0), m_data(0), m_layer(-18) {}
+
+    short m_state;
+    unsigned m_id;
+    CHydraPosition m_position;
+    int m_values[2];
+    unsigned m_parentId;
+    CHydraPosition m_parentPosition;
+    int m_values2[2];
+    int m_accessors;
+    int m_size;
+    int m_capacity;
+    int m_data;
+    char m_layer;
+    int m_value;
+    int m_type;
+    int m_level;
+    CHydraPosition m_requested;
+};
 
 class CHydraServerStub {
 public:
@@ -276,6 +295,7 @@ public:
     virtual void requestSetLanguageId(const unsigned short &language) __asm__("FUN_080af5bc");
     virtual void requestGetNames(const int &client, const int &type) __asm__("FUN_080afa40");
     virtual void requestGetStatus(const int &client, const unsigned &id) __asm__("FUN_080af9a4");
+    virtual void requestGetContainer(const int &client, const int &type, const CHydraPosition &position, const unsigned *id) __asm__("FUN_080af6bc");
     virtual void requestIsAvailable(const int &client, const int &type) __asm__("FUN_080af760");
 
     void responseContainersInArea(int token, int count, const CHydraIdList &containers) __asm__("FUN_080af298");

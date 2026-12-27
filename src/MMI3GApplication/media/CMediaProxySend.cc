@@ -33,3 +33,32 @@ void send08f6455c(CHBProxy *self, int a, int b, int c, int d, const int e, const
     body->m_c = g;
     proxySend(self, msg);
 }
+
+char *newMsg08f646d0(CHBProxy *self, int kind) __asm__("FUN_08f6401c");
+void send08f646d0(CHBProxy *self, const int &first, int a, int b, const int c, const int d) __asm__("FUN_08f646d0");
+
+struct Values08f646d0 {
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_c;
+};
+
+struct Body08f646d0 {
+    char m_pad0[76];
+    int m_4c;
+    char m_pad50[44];
+    Values08f646d0 m_7c;
+};
+
+void send08f646d0(CHBProxy *self, const int &first, int a, int b, const int c, const int d)
+{
+    char *msg = newMsg08f646d0(self, 20);
+    Body08f646d0 *body = (Body08f646d0 *)(msg + 56);
+    body->m_7c.m_0 = first;
+    body->m_7c.m_4 = a;
+    body->m_7c.m_8 = b;
+    body->m_7c.m_c = c;
+    body->m_4c = d;
+    proxySend(self, msg);
+}

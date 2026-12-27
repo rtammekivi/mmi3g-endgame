@@ -19,6 +19,8 @@ extern const char s_file[] __asm__("s_0985ac4c");
 extern const char s_netOn[] __asm__("s_0985ad24");
 extern const char s_netOff[] __asm__("s_0985ad44");
 extern const char s_virtualZero[] __asm__("s_0985ad64");
+extern const char s_mostMessage[] __asm__("s_0985ad8c");
+extern const char s_deviceId[] __asm__("s_0985add8");
 extern const char s_shutdown[] __asm__("s_0985adec");
 extern const char s_allocateNoChannels[] __asm__("s_0985ae2c");
 extern const char s_allocateSuccess[] __asm__("s_0985ae58");
@@ -73,6 +75,63 @@ void CHBMostOverIPEventSerializer::sendNetworkStatus(int status)
     send(&packet, sizeof(packet));
     m_statistics.networkStatus++;
     m_statistics.totalNetworkStatus++;
+}
+
+void CHBMostOverIPEventSerializer::sendMostMessage(const CHBMostOutMessage &message)
+{
+    CHBTrace trace(&traceSerializer);
+    CMoipMostPacket packet;
+    unsigned short size = message.data.m_size;
+    unsigned short length = size + CMoipMostPacket::HEADER_SIZE;
+    if (length > MOIP_MAX_MESSAGE_SIZE) {
+        hbAssertFailed(310, s_file);
+        return;
+    }
+    packet.setLength(length);
+    packet.type = MOIP_MOST_MESSAGE;
+    packet.subtype = MOIP_NO_SUBTYPE;
+    packet.setDeviceId(message.deviceId());
+    packet.fblockId = message.fblock();
+    packet.instanceId = message.instance();
+    packet.setFunctionId(message.functionId());
+    packet.opType = message.operation();
+    packet.flags = 0;
+    if (message.m_status == 1)
+        packet.flags = 1;
+    int packetSize = CMoipMostPacket::HEADER_SIZE;
+    if (size > 0 && size <= MOIP_INLINE_DATA_SIZE) {
+        memcpy(packet.data, streamBytes(&message.data), size);
+        packetSize = size + CMoipMostPacket::HEADER_SIZE;
+    }
+    int isSent = m_socket->stream()->writeAll(&packet, packetSize);
+    if (isSent) {
+        if (size > MOIP_INLINE_DATA_SIZE)
+            isSent = m_socket->stream()->writeAll(streamBytes(&message.data), size);
+    }
+    if (isSent && m_spy) {
+        if (size > MOIP_INLINE_DATA_SIZE) {
+            const unsigned char *data = streamBytes(&message.data);
+            m_spy->log(packetSize, &packet, size, data);
+        } else
+            m_spy->log(packetSize, &packet, 0, 0);
+    }
+    m_statistics.mostMessages++;
+    m_statistics.totalMostMessages++;
+    trace.info(s_mostMessage, m_statistics.mostMessages, message.deviceId(), message.fblock(), message.instance(),
+               message.functionId(), message.operation(), size);
+}
+
+void CHBMostOverIPEventSerializer::sendDeviceId(unsigned short deviceId)
+{
+    CHBTrace trace(&traceSerializer);
+    CMoipDeviceIdPacket packet;
+    packet.setLength(sizeof(packet));
+    packet.type = MOIP_DEVICE_ID;
+    packet.subtype = MOIP_NO_SUBTYPE;
+    packet.setDeviceId(deviceId);
+    send(&packet, sizeof(packet));
+    m_statistics.totalDeviceIds++;
+    trace.info(s_deviceId, ++m_statistics.deviceIds, deviceId);
 }
 
 void CHBMostOverIPEventSerializer::sendShutdown(int state)

@@ -8,12 +8,14 @@ public class ConnectionStore
 {
     private final ConnectionList fadedInConnections;
     private final ConnectionList startedConnections;
+    private final ConnectionList pausedConnections;
     private int activeConnection;
     private int activeEntertainmentConnection;
     
     public ConnectionStore() {
         this.fadedInConnections = new ConnectionList(10);
         this.startedConnections = new ConnectionList(10);
+        this.pausedConnections = new ConnectionList(10);
         this.activeConnection = 0;
         this.activeEntertainmentConnection = 0;
     }
@@ -24,16 +26,27 @@ public class ConnectionStore
     
     public void startConnection(final int n) {
         this.startedConnections.add(n);
+        this.pausedConnections.remove(n);
     }
     
     public void pauseConnection(final int n) {
+        this.pausedConnections.add(n);
         this.startedConnections.remove(n);
         this.fadedInConnections.remove(n);
     }
     
     public void stopConnection(final int n) {
+        this.pausedConnections.remove(n);
         this.startedConnections.remove(n);
         this.fadedInConnections.remove(n);
+    }
+    
+    public int[] getStartedConnections() {
+        return this.startedConnections.toArray();
+    }
+    
+    public boolean hasPausedConnections() {
+        return this.pausedConnections.toArray().length > 0;
     }
     
     public void setActiveConnection(final int activeConnection) {

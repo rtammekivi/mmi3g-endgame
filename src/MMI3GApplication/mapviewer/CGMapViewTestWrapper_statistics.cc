@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBStringD1Ev=0x08077774 __fpscr_values=0x09a61230 _ZN15CGMapViewCameraC1Ev=0x08d30aa4 __udivdi3=0x0804c428 __sdivsi3_i4=0x08048e3c __udivdi3_i4=0x0804c428 __sdivsi3=0x08048e3c */
 #include "CGMapStatistics.h"
+#include "CGMapViewTestWrapperView.h"
 #include "CGMapViewTestWrapper.h"
 #include "CHBString.h"
 #include "CHBTrace.h"

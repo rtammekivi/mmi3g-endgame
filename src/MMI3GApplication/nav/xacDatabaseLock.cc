@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-loop-optimize */
 /* asmtree-syms: pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 pthread_mutex_init=0x0804cbb4 pthread_cond_init=0x0804b3c0 pthread_cond_wait=0x0804c7e0 pthread_cond_broadcast=0x0804a9b0 pthread_self=0x0804c3f0 sched_yield=0x0804d04c strlen=0x0804cc08 */
 
 struct SXacMutex {
@@ -80,6 +80,62 @@ void initXacLock()
     xacLock.m_32 = 0;
     xacLock.m_owner = pthread_self();
     registerCommand(dBMLText, showXacLock);
+}
+
+static inline void waitForChange()
+{
+    pthread_cond_wait(&xacLock.m_condition, &xacLock.m_mutex);
+}
+
+static inline void takeShared(SXacDatabaseLock *lock)
+{
+    lock->m_readers++;
+    while (lock->m_writers)
+        waitForChange();
+    for (;;) {
+        int count = xacLock.m_count;
+        if (count >= 0) {
+            xacLock.m_count = count + 1;
+            xacLock.m_readers--;
+            break;
+        }
+        waitForChange();
+    }
+}
+
+static inline void takeExclusive(SXacDatabaseLock *lock)
+{
+    lock->m_writers++;
+    for (;;) {
+        int count = lock->m_count;
+        if (count <= 0) {
+            lock->m_count = count - 1;
+            lock->m_writers--;
+            break;
+        }
+        waitForChange();
+    }
+}
+
+void lockDatabase(const char *)
+{
+    pthread_mutex_lock(&xacLock.m_mutex);
+    for (;;) {
+        takeShared(&xacLock);
+        break;
+    }
+    pthread_mutex_unlock(&xacLock.m_mutex);
+}
+
+void lockNdl(const char *)
+{
+    pthread_mutex_lock(&xacLock.m_mutex);
+    for (;;) {
+        takeExclusive(&xacLock);
+        break;
+    }
+    nextXacGeneration();
+    pthread_mutex_unlock(&xacLock.m_mutex);
 }
 
 void unlockDatabase(const char *, int)

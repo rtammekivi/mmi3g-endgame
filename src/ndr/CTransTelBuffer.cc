@@ -83,8 +83,8 @@ class CTransTel {
 public:
     CTransTel(int a, int b, int c);
     virtual ~CTransTel();
-    void read(int n, const char *p) __asm__("FUN_08064c80");
-    void start(int n, const char *p) __asm__("FUN_08064908");
+    int read(int n, const char *p) __asm__("FUN_08064c80");
+    int start(int n, const char *p) __asm__("FUN_08064908");
 
     int m4;
     int m8;
@@ -96,6 +96,7 @@ public:
     virtual ~CTransTelBuffer();
     void reset() __asm__("FUN_0806422c");
     int append(int len, const void *data) __asm__("FUN_08064274");
+    CTransTel &next(int *key) __asm__("FUN_0806411c");
 
     char *mBuf;
     CTransTel mTel;
@@ -128,6 +129,54 @@ CTransTelBuffer::~CTransTelBuffer()
         free(mBuf);
 }
 
+CTransTel &CTransTelBuffer::next(int *key)
+{
+    if (mBuf == 0) {
+        *key = -1;
+        return mTel;
+    }
+    int avail = mWrite - mRead;
+    if (mState == 1) {
+        if (mNeed <= avail) {
+            mTel.read(mNeed, mBuf + mRead);
+            mRead += mNeed;
+            mState = 0;
+            mNeed = 0;
+            *key = 0;
+        } else {
+            mTel.read(avail, mBuf + mRead);
+            mRead += avail;
+            mNeed -= avail;
+            *key = -1;
+        }
+    } else {
+        if (avail <= 23) {
+            mNeed = 24 - avail;
+            *key = -1;
+        } else {
+            int len = 0;
+            memcpy(&len, mBuf + mRead + 4, 4);
+            if (len > avail) {
+                mTel.start(avail, mBuf + mRead);
+                mNeed = len - avail;
+                mState = 1;
+                *key = -1;
+                mRead += avail;
+            } else {
+                mTel.start(len, mBuf + mRead);
+                mNeed = 0;
+                *key = 0;
+                mRead += len;
+            }
+        }
+    }
+    if (mRead >= mWrite) {
+        mWrite = 0;
+        mRead = 0;
+    }
+    return mTel;
+}
+
 void CTransTelBuffer::reset()
 {
     if (mBuf != 0) {
@@ -138,6 +187,49 @@ void CTransTelBuffer::reset()
     mWrite = 0;
     mSize = 0;
     mNeed = 0;
+}
+
+int CTransTelBuffer::append(int len, const void *data)
+{
+    int ret = -1;
+    if (data == 0)
+        return ret;
+    if (mBuf == 0) {
+        mBuf = (char *)malloc(len);
+        if (mBuf == 0) {
+            CTrace::instance();
+            CTrace::point(0x578, 5);
+            CTrace::log(1, "CTransTelBuffer::append, no memory to allocate %ld Bytes\n", len);
+        } else {
+            memcpy(mBuf, data, len);
+            mRead = 0;
+            mWrite = len;
+            mSize = len;
+            ret = 0;
+        }
+    } else {
+        int need = mWrite + len;
+        if (mSize < need) {
+            char *p = (char *)realloc(mBuf, need);
+            if (p == 0) {
+                CTrace::instance();
+                CTrace::point(0x578, 5);
+                CTrace::log(1, "CTransTelBuffer::append, no memory to allocate %ld Bytes\n", len);
+                reset();
+            } else {
+                mBuf = p;
+                memcpy(mBuf + mWrite, data, len);
+                mSize = need;
+                mWrite = need;
+                ret = 0;
+            }
+        } else {
+            memcpy(mBuf + mWrite, data, len);
+            mWrite += len;
+            ret = 0;
+        }
+    }
+    return ret;
 }
 
 void transTelInit(void *t, int a, int b, int c) __asm__("FUN_08064754");

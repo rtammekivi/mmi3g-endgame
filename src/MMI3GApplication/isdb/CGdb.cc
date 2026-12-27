@@ -258,3 +258,17 @@ void CGdb::getDescription(char *description)
 {
     sprintf(description, s_gDBMainRootOkLevelsId, m_isOpen, m_levelAmount, m_databaseId);
 }
+
+extern const CGnTraceContext traceRead __asm__("d_0981fb00");
+extern const char s_getLoader[] __asm__("s_0981f524");
+
+bool readFile(CGdbLoader *loader, CHeapJobQueue *queue, unsigned long long offset, int size, char *data) __asm__("FUN_08cc468c");
+bool CGdb::read(unsigned offset, char *data, int size)
+{
+    CGnTraceScope trace(&traceRead);
+    if (!getLoader())
+        GN_ASSERT(&traceRead, GnError, 316, s_getLoader, (s_empty));
+    if (!getLoader())
+        return false;
+    return readFile(getLoader(), m_management, offset, size, data);
+}

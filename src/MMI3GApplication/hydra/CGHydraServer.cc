@@ -27,6 +27,29 @@ extern const char s_unknownLayer[] __asm__("s_093dc59c");
 extern const char s_false[] __asm__("s_093dc5b0");
 extern const char s_testOpen[] __asm__("s_093dc5e0");
 extern const char s_noOpenDirect[] __asm__("s_093dc614");
+extern const CGnTraceContext traceServerPrintThreads __asm__("d_093dc6c8");
+extern const char s_hydraInformation[] __asm__("s_093db82c");
+extern const char s_hydraThread[] __asm__("s_093db840");
+extern const char s_hydraServerVersion[] __asm__("s_093db868");
+extern const char s_baseVersion[] __asm__("s_093db898");
+extern const char s_heapVersion[] __asm__("s_093db8c4");
+extern const char s_accessVersion[] __asm__("s_093db8f0");
+
+struct CHBThreadInfo {
+    unsigned short id() const { return m_id; }
+    unsigned systemThreadId() const { return m_systemThreadId; }
+
+    unsigned short m_id;
+    unsigned m_processId;
+    unsigned m_systemThreadId;
+    unsigned m_systemProcessId;
+    int m_16[2];
+    const char *m_processName;
+    char m_name[68];
+};
+
+int hbThreadId() __asm__("FUN_08083014");
+CHBThreadInfo hbThreadInfo(int threadId) __asm__("FUN_0806b27c");
 
 void CGHydraServer::addResourceNamePattern(const CHBString &pattern)
 {
@@ -156,4 +179,17 @@ void CGHydraServer::updateLayers()
         }
         notifyAttribute(0xc0000000);
     }
+}
+
+void CGHydraServer::printThreads()
+{
+    CGnTraceScope trace(&traceServerPrintThreads);
+    CHBThreadInfo info = hbThreadInfo(hbThreadId());
+    GN_TRACE(&traceServerPrintThreads, GnStatus, (s_hydraInformation));
+    GN_TRACE(&traceServerPrintThreads, GnStatus, (s_hydraThread, info.m_processId, info.m_systemProcessId,
+                                                  info.m_processName, info.id(), info.systemThreadId(), info.m_name));
+    GN_TRACE(&traceServerPrintThreads, GnStatus, (s_hydraServerVersion));
+    GN_TRACE(&traceServerPrintThreads, GnStatus, (s_baseVersion));
+    GN_TRACE(&traceServerPrintThreads, GnStatus, (s_heapVersion));
+    GN_TRACE(&traceServerPrintThreads, GnStatus, (s_accessVersion));
 }

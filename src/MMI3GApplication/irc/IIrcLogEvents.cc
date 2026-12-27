@@ -9,8 +9,9 @@ extern "C" void *memset(void *dst, int c, unsigned n);
 
 void logMileage(int kilometers, int time, int flags) __asm__("FUN_090279a0");
 void logOperatingTime(int minutes, int time, int flags) __asm__("FUN_090279dc");
-void logErrorMemory(unsigned char block, unsigned char instance, unsigned char channel, int source,
+void logErrorMemory(int block, unsigned char instance, unsigned char channel, int source,
                     unsigned long long channels, int time, int flags) __asm__("FUN_09027a18");
+void logConnection(int zone, int channel, bool isConnected, int time, int flags) __asm__("FUN_09027a74");
 void logState(int component, int state, int value, int time, int flags) __asm__("FUN_09027ab0");
 void logSystemTime(int year, int month, int day, int hour, int minute, int second, const char *ident,
                    const char *serial, int time, int flags) __asm__("FUN_09027aec");
@@ -18,12 +19,16 @@ void logDestination(const char *text, int time, int flags) __asm__("FUN_09027bd4
 void logMessage(const char *module, char id, const char *text, int time, int flags) __asm__("FUN_09027c40");
 void logTelHfpActivation(const char *address, const char *imei, const char *manufacturer, const char *model,
                          const char *revision, const char *provider, int time, int flags) __asm__("FUN_09027e34");
+void logTelHfpCallDrop(const char *provider, const char *cause, const char *text, int time, int flags)
+    __asm__("FUN_09027d74");
 void logTelCallIncoming(int time, int flags) __asm__("FUN_09027f24");
 void logTelCallStart(int time, int flags) __asm__("FUN_09027f5c");
 void logTelCallEnd(int seconds, int time, int flags) __asm__("FUN_09027f94");
 void logTelDrop(const char *reason, const char *provider, const char *text, int time, int flags)
     __asm__("FUN_09027ff0");
 void reportError(unsigned char code, const char *text, int time, int flags) __asm__("FUN_090281c8");
+void logSmsError(const char *provider, const char *cause, const char *text, int time, int flags)
+    __asm__("FUN_090284e4");
 void logValue(int value, int time, int flags) __asm__("FUN_090284ac");
 void logNamedState(char state, const char *name, int time, int flags) __asm__("FUN_090285b4");
 void logIdList(int kind, const short *ids, int count, int time, int flags) __asm__("FUN_09028664");
@@ -46,11 +51,13 @@ enum {
     IRC_MESSAGE = 0x409,
     IRC_TELEPHONE_CALL = 0x410,
     IRC_TELEPHONE_DROP = 0x411,
+    IRC_TELEPHONE_EVENT = 0x412,
     IRC_TRANSFER = 0x418,
     IRC_ENVIRONMENT = 0x41a,
     IRC_SPEECH = 0x41c,
     IRC_POWER_DOWN_DELAY = 0x420,
     IRC_VALUE = 0x421,
+    IRC_SMS_ERROR = 0x422,
     IRC_NAMED_STATE = 0x423,
     IRC_ID_LIST = 0x425,
     IRC_POSITION = 0x426,
@@ -75,7 +82,7 @@ void logOperatingTime(int minutes, int time, int flags)
     ircWriteEntry(&entry, 8, time, flags);
 }
 
-void logErrorMemory(unsigned char block, unsigned char instance, unsigned char channel, int source,
+void logErrorMemory(int block, unsigned char instance, unsigned char channel, int source,
                     unsigned long long channels, int time, int flags)
 {
     IrcLogEntry entry;
@@ -171,6 +178,24 @@ void logTelHfpActivation(const char *address, const char *imei, const char *manu
     ircWriteEntry(&entry, 115, time, flags);
 }
 
+void logTelHfpCallDrop(const char *provider, const char *cause, const char *text, int time, int flags)
+{
+    IrcLogEntry entry;
+    int length = 0;
+    entry.id = IRC_TELEPHONE_HFP;
+    entry.data[length] = 0;
+    strncpy(&entry.data[1], ircTextOrEmpty(provider), 16);
+    entry.data[16] = 0;
+    strncpy(&entry.data[17], ircTextOrEmpty(cause), 8);
+    entry.data[24] = 0;
+    strncpy(&entry.data[25], ircTextOrEmpty(text), 30);
+    entry.data[54] = 0;
+    ircWriteEntry(&entry, 55, time, flags);
+    entry.id = IRC_TELEPHONE_EVENT;
+    entry.data[0] = 4;
+    ircWriteEntry(&entry, 1, time, flags);
+}
+
 void logTelCallIncoming(int time, int flags)
 {
     IrcLogEntry entry;
@@ -240,6 +265,31 @@ void logValue(int value, int time, int flags)
     entry.id = IRC_VALUE;
     entry.values[0] = value;
     ircWriteEntry(&entry, 4, time, flags);
+}
+
+void logSmsError(const char *provider, const char *cause, const char *text, int time, int flags)
+{
+    IrcLogEntry entry;
+    entry.id = IRC_SMS_ERROR;
+    int length = 0;
+    char *p = entry.data;
+    strncpy(p, provider ? provider : ircDeviceData + 3, 256);
+    p[256] = 0;
+    length = strlen(p);
+    length++;
+    p += length;
+    strncpy(p, cause ? cause : ircDeviceData + 3, 90);
+    char *end = p + 90;
+    *end = 0;
+    length += strlen(p);
+    length++;
+    p = entry.data;
+    p += length;
+    strncpy(p, text ? text : ircDeviceData + 3, 29);
+    char *last = p + 29;
+    *last = 0;
+    length += strlen(p);
+    ircWriteEntry(&entry, length + 1, time, flags);
 }
 
 void logNamedState(char state, const char *name, int time, int flags)
@@ -381,4 +431,9 @@ void logTransferEnd(int a, int b, char state, int time, int flags)
     memcpy(&entry.data[5], &b, 4);
     entry.data[9] = state;
     ircWriteEntry(&entry, 10, time, flags);
+}
+
+void logConnection(int zone, int channel, bool isConnected, int time, int flags)
+{
+    logErrorMemory(isConnected ? 18 : 19, zone, 0, 0, channel, time, flags);
 }

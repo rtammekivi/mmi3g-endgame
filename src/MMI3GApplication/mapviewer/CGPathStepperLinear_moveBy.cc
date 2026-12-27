@@ -7,7 +7,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 float sineOf(short angle) __asm__("FUN_08cf94bc");
 float cosineOf(short angle) __asm__("FUN_08cf950c");
 
-void CGPathStepperLinear::moveBy(const CGFloatValue &deltaX, const CGFloatValue &deltaY, int *result)
+void CGPathStepperLinear::moveBy(const CGFloatValue &deltaX, const CGFloatValue &deltaY, int isAngleKept)
 {
     if (m_pointCount <= 1)
         hbAssertFailed(765, s_0982e594);
@@ -166,6 +166,6 @@ void CGPathStepperLinear::moveBy(const CGFloatValue &deltaX, const CGFloatValue 
             break;
         }
     }
-    if (result && !isTurn(startAngle, correctedAngle))
+    if (isAngleKept && !isTurn(startAngle, correctedAngle))
         correctedAngle = startAngle;
 }

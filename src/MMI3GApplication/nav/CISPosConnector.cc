@@ -28,6 +28,18 @@ int hasClass(IPath *path, int *maximum)
     return 1;
 }
 
+int CISPosConnector::isPossible(IPath *path)
+{
+    int isReverse = getPosition()->m_car.isDrivingLeft() ^ 1;
+    if (path->getAttributes()->isClosed(isReverse)) {
+        if (path->getAttributes()->getState() == 1 || path->getAttributes()->getState() == 3 || path->getAttributes()->getState() == 0 ||
+            path->getAttributes()->getState() == 5 || path->getAttributes()->get20() || path->getAttributes()->get48() ||
+            path->getAttributes()->get40() || path->getAttributes()->get44())
+            return 0;
+    }
+    return 1;
+}
+
 CISPosFalt *CISPosConnector::follow(IPath *path, CISPosFalt *falt)
 {
     if (!falt)

@@ -19,7 +19,7 @@ enum ERingEvent {
     RING_CREATE
 };
 
-struct SRingBuffer;
+typedef struct SRingBuffer SRingBuffer;
 
 typedef void (*TRingCallback)(SRingBuffer *ring, int event, int result, int tag, const void *data, unsigned int length);
 typedef int (*TRingWait)(int ticks);

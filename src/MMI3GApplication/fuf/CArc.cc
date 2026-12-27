@@ -43,6 +43,15 @@ CCurNode::CCurNode(const CHBString *key)
 {
 }
 
+int CCurNode::isFree()
+{
+    if (!CFufEnvironment::instance()->isMarkUsed(m_mark)
+        || (m_freeMark != freeNodeMark && CFufEnvironment::instance()->isMarkUsed(m_freeMark)))
+        return 0;
+    m_freeMark = freeNodeMark;
+    return 1;
+}
+
 void CCurNode::mark()
 {
     m_freeMark = isFree() ? freeNodeMark : invalidNodeMark;

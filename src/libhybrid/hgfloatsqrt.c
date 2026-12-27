@@ -1,7 +1,7 @@
 #define hgMulsHigh(hi, a, b) __asm__("dmuls.l %1,%2\n\tsts mach,%0" : "=r" (hi) : "r" (a), "r" (b))
 
-extern const int hgRsqrtTable[][3] __asm__("d_0004a080") __attribute__((visibility("hidden")));
-extern const int hgSqrtTable[][3] __asm__("d_00049d80") __attribute__((visibility("hidden")));
+extern const int hgRsqrtTable[][3] __attribute__((visibility("hidden")));
+extern const int hgSqrtTable[][3] __attribute__((visibility("hidden")));
 
 unsigned hgFloatRsqrt(int x)
 {

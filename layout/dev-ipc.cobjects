@@ -17,3 +17,8 @@ split src/dev-ipc/timer.c
 split src/dev-ipc/trace.c
 split src/dev-ipc/version.c
 split src/dev-ipc/watchdog.c
+0804e4a0 libgcc34:udivsi3_i4
+0804e4d0 libgcc34:set_fpscr .data=08051dcc
+0804e500 libgcc34:divdi
+0804e5a0 libgcc34:udivmoddi4
+0804e5a0 libgcc34:clz .rodata=08050b68

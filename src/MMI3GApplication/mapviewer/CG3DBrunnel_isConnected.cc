@@ -15,8 +15,9 @@ template <> CHBList<SGBrunnelVertex>::CHBList(const CHBList<SGBrunnelVertex> &ot
 template <> CHBList<SGBrunnelVertex>::~CHBList();
 template <> CHBList<SGBrunnelVertex> &CHBList<SGBrunnelVertex>::operator=(const CHBList<SGBrunnelVertex> &other);
 
-int CG3DBrunnel::isConnected(CHBList<SGBrunnelVertex> &points, int options)
+int CG3DBrunnel::isConnected(SGBrunnelStrip edges, int options)
 {
+    CHBList<SGBrunnelVertex> &points = edges.m_left;
     CHBTrace trace(&traceIsConnected);
     trace.info(textLineStrip, points[0].x(), points[0].y(), points[points.count() - 1].x(), points[points.count() - 1].y());
     CHBList<SGBrunnelVertex> strip;

@@ -135,6 +135,58 @@ void CHBDmsViewClient::onTimer(const CHBTimerEvent *event)
         hbAssertFailed(623, sourceFileDmsSqlClientViewEvents, textUnknownTimer);
 }
 
+void CHBDmsViewClient::update(const CHBDmsTableState &table, int force)
+{
+    if (m_proxy) {
+        CDmsStringList tables((const CDmsStringList &)m_info.view());
+        if (tables.indexOf(table.m_name) >= 0) {
+            bool isIgnored = false;
+            switch (table.m_state) {
+            case 0:
+            case 1:
+            case 3:
+                m_state = 3;
+                break;
+            case 4:
+                m_state = 0;
+                break;
+            case 2:
+                isIgnored = true;
+                break;
+            default:
+                m_state = 1;
+                break;
+            }
+            if (!isIgnored) {
+                if (m_state == 0) {
+                    for (int i = 0; i < tables.count(); i++) {
+                        const CHBString &name = tables[i];
+                        if (m_table->state(name) != 4) {
+                            isIgnored = true;
+                            break;
+                        }
+                    }
+                }
+                if (!isIgnored) {
+                    if (m_state == 0 && !m_deferred)
+                        execute();
+                    if (force) {
+                        CHBDmsViewFacade *facade = hbDmsFindFacade(m_name);
+                        addRef();
+                        notifyState();
+                        release();
+                        facade->release(0, 0);
+                    } else if (m_deferred) {
+                        m_timer.start(10, 1);
+                    } else {
+                        m_pending = 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
 void CHBDmsViewClient::processEvent(const CHBDmsEvent *event)
 {
     m_eventType = event->m_type;

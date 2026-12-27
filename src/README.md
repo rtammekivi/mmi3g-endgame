@@ -9,6 +9,7 @@
 - `libpal_core.so`: StarRec platform layer
 - `libparsercreator.so`: GCF message parser and creator
 - `libpdiparser.so`: StarRec vCard/vCalendar parser
+- `libscp_core.so`: StarRec speech control core
 - `deva-ctrl-hbfab.so`: FPGA audio card driver
 - `deva-ctrl-hbfacb.so`: FPGA audio capture driver
 - `libmamacfilter.so.1`: MAMAC packet filter
@@ -74,3 +75,13 @@
 - `vdev-medialaunch`: USB media device launcher
 - `srv-hddmgr`: hard disk resource manager
 - `dev-videoctrl`: video input resource manager
+- `dev-sysregs`: FPGA register set resource manager
+- `videotest`: `dev-videoctrl` test tool
+- `layermanager`: display layer manager
+- `devc-ser8250hb`: 8250 serial driver
+- `ftdendiag`: FTEN drive deck diagnostic
+- `devg-fpga.so`: FPGA display graphics driver
+- `eject-cd`: CD tray eject command
+- `PrintTime`: boot-time stamp logger
+- `ircCtrl`: infotainment recorder command line client
+- `MMI3GEmergencyApp`: emergency software update application

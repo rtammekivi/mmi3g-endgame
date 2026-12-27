@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN22CHBNetworkMasterShadowC1EP18CHBMOSTInformationP20CHBNetServiceWrapperP18CHBMOSTDiagnostics=0x08dd8c88 _ZTV22CHBNetworkMasterShadow=0x09853f48 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN7CHBListItEC1Ei=0x0806b5d4 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN22CHBNetworkMasterShadowC1EP18CHBMOSTInformationP20CHBNetServiceWrapperP18CHBMOSTDiagnostics=0x08dd8c88 _ZTV22CHBNetworkMasterShadow=0x09853f48 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN7CHBListItEC1Ei=0x0806b5d4 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 _ZN7CHBListItEC1Ev=0x0806244c _ZN7CHBListItED1Ev=0x080624a4 _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 */
 #include "CHBNetworkMasterShadow.h"
 
 int hbThreadId() __asm__("FUN_08083014");
@@ -7,6 +7,7 @@ CHBMOSTServiceBrokerProxy *hbGetServiceBroker(const char *name) __asm__("FUN_080
 
 extern const CHBTraceInfo traceStateOff __asm__("d_09d0fd14");
 extern const CHBTraceInfo traceConfigNew __asm__("d_09d0fd2c");
+extern const CHBTraceInfo traceConfigInvalid __asm__("d_09d0fd38");
 extern const CHBTraceInfo traceConfiguration __asm__("d_09d0fd44");
 extern const CHBTraceInfo traceEvent __asm__("d_09d0fd5c");
 extern const char s_file[] __asm__("s_09853f78");
@@ -17,6 +18,8 @@ extern const char s_brokerName[] __asm__("s_09854164");
 extern const char s_registryTimeout[] __asm__("s_09854178");
 extern const char s_registryNoAnswer[] __asm__("s_098541c0");
 extern const char s_stateOn[] __asm__("s_09854310");
+extern const char s_configInvalid[] __asm__("s_09854350");
+extern const char s_unregister[] __asm__("s_09854380");
 extern const char s_configuration[] __asm__("s_098543c4");
 extern const CHBTraceInfo traceCentralRegistry __asm__("d_09d0fd50");
 extern const char s_centralRegistry[] __asm__("s_0985441c");
@@ -161,6 +164,42 @@ void CHBNetworkMasterShadow::onConfigNewMsg(const CHBMessageStream &data)
         }
     }
     requestCentralRegistry();
+}
+
+void CHBNetworkMasterShadow::onConfigInvalidMsg(const CHBMessageStream &data)
+{
+    CHBTrace trace(&traceConfigInvalid);
+    if (m_state == STATE_OFF) {
+        changeToStateOn();
+        requestCentralRegistry();
+    } else {
+        trace.info(s_configInvalid);
+        if (static_cast<unsigned>(data.m_size) <= 2) {
+            hbAssertFailed(395, s_file);
+        } else {
+            CHBList<unsigned short> keys;
+            readFBlockKeys(data, keys);
+            int state = m_broker->registryState();
+            CHBMOSTServiceAddressList &registry = m_broker->registry();
+            if (state == 2) {
+                CHBMOSTServiceAddressList removed;
+                CHBMOSTServiceAddressList &services = removed;
+                for (int i = 0; i < keys.count(); i++) {
+                    unsigned short key = keys[i];
+                    int index = registry.find(CHBMOSTServiceAddress(hbThreadId(), key, 0, 1));
+                    if (index != -1) {
+                        CHBMOSTServiceAddress &address = registry.at(index);
+                        trace.info(s_unregister, address.fblockKey(), address.contextId(), address.deviceId());
+                        removed.insert(address);
+                    }
+                }
+                if (services.count() > 0) {
+                    m_broker->deregisterServices(services, 0);
+                    m_information->dispatcher()->removeServices(services);
+                }
+            }
+        }
+    }
 }
 
 void CHBNetworkMasterShadow::onNWMConfigurationMsg(const CHBMostChipMessage &message)

@@ -29,6 +29,8 @@ struct CGMapPosition {
     void moveY(double y) { m_y += y; }
     void setX(double x) { m_x = x; }
     void setY(double y) { m_y = y; }
+    double x() const { return m_x; }
+    double y() const { return m_y; }
     CGMapPosition(double x, double y) : m_x(x), m_y(y) {}
     CGMapPosition operator+(const CGMapPosition &other) const { return CGMapPosition(m_x + other.m_x, m_y + other.m_y); }
     CGMapPosition operator-(const CGMapPosition &other) const { return CGMapPosition(m_x - other.m_x, m_y - other.m_y); }

@@ -20,6 +20,7 @@ class CHeapLoadableMemoryPointer;
 class COrionContainerObject;
 class COrionDatabase;
 class COrionIndex;
+struct SOrionContainerContents;
 
 typedef CHeapObjectPointer<COrionIndex> COrionIndexPointer;
 typedef CHeapObjectPointer<COrionContainerObject> COrionContainerPointer;
@@ -125,7 +126,8 @@ public:
     CHeapManagement *m_loadManagement;
     COrionIndexLoader m_indexLoader;
     COrionContainerLoader m_containerLoader;
-    char m_2c[8];
+    SOrionContainerContents *m_contents;
+    char m_30[4];
     SOrionIndexChild m_index;
     CSqueezer *m_squeezer;
     CMutex m_squeezerMutex;

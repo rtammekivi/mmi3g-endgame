@@ -11,7 +11,6 @@ void *FUN_080f5990(char *p) { return p + 88; }
 void *FUN_080f59a2(char *p) { return p + 8; }
 void *FUN_080f59b4(char *p) { return p + 28; }
 void *FUN_080f59c6(char *p) { return p + 48; }
-void *FUN_080f6aa6(char *p) { return p + 112; }
 void *FUN_080f6b7a(char *p) { return p + 88; }
 void *FUN_081270ee(char *p) { return p + 64; }
 void *FUN_0813709c(char *p) { return p + 4; }

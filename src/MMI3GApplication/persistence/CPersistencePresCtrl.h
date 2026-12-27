@@ -37,6 +37,7 @@ class CHBString {
 public:
     CHBString() : m_rep(&emptyRep) {}
     CHBString(const char *text);
+    CHBString(unsigned size);
     CHBString(const CHBString &other);
     ~CHBString();
     const char *text() const { return m_rep->m_text; }
@@ -75,6 +76,8 @@ public:
     void appendInteger(const unsigned &value) __asm__("FUN_09078fa0");
     void appendByte(const unsigned char &value) __asm__("FUN_09079034");
     void terminate() __asm__("FUN_09078e58");
+    void removeLast() __asm__("FUN_0890e334");
+    unsigned short crc() __asm__("FUN_09079178");
     void resize(int size, const char &value) __asm__("FUN_0837d72c");
     const int &size() const { return m_count; }
 

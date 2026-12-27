@@ -90,6 +90,9 @@ extern const char failedText[] __asm__("d_09984560");
 extern const char transferText[] __asm__("d_099845b0");
 extern const char queueText[] __asm__("d_09984604");
 extern const char eventText[] __asm__("d_09984628");
+extern const char waitingStateText[] __asm__("d_09983a4c");
+extern const char waitingManagerText[] __asm__("d_09983a9c");
+extern const char waitingNullText[] __asm__("d_09983ac0");
 
 void CHBCentralResourceManager::notifyApplication(CGRPMJob *job, int error)
 {
@@ -335,6 +338,64 @@ void CHBCentralResourceManager::changeOwner(CGRPMJob *job, unsigned short applic
     } else {
         trace.info(changeOwnerNullText);
     }
+}
+
+void CHBCentralResourceManager::handleWaitingJob(CGRPMJob *job, CGRPMJobList &changed)
+{
+    CHBTrace trace(&managerInfo);
+    if (job) {
+        int isReady = 1;
+        CGRPMJob *parent = job->parent();
+        while (parent) {
+            CSyncResourceManager *manager = managerFor(parent->source()->type());
+            if (manager) {
+                CJobTable *table = manager->jobTable(parent);
+                if (!table) {
+                    hbAssertFailed(1383, managerFile);
+                } else {
+                    switch (parent->state()) {
+                    case 4:
+                        isReady = 0;
+                        parent = parent->root();
+                        break;
+                    case 3:
+                        table->setJobState(parent, 4, changed);
+                        break;
+                    case 5:
+                    case 6:
+                    case 7:
+                    case 10:
+                        table->setJobState(parent, 9, changed);
+                        isReady = 0;
+                        triggerManager(manager, parent);
+                        break;
+                    case 0:
+                    case 1:
+                    case 2:
+                    case 8:
+                    case 9:
+                    case 11:
+                    case 12:
+                        isReady = 0;
+                        break;
+                    default:
+                        trace.error(waitingStateText);
+                        break;
+                    }
+                }
+            } else
+                trace.error(waitingManagerText);
+            parent = parent->parent();
+        }
+        if (isReady)
+            notifyApplication(job->root(), 0);
+        if (job->state() == 2) {
+            CGRPMJobList &jobs = job->jobs();
+            for (int i = 0; i < jobs.count(); i++)
+                releaseJob(jobs.at(i), 0);
+        }
+    } else
+        trace.error(waitingNullText);
 }
 
 CGRPMJob *CHBCentralResourceManager::jobForQuery(CResourceDescriptorBase *source, unsigned short application)

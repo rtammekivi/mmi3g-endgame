@@ -104,6 +104,9 @@ public:
     CISLitNumberEntry *m_data;
     int m_size;
     int m_position;
+
+private:
+    int allocate(int size);
 };
 
 struct CISLitIndexKey {

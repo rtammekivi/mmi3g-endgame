@@ -13,7 +13,8 @@ extern const char s_memoryLine[] __asm__("s_09829bf0");
 
 SOrionContainerObjectCreation::SOrionContainerObjectCreation(COrionDatabase &database,
                                                              CHeapLoadableMemoryPointer &memory)
-    : SOrionContainerCreationState(database, memory), m_148(0), m_156(0), m_160(0), m_168(0)
+    : SOrionContainerCreationState(database, memory), m_memberAmount(0), m_partAmount(0), m_arrayAmount(0),
+      m_decompressionAmount(0)
 {
 }
 

@@ -13,7 +13,7 @@ typedef struct VGIPath {
     float tightMinX, tightMinY, tightMaxX, tightMaxY;
 } VGIPath;
 
-extern const int vgiSegmentCoords[] __asm__("d_00049918") __attribute__((visibility("hidden")));
+extern const int vgiSegmentCoords[] __attribute__((visibility("hidden")));
 extern float vgiArrayGet(VGIPath *p, int i);
 extern void vgiBoundsExtend(VGIPath *b, int tight, const VGIVec *p);
 extern void vgiBoundsQuad(VGIPath *b, int tight, const VGIVec *p0, const VGIVec *p1, const VGIVec *p2);

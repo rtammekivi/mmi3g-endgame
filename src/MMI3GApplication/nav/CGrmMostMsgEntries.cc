@@ -49,6 +49,16 @@ unsigned short CGrmMostMsgRouteInfo::addEntry(int route, int number, unsigned sh
     return entry->m_length;
 }
 
+void CGrmMostMsgReorder::begin()
+{
+    if (m_stream.isEmpty() && m_stream.available() > 8) {
+        m_startPosition = m_stream.position();
+        m_stream.writeNetworkLong(CNetworkLong(0));
+        m_countPosition = m_stream.position();
+        m_stream.writeNetworkLong(CNetworkLong(0));
+    }
+}
+
 void CGrmMostMsgReorder::writeEntryCount(int count)
 {
     m_stream.replaceNetworkLong(CNetworkLong(count), m_countPosition);

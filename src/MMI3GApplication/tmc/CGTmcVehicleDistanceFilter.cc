@@ -5,7 +5,7 @@
 #include "CHBTrace.h"
 #include "CTmcSharedMemory.h"
 
-enum { TRACE_LINES = 8 };
+enum { TRACE_LINES = 8, TRACE_POSITIONS = 64 };
 enum { ATTRIBUTE_POSITION = 0xc000000a };
 
 template <> CHBList<CGTmcRect>::CHBList();
@@ -40,6 +40,9 @@ void resizeIds(CTmcIdList &storageIds, int count, const int &value) __asm__("FUN
 extern const CHBTraceInfo traceInfo __asm__("d_09d0f4a4");
 extern const char s_noCoordinates[] __asm__("s_0983c000");
 extern const char s_distance[] __asm__("s_0983c014");
+extern const char s_notInserted[] __asm__("s_0983c044");
+extern const char s_reason[] __asm__("s_0983c078");
+extern const char s_inserted[] __asm__("s_0983c080");
 
 CGTmcVehicleDistanceFilter::CGTmcVehicleDistanceFilter(CTmcSharedMemory *memory, int minimumDistance,
                                                        int halfSideLength, int priority, CTmcTask *parent)
@@ -145,6 +148,48 @@ int CGTmcVehicleDistanceFilter::isNear(int storageId, int end, CTmcStringList &r
         reasons.append(reason);
     }
     return 0;
+}
+
+int CGTmcVehicleDistanceFilter::insert(int storageId)
+{
+    CHBTrace trace(&traceInfo);
+    int isOnRoute = 0;
+    m_memory->readOnRoute(storageId, isOnRoute);
+    if (isOnRoute)
+        return 1;
+    CTmcPosition position;
+    hbMemset(&position, 0, sizeof(position));
+    m_memory->readPosition(storageId, 0, position);
+    if (!position.m_x && !position.m_y) {
+        hbMemset(&position, 0, sizeof(position));
+        m_memory->readPosition(storageId, 1, position);
+        if (!position.m_x && !position.m_y)
+            return 1;
+    }
+    int isInserted = 0;
+    CTmcStringList reasons;
+    if ((!m_reference.m_x && !m_reference.m_y) || !m_isEnabled) {
+        isInserted = 1;
+    } else if (isNear(storageId, 0, reasons)) {
+        isInserted = 1;
+    } else if (isNear(storageId, 1, reasons)) {
+        isInserted = 1;
+    } else if (trace.isEnabled(TRACE_LINES)) {
+        trace.info(s_notInserted);
+        for (int i = 0; i < reasons.count(); i++)
+            trace.info(s_reason, reasons[i].c_str());
+    }
+    m_coords->insert(storageId, 0);
+    if (trace.isEnabled(TRACE_LINES)) {
+        CTmcPosition start;
+        CTmcPosition end;
+        m_memory->readPosition(storageId, 0, start);
+        m_memory->readPosition(storageId, 1, end);
+        if (trace.isEnabled(TRACE_POSITIONS))
+            trace.debug(s_inserted, storageId, m_reference.m_x, m_reference.m_y, start.m_x,
+                        start.m_y, end.m_x, end.m_y);
+    }
+    return isInserted;
 }
 
 void CGTmcVehicleDistanceFilter::onUpdate(CTmcStorageIdUpdates &updates)

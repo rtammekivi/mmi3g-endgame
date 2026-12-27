@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-exceptions -fno-rtti */
-/* asmtree-syms: memset=0x0804b7cc */
+/* asmtree-syms: memset=0x0804b7cc __movstrSI12_i4=0x0804d180 */
 #include "tmcData.h"
 
 extern const char s_isActive __asm__("d_0987498b");
@@ -107,6 +107,53 @@ int tmcMessageTime(int time, unsigned code)
         }
     }
     return getSeconds(&date);
+}
+
+void tmcCombineEvents(TmcMessageData *message)
+{
+    unsigned codes[4];
+    unsigned removed = 0;
+    unsigned last = message->m_flags.m_eventIndex;
+    unsigned i;
+    unsigned j;
+    if (last) {
+        for (i = 0; i <= last; i++) {
+            codes[i] = tmcBaseEvent(message->m_events[i].m_event);
+            for (j = 0; j < i; j++) {
+                if (codes[j] == codes[i] && !message->m_events[i].m_speed && !message->m_events[j].m_speed) {
+                    unsigned duration = message->m_events[j].m_duration + message->m_events[i].m_duration;
+                    if (duration > 255999)
+                        duration = 256000;
+                    message->m_events[j].m_duration = duration;
+                    message->m_events[i].m_event = 0;
+                    codes[i] = 0;
+                    removed++;
+                    break;
+                }
+            }
+        }
+    }
+    if (!message->m_flags.m_spoken) {
+        for (i = 0; i <= last; i++) {
+            if (tmcEventInfo(message->m_events[i].m_event)->m_nature == 3) {
+                message->m_events[i].m_event = 0;
+                removed++;
+            }
+        }
+    }
+    if (removed) {
+        j = 0;
+        for (i = 0; i <= last; i++) {
+            if (message->m_events[i].m_event) {
+                if (j < i)
+                    message->m_events[j] = message->m_events[i];
+                j++;
+            }
+        }
+        message->m_flags.m_eventIndex = 0;
+        if (j > 1)
+            message->m_flags.m_eventIndex = j - 1;
+    }
 }
 
 int tmcInitialiseEvent(TmcDataEvent *entry, unsigned event, int number)

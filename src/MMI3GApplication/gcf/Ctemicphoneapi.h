@@ -71,7 +71,7 @@ public:
 
 class Ctemicphoneapi : public Ctemicscpapi {
 public:
-    Ctemicphoneapi(const char *connection, const char *service);
+    Ctemicphoneapi(const char *threadName, const char *connection, const char *service);
     virtual ~Ctemicphoneapi();
     virtual char **ctrlStrings() __asm__("FUN_092337e0");
     virtual const char *name() __asm__("FUN_092337a4");

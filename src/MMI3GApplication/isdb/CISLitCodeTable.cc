@@ -206,3 +206,74 @@ void CISLitCodeTable::format(const char *data, int size, char *text) const
     }
     text[length] = 0;
 }
+
+static inline int isInside(const char *data, const char *end) { return data < end; }
+static inline int isLess(int first, int second) { return first < second; }
+
+int CISLitCodeTable::getCodes(int country, int table, int code, int maximum, int *codes)
+{
+    if (isMissing(codes) | isNone(maximum))
+        return -1;
+    CISLitDatabaseIterator *iterator = &m_iterator;
+    if (!iterator->seek(0, 0, 0, 0) || iterator->m_recordType != 1)
+        return -1;
+    int recordAmount = iterator->getNameLength();
+    if (recordAmount <= 0 || isUnset(iterator->m_city))
+        return 0;
+    CISLitLocation location = iterator->m_city;
+    if (!iterator->position(&location, 0, 0) || iterator->m_recordType != 24)
+        return -1;
+    int found = 0;
+    while (isLess(0, recordAmount) & isLess(found, maximum)) {
+        int amount;
+        unsigned first;
+        unsigned last;
+        const char *data = findTable(country, table, 0, &amount, &first, &last);
+        if (data && !(first > (unsigned)code) && !((unsigned)code > last)) {
+            const char *end = getRecord() + m_iterator.m_poiAmount;
+            while (amount > 0 && isInside(data + SmallestEntry, end) & isLess(found, maximum)) {
+                int value = readShort(data);
+                data += 2;
+                if (m_iterator.m_firstTile == KindLarge) {
+                    value = (value << 16) + ((unsigned char)data[0] << 8) + (unsigned char)data[1];
+                    data += 2;
+                }
+                int size = readShort(data);
+                data += 2;
+                if (value >= code)
+                    codes[found++] = value;
+                data += size;
+                amount--;
+            }
+        }
+        recordAmount--;
+        if (isLess(0, recordAmount) & isLess(found, maximum) && !m_iterator.next())
+            break;
+    }
+    return found;
+}
+
+int CISLitCodeTable::findText(CISLitLocation location, char *const text)
+{
+    CISLitDatabaseIterator *const iterator = &m_iterator;
+    if (!iterator->seek(0, 0, 0, 0) || iterator->m_recordType != 1)
+        return 0;
+    int recordAmount = iterator->getNameLength();
+    if (!openFirstTable(iterator, recordAmount))
+        return 0;
+    int first = (unsigned short)location.m_block;
+    int second = (unsigned short)location.m_index ^ (location.m_block >> 3 & 0xe000);
+    while (recordAmount > 0) {
+        if (m_iterator.m_firstTile == m_kind && (int)m_iterator.m_poiAmount > 4) {
+            const char *data = getRecord();
+            if (data && readShort(data) == first && readShort(data + 2) == second) {
+                formatEntry(data, text);
+                return 1;
+            }
+        }
+        recordAmount--;
+        if (!m_iterator.next())
+            break;
+    }
+    return 0;
+}

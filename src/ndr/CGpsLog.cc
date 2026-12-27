@@ -1,8 +1,26 @@
-/* asmtree-syms: _ZN10CLogStreamC1EPvi=0x080624f4 */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops */
+/* asmtree-syms: _ZN10CLogStreamC2EPvi=0x080624f4 _ZGVZN7CGpsLog8instanceEvE3log=0x0809b52c _ZZN7CGpsLog8instanceEvE3log=0x0809b534 */
+#include <string.h>
 #include "CGpsLog.h"
 
+void *operator new(unsigned) throw();
+
 extern "C" void bitsPut(CLogBits *b, unsigned v, int bits) __asm__("FUN_08080b4c");
-extern "C" void streamReset(CLogStream *s, int mode) __asm__("FUN_08081b04");
+extern "C" int streamReset(CLogStream *s, int mode) __asm__("FUN_08081b04");
+extern "C" int streamFinish(CLogStream *s) __asm__("FUN_08081b2c");
+extern "C" void multicorePrintf(int module, int level, const char *fmt, ...) __asm__("FUN_0806ee38");
+
+class CLogBuffer : public CLogStream {
+public:
+    CLogBuffer() : CLogStream(mData, sizeof mData) {}
+
+    char mData[0x200];
+};
+class CLogFile {
+public:
+    static CLogFile &instance() __asm__("FUN_08063518");
+    int append(CLogStream *s) __asm__("FUN_08063590");
+};
 extern unsigned gpsLogMask __asm__("d_080994d0");
 
 struct LogRec {
@@ -101,9 +119,30 @@ int CLogStream::put(unsigned v, int bits)
     return r;
 }
 
+CGpsLog *CGpsLog::instance()
+{
+    static CGpsLog *log = new CGpsLog;
+
+    return log;
+}
+
 int CGpsLog::putNmea(CLogStream *s, const CLogMsg *m)
 {
     for (short i = 0; i < (short)m->len; i++)
+        s->put(((const char *)m->data)[i], 8);
+    return 0;
+}
+
+int CGpsLog::putUbx(CLogStream *s, const CLogMsg *m)
+{
+    short len;
+    int k = 1;
+    s->put(((const char *)m->data)[0], 8);
+    s->put(((const char *)m->data)[k], 8);
+    memcpy(&len, (const char *)m->data + 2, 2);
+    s->put(len, 16);
+    short off = 4;
+    for (short i = off; i < (short)(len + off + 2); i++)
         s->put(((const char *)m->data)[i], 8);
     return 0;
 }
@@ -309,4 +348,70 @@ int CGpsLog::putHfs(CLogStream *s, const CLogMsg *m)
         break;
     }
     return 0;
+}
+
+int CGpsLog::write(int kind, int id, int time, const void *buf, int n)
+{
+    CLogMsg msg;
+    msg.kind = kind;
+    msg.id = id;
+    msg.time = time;
+    msg.data = buf;
+    msg.len = n;
+    CLogBuffer s;
+    streamReset(&s, 41);
+    s.put(0, 7);
+    s.put(msg.kind, 8);
+    s.put(msg.id, 8);
+    s.put(msg.time, 32);
+    s.put(msg.len, 16);
+    int r = -0x1000;
+    if (buf != 0) {
+        switch (msg.kind) {
+        case 0:
+            if (gpsLogMask >> 1 & 1)
+                r = instance()->putUbx(&s, &msg);
+            break;
+        case 1:
+            if (gpsLogMask >> 2 & 1)
+                r = instance()->putNmea(&s, &msg);
+            break;
+        case 2:
+            if (gpsLogMask >> 3 & 1)
+                r = instance()->putKind2(&s, &msg);
+            break;
+        case 3:
+            if (gpsLogMask >> 4 & 1)
+                r = instance()->putKind3(&s, &msg);
+            break;
+        case 4:
+            if (gpsLogMask >> 5 & 1)
+                r = instance()->putNone(&s, &msg);
+            break;
+        case 5:
+            if (gpsLogMask >> 6 & 1)
+                r = instance()->putHfs(&s, &msg);
+            break;
+        case 6:
+            if (gpsLogMask >> 7 & 1)
+                r = instance()->putNone(&s, &msg);
+            break;
+        }
+    } else {
+        if (msg.kind == 7) {
+            if (gpsLogMask >> 8 & 1)
+                r = instance()->putNone(&s, &msg);
+        } else {
+            multicorePrintf(0x72, 2, "%s, timestamp %010lu: Tag %03i: Subtag %03i", "NDR PPD error!", msg.time,
+                            msg.kind, msg.id);
+            streamFinish(&s);
+            return 0;
+        }
+    }
+    if (r == 0) {
+        r = streamFinish(&s);
+        if (r == 0)
+            CLogFile::instance().append(&s);
+    }
+    return r;
 }

@@ -46,3 +46,5 @@ and add anything general a function teaches to it. Build mechanics, layouts and 
 - Name C sources after their function or topic, grouped by origin (`src/PSSBSSProcess/io-char/timer_tick.c`); load
   addresses belong only in `layout/`. Check that a file name is free before creating it: names guessed from callers
   often already belong to another matched function.
+- Sources of a component whose firmware builds differ: shared files in `src/<name>/`, the rest in folders named after the
+  firmware ids (`src/srv-hddmgr/hnav/`, `src/srv-hddmgr/bnav/`), counterparts under the same file name.

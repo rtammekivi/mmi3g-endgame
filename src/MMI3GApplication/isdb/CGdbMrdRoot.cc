@@ -203,3 +203,60 @@ unsigned CGdbMrdRoot::DeleteObject(const CRouteIdentifier &identifier)
     return 0;
 }
 
+extern const CGnTraceContext traceGetObjects __asm__("d_098241a4");
+extern const char s_objects[] __asm__("s_09823d80");
+extern const char s_noObjects[] __asm__("s_09823d90");
+
+static inline int isPresent(const void *data) { return data != 0; }
+static inline int isLess(unsigned first, unsigned second) { return first < second; }
+static inline int isRequested(unsigned type, unsigned own) { return type == own || type == (unsigned)CGdbMrdObject::AllObjectTypes; }
+
+unsigned CGdbMrdRoot::GetObjects(unsigned type, CGdbMrdObjectPointer *objects, unsigned maximumAmount, unsigned &amount)
+{
+    CGnTraceScope trace(&traceGetObjects);
+    if (!objects)
+        GN_ASSERT(&traceGetObjects, GnError, 209, s_objects, (s_noObjects));
+    if (isRequested(type, ObjectTypeRoot)) {
+        if (isLess(amount, maximumAmount) & isPresent(objects))
+            objects[amount].set(this);
+        amount++;
+    }
+    for (unsigned index = 0; index < m_tripAmount; index++)
+        m_trips[index]->GetObjects(type, objects, maximumAmount, amount);
+    return 0;
+}
+
+void CGdbMrdRoot::Create(CGdb *gdb, CGdbMrdObjectPointer &root, unsigned char navId)
+{
+    CGnTraceNull trace;
+    root.clear();
+    CGdbMrdRoot *object = new (gdb->getManagement(), 0) CGdbMrdRoot;
+    if (object) {
+        object->m_gdb = gdb;
+        object->m_identifier = CRouteIdentifier(navId);
+        object->m_index = 0;
+        object->m_state = StateIdle;
+        object->m_change.m_flags = 32;
+        object->m_change.m_offset = 0;
+        
+        for (unsigned index = 0; index < MaximumTripAmount; index++)
+            object->m_trips[index] = CGdbMrdObjectPointer();
+        object->m_tripAmount = 0;
+        root.set(object);
+    }
+}
+
+void CGdbMrdRoot::Destroy()
+{
+    CGnTraceNull trace;
+    m_state = StateDestroyed;
+    while (m_tripAmount) {
+        m_trips[m_tripAmount - 1]->Destroy();
+        m_trips[--m_tripAmount] = CGdbMrdObjectPointer();
+    }
+    m_gdb = 0;
+    m_identifier = CRouteIdentifier();
+    m_index = 0;
+    m_change.m_flags = 0;
+    m_change.m_offset = 0;
+}

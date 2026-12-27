@@ -23,8 +23,8 @@ struct nvma_dev {
     char pad0[88];
     void *dev;
     char pad5c[140 - 92];
-    int (*upload8)(nvma_subpic *s, unsigned int fourcc, unsigned short x, unsigned short y, unsigned short w, unsigned short h, const char *src, int pitch);
-    int (*upload32)(nvma_subpic *s, unsigned int fourcc, unsigned short x, unsigned short y, unsigned short w, unsigned short h, const char *src, int pitch);
+    void (*upload8)(nvma_subpic *s, unsigned int fourcc, unsigned short x, unsigned short y, unsigned short w, unsigned short h, const char *src, int pitch);
+    void (*upload32)(nvma_subpic *s, unsigned int fourcc, unsigned short x, unsigned short y, unsigned short w, unsigned short h, const char *src, int pitch);
 };
 
 struct nvma_ops {
@@ -65,65 +65,37 @@ int nvma_subpic_fill(nvma_subpic *s, const nvma_rect *rect, int color) __asm__("
 int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourcc, const char *src, int pitch) __asm__("FUN_08149f40");
 int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourcc, const char *src, int pitch)
 {
-    __asm__ ("" : "+r" (fourcc));
-    int ret = 1;
-    nvma_dev *dev = s->dev;
-    nvma_rect r;
+    nvma_dev *dev = s->dev; int ret = 1; nvma_rect r;
     if (rect) {
-        memcpy(&r, rect, 8);
-        if (r.x0 < 0)
-            { r.x0 = 0; }
-        if (r.x1 > s->width)
-            { r.x1 = s->width; }
-        if (r.y0 < 0)
-            { r.y0 = 0; }
-        if (r.y1 > s->height)
-            { r.y1 = s->height; }
-        if (r.x0 >= r.x1 || r.y0 >= r.y1)
-            { return 1; }
-    } else {
-        rect = &r;
-        r.x0 = 0;
-        r.y0 = 0;
-        r.x1 = s->width;
-        r.y1 = s->height;
-    }
+        r = *rect;
+        if (r.x0 < 0) r.x0 = 0;
+        if (r.x1 > s->width) r.x1 = s->width;
+        if (r.y0 < 0) r.y0 = 0;
+        if (r.y1 > s->height) r.y1 = s->height;
+        if (r.x0 >= r.x1 || r.y0 >= r.y1) return 1;
+    } else { rect = &r; r.x0 = 0; r.y0 = 0; r.x1 = s->width; r.y1 = s->height; }
     switch (fourcc) {
     case 0x34344941:
-        src += (r.y0 - rect->y0) * pitch;
-        src += (r.x0 - rect->x0);
-        dev->upload8(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0,
-                     src, pitch);
+        { src += (r.y0 - rect->y0) * pitch; src += (r.x0 - rect->x0);
+        dev->upload8(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, src, pitch); }
         break;
     case 0x41424752:
     case 0x41524742:
-        if (dev->upload32) {
-            src += (r.y0 - rect->y0) * pitch;
-            src += (r.x0 - rect->x0) * 4;
-            dev->upload32(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0,
-                          src, pitch);
-            break;
-        }
-        goto bad;
-    case 0x56555941:
-        {
-            int off = r.y0 * s->pitch + r.x0 * 4;
-            src += (r.y0 - rect->y0) * pitch;
-            src += (r.x0 - rect->x0) * 4;
-            nvma_dev_copy(dev, s->mem.id, s->mem.addr + off, s->pitch, (r.x1 - r.x0) * 4,
-                          r.y1 - r.y0, src, pitch, 1);
-        }
+        if (!dev->upload32) { nvma_error = 0x12d; ret = 0; break; }
+        { src += (r.y0 - rect->y0) * pitch; src += (r.x0 - rect->x0) * 4;
+        dev->upload32(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, src, pitch); }
+        break;
+    case 0x56555941: {
+        int off = r.y0 * s->pitch + r.x0 * 4; src += (r.y0 - rect->y0) * pitch; src += (r.x0 - rect->x0) * 4;
+        nvma_dev_copy(dev, s->mem.id, s->mem.addr + off, s->pitch, (unsigned short)(r.x1 - r.x0) * 4, r.y1 - r.y0, src, pitch, 1); }
         break;
     default:
-    bad:
+    
         nvma_error = 0x12d;
         ret = 0;
-        __asm__ ("" : "+r" (ret));
-        break;
     }
     return ret;
 }
-
 int nvma_subpic_destroy(nvma_subpic *s) __asm__("FUN_0814a200");
 
 struct nvma_color_fmt {

@@ -14,8 +14,11 @@ extern CMutex heapReferenceMutex __asm__("d_09a6c150");
 extern volatile int heapStopped __asm__("d_09a318f0");
 extern volatile int heapUsers __asm__("d_09a318f4");
 extern const CGnTraceContext traceCreate __asm__("d_093df258");
+extern const CGnTraceContext traceAllocate __asm__("d_093df264");
 extern const char s_hasMemory[] __asm__("s_093df118");
 extern const char s_noHeapMemory[] __asm__("s_093df124");
+extern const char s_failed[] __asm__("s_093df178");
+extern const char s_noObjectMemory[] __asm__("s_093df17c");
 
 int CHeapManagement::hasMemory() const
 {
@@ -75,11 +78,70 @@ bool CHeapManagement::finishRecovery()
     return valid;
 }
 
+CHeapObject *CHeapManagement::allocate(unsigned size, int grow)
+{
+    CGnTraceScope trace(&traceAllocate);
+    CHeapLock lock(heapMutex);
+    GN_DEBUG();
+    for (CHeapMemoryHeap *heap = m_heaps; heap; heap = heap->m_next) {
+        CHeapObject *best;
+        int bestTime;
+        int bestInUse;
+        if (heap->find(size, m_order, &best, &bestTime, &bestInUse) && best) {
+            m_isAvailable = 1;
+            return heap->allocate(size, best, this);
+        }
+    }
+    if (grow) {
+        if (m_growSize) {
+            if (m_growSize >= size) {
+                m_heaps = new CHeapMemoryHeap(m_growSize, m_heaps);
+                m_isAvailable = 1;
+                return allocate(size, 0);
+            }
+        } else {
+            int order = m_order;
+            requestMemory();
+            if (m_order > order) {
+                m_isAvailable = 1;
+                return allocate(size, 0);
+            }
+        }
+    }
+    GN_ASSERT(&traceAllocate, GnError, 239, s_failed, (s_noObjectMemory, size));
+    m_isAvailable = 0;
+    return 0;
+}
+
 void CHeapManagement::start()
 {
     CHeapLock lock(heapStartMutex);
     heapStopped = 0;
     heapUsers++;
+}
+
+bool CHeapManagement::stop(int *status)
+{
+    {
+        CHeapLock lock(heapStartMutex);
+        if (heapUsers)
+            heapUsers--;
+    }
+    if (!status)
+        return false;
+    for (;;) {
+        {
+            CHeapLock lock(heapStartMutex);
+            if (heapStopped)
+                return false;
+            if (!heapUsers) {
+                heapMutex.lock();
+                heapStopped = 1;
+                return true;
+            }
+        }
+        delayThread(100);
+    }
 }
 
 void CHeapManagement::dump()

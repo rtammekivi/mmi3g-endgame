@@ -27,7 +27,7 @@ int StarRecNet_SetMaxCands(struct SrecLexicon *lexicon, int count) __asm__("FUN_
 void StarRecTree_Expand(struct SrecLexicon *lexicon, int rule, int flat) __asm__("FUN_081023b4");
 int StarRecTree_Build(struct SrecModels *models, struct SrecLexicon *lexicon,
                       struct SrecFeatures *features) __asm__("FUN_08102fdc");
-void Features_Read(int *to, int *from, struct SrecSample *sample) __asm__("FUN_0810d5ac");
+void Scores_Accumulate(int *to, int *from, struct SrecSample *sample) __asm__("FUN_0810d5ac");
 int Srec_AlignWord(struct SrecPhon *phon, struct SrecSamples *samples, int rule, int first, int last, int *count,
                    int **durations) __asm__("FUN_080cb448");
 
@@ -137,7 +137,7 @@ int Srec_AlignWord(struct SrecPhon *phon, struct SrecSamples *samples, int rule,
         sample.values = sample.f20 = samples->values + frame * size;
         sample.f8 = sample.f24 = samples->f24 + frame * size;
         sample.f12 = 0;
-        Features_Read(values, &phon->features->f44, &sample);
+        Scores_Accumulate(values, &phon->features->f44, &sample);
         for (state = 0; state <= active; state++) {
             score = next[state];
             if (score >= 0x88800)

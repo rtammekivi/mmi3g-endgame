@@ -44,11 +44,14 @@ void a2dp_status_wake(void);
 void wms_media_set(struct wms *h, int media);
 
 int wms_stop(struct wms *h) __asm__("FUN_08089480");
+int wms_cmd_50d(struct wms *h) __asm__("FUN_08089720");
 
 int wms_stop(struct wms *h)
 {
     int media;
 
+    if (h->priv->state == 4)
+        return wms_cmd_50d(h);
     pthread_mutex_lock(&h->priv->mutex);
     if (h->priv->fd == -1) {
         pthread_mutex_unlock(&h->priv->mutex);

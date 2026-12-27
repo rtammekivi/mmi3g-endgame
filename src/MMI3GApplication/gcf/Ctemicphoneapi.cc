@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/gcf */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN12Ctemicscpapi4sendEP9GCFStructP17CtemicscpCallback=0x089eb9f4 */
+/* asmtree-syms: _ZN14CtemicphoneapiC1EPKcS1_S1_=0x09234a94 _ZN12CtemicscpapiC2EPKc=0x089eab48 _ZN9CHBStringC1EPKc=0x08078040 _Znwj=0x0807e738 _ZTV14Ctemicphoneapi=0x099eca0c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN12Ctemicscpapi4sendEP9GCFStructP17CtemicscpCallback=0x089eb9f4 */
 #include "CHBTrace.h"
 #include "Ctemicphoneapi.h"
 
@@ -12,6 +12,9 @@ unsigned StarRec_PAL_strlen(const char *s) __asm__("FUN_0804cc08");
 int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804b60c");
 int StarRec_PAL_sprintf(char *dst, const char *format, ...) __asm__("FUN_0804bf58");
 }
+extern const char sParameterNull[] __asm__("s_099ed128");
+extern const char sNoStrings[] __asm__("s_099ed164");
+extern const char sMost[] __asm__("s_099ed1a8");
 extern const char sGetSSSRegistrationMsgNoMemoryForRegistrationMessages[] __asm__("s_099ecc4c");
 extern const char sGetSSSRegistrationMsgNoMemoryForRegistrationMessagesNormalRegMessage[] __asm__("s_099ecc9c");
 extern const char sMapGCFMessageToApiMessageIsInPhoneApiS[] __asm__("s_099ecd00");
@@ -261,5 +264,22 @@ void Ctemicphoneapi::mapGCFMessageToApi(CtemicscpapiListener *api, const CHBStri
             if (gcf->dest->name && hbStrlen(gcf->dest->name))
                 trace.warning(sMapGCFMessageToApiNotKnowAddressS, gcf->dest->name);
         }
+    }
+}
+
+Ctemicphoneapi::Ctemicphoneapi(const char *threadName, const char *connection, const char *service)
+    : Ctemicscpapi(threadName), m_connection(0), m_service(0), m_mostConnection(0), m_ctrlStrings(0), m_156(0), m_muted(1), m_redialId(0)
+{
+    CHBTrace trace(&tracePhoneApi);
+    if (((connection == 0) | (service == 0)) != 0) {
+        trace.error(sParameterNull);
+    } else {
+        m_connection = new CHBString(connection);
+        m_service = new CHBString(service);
+        m_mostConnection = new CHBString(connection);
+        if (!m_connection || !m_service || !m_mostConnection)
+            trace.error(sNoStrings);
+        else
+            *m_mostConnection += sMost;
     }
 }

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 qsort=0x08049718 _ZN13CGdbConvRouteC1Ei=0x08cc11d4 _ZN20CGdbConvRoutePointerC1EP11CHeapObject=0x08cc4248 */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 qsort=0x08049718 _ZN13CGdbConvRouteC1Ei=0x08cc11d4 _ZN20CGdbConvRoutePointerC1EP11CHeapObject=0x08cc4248 _ZTV13CGdbConvRoute=0x09825024 _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c */
 #include "CGdbConvRoute.h"
 #include "CGdb.h"
 #include "CGnTrace.h"
@@ -205,4 +205,22 @@ void CGdbConvRoute::createIndex()
             m_sorted[index] = 0;
         qsort(m_sorted, m_numberOfLineRefs, sizeof(CGdbLineRef *), compareReferences);
     }
+}
+
+extern const CGnTraceContext traceConstructor __asm__("d_09825fc0");
+extern const char s_sizeCheck[] __asm__("s_09825150");
+extern const char s_memoryTooSmall[] __asm__("s_09825188");
+
+CGdbConvRoute::CGdbConvRoute(int size)
+    : CHeapObject(22, 0), m_vectorSize(size), m_44(0)
+{
+    CGnTraceScope trace(&traceConstructor);
+    char *position = (char *)(this + 1);
+    m_references = (CGdbLineRef *)position;
+    position += size * sizeof(CGdbLineRef);
+    m_sorted = (CGdbLineRef **)position;
+    position += size * sizeof(CGdbLineRef *);
+    if (position > (char *)this + m_size)
+        GN_ASSERT(&traceConstructor, GnError, 51, s_sizeCheck, (s_memoryTooSmall));
+    clear();
 }

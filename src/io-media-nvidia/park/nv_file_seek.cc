@@ -19,41 +19,41 @@ struct NvFile {
 };
 
 int nv_file_buf_reset(NvFileBuf *b) __asm__("FUN_081716c0");
+struct NvFileM : NvFile {
+    int seek(long long off, int whence) __asm__("FUN_081711a0");
+};
 
-int nv_file_seek(NvFile *f, long long off, int whence) __asm__("FUN_081711a0");
-int nv_file_seek(NvFile *f, long long off, int whence)
+int NvFileM::seek(long long off, int whence)
 {
-    if (__builtin_expect(f->fd == -1, 1))
+    if (fd == -1)
         return 0x8000000a;
-    long long old = f->pos;
+    long long old = pos;
     switch (whence) {
     case 0:
-        f->pos = off;
+        pos = off;
         break;
     case 1:
-        f->pos = f->size + off;
+        pos = size + off;
         break;
     default:
-        f->pos = old + off;
+        pos = old + off;
         break;
     }
-    int d = (int)(f->pos - old);
+    int d = pos - old;
     unsigned ad = d < 0 ? -d : d;
-    if (!(__builtin_expect(old > f->pos, 0))) {
-        if (ad < f->b.count) {
-            f->b.count -= ad;
-            f->b.off += ad;
+    if (old <= pos) {
+        if (ad < b.count) {
+            b.count -= ad;
+            b.off += ad;
             return 0;
         }
-    } else {
-        if (f->b.off >= ad) {
-            f->b.off -= ad;
-            f->b.count += ad;
-            return 0;
-        }
+    } else if (b.off >= ad) {
+        b.off -= ad;
+        b.count += ad;
+        return 0;
     }
-    nv_file_buf_reset(&f->b);
-    if (lseek64(f->fd, f->pos, 0) == -1)
+    nv_file_buf_reset(&b);
+    if (lseek64(fd, pos, 0) == -1)
         return 0x8000001d;
     return 0;
 }

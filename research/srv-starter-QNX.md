@@ -57,4 +57,6 @@ the asm-first link (ld 2.16.1, `hashorder split`).
     two COUNT cases there share the tail from the `dcp->count` store on (`mov.l @(16,r5),r1`, `mov.l @(44,r14),r2`
     unrenamed), ours only from the `ctp` load on, because the reload of the spilled `status` for `ret_val` is in `r0`
     in one and `r3` in the other before renaming (the reload registers rotate with every reload ahead in source
-    order). Draft `out/drafts/srv-starter-QNX/io_devctl_starter.c`; the exact-size draft named above was not kept.
+    order). Draft `out/drafts/srv-starter-QNX/io_devctl_starter.c`; the exact-size draft named above was not kept. That draft with the
+    best case order from above and `memset; status = EOK; ret_val; nbytes` in WAIT_INTERFACES has the exact size again, but 678 halfwords
+    differ (mostly renaming); a climb of 10000 case, arm and store orders found nothing closer.

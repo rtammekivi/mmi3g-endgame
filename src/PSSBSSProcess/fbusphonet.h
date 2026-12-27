@@ -11,31 +11,43 @@ struct FbusPhonetEvent {
 };
 
 struct FbusPhonetEntry {
-    unsigned char len;
-    char data[65];
+    char num[65];
+    unsigned char type;
 };
 
 struct FbusPhonet {
     void (*notify)(void *ev, void *ctx);
     int (*write)(const void *data, int len, void *ctx);
     void *ctx;
-    char pad0c[0x10 - 0x0c];
+    int ref;
     int index;
-    int count;
-    char pad18;
+    int last;
+    unsigned char active;
     unsigned char hasText;
-    char pad1a[0x1d - 0x1a];
+    unsigned char hasNumber;
+    unsigned char skip;
+    unsigned char numbers;
     unsigned char state;
     char pad1e[0x20 - 0x1e];
     unsigned int mode;
-    char pad24[0x27 - 0x24];
+    unsigned char seq;
+    unsigned char frame;
+    unsigned char msgType;
     unsigned char phase;
     unsigned char req;
-    unsigned char rxlen;
-    char pad2a[0x1da - 0x2a];
+    unsigned char byteState;
+    unsigned char msgState;
+    int segs;
+    unsigned int need;
+    unsigned int pos;
+    unsigned char numType;
+    int len;
+    int count;
+    unsigned char buf[256];
+    char pad144[0x1da - 0x144];
     char rxtext[0x2dc - 0x1da];
     int rxtextLen;
-    char pad2e0[0x324 - 0x2e0];
+    char number[0x324 - 0x2e0];
     char text[0x428 - 0x324];
     int textLen;
     struct FbusPhonetEntry entry[5];

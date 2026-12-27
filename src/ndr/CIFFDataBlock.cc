@@ -194,6 +194,47 @@ int CIFFDataBlock::CreateForDecoding(void *buf, unsigned long size)
     return 1;
 }
 
+static inline int isValid(CIFFDataBlock *b)
+{
+    if (b->mDecBuf == 0)
+        return 0;
+    return b->mDecValid;
+}
+
+int CIFFDataBlock::Next()
+{
+    mCur = 0;
+    if (mDecBuf == 0)
+        return 0;
+    if (isValid(this) == 0 || mIndex >= mDecHdr->count)
+        return 0;
+    IFFElement *e = (IFFElement *)(mDecBuf + mReadPos);
+    unsigned long a = (unsigned long)e & 1;
+    if (a != 0) {
+        senTrace(senTracer(), 3, "CIFFDataBlock::Next: Alignment correction");
+        e = (IFFElement *)((char *)e - a + 2);
+    }
+    mCur = e;
+    unsigned long rest = mSize - mReadPos;
+    if (e->len + 4u > rest) {
+        mDecValid = 0;
+        return 0;
+    }
+    if (e->len == 0) {
+        senTrace(senTracer(), 4, "CIFFDataBlock::Next Element=%ld(%ld) id=%d len=%d (illegal len)", mIndex,
+                 mDecHdr->count, e->id, e->len);
+        mDecValid = 0;
+        return 0;
+    } else {
+        unsigned short n = 4;
+        if (mCur != 0)
+            n = mCur->len + 4;
+        mReadPos += n;
+        mIndex++;
+        return 1;
+    }
+}
+
 int CIFFDataBlock::Add(unsigned short id, int len, const void *data)
 {
     if (mCodeBuf == 0)

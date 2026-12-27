@@ -1,10 +1,12 @@
 /* asmtree-syms: _ZN12UbxNavSVINFOD1Ev=0x0807fd54 (move it here from UbxMessage.cc) */
 void GpsNormalizer::navSvinfo(const UbxFrame *f)
 {
+    short ok = 1;
+    int q;
     UbxNavSVINFO msg(f->payload, f->len);
     setTime(21, getLong(msg.m_data));
-    m_data.m_satValid = 1;
-    m_data.m_resValid = 1;
+    m_data.m_satValid = ok;
+    m_data.m_resValid = ok;
     m_data.m_x2a = 0;
     m_data.m_resMax = 0;
     m_data.m_resMode = 0;
@@ -25,15 +27,20 @@ void GpsNormalizer::navSvinfo(const UbxFrame *f)
         m_data.m_residual[i] = msg.prRes(i);
         if (m_data.m_x8a[i] > 90 || m_data.m_x8a[i] < 0 || m_data.m_xaa[i] > 359 || m_data.m_xaa[i] < 0)
             m_data.m_used[i] |= 0x80;
-        if (msg.m_data[12 * i + 11] > 0)
+        q = msg.m_data[12 * i + 11];
+        if (q > 0)
             m_data.m_x2a++;
-        if (msg.m_data[12 * i + 11] > 2)
+        q = msg.m_data[12 * i + 11];
+        if (q > 2)
             m_data.m_satQ3++;
-        if (msg.m_data[12 * i + 11] > 3)
+        q = msg.m_data[12 * i + 11];
+        if (q > 3)
             m_data.m_satQ4++;
-        if (msg.m_data[12 * i + 11] > 4)
+        q = msg.m_data[12 * i + 11];
+        if (q > 4)
             m_data.m_satQ5++;
-        if (msg.m_data[12 * i + 11] == 7)
+        q = msg.m_data[12 * i + 11];
+        if (q == 7)
             m_data.m_satQ7++;
         if (m_data.m_used[i] & 1) {
             if (m_data.m_used[i] & 8) {

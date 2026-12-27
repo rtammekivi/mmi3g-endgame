@@ -11,7 +11,6 @@ typedef struct HWGTextElement {
     HWGFont *font;
 } HWGTextElement;
 
-extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky);
 extern int hgFrac(int x) __attribute__((const));
 extern int hgFloor(int x) __attribute__((const));
 extern int hgFloatToInt(int x);
@@ -83,7 +82,7 @@ void HWGTextElement_updateDimensions(HWGTextElement *t)
     float k;
     int i;
 
-    hgFontSetSize(t->font->face, t->font->size);
+    hwgFontSetSize(t->font);
     for (i = 0; i < t->length; i++) {
         g = 0;
         hwgGlyphCacheGet(t->font->cache, t->chars[i], &g);
@@ -93,7 +92,7 @@ void HWGTextElement_updateDimensions(HWGTextElement *t)
             break;
         }
         w += g->glyph.advance;
-        if (i > 0 && hgFontKerning(t->font->face, t->chars[i - 1], t->chars[i], &k, 0))
+        if (i > 0 && hwgFontKerning(t->font, t->chars[i - 1], t->chars[i], &k, 0))
             w += k;
     }
     t->base.width = hwgCeil(w);
@@ -321,7 +320,7 @@ int HWGTextElement_updateDrawList(HWGTextElement *t)
         return 0;
     }
     q = buf;
-    hgFontSetSize(t->font->face, t->font->size);
+    hwgFontSetSize(t->font);
     while (i < t->length) {
         g = 0;
         hwgGlyphCacheGet(t->font->cache, t->chars[i], &g);
@@ -372,7 +371,7 @@ int HWGTextElement_updateDrawList(HWGTextElement *t)
         if (i < t->length) {
             x += g->glyph.advance;
             y += g->glyph.advanceY;
-            if (hgFontKerning(t->font->face, t->chars[i - 1], t->chars[i], &kx, &ky)) {
+            if (hwgFontKerning(t->font, t->chars[i - 1], t->chars[i], &kx, &ky)) {
                 x += kx;
                 y += ky;
             }

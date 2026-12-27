@@ -161,7 +161,6 @@ int NvMpegPsStreamParser:: ParseBuffered()
             unsigned n = size;
             if (n > 128 - cnt)
                 { n = 128 - cnt; }
-                __asm__ ("" : "+r" (n));
             memcpy(local + cnt, buf, n);
             cur = local;
             start = local;
@@ -176,8 +175,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     break;
                 case 0xb9:
                     cnt = 0;
-                    len = 0;
                     x0ec = 1;
+                    len = 0;
                     end = buf;
                     start = buf;
                     cur = buf;
@@ -232,7 +231,6 @@ int NvMpegPsStreamParser:: ParseBuffered()
                         start = buf;
                         end = buf + size;
                         cur = buf + d;
-                        __asm__ ("" : "+r" (cur));
                         cnt = 0;
                     }
                 }
@@ -250,7 +248,6 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     if (rs != (int)0x80000013) {
                         nv_trace_nop(nv_trace_get(), 1, s_bad_resync);
                         cur = start;
-                        __asm__ ("" : "+r" (cur));
                         end = start;
                     }
                     state = 2;
@@ -261,8 +258,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                 unsigned d = cur - start;
                 if (d >= cnt) {
                     d -= cnt;
-                    *(volatile __typeof__(start) *)&start = buf;
-                    *(volatile __typeof__(cnt) *)&cnt = 0;
+                    start = buf;
+                    cnt = 0;
                     end = buf + size;
                     cur = buf + d;
                 } else {
@@ -317,24 +314,22 @@ int NvMpegPsStreamParser:: ParseBuffered()
             { owner->base(&x17c); }
         unsigned char id = state - 8;
         if (!x56) {
+            x128 = 0;
             x12c = NV_TIME_INVALID;
             x17c = 1000;
-            x128 = 0;
         }
         nv_trace_nop(nv_trace_get(), 4, x128 ? s_es_time : s_es, id, x52, end - cur, (unsigned)x56,
                      (long)(Time() / 1000));
         if (end == cur)
             { return 0; }
-        r = Payload(id, cur, end - cur, 0, 0);
-        if (r != (int)0x80000013)
-            { return r; }
+        int r8 = Payload(id, cur, end - cur, 0, 0);
+        if (r8 != (int)0x80000013)
+            { return r8; }
         return 3;
     }
     default:
         nv_trace_nop(nv_trace_get(), 1, s_bad_state);
         state = 1;
-        __asm__ ("" : "+r" (state));
-        __asm__ ("" : "+r" (state));
         goto parse;
     }
 }

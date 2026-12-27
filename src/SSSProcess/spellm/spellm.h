@@ -11,20 +11,76 @@ struct SpellmRules {
 };
 
 struct SpellmBuffers {
-    void *f0;
-    int f4;
-    void *f8;
-    void *f12;
-    int f16;
-    void *f20;
+    unsigned short *rows;
+    int numRows;
+    unsigned short *best;
+    int *symbols;
+    int type;
+    int *parents;
+    unsigned short rowBest[202];
+    int complete;
+};
+
+struct SpellmInflate {
+    const char *next_in;
+    unsigned int avail_in;
+    unsigned int total_in;
+    char *next_out;
+    unsigned int avail_out;
+    unsigned int total_out;
+    char *msg;
+    void *state;
+    void *(*zalloc)(void *opaque, unsigned int num, unsigned int size);
+    void (*zfree)(void *opaque, void *p);
+    void *opaque;
+    int data_type;
+    unsigned int adler;
+    unsigned int reserved;
 };
 
 struct SpellmStream {
-    char r0[1368];
+    int started;
+    int pos;
+    int first;
+    int crc;
+    int savedCrc;
+    int fileCrc;
+    int compressed;
+    const char *paramsIn;
+    const char *paramsEnd;
+    int lang;
+    int numTags;
+    char tag[8];
+    int f52;
+    int f56;
+    int numWords;
+    int maxLength;
+    int numNodes;
+    int maxText;
+    int numParams;
+    int f80;
+    int maxScore;
+    int offsets[8];
+    int packing;
+    int size;
+    int unpackedSize;
+    short lengths[466];
+    int nodes[65];
+    int f1324;
+    int f1328;
+    char base[10];
+    char params[10];
+    const char *read;
+    char *write;
+    int numUnpacked;
+    int numRead;
     int open;
-    char r1372[12];
-    char zstream[56];
+    int node;
+    int word;
+    int nextNode;
+    struct SpellmInflate zstream;
     struct SpellmBuffers buffers;
+    char data[47500];
 };
 
 struct SpellmMatch {
@@ -122,7 +178,7 @@ struct Spellm {
     int numExtraSymbols;
     int biCompressLang;
     struct SpellmStream *stream;
-    char r868[4];
+    int crc;
     int f872;
     int f876;
     int f880;
@@ -131,7 +187,7 @@ struct Spellm {
 void *internStarRec_PAL_malloc(int size);
 void *internStarRec_PAL_realloc(void *p, int size);
 void internStarRec_PAL_free(void *p);
-int inflateEnd(void *stream);
+int inflateEnd(struct SpellmInflate *stream);
 void *Tts_Fill(void *dst, int value, int size) __asm__("FUN_080cd5e4");
 int Tts_ReadInt(const void *p) __asm__("FUN_080cd604");
 void TtsBuffers_FreeUnits(struct Spellm *spellm) __asm__("FUN_080cd39c");

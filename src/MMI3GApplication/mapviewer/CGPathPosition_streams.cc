@@ -69,6 +69,29 @@ CHBInputStream &operator>>(CHBInputStream &stream, CGPathObjectKey &key)
     return stream;
 }
 
+struct CGPathBlockKey : CGPathObjectKey {
+    enum { OffsetMask = 0xffffff, KindMask = 0xff000000 };
+
+    int m_offsetAndKind;
+};
+
+CHBInputStream &operator>>(CHBInputStream &stream, long &value) __asm__("FUN_08062310");
+CHBInputStream &operator>>(CHBInputStream &stream, CGPathBlockKey &key) __asm__("FUN_08d30f1c");
+
+static inline void setOffset(int &offsetAndKind, int offset)
+{
+    offsetAndKind = (offsetAndKind & CGPathBlockKey::KindMask) | (offset & CGPathBlockKey::OffsetMask);
+}
+
+CHBInputStream &operator>>(CHBInputStream &stream, CGPathBlockKey &key)
+{
+    stream >> static_cast<CGPathObjectKey &>(key);
+    long offset;
+    stream >> offset;
+    setOffset(key.m_offsetAndKind, offset);
+    return stream;
+}
+
 class CGPathLocationKey {
 public:
     CGPathLocationKey() : m_type(238)

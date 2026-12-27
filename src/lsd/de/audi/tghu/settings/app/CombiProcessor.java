@@ -107,7 +107,7 @@ public class CombiProcessor implements ChoiceListener, RangeListener, DSICarKomb
         this.setCapabilityState(appSettings.modelPool.timeSourceAvailabelChoice, 1);
         this.setCapabilityState(appSettings.modelPool.settingsTimeTimeFormatAvailableChoice, 1);
         this.setCapabilityState(appSettings.modelPool.settingsTimeDateFormatAvailableChoice, 1);
-        appSettings.modelPool.settingsTimeTimeSourceChoice.setValue(1);
+        appSettings.modelPool.settingsTimeTimeSourceChoice.setValue(CombiProcessor.sourceItem(appSettings.gpsClock.isEnabled() ? CLOCKSOURCE_GPS : CLOCKSOURCE_QUARZ));
         if ((this.carViewOptionCentralUnitMaster & 0x1) == 0x1) {
             appSettings.modelPool.settingsUnitsAvailableChoice.setValue(1);
             appSettings.modelPool.settingsUnitsAvailableChoice.setStatus(0);
@@ -550,6 +550,32 @@ public class CombiProcessor implements ChoiceListener, RangeListener, DSICarKomb
         }
     }
     
+    static boolean isSpeedBelowThreshold() {
+        return CombiProcessor.speedBelowThreshold;
+    }
+    
+    private static int sourceItem(final int n) {
+        return (n + 1) % 3;
+    }
+    
+    void selectClockSource(final int item) {
+        final int n = (item + 2) % 3;
+        final boolean sourceAvailable = this.lastSSettingsCapabilities.getClockSource() == 2;
+        if (n == CLOCKSOURCE_DCF77 && !sourceAvailable) {
+            return;
+        }
+        this.appSettings.gpsClock.setEnabled(n == CLOCKSOURCE_GPS);
+        if (sourceAvailable) {
+            this.setClockSource(n == CLOCKSOURCE_GPS ? CLOCKSOURCE_QUARZ : n);
+        }
+        this.showClockSource(n == CLOCKSOURCE_GPS ? CLOCKSOURCE_QUARZ : this.clockSourceIndex);
+    }
+    
+    private void showClockSource(final int n) {
+        final int shown = (n == -1) ? CLOCKSOURCE_QUARZ : n;
+        this.appSettings.modelPool.settingsTimeTimeSourceChoice.setValue(sourceItem((shown == CLOCKSOURCE_QUARZ && this.appSettings.gpsClock.isEnabled()) ? CLOCKSOURCE_GPS : shown));
+    }
+    
     public void setClockSource(final int n) {
         if (CombiProcessor.DEBUG) {
             System.out.println("###  CombiProcessor.setClockSource: source = " + n);
@@ -641,6 +667,7 @@ public class CombiProcessor implements ChoiceListener, RangeListener, DSICarKomb
             this.appSettings.logSettingsDSITime.log(1000000, 721011);
             return;
         }
+        this.appSettings.gpsClock.reported(sClockTime);
         this.timeCalendar.setTime(((DateMetric)this.sysApp.getClock().getMetric()).getDate());
         this.timeCalendar.set(this.timeCalendar.get(1), this.timeCalendar.get(2), this.timeCalendar.get(5), sClockTime.getHours(), sClockTime.getMinutes(), sClockTime.getSecunds());
         final Date time = this.timeCalendar.getTime();
@@ -685,7 +712,7 @@ public class CombiProcessor implements ChoiceListener, RangeListener, DSICarKomb
             default:
         }
         if (this.clockSourceIndex != -1) {
-            this.appSettings.modelPool.settingsTimeTimeSourceChoice.setValue(this.clockSourceIndex);
+            this.showClockSource(this.clockSourceIndex);
         }
     }
     
@@ -1105,6 +1132,12 @@ public class CombiProcessor implements ChoiceListener, RangeListener, DSICarKomb
         }
     }
     
+    void updateTimeSourceAvailability() {
+        this.appSettings.modelPool.radioClockChoice.setValue(this.lastSSettingsCapabilities.getClockSource() == 0 ? 0 : 1);
+        final int gps = Math.min(this.lastSSettingsCapabilities.getClock(), this.appSettings.gpsClock.isSelectable() ? 2 : 1);
+        this.setCapabilityState(this.appSettings.modelPool.timeSourceAvailabelChoice, Math.max(this.lastSSettingsCapabilities.getClockSource(), gps));
+    }
+    
     private void setCapabilityState(final ChoiceModelApp choiceModelApp, final int n) {
         switch (n) {
             case 2: {
@@ -1159,7 +1192,7 @@ public class CombiProcessor implements ChoiceListener, RangeListener, DSICarKomb
         if (this.clockSourceIndex != 0 || this.lastSSettingsCapabilities.getDate() != 2) {
             this.setCapabilityState(this.appSettings.modelPool.settingsTimeDateAvailableChoice, this.lastSSettingsCapabilities.getDate());
         }
-        this.setCapabilityState(this.appSettings.modelPool.timeSourceAvailabelChoice, this.lastSSettingsCapabilities.getClockSource());
+        this.updateTimeSourceAvailability();
         this.setCapabilityState(this.appSettings.modelPool.settingsTimeTimeFormatAvailableChoice, this.lastSSettingsCapabilities.getClockFormat());
         this.setCapabilityState(this.appSettings.modelPool.settingsTimeDateFormatAvailableChoice, this.lastSSettingsCapabilities.getDateFormat());
         if ((this.carViewOptionClock & 0x1) == 0x1) {

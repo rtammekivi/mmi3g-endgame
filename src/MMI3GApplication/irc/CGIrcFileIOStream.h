@@ -25,7 +25,7 @@ public:
     explicit CGIrcFileContents(const char *path);
     ~CGIrcFileContents();
     int read(void *data, int size) __asm__("FUN_09028f58");
-    bool isValid() const { return m_data != 0; }
+    const char *data() const { return m_data; }
 
 private:
     char *m_data;

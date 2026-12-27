@@ -1,0 +1,69 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 __cxa_begin_catch=0x08045bb8 __cxa_end_catch=0x08045480 */
+__asm__(".set _ZTIi, d_082a9f28");
+
+struct ud_fsfile {
+    ud_fsfile(int a, void *src, unsigned n);
+    ~ud_fsfile();
+    void seek(int a, unsigned long long pos) __asm__("FUN_08182ac0");
+    void skip(unsigned long long n) __asm__("FUN_08182c00");
+    char d[0x44];
+};
+__asm__(".set _ZN9ud_fsfileC1EiPvj, FUN_081828c0");
+__asm__(".set _ZN9ud_fsfileD1Ev, FUN_08182a40");
+
+unsigned ud_u32(ud_fsfile *f) throw(int) __asm__("FUN_08181440");
+unsigned short ud_u16(ud_fsfile *f) throw(int) __asm__("FUN_08181520");
+unsigned char ud_u8(ud_fsfile *f) throw(int) __asm__("FUN_08181600");
+
+struct ud_ext {
+    int x0;
+    int x4;
+    int x8;
+    unsigned len;
+    int x10;
+    unsigned lba;
+    unsigned x18;
+    unsigned off;
+};
+
+struct ud_node {
+    char name[0xfc];
+    ud_ext ext;
+};
+
+struct ud_udf {
+    int open(unsigned len, unsigned lba, ud_node *n) __asm__("FUN_08180a80");
+};
+
+int ud_udf::open(unsigned len, unsigned lba, ud_node *n)
+{
+    try {
+        ud_fsfile f(1, this, 0x800);
+        f.seek(0, (lba + len) << 11);
+        f.skip(27);
+        n->ext.x18 = ud_u8(&f) == 4;
+        f.skip(0xa8);
+        unsigned ea = ud_u32(&f);
+        f.skip(34);
+        unsigned at = ud_u16(&f) & 7;
+        switch (__builtin_expect(at, 3)) {
+        case 0:
+            f.skip(ea + 0xb0);
+            n->ext.x10 = ud_u32(&f);
+            n->ext.len = ud_u32(&f);
+            n->ext.off = 0;
+            break;
+        case 3:
+            n->ext.len = len;
+            n->ext.x10 = ea;
+            n->ext.off = ea + 0xb0;
+            break;
+        default:
+            return 0x80000043;
+        }
+        return 0;
+    } catch (int e) {
+        return e;
+    }
+}

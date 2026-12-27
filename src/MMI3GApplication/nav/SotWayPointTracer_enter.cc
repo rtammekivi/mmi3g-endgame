@@ -12,8 +12,68 @@ extern const char s_trackPoint[] __asm__("s_09926918");
 extern const char s_firstPoint[] __asm__("s_09926b40");
 extern const char s_enteredFast[] __asm__("s_09926b4c");
 extern const char s_entered[] __asm__("s_09926b84");
+extern const char s_flushed[] __asm__("s_09926ac8");
+extern const char s_flushedSlow[] __asm__("s_09926b04");
 
 int tickCount() __asm__("FUN_08e882c4");
+
+void SotWayPointTracer::flushPending()
+{
+    SotWayPointMarker marker(isMarking());
+    int time;
+    int isChanged = 0;
+    int isReduced = 0;
+    if (!m_points.isNearlyFull())
+        return;
+    time = tickCount();
+    SotTimeSpan *removed = &m_removed;
+    removed->clear();
+    if (reorganize(1)) {
+        isChanged = 1;
+        isReduced = 1;
+    } else if (reorganize(2)) {
+        isChanged = 1;
+        isReduced = 1;
+    } else {
+        SotWayPoint *point;
+        m_points.rewind();
+        for (;;) {
+            point = m_points.next();
+            if (!point) {
+                m_points.setPosition(1);
+                sotTrace(&sotDebug, s_noGenerated);
+                break;
+            }
+            if (point->isMarked())
+                continue;
+            if (point->isPinned())
+                continue;
+            break;
+        }
+        int last = m_points.position() - 1;
+        if (last > 0)
+            m_120 = 1;
+        point = m_points.at(last);
+        if (!point) {
+            sotTrace(&sotError, s_nullPointer, 101);
+            return;
+        }
+        marker.markPoint(point, 7);
+        removed->set(point->time(), point->time());
+        m_points.remove(last);
+        isReduced = 1;
+    }
+    if (isReduced)
+        notify(1);
+    if (isChanged)
+        traceInfo();
+    notify(2);
+    time = tickCount() - time;
+    if (!time)
+        sotTrace(&sotDebug, s_flushed);
+    else
+        sotTrace(&sotDebug, s_flushedSlow, time);
+}
 
 void SotWayPointTracer::flushTrack()
 {

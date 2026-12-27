@@ -36,6 +36,8 @@ struct DecoderTts {
     int f108[2];
 };
 
+void *memcpy(void *to, const void *from, unsigned int size);
+void *memset(void *to, int c, unsigned int size);
 void *StarRec_SRC_AddrOfMedFilterParamSet(void);
 int StarRec_PAL_strlen(const char *s);
 int StarRec_PAL_strncmp(const char *a, const char *b, unsigned int n);
@@ -62,17 +64,19 @@ int DecoderTts_Create(struct DecoderTts **out, struct TtsCodecConfig *config) __
 
 extern void *d_0817f9f0;
 extern int d_0817f9ec;
-extern char s_08164a48[];
+extern char s_08164848[], s_08164a48[];
 
 int DecoderTts_Create(struct DecoderTts **out, struct TtsCodecConfig *config)
 {
     struct DecoderTts *codec = 0;
     int ret = 0;
-    char text[512] = "SampleRate";
+    char text[512];
     struct CodecRates *rates;
     int err;
     int n;
 
+    memcpy(text, s_08164848, 11);
+    memset(text + 11, 0, sizeof(text) - 11);
     if (out == 0 || config == 0) {
         ret = 1;
     } else {
@@ -121,8 +125,8 @@ int DecoderTts_Create(struct DecoderTts **out, struct TtsCodecConfig *config)
                                 } else if (STTS_GetOptions(d_0817f9f0, codec->stts, text, sizeof(text)) != 0) {
                                     ret = 10;
                                 } else {
-                                    n = StarRec_PAL_strlen("SampleRate");
-                                    if (StarRec_PAL_strncmp(text, "SampleRate", n) == 0 && text[n] == '=') {
+                                    n = StarRec_PAL_strlen(s_08164848);
+                                    if (StarRec_PAL_strncmp(text, s_08164848, n) == 0 && text[n] == '=') {
                                         n++;
                                         if (strtoi(text + n, StarRec_PAL_strlen(text + n),
                                                    &codec->rates->input) != 1)

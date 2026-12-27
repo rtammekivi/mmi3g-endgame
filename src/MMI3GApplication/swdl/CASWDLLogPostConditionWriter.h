@@ -16,6 +16,7 @@ public:
 
 private:
     void setFailed() __asm__("FUN_08690e60");
+    int isApplicationListed(const CSWString &name) __asm__("FUN_08691568");
     int isListed(const CSWString &name) __asm__("FUN_086915cc");
     int result(const CSWFileInfo &file) __asm__("FUN_08690e9c");
     bool writeFile(CSWFileWriter *writer, const CSWFileInfo &file) __asm__("FUN_08690f74");

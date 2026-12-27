@@ -202,6 +202,14 @@ public class ScreenWidget extends AbstractWidget implements Screen, TimerListene
         return this.views;
     }
     
+    public int getContextColor() {
+        if (this.paints == null) {
+            return -1;
+        }
+        final int n = (this.colorScheme << 2) + 1;
+        return this.paints[(n < this.paints.length) ? n : 1].getColor();
+    }
+    
     public void connected(boolean z) {
         try {
             screenLogChannel.log(10000000, "ScreenWidget#connected is called, screen id: %2 reinit: %1", z, this.id);

@@ -73,6 +73,7 @@ extern int fileIndex __asm__("d_09a5c0dc");
 extern const char *routeNames[255] __asm__("d_09d325f8");
 extern char fileNames[20][32] __asm__("d_09d329f4");
 extern char routeName[40] __asm__("d_09d32c74");
+extern int fileAmount __asm__("d_09d32c9c");
 extern char *cdmTarget __asm__("d_09d32ca0");
 
 extern const char s_search[] __asm__("s_09919954");
@@ -103,6 +104,10 @@ extern const char s_noTwids[] __asm__("s_09919d44");
 extern const char s_noTwid[] __asm__("s_09919d60");
 extern const char s_routeReady[] __asm__("s_09919d7c");
 extern const char s_rot[] __asm__("s_09919b20");
+extern const char s_noInfo[] __asm__("s_09919b04");
+extern const char s_rop[] __asm__("s_09919c54");
+extern const char s_noColorLists[] __asm__("s_09919c5c");
+extern const char s_noColorList[] __asm__("s_09919c88");
 extern const SMostDetailPage detailPage __asm__("s_09919c28");
 extern const char s_rod[] __asm__("s_09919d8c");
 extern const char s_noFileInfo[] __asm__("s_09919db0");
@@ -130,7 +135,13 @@ int showDetail(SMostOwner *owner, const SMostDetailPage *page) __asm__("FUN_0938
 int sendRouteEvent(SMostOwner *owner, int page, const char *event, const short *areas, int amount, const SMostRouteFilter *filter,
     const SMostRouteFilter *result) __asm__("FUN_08ef9ac8");
 int loadNextFile(SMostOwner *owner, int page, int state) __asm__("FUN_08ef6720");
-int sendRouteDetail(SMostOwner *owner, int page, int state, SMostEvent *event) __asm__("FUN_08ef6a98");
+int sendRouteDetail(SMostOwner *owner, int page, int state, int isFirst) __asm__("FUN_08ef6a98");
+void clearRouteNames(void) __asm__("FUN_08ef66f0");
+int addRouteFile(int index, const char *name) __asm__("FUN_08ef6694");
+int findRouteFiles(const char *data, int size, const char *name, int (*add)(int index, const char *name)) __asm__("FUN_0938e418");
+void *mostColorLists(void) __asm__("FUN_08ef63f8");
+int mostColorListSize(void) __asm__("FUN_08ef6418");
+int readColorLists(const char *data, int size, void *lists, int listSize) __asm__("FUN_0938e634");
 
 const char *mostFindFile(const char *name, int isFirst) __asm__("FUN_08ef6308");
 void mostClearRoute(void) __asm__("FUN_08ef6480");
@@ -234,6 +245,27 @@ int mostLoadFile(SMostOwner *owner, int page, const char *file, int state, int i
     return 0;
 }
 
+static inline int isLaterFile(int isFirst)
+{
+    if (isFirst)
+        return 0;
+    else
+        return 1;
+}
+
+int loadNextFile(SMostOwner *owner, int page, int state)
+{
+    clearRouteNames();
+    for (int i = 0; i < 20; i++)
+        fileNames[i][0] = 0;
+    fileAmount = 0;
+    if (findRouteFiles(cdmBuffer, cdmUsed, routeName, addRouteFile)) {
+        navTrace(&mostNotice, s_noInfo, routeName);
+        return -3;
+    }
+    return mostLoadFile(owner, page, mostFindFile(s_rot, 1), state, isLaterFile(1));
+}
+
 int mostAddRouteName(int page, unsigned link)
 {
     unsigned segment = page << 16 | (link & 0x7ffe);
@@ -299,6 +331,27 @@ int mostSendRoutePosition(SMostOwner *owner, int page, SMostEvent *event)
     context->m_9276 = -1;
     mostSendResult(owner);
     }
+    return 0;
+}
+
+int sendRouteDetail(SMostOwner *owner, int page, int state, int isFirst)
+{
+    SMostDetailPage detail = detailPage;
+    if (!mostLoadFile(owner, page, mostFindFile(s_rop, isFirst), state, isLaterFile(isFirst)))
+        return 0;
+    if (!isFirst) {
+        void *lists = mostColorLists();
+        if (!lists) {
+            navTrace(&mostNotice, s_noColorLists);
+            return -3;
+        }
+        if (readColorLists(cdmBuffer, cdmUsed, lists, mostColorListSize())) {
+            navTrace(&mostNotice, s_noColorList);
+            return -3;
+        }
+    }
+    detail.m_color = route.m_color;
+    showDetail(owner, &detail);
     return 0;
 }
 

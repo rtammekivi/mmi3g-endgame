@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/libgcc34.sh"
 . "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/usr/bin/vdev-logvolmgr
 ifs=$root/firmware/${FW_TREE}ifs-root_41
@@ -54,6 +55,12 @@ cc=("$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore "$
 lvmflags=(-O3 -fno-regmove -fomit-frame-pointer)
 while read -r kind file flags; do
     case $kind in ''|'#'*) continue ;; esac
+    case $file in libgcc34:*)
+        name=c_${kind}_${file#libgcc34:}
+        libgcc34 "${file#libgcc34:}" "c/$name" sh4
+        echo "$name c/$name.o $kind $flags" >> cplace.txt
+        continue ;;
+    esac
     base=$(basename "${file%.*}")
     [ -n "$flags" ] || flags="${lvmflags[*]}"
     "${cc[@]}" $flags -ffunction-sections -S -o "cs/$base.s" "$root/$file"
@@ -73,8 +80,8 @@ done < "$cobjects"
 if [ -s cplace.txt ]; then
     sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk '{print $3}' > real.txt
     python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
-    while read -r name obj rest; do
-        grep '^object ' "c/$name.place" >> cobjects.txt
+    while read -r name obj at rest; do
+        awk -v at="$at" '$1=="object" {print $0 (/ \.text / ? "" : " .text " at " " at)}' "c/$name.place" >> cobjects.txt
         awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
         echo "$name $obj" >> members.txt
         awk '$1=="extern" {print $2, $3}' "c/$name.place" >> extern.txt

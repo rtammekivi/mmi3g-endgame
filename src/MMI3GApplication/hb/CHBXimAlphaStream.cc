@@ -84,6 +84,37 @@ unsigned CHBXimNibbleAlphaStream::fill(unsigned *out, unsigned count, unsigned o
     return count;
 }
 
+unsigned CHBXimNibbleAlphaStream::unpack(unsigned *out, unsigned count, unsigned opaque, unsigned bytes, const unsigned char *data)
+{
+    if (isBoth(data != 0, out != 0)) {
+        unsigned *table = nibbleAlpha;
+        unsigned high;
+        while (isBoth(count > 1, bytes != 0)) {
+            unsigned packed = *data;
+            high = table[(packed >> 4) & 15];
+            if (!high)
+                high = opaque;
+            unsigned low = table[packed & 15];
+            data++;
+            if (!low)
+                low = opaque;
+            *out++ = high;
+            *out++ = low;
+            count -= 2;
+            bytes--;
+        }
+        if (isBoth(bytes != 0, count != 0)) {
+            high = table[(*data >> 4) & 15];
+            if (!high)
+                high = opaque;
+            *out = high;
+            m_pending = table[*data & 15];
+            count--;
+        }
+    }
+    return count;
+}
+
 void CHBXimNibbleAlphaStream::read(unsigned *out, unsigned count, unsigned opaque)
 {
     if (out) {

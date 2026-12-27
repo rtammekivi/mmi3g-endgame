@@ -196,6 +196,45 @@ void CHBStringIterator::advance(const CHBStringIterator &from, int n)
     }
 }
 
+static inline int isWithinRange(const char *p, const char *next, const char *end)
+{
+    int nonNull = *p != 0;
+    int within = next <= end;
+    return nonNull & within;
+}
+
+int CHBStringIterator::operator-(const CHBStringIterator &it) const
+{
+    int step = 1;
+    const char *p = it.m_p;
+    const char *end = m_p;
+    if (p > end) {
+        const char *tmp = p;
+        p = end;
+        end = tmp;
+        step = -1;
+    }
+    int count = 0;
+    const char *next = p;
+    unsigned char len = hbUtf8Length[(unsigned char)*p];
+    if (len <= 6)
+        next += len;
+    else
+        next = end + 1;
+    while (isWithinRange(p, next, end)) {
+        p = next;
+        count += step;
+        unsigned char stepLen = hbUtf8Length[(unsigned char)*next];
+        const char *after;
+        if (stepLen <= 6)
+            after = next + stepLen;
+        else
+            after = end + 1;
+        next = after;
+    }
+    return count;
+}
+
 int CHBString::at(int i) const
 {
     CHBStringIterator it = begin();

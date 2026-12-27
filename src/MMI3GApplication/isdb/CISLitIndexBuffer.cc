@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 strlen=0x0804cc08 strncpy=0x0804b1ac qsort=0x08049718 _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -fno-builtin-strlen -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
+/* asmtree-syms: memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 strlen=0x0804cc08 strncpy=0x0804b1ac qsort=0x08049718 strcmp=0x0804bcd4 strncmp=0x0804b0cc strchr=0x0804ce00 sscanf=0x0804b4d8 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN14CISLitLocationC1Ev=0x0822c3c6 */
 #include "CISLitDecodeTree.h"
 
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
@@ -19,6 +19,23 @@ extern const char s_keyPattern[] __asm__("s_09827b58");
 
 static inline int isMissing(const void *data) { return data == 0; }
 static inline int isPresent(const void *data) { return data != 0; }
+
+int CISLitIndexBuffer::initialise(int size)
+{
+    int none = 0;
+    m_keySize = none;
+    m_valueSize = none;
+    m_type = none;
+    if (m_keys && m_keyAmount >= size)
+        return 1;
+    delete[] m_keys;
+    m_keyAmount = none;
+    if ((m_keys = new CISLitIndexEntry[size])) {
+        m_keyAmount = size;
+        return 1;
+    }
+    return 0;
+}
 
 const char *CISLitIndexBuffer::addText(const char *text)
 {
@@ -143,5 +160,30 @@ const char *CISLitIndexBuffer::getText(int index, int size, char *text) const
         }
     }
     return source;
+}
+
+int CISLitIndexBuffer::find(const char *text, int *first, int *second) const
+{
+    char buffer[200];
+    if (!text)
+        return 0;
+    if (m_type && m_keys) {
+        for (int i = 0; i < m_keySize; i++) {
+            unsigned len = strlen(m_keys[i].m_text);
+            if (strncmp(m_keys[i].m_text, text, len) == 0) {
+                if (strcmp(text, getText(i, sizeof(buffer), buffer)) == 0) {
+                    if (m_keys[i].m_key.m_first || m_keys[i].m_key.m_second) {
+                        *first = m_keys[i].m_key.m_first;
+                        *second = m_keys[i].m_key.m_second;
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    const char *tab = strchr(text, 9);
+    if (tab && sscanf(tab, s_keyPattern, first, second) == 2)
+        return 1;
+    return 0;
 }
 

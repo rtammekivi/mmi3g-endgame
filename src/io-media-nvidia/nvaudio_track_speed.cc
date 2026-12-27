@@ -100,7 +100,7 @@ struct nv_track {
     void *owner;
     char pad[12 - 4];
     void *mm;
-    char pad0[20 - 16];
+    void *filter;
     char ptm_mutex[8];
     char file_mutex[8];
     char pad1[80 - 36];
@@ -139,6 +139,8 @@ int nv_unlock(void *m, const char *name) __asm__("FUN_08062830");
 int nv_failed(int r) __asm__("FUN_0804f7ec");
 int nv_set_speed(void *x, int speed) __asm__("FUN_08058908");
 int nv_track_open(struct nv_track *t, int x) __asm__("FUN_08059164");
+int wms_cmd_510(void *filter) __asm__("FUN_080895a0");
+int wms_cmd_511(void *filter) __asm__("FUN_08089660");
 const char *nv_error_string(int hr) __asm__("FUN_080bbbc0");
 int nv_map_error(struct nv_track *t, int err) __asm__("FUN_08054744");
 void nv_emit(void *owner, int what, void *data, int len) __asm__("FUN_0807b580");
@@ -162,7 +164,12 @@ int nv_track_set_speed(struct nv_track *t, int speed, int apply)
         st = (t->pos.speed != 0 && speed == 1000) ? t->pos.len * 90 + 1 : 0;
         nv_unlock(t->file_mutex, msg_file_mutex);
         if (t->mm) {
-            nv_set_speed(t->mm, speed);
+            if (speed < 0)
+                wms_cmd_511(t->filter);
+            else if (speed > 1000)
+                wms_cmd_510(t->filter);
+            else
+                nv_set_speed(t->mm, speed);
             TRACE(0, fmt_s, msg_speed_apply);
             if (apply && t->graph->audio == 0)
                 ret = nv_track_open(t, 0);

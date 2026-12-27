@@ -155,6 +155,15 @@ private:
     CMostSource m_item1;
 };
 
+class CMostTelephoneFunction252 : public CMostTextProperty {
+public:
+    CMostTelephoneFunction252();
+    virtual void p0();
+
+private:
+    CHBParaString m_item1;
+};
+
 class CMostTelephoneFunction255 : public CMostPropertyCtl {
 public:
     CMostTelephoneFunction255();
@@ -251,6 +260,15 @@ public:
     CMostTelephoneFunction428();
     virtual void p0();
     virtual void c0();
+
+private:
+    CHBParaString m_item1;
+};
+
+class CMostTelephoneFunction441 : public CMostTextProperty {
+public:
+    CMostTelephoneFunction441();
+    virtual void p0();
 
 private:
     CHBParaString m_item1;

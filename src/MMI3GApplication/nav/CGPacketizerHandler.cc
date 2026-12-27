@@ -3,8 +3,17 @@
 #include "CGPacketizerHandler.h"
 
 extern const CHBTraceInfo traceEvent __asm__("d_09d0fea8");
+extern const CHBTraceInfo traceActions __asm__("d_09d0feb4");
 extern const CHBTraceInfo traceLogDevMessage __asm__("d_09d0fe90");
 extern const CHBTraceInfo traceExternalMessage __asm__("d_09d0fe9c");
+extern const char s_targetFound[] __asm__("s_0985699c");
+extern const char s_connectionRequested[] __asm__("s_098569ec");
+extern const char s_connectFailed[] __asm__("s_09856a6c");
+extern const char s_targetMissing[] __asm__("s_09856ac0");
+extern const char s_preConnected[] __asm__("s_09856b28");
+extern const char s_flushed[] __asm__("s_09856b60");
+extern const char s_denied[] __asm__("s_09856bcc");
+extern const char s_busy[] __asm__("s_09856c38");
 extern const char s_connectionLost[] __asm__("s_09856c80");
 extern const char s_connectionReestablished[] __asm__("s_09856cf4");
 extern const char s_createConnection[] __asm__("s_09856d4c");
@@ -44,6 +53,62 @@ int CGPacketizerConnectionList::find(const CGPacketizerConnection &connection) c
             ;
     }
     return i;
+}
+
+void CGPacketizerHandler::checkForPacketizerActions(int index, const CHBMostOutMessage *message)
+{
+    CHBTrace trace(&traceActions);
+    if (index != -1) {
+        CGPacketizerConnection &connection = m_connections[index];
+        switch (connection.state()) {
+        case CGPacketizerConnection::STATE_DISCONNECTED: {
+            int service = m_registry->find(CHBMOSTServiceAddress(0, connection.fblockKey(), connection.deviceId(), 1));
+            if (service != -1) {
+                connection.setDevID(m_registry->at(service).deviceId());
+                trace.info(s_targetFound);
+                if (m_netService->connectPacketizer(connection.deviceId(), connection.fblockId(),
+                                                    connection.instanceId(), connection.functionId(),
+                                                    connection.opType()) == 1) {
+                    trace.info(s_connectionRequested);
+                    connection.setState(CGPacketizerConnection::STATE_CONNECTION_REQUESTED);
+                } else {
+                    trace.error(s_connectFailed);
+                }
+            } else {
+                trace.info(s_targetMissing);
+            }
+            break;
+        }
+        case CGPacketizerConnection::STATE_PRE_CONNECTED: {
+            trace.info(s_preConnected);
+            int isSent = 1;
+            m_busyCount = 0;
+            while (connection.pendingMessages().count() > 0) {
+                isSent = 1;
+                CHBMostOutMessage *pending = connection.pendingMessages()[0];
+                if (pending) {
+                    isSent = m_netService->transmit(*pending);
+                    if (isSent != 1)
+                        break;
+                }
+                connection.blockFirstMessage();
+            }
+            if (isSent == 1) {
+                trace.info(s_flushed);
+                connection.setState(CGPacketizerConnection::STATE_CONNECTED);
+            } else {
+                trace.info(s_denied);
+                connection.setState(CGPacketizerConnection::STATE_CONNECTION_BUSY);
+            }
+            break;
+        }
+        case CGPacketizerConnection::STATE_CONNECTION_BUSY:
+            m_busyCount++;
+            if (m_busyCount % 100 == 0)
+                trace.warning(s_busy, m_busyCount);
+            break;
+        }
+    }
 }
 
 void CGPacketizerHandler::processEvent(const CHBServiceStatusEvent &event)

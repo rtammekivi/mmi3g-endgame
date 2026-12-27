@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: memcpy=0x08049910 _ZdaPv=0x0807e79c _ZN14CGMapLineRangeC1ERKS_=0x092789bc _ZN14CGMapLineFlagsC1ERKS_=0x092788f0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN21CGBrunnelRouteSegmentD1Ev=0x092da104 _ZN7CHBListI15SGBrunnelCornerED1Ev=0x092da0dc _ZN7CHBListI15SGBrunnelVertexED1Ev=0x092a0054 _ZN19CGBrunnelVertexListD1Ev=0x092a0054 _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 glVertexPointer=0x0804b5b8 glTexCoordPointer=0x08048c44 glColorPointer=0x0804c8c0 glDrawArrays=0x08049e50 */
+/* asmtree-syms: memcpy=0x08049910 __movstrSI12_i4=0x0804d180 _ZdaPv=0x0807e79c _ZN15SGBrunnelBoundsC1Ev=0x080cd118 _ZN14CGMapLineRangeC1ERKS_=0x092789bc _ZN14CGMapLineFlagsC1ERKS_=0x092788f0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN21CGBrunnelRouteSegmentC1Eiyii15SGBrunnelOffseth14SGBrunnelStripPK13CGGRLineStyle=0x092dc1d8 _ZN21CGBrunnelRouteSegmentD1Ev=0x092da104 _ZN7CHBListI15SGBrunnelCornerEC1Ev=0x092da044 _ZN7CHBListI15SGBrunnelCornerED1Ev=0x092da0dc _ZN7CHBListI15SGBrunnelVertexEC2ERKS1_=0x092a647c _ZN7CHBListI15SGBrunnelVertexED1Ev=0x092a0054 _ZN19CGBrunnelVertexListD1Ev=0x092a0054 _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 glVertexPointer=0x0804b5b8 glTexCoordPointer=0x08048c44 glColorPointer=0x0804c8c0 glDrawArrays=0x08049e50 */
 #include "CHBTrace.h"
 #include "CG3DBrunnelMgr.h"
 #include "CGVertexBufferManager.h"
@@ -27,7 +27,9 @@ void glDrawArrays(int mode, int first, int count);
 }
 
 template <> CHBList<CShortPoint>::CHBList(const CHBList<CShortPoint> &other);
+template <> CHBList<SGBrunnelCorner>::CHBList();
 template <> CHBList<SGBrunnelCorner>::~CHBList();
+template <> CHBList<SGBrunnelVertex>::CHBList(const CHBList<SGBrunnelVertex> &other);
 template <> CHBList<SGBrunnelVertex>::~CHBList();
 template <> SGBrunnelCorner &CHBList<SGBrunnelCorner>::operator[](int index) __asm__("FUN_092daa10");
 
@@ -90,6 +92,25 @@ inline CGBrunnelBuffer::~CGBrunnelBuffer()
 {
     if (m_buffer)
         m_manager->free(m_buffer);
+}
+
+CGBrunnelRouteSegment::CGBrunnelRouteSegment(const int level, const unsigned long long tile, const int element, int options, SGBrunnelOffset offset,
+    unsigned char width, SGBrunnelStrip strip, const CGGRLineStyle *style)
+    : m_useCount(1), m_strip(strip), m_options(options), m_offset(offset), m_412(width), m_isRoute(0), m_hasBeenPassed(0),
+      m_isChanged(1), m_routeStyle(0), m_style(0), m_436(1.0f), m_isNew(1)
+{
+    m_buffer.m_textures = (void *)style;
+    m_buffer.m_buffer = 0;
+    m_buffer.m_manager = 0;
+    m_buffer.m_isChanged = 1;
+    m_key.m_level = level;
+    m_key.m_tile = tile;
+    m_key.m_element = element;
+    m_start = strip.m_left[0];
+    m_end = strip.m_left[strip.m_left.count() - 1];
+    for (int i = 0; i < strip.m_left.count(); i++)
+        m_bounds.extend(SGBrunnelPoint2(strip.m_left[i].m_x, strip.m_left[i].m_y));
+    createCorners();
 }
 
 CGBrunnelRouteSegment::~CGBrunnelRouteSegment()

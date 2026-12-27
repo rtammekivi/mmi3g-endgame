@@ -3,7 +3,7 @@
 extern "C" int fprintf(void *f, const char *fmt, ...);
 extern "C" unsigned int fwrite(const void *p, unsigned int sz, unsigned int n, void *f);
 extern "C" int msync(void *p, unsigned int len, int flags);
-extern "C" int *__get_errno_ptr(void);
+extern "C" int *__get_errno_ptr(void) __attribute__((const));
 extern "C" char _Stderr[];
 extern const char s_mmap_failed[] __asm__("s_082b5018");
 extern const char s_mmap_hint[] __asm__("s_082b5058");
@@ -33,7 +33,7 @@ struct nv_clidev {
 extern nv_clidev *nv_clidevs __asm__("d_08382248");
 
 nv_map *nv_clidev_find_map(nv_clidev *c, unsigned int a, unsigned int n) __asm__("FUN_0815c040");
-void *nv_mmap(int fd, int region, unsigned long long off, unsigned int len, int x, int flags, int id) __asm__("FUN_0815cac0");
+void *nv_mmap(int fd, int region, unsigned long long off, unsigned int len, int x, int flags, int id) __asm__("FUN_0815cac0") __attribute__((pure));
 nv_map *nv_map_add(nv_clidev *c, nv_map **l, int region, void *p, unsigned int len, int u, int h, int id) __asm__("FUN_0815ca00");
 
 nv_map *nv_map_region(nv_clidev *c, nv_map **list, int region, unsigned int len, unsigned long long off, int flags,
@@ -41,21 +41,21 @@ nv_map *nv_map_region(nv_clidev *c, nv_map **list, int region, unsigned int len,
 nv_map *nv_map_region(nv_clidev *c, nv_map **list, int region, unsigned int len, unsigned long long off, int flags,
                       int handle, int id)
 {
-    unsigned long long base = off & ~0xfffULL;
-    unsigned int size = (len + (unsigned int)(off - base) + 0xfff) & ~0xfff;
-    void *p = nv_mmap(c->fd, region, base, size, 0, flags, id);
-    __asm__ volatile ("" : : "r" (base));
-    register __typeof__(1) k_1 __asm__("r14") = 1;
-    if (!(p == (void *)-k_1)) {
-    if (handle && (c->flags & 2))
-        msync(p, size, 4);
-    return nv_map_add(c, list, region, p, size, 0, handle, id);
-
-} 
-        fprintf(_Stderr, s_mmap_failed, base, size >> 10, region);
-        int e = *__get_errno_ptr();
-        if (e == 11 || e == 12)
-            fwrite(s_mmap_hint, 1, 413, _Stderr);
-        return 0;
-    
+    unsigned long long base = off;
+    base &= ~0xfffULL;
+    len += off - base;
+    len = (len + 0xfff) & ~0xfff;
+    void *p = nv_mmap(c->fd, region, base, len, 0, flags, id);
+    if (p != (void *)-1) {
+        if (handle && (c->flags & 2))
+            msync(p, len, 4);
+        return nv_map_add(c, list, region, p, len, 0, handle, id);
+    }
+    fprintf(_Stderr, s_mmap_failed, base, len >> 10, region);
+    int e = *__get_errno_ptr();
+    if (e == 11)
+        fwrite(s_mmap_hint, 1, 413, _Stderr);
+    else if (e == 12)
+        fwrite(s_mmap_hint, 1, 413, _Stderr);
+    return 0;
 }

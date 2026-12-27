@@ -21,6 +21,7 @@ public:
     virtual void w3();
     virtual void w4();
     virtual int write(const void *data, int size);
+    bool writeAll(const void *data, int size) { return write(data, size) == size; }
 };
 
 class CMoipSocketStream : public CMoipSocketInput, public CMoipSocketOutput {
@@ -93,13 +94,22 @@ struct CMoipHeader {
     unsigned char subtype;
 };
 
-struct CMoipDeviceIdPacket : public CMoipHeader {
+struct CMoipDeviceIdPacket {
+    void setLength(int length)
+    {
+        lengthLow = length;
+        lengthHigh = length >> 8;
+    }
     void setDeviceId(unsigned short id)
     {
         deviceLow = id;
         deviceHigh = id >> 8;
     }
 
+    unsigned char lengthHigh;
+    unsigned char lengthLow;
+    unsigned char type;
+    unsigned char subtype;
     unsigned char deviceHigh;
     unsigned char deviceLow;
 };
@@ -124,9 +134,14 @@ struct CMoipChannelErrorPacket : public CMoipHeader {
     unsigned char errorLow;
 };
 
-struct CMoipMostPacket : public CMoipHeader {
+struct CMoipMostPacket {
     enum { HEADER_SIZE = 12 };
 
+    void setLength(int length)
+    {
+        lengthLow = length;
+        lengthHigh = length >> 8;
+    }
     void setDeviceId(unsigned short id)
     {
         deviceLow = id;
@@ -138,6 +153,10 @@ struct CMoipMostPacket : public CMoipHeader {
         functionHigh = id >> 8;
     }
 
+    unsigned char lengthHigh;
+    unsigned char lengthLow;
+    unsigned char type;
+    unsigned char subtype;
     unsigned char deviceHigh;
     unsigned char deviceLow;
     unsigned char fblockId;

@@ -229,7 +229,7 @@ public:
     virtual void vf10();
     virtual void vf14();
     virtual int configuration();
-    virtual void resetAllocation();
+    virtual void resetAllocation(CHBMOSTInformation *information);
     virtual int scanTimeout();
     virtual void vf24();
     virtual void vf28();
@@ -327,6 +327,11 @@ public:
     CHBMOSTSyncStub &sync() { return m_sync; }
     CHBMOSTNetBlockStub &netBlock() { return m_netBlock; }
     void selectSyncToken(int token) { m_sync.selectToken(token); }
+    void responseInitResource(const CHBString &handle, const CHBString &connection, const int &result,
+                              const CHBMessageStream &channels, const CHBMessageStream &details)
+    {
+        (&m_sync)->responseInitResource(handle, connection, result, channels, details);
+    }
     void setFallbackMode(int isFallback) __asm__("FUN_08dd4ca8");
     CHBMOSTTransceiver *transceiver() const { return m_transceiver; }
     CHBMOSTMsgDispatcher *dispatcher() { return &m_dispatcher; }

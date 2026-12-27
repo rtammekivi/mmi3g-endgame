@@ -17,7 +17,10 @@ struct sppch_evt {
     char pad11[3];
     union {
         int i;
-        unsigned short w[2];
+        struct {
+            unsigned short id;
+            unsigned short ver;
+        } proto;
         unsigned char b;
     } f14;
     unsigned short f18;

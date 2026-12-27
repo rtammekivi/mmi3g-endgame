@@ -74,8 +74,8 @@ int getLinkDistance(void *search, int *way, int kind) __asm__("FUN_0938b81c");
 int isMatching(void *filter, const int *way) __asm__("FUN_08211c60");
 
 void mostInitCandidate(SMostCandidate *candidate) __asm__("FUN_08ef285c");
-int mostFirstLink(SMostAreaSearch *search, int *link) __asm__("FUN_08ef293c");
-int mostNextLink(SMostAreaSearch *search, int *link) __asm__("FUN_08ef297c");
+int mostFirstLink(SMostAreaSearch *const search, int *link) __asm__("FUN_08ef293c");
+int mostNextLink(SMostAreaSearch *const search, int *link) __asm__("FUN_08ef297c");
 void mostSetPosition(SMostPositionHolder *holder, const STmcPosition *position) __asm__("FUN_08ef29bc");
 void mostInitSearchState(SMostSearchState *state) __asm__("FUN_08ef29e8");
 void mostSearchPoint(int first, int second, int third, int level, int limit) __asm__("FUN_08ef3864");
@@ -96,6 +96,26 @@ void mostInitCandidate(SMostCandidate *candidate)
     candidate->m_first = tmcNoPosition;
     candidate->m_second = tmcNoPosition;
     candidate->m_52 = 0;
+}
+
+int mostFirstLink(SMostAreaSearch *const search, int *link)
+{
+    if (findFirstLink(search->m_4, search->m_72, search->m_kind)) {
+        *link = 0;
+        return 0;
+    }
+    *link = search->m_link;
+    return 1;
+}
+
+int mostNextLink(SMostAreaSearch *const search, int *link)
+{
+    if (findNextLink(search->m_4, search->m_72)) {
+        *link = 0;
+        return 0;
+    }
+    *link = search->m_link;
+    return 1;
 }
 
 void mostSetPosition(SMostPositionHolder *holder, const STmcPosition *position)

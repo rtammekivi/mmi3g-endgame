@@ -539,24 +539,35 @@ private:
     unsigned char m_default;
 };
 
-class CGNavDevRTSM {
+class CGNavDevMachine {
 public:
-    CGNavDevRTSM(const CHBString &name, CGNavDevApplication *application);
+    CGNavDevMachine(const CHBString &name, CGNavDevApplication *application);
     virtual void v0();
     virtual void v4();
     virtual void onStatus(const CGNavDevEvent &event);
-    virtual void onError(const CGNavDevEvent &event) __asm__("FUN_08d6ccd8");
+    virtual void onError(const CGNavDevEvent &event);
     virtual CHBString name() const;
     virtual CHBString stateText() const;
     virtual int state() const;
     virtual void v28();
-    virtual ~CGNavDevRTSM();
+    virtual ~CGNavDevMachine();
     virtual void v40();
     virtual void init();
     virtual void v48();
     virtual void v52();
     virtual void v56();
     virtual void setState(short state);
+
+private:
+    int m_4[4];
+};
+
+class CGNavDevRTSM : public CGNavDevMachine {
+public:
+    CGNavDevRTSM(const CHBString &name, CGNavDevApplication *application);
+    virtual void onStatus(const CGNavDevEvent &event);
+    virtual void onError(const CGNavDevEvent &event) __asm__("FUN_08d6ccd8");
+    virtual ~CGNavDevRTSM();
     virtual void v64();
     virtual void v68();
     virtual void getSpecialSegments();
@@ -599,7 +610,6 @@ public:
                                const int &maximumDistance, const int &kind, const int &handle) __asm__("FUN_08d6cef8");
 
 protected:
-    int m_4[4];
     CGRouteTreeNode m_root;
     int m_416;
     int m_isOperable;

@@ -23,6 +23,25 @@ static inline int isMissing(const void *data) { return data == 0; }
 
 static inline int isGreater(int first, int second) { return first > second; }
 
+inline int CISLitBuffer::allocate(int size)
+{
+    if (m_data && m_size >= size)
+        return 1;
+    delete[] m_data;
+    m_size = 0;
+    m_data = new CISLitNumberEntry[size];
+    if (!m_data)
+        return 0;
+    m_size = size;
+    return 1;
+}
+
+int CISLitBuffer::initialise()
+{
+    m_position = 0;
+    return allocate(FirstSize);
+}
+
 void CISLitBuffer::add(unsigned type, int side, int low, int high, const CISLitLocation &location)
 {
     if (m_position >= m_size) {

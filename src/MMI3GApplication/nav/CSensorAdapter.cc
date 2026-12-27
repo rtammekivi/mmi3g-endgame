@@ -101,6 +101,43 @@ SSensorMessage::SSensorMessage(const SSensorRates &rates) : m_id(5)
     *reinterpret_cast<SSensorRates *>(&m_data) = rates;
 }
 
+static inline int getPartAmount()
+{
+    return 2;
+}
+
+void CSensorAdapter::getSharedMemory(int id, char **const data, int *size)
+{
+    char *memory;
+    int available;
+    *data = 0;
+    *size = 0;
+    memory = 0;
+    getNavMemory(3, &memory, &available);
+    char *shared = memory;
+    if (shared) {
+        int offset = 0;
+        for (int i = 0; i < getPartAmount(); i++) {
+            if (sharedParts[i].m_id == id) {
+                *data = shared + offset;
+                int length = sharedParts[i].m_size;
+                if (length < 0) {
+                    if (i != 1)
+                        assertFailed(0, s_file, 241);
+                    *size = available - offset;
+                } else {
+                    *size = length;
+                }
+                break;
+            }
+            int length = sharedParts[i].m_size;
+            if (length <= 0)
+                assertFailed(0, s_file, 250);
+            offset += length;
+        }
+    }
+}
+
 inline int CSensorAdapter::reset()
 {
     m_6228 = 0;

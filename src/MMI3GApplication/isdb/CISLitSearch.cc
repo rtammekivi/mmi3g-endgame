@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 _ZN16CISLitSearchListC1Ev=0x08cd1484 _ZN22CISLitDatabaseIteratorD1Ev=0x0822c41c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZdlPv=0x0807e414 */
+/* asmtree-syms: memcpy=0x08049910 _ZN16CISLitSearchListC1Ev=0x08cd1484 _ZN22CISLitDatabaseIteratorD1Ev=0x0822c41c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZdlPv=0x0807e414 atoi=0x0804c9d8 strlen=0x0804cc08 _ZN14CISLitLocationC1Eit=0x08c9e3b0 strcpy=0x08048cd0 */
 #include "CISLitSearch.h"
 
 extern "C" int atoi(const char *text);
@@ -336,3 +336,139 @@ int CISLitSearch::addDetails()
     return 1;
 }
 
+unsigned CISLitSearch::getSides()
+{
+    int number = atoi(m_entries[m_current].m_text);
+    unsigned sides = 0;
+    for (CISLitDatabaseIterator *iterator = getFirstRange(&m_iterator); iterator; iterator = getNextRange(&m_iterator))
+        sides |= iterator->getSides(number);
+    return sides;
+}
+
+extern "C" unsigned strlen(const char *text);
+static inline int isMissing(int value) { return value == 0; }
+static inline int isMissing(const void *data) { return data == 0; }
+
+int CISLitSearch::getRangeTexts(char *text, int size)
+{
+    if (isMissing(text) | isMissing(size))
+        return 0;
+    if (m_iterator.m_recordType == CISLitIterator::RecordFirstRange) {
+        char *position = text;
+        for (CISLitDatabaseIterator *iterator = getFirstRange(&m_iterator); iterator; iterator = getNextRange(&m_iterator)) {
+            if (position + 10 > text + size)
+                return 0;
+            if (position != text)
+                *position++ = ';';
+            if (iterator->getRangeText(position, text + size - position))
+                position += strlen(position);
+        }
+        *position = 0;
+        return 1;
+    }
+    if (m_iterator.isRange() || m_iterator.m_recordType == 16 || m_iterator.m_recordType == 5)
+        return m_iterator.getRangeText(text, size);
+    *text = 0;
+    return 0;
+}
+
+static inline bool openRange(CISLitDatabaseIterator &iterator, const CISLitLocation &location) { return iterator.position(&location, 0, 0) == 1; }
+
+CISLitDatabaseIterator *CISLitSearch::getFirstRange(CISLitDatabaseIterator *iterator)
+{
+    if (iterator->m_recordType == CISLitIterator::RecordFirstRange) {
+        m_rangeAmount = iterator->m_side;
+        if (iterator->hasIndex()) {
+            iterator->rewind();
+        } else {
+            if (isUnset(iterator->m_elementStart) != 1) {
+                CISLitLocation location = iterator->m_elementStart;
+                if (!openRange(m_rangeIterator, location))
+                    return 0;
+                if (!m_rangeIterator.isRange())
+                    return 0;
+                m_rangeAmount--;
+                return &m_rangeIterator;
+            }
+            m_rangeIterator = *iterator;
+            m_block = -1;
+        }
+        return getNextRange(iterator);
+    }
+    if (iterator->isRange() || iterator->m_recordType == 16 || iterator->m_recordType == 5) {
+        m_rangeAmount = 0;
+        return iterator;
+    }
+    m_rangeAmount = 0;
+    return 0;
+}
+
+void CISLitSearchEntry::reset()
+{
+    m_origin = -1;
+    m_link = -1;
+    m_isHidden = 0;
+    m_value = 0;
+    m_firstValue = 0;
+    m_text[0] = 0;
+    m_lastValue = 0;
+    m_childAmount = 0;
+    m_children[0] = -1;
+    m_filter = 0;
+    m_amount = 0;
+    m_position = 0;
+    m_total = 0;
+    m_isRestricted = 0;
+    m_isFinished = 0;
+    m_state = 0;
+    m_children[1] = -1;
+    m_parent = -1;
+    m_type = 0;
+    m_kind = 0;
+    m_children[2] = -1;
+    m_area.reset();
+    m_location.reset();
+    m_first.reset();
+    m_last.reset();
+    m_target.reset();
+    m_previous.reset();
+}
+
+static inline int isSameLocation(const CISLitLocation &first, const CISLitLocation &second)
+{
+    return first.m_block == second.m_block && (unsigned short)first.m_index == (unsigned short)second.m_index;
+}
+
+int CISLitSearch::findCrossing(const CISLitLocation *location, int isDistrict, int index, char *text)
+{
+    CISLitLocation target(0, 0);
+    if (positionTarget(&target) != 1)
+        return 0;
+    m_targetIterator.rewind();
+    for (int i = 0; i <= index; i++)
+        if (!m_targetIterator.parseNext(0, 0))
+            return 0;
+    CISLitLocation start = m_targetIterator.getElementStart();
+    if (isDistrict)
+        start = m_targetIterator.getDistrict();
+    if (!m_targetIterator.position(&start, 0, 0))
+        return 0;
+    int result = 0;
+    do {
+        if (!m_targetIterator.isCrossing())
+            break;
+        if (m_targetIterator.m_recordType == CISLitIterator::RecordCrossing) {
+            m_targetIterator.rewind();
+            while (m_targetIterator.parseNext(0, 0)) {
+                CISLitLocation element = m_targetIterator.getElementStart();
+                if (isSameLocation(element, *location)) {
+                    if (text)
+                        strcpy(text, m_targetIterator.getDisplayText());
+                    result = 1;
+                    break;
+                }
+            }
+        }
+    } while (!result && m_targetIterator.next() && m_targetIterator.isCrossing() && m_targetIterator.m_textAmount == 0);
+    return result;
+}

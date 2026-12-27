@@ -1,17 +1,8 @@
 #ifndef CGXMLWRITER_H
 #define CGXMLWRITER_H
 
+#include "CGMap2DCtrl.h"
 #include "CHBString.h"
-
-class CGXmlPosition {
-public:
-    double x() const { return m_x; }
-    double y() const { return m_y; }
-
-private:
-    double m_x;
-    double m_y;
-};
 
 struct CGXmlCity {
     double m_x;
@@ -32,7 +23,8 @@ public:
     const char *viewName() const __asm__("FUN_09359220");
     static double round(double value, int digits) __asm__("FUN_09359260");
     void setCityName(const char *name) __asm__("FUN_093592c4");
-    void findCity(const CGXmlPosition &position) __asm__("FUN_0935931c");
+    const char *cityName() const __asm__("FUN_09359e88");
+    void findCity(CGMapPosition position) __asm__("FUN_0935931c");
     void write(const char *text) __asm__("FUN_0935941c");
     void writeDatabaseSettings() __asm__("FUN_0935976c");
     void end(int isFinished) __asm__("FUN_0935980c");

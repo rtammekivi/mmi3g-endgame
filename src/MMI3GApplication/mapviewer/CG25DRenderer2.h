@@ -42,46 +42,6 @@ private:
     int m_0[12];
 };
 
-struct SGFacePosition;
-
-struct SG25DMatrix {
-    SG25DMatrix();
-    SG25DMatrix(const SG25DMatrix &other);
-    SG25DMatrix &operator=(const SG25DMatrix &other) __asm__("FUN_093c63da");
-    SG25DMatrix operator*(const SG25DMatrix &other) const __asm__("FUN_093c6660");
-    SGFacePosition operator*(const SGFacePosition &position) const __asm__("FUN_093c69d4");
-    void setRotationX(float angle) __asm__("FUN_093c65bc");
-    void setTranslation(const SGFacePosition &offset) __asm__("FUN_093c6734");
-    void setFrustum(float left, float right, float bottom, float top, float near, float far) __asm__("FUN_093c67ac");
-    float at(int index) const { return m_values[index]; }
-    operator const float *() const { return m_values; }
-
-    float m_values[16];
-};
-
-struct SG25DPoint {
-    SG25DPoint() : m_x(0), m_y(0) {}
-    SG25DPoint(float x, float y) : m_x(x), m_y(y) {}
-    SG25DPoint(const SG25DPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
-    SG25DPoint &operator=(const SG25DPoint &other)
-    {
-        m_x = other.m_x;
-        m_y = other.m_y;
-        return *this;
-    }
-    float x() const { return m_x; }
-    float y() const { return m_y; }
-
-    float m_x;
-    float m_y;
-};
-
-struct SG25DCorner : SG25DPoint {
-    SG25DCorner() {}
-    ~SG25DCorner() {}
-    using SG25DPoint::operator=;
-};
-
 struct SG25DBufferedRect {
     SG25DBufferedRect();
 

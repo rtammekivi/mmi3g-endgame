@@ -4,6 +4,58 @@
 #include "CLwtPhonemeReader.h"
 #include "lwtText.h"
 
+extern "C" void *memcpy(void *target, const void *source, unsigned size);
+
+const char *getIteratorData(const CISLitIterator *iterator) __asm__("FUN_08f1a7e8");
+
+int CLwtPhonemeReader::read(CLwtPhonemeItem *item, unsigned size, int language)
+{
+    int isFound = 0;
+    if (m_iterator->position(&m_location, 0, 0) != 0) {
+        CISLitLocation next = m_iterator->m_tileEnd;
+        if (next.m_block > -1) {
+            CISLitLocation location = next;
+            if (m_iterator->position(&location, 0, 0)) {
+                unsigned length = m_iterator->m_poiAmount;
+                CBlockIterator data(getIteratorData(m_iterator), length);
+                CLwtPhonemeItem *last = 0;
+                unsigned short itemSize = 0;
+                while (data.m_size > 1) {
+                    unsigned entrySize = data.readUInt16();
+                    if (entrySize <= 3)
+                        break;
+                    int entryLanguage = data.readUInt8();
+                    entrySize -= 3;
+                    int type = data.readUInt16();
+                    if (entrySize && entrySize < data.m_size) {
+                        if (entryLanguage == language) {
+                            const void *source = data.getData();
+                            if (entrySize + CLwtPhonemeItem::HeaderSize >= size)
+                                break;
+                            if (last)
+                                last->m_next = itemSize;
+                            item->m_type = type;
+                            item->m_next = 0;
+                            item->m_text[0] = 0;
+                            memcpy(item->m_phoneme, source, entrySize);
+                            last = item;
+                            item->m_phoneme[entrySize] = 0;
+                            entrySize += CLwtPhonemeItem::HeaderSize - 1;
+                            entrySize = (entrySize + 3) & 0xfffc;
+                            itemSize = entrySize;
+                            size -= entrySize;
+                            isFound = 1;
+                            item = (CLwtPhonemeItem *)((char *)item + entrySize);
+                        }
+                        data.advance(entrySize);
+                    }
+                }
+            }
+        }
+    }
+    return isFound;
+}
+
 int CLwtPhonemeReader::setTexts(SLwtPhonemeReply *reply, int country)
 {
     int size = sizeof *reply;

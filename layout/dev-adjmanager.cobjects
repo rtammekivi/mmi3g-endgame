@@ -12,3 +12,8 @@ split src/dev-adjmanager/restore.c
 split src/dev-adjmanager/startpattern.c
 split src/dev-adjmanager/uptime.c
 split src/dev-adjmanager/version.c
+08046ba0 libgcc34:udivsi3_i4
+08046bd0 libgcc34:set_fpscr .data=0804b408
+08046c00 libgcc34:divdi
+08046ca0 libgcc34:udivmoddi4
+08046ca0 libgcc34:clz .rodata=0804a224

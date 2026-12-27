@@ -35,9 +35,12 @@ public:
 
 class CIconLibrary;
 class CFontLibrary;
+class CHBString;
 
 class CStyleArchive : public CIconRasterizer {
 public:
+    CStyleArchive(const CHBString &path, int hasIcons, int hasFonts, int flags);
+    virtual ~CStyleArchive();
     static CStyleArchive *instance() __asm__("FUN_08557254");
     int load(int id, CIconBitmap &bitmap, int &format) __asm__("FUN_08d1e180");
     int load(int id, CIconBitmap &bitmap) __asm__("FUN_08d1e1e4");

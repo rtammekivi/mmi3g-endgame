@@ -79,7 +79,7 @@ public:
 
 private:
     int namePath() const { return m_name ? m_name->m_flags & SGMapStreetName::PathMask : 0; }
-    int lineWidth() const __asm__("FUN_09269a46");
+    int lineWidth() const __asm__("FUN_09269a46") __attribute__((pure));
     CGMapLineDevice *lineDevice() { return (CGMapLineDevice *)m_context->m_device; }
     const SGMapStreetName *nameStyle(int isSelected) const { return isSelected && m_selectedName ? m_selectedName : m_name; }
 

@@ -163,6 +163,9 @@ private:
 };
 
 struct CSyncSourceFblock {
+    unsigned char block() const { return m_block; }
+    unsigned char instance() const { return m_instance; }
+
     int m_0;
     unsigned char m_block;
     unsigned char m_instance;

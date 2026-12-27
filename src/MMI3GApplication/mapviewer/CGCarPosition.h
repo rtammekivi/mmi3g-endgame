@@ -3,9 +3,24 @@
 
 #include "CGMap2DCtrl.h"
 
-struct CGMapTileKey {
-    CGMapTileKey() : m_x(0), m_y(0), m_level(0), m_offset(0), m_layer(-18) {}
-    CGMapTileKey(const CGMapTileKey &other)
+struct CGMapTileColumn {
+    enum EUninitialized { eUninitialized };
+
+    CGMapTileColumn() : m_x(0) {}
+    CGMapTileColumn(EUninitialized) {}
+
+    int m_x;
+};
+
+struct CGMapTileKey : CGMapTileColumn {
+    CGMapTileKey()
+    {
+        m_layer = -18;
+        m_y = 0;
+        m_level = 0;
+        m_offset = 0;
+    }
+    CGMapTileKey(const CGMapTileKey &other) : CGMapTileColumn(eUninitialized)
     {
         m_layer = other.m_layer;
         m_x = other.m_x;
@@ -31,7 +46,6 @@ struct CGMapTileKey {
         return *this;
     }
 
-    int m_x;
     int m_y;
     int m_level;
     int m_offset;
@@ -39,7 +53,7 @@ struct CGMapTileKey {
 };
 
 struct CGRoadPosition {
-    CGRoadPosition() : m_offset(0), m_direction(0) {}
+    CGRoadPosition() {}
     void clear()
     {
         m_offset = 0;

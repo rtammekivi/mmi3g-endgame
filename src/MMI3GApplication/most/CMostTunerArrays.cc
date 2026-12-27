@@ -27,12 +27,12 @@ CMostTunerArrayf15::CMostTunerArrayf15()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xf15;
-    m_size[MAX_ROWS] = 3;
-    m_size[COLUMNS] = 8;
+    m_maxRows = 3;
+    m_columns = 8;
     m_1ac = 1;
     m_opTypes = 0x9007;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -44,12 +44,12 @@ CMostTunerArrayf0b::CMostTunerArrayf0b()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xf0b;
-    m_size[MAX_ROWS] = 60;
-    m_size[COLUMNS] = 8;
+    m_maxRows = 60;
+    m_columns = 8;
     m_1ac = 1;
     m_opTypes = 0x9003;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -61,12 +61,12 @@ CMostTunerArraye02::CMostTunerArraye02()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xe02;
-    m_size[MAX_ROWS] = 51;
-    m_size[COLUMNS] = 7;
+    m_maxRows = 51;
+    m_columns = 7;
     m_1ac = 1;
     m_opTypes = 0x9007;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -78,12 +78,12 @@ CMostTunerArraye01::CMostTunerArraye01()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xe01;
-    m_size[MAX_ROWS] = 3;
-    m_size[COLUMNS] = 7;
+    m_maxRows = 3;
+    m_columns = 7;
     m_1ac = 1;
     m_opTypes = 0x9002;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -95,12 +95,12 @@ CMostTunerArrayc10::CMostTunerArrayc10()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xc10;
-    m_size[MAX_ROWS] = 10;
-    m_size[COLUMNS] = 5;
+    m_maxRows = 10;
+    m_columns = 5;
     m_1ac = 1;
     m_opTypes = 0x9007;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -112,12 +112,12 @@ CMostTunerArrayc03::CMostTunerArrayc03()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xc03;
-    m_size[MAX_ROWS] = 10;
-    m_size[COLUMNS] = 7;
+    m_maxRows = 10;
+    m_columns = 7;
     m_1ac = 1;
     m_opTypes = 0x9007;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
@@ -129,19 +129,19 @@ CMostTunerArrayc17::CMostTunerArrayc17()
     m_e8 = 1;
     m_14 = 0;
     m_functionId = 0xc17;
-    m_size[MAX_ROWS] = 51;
-    m_size[COLUMNS] = 8;
+    m_maxRows = 51;
+    m_columns = 8;
     m_1ac = 1;
     m_opTypes = 0x9007;
-    m_fieldRange.set(m_size[MAX_ROWS], 0);
-    m_indexRange.set(m_size[MAX_ROWS], 0);
+    m_fieldRange.set(m_maxRows, 0);
+    m_indexRange.set(m_maxRows, 0);
     m_190.set(1, 0);
     m_19c.set(1, 0);
 }
 
 void CMostTunerArrayf15::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -154,7 +154,7 @@ void CMostTunerArrayf15::resize(unsigned rows)
         m_column6.push(new CMostByteField(0, sByteRange));
         m_column7.push(new CMostByteField(0, sByteRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -165,7 +165,7 @@ void CMostTunerArrayf15::resize(unsigned rows)
         m_fields.add(m_column6[i]);
         m_fields.add(m_column7[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -176,7 +176,7 @@ void CMostTunerArrayf15::resize(unsigned rows)
         m_setFields.add(m_column6[i]);
         m_setFields.add(m_column7[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -188,13 +188,13 @@ void CMostTunerArrayf15::resize(unsigned rows)
         m_changeFields.add(m_column7[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArrayf0b::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -208,7 +208,7 @@ void CMostTunerArrayf0b::resize(unsigned rows)
         m_column6.push(new CMostByteField(0, sf0bColumn6Range));
         m_column7.push(new CMostByteField(0, sf0bColumn7Range));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -219,7 +219,7 @@ void CMostTunerArrayf0b::resize(unsigned rows)
         m_fields.add(m_column6[i]);
         m_fields.add(m_column7[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -231,13 +231,13 @@ void CMostTunerArrayf0b::resize(unsigned rows)
         m_setFields.add(m_column7[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArraye02::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -250,7 +250,7 @@ void CMostTunerArraye02::resize(unsigned rows)
         m_column5.push(new CMostWordField(0, sWordRange));
         m_column6.push(new CMostByteField(0, se02Column6Range));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -260,7 +260,7 @@ void CMostTunerArraye02::resize(unsigned rows)
         m_fields.add(m_column5[i]);
         m_fields.add(m_column6[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -270,7 +270,7 @@ void CMostTunerArraye02::resize(unsigned rows)
         m_setFields.add(m_column5[i]);
         m_setFields.add(m_column6[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -281,13 +281,13 @@ void CMostTunerArraye02::resize(unsigned rows)
         m_changeFields.add(m_column6[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArraye02::clear(int maxRows)
 {
-    if (m_size[MAX_ROWS] == maxRows)
+    if (m_maxRows == maxRows)
         return;
     m_fields.clear();
     m_setFields.clear();
@@ -314,13 +314,13 @@ void CMostTunerArraye02::clear(int maxRows)
     for (i = m_rows - 1; i >= 0; i--) {
         delete m_column6.take(i);
     }
-    m_size[MAX_ROWS] = maxRows;
+    m_maxRows = maxRows;
     m_rows = 0;
 }
 
 void CMostTunerArraye01::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -333,7 +333,7 @@ void CMostTunerArraye01::resize(unsigned rows)
         m_column5.push(new CMostFlagField(0));
         m_column6.push(new CMostByteField(0, sByteRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -344,13 +344,13 @@ void CMostTunerArraye01::resize(unsigned rows)
         m_fields.add(m_column6[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArrayc10::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -361,7 +361,7 @@ void CMostTunerArrayc10::resize(unsigned rows)
         m_column3.push(new CMostLongField(0, sLongRange));
         m_column4.push(new CMostWordField(0, sWordRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -369,7 +369,7 @@ void CMostTunerArrayc10::resize(unsigned rows)
         m_fields.add(m_column3[i]);
         m_fields.add(m_column4[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -377,7 +377,7 @@ void CMostTunerArrayc10::resize(unsigned rows)
         m_setFields.add(m_column3[i]);
         m_setFields.add(m_column4[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -386,13 +386,13 @@ void CMostTunerArrayc10::resize(unsigned rows)
         m_changeFields.add(m_column4[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArrayc10::clear(int maxRows)
 {
-    if (m_size[MAX_ROWS] == maxRows)
+    if (m_maxRows == maxRows)
         return;
     m_fields.clear();
     m_setFields.clear();
@@ -413,13 +413,13 @@ void CMostTunerArrayc10::clear(int maxRows)
     for (i = m_rows - 1; i >= 0; i--) {
         delete m_column4.take(i);
     }
-    m_size[MAX_ROWS] = maxRows;
+    m_maxRows = maxRows;
     m_rows = 0;
 }
 
 void CMostTunerArrayc03::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -432,7 +432,7 @@ void CMostTunerArrayc03::resize(unsigned rows)
         m_column5.push(new CMostWordField(0, sWordRange));
         m_column6.push(new CMostFlagField(0));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -442,7 +442,7 @@ void CMostTunerArrayc03::resize(unsigned rows)
         m_fields.add(m_column5[i]);
         m_fields.add(m_column6[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -452,7 +452,7 @@ void CMostTunerArrayc03::resize(unsigned rows)
         m_setFields.add(m_column5[i]);
         m_setFields.add(m_column6[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -463,13 +463,13 @@ void CMostTunerArrayc03::resize(unsigned rows)
         m_changeFields.add(m_column6[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArrayc03::clear(int maxRows)
 {
-    if (m_size[MAX_ROWS] == maxRows)
+    if (m_maxRows == maxRows)
         return;
     m_fields.clear();
     m_setFields.clear();
@@ -496,13 +496,13 @@ void CMostTunerArrayc03::clear(int maxRows)
     for (i = m_rows - 1; i >= 0; i--) {
         delete m_column6.take(i);
     }
-    m_size[MAX_ROWS] = maxRows;
+    m_maxRows = maxRows;
     m_rows = 0;
 }
 
 void CMostTunerArrayc17::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -516,7 +516,7 @@ void CMostTunerArrayc17::resize(unsigned rows)
         m_column6.push(new CMostDataField(8));
         m_column7.push(new CMostByteField(0, sc17Column7Range));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -527,7 +527,7 @@ void CMostTunerArrayc17::resize(unsigned rows)
         m_fields.add(m_column6[i]);
         m_fields.add(m_column7[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -538,7 +538,7 @@ void CMostTunerArrayc17::resize(unsigned rows)
         m_setFields.add(m_column6[i]);
         m_setFields.add(m_column7[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -550,13 +550,13 @@ void CMostTunerArrayc17::resize(unsigned rows)
         m_changeFields.add(m_column7[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CMostTunerArrayc17::clear(int maxRows)
 {
-    if (m_size[MAX_ROWS] == maxRows)
+    if (m_maxRows == maxRows)
         return;
     m_fields.clear();
     m_setFields.clear();
@@ -586,6 +586,6 @@ void CMostTunerArrayc17::clear(int maxRows)
     for (i = m_rows - 1; i >= 0; i--) {
         delete m_column7.take(i);
     }
-    m_size[MAX_ROWS] = maxRows;
+    m_maxRows = maxRows;
     m_rows = 0;
 }

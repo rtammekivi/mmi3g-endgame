@@ -46,7 +46,10 @@ public:
 class CTmcRecordExtension {
 public:
     unsigned m_next;
-    unsigned m_count;
+    union {
+        unsigned m_count;
+        unsigned m_used : 6;
+    };
     CTmcLocationCode m_locations[1];
 };
 

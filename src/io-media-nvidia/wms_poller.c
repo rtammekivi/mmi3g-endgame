@@ -292,7 +292,8 @@ void *wms_poller(struct wms *h)
             old = h->priv->flags;
             if (media == 1) {
                 h->priv->pause_due = 0;
-                h->priv->flags = 0x100;
+                if (!(h->priv->flags & (0x200 | 0x400)))
+                    h->priv->flags = 0x100;
             } else if ((media == 2 || media == 3) && !h->priv->pause_due && h->priv->flags != 64) {
                 h->priv->pause_due = mono_ms();
                 h->priv->pause_due = h->priv->pause_due == -1 ? 1 : h->priv->pause_due + 1500;

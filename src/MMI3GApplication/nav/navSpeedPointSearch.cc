@@ -1,7 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
 struct SSpeedPoint {
-    int m_0[9];
+    int m_way;
+    char m_direction;
+    signed char m_mode;
+    char m_6[14];
+    int m_distance;
+    char m_24[12];
 };
+
+extern int s_searchTrace[] __asm__("d_09cb7b54");
+extern const char s_unknownMode[] __asm__("s_0946ac50");
+void rgTrace(void *context, const char *format, ...) __asm__("FUN_08e832b0");
 
 struct SVectorInfo {
     char m_0[12];
@@ -35,6 +44,22 @@ int readFollowers(SVectorInfo *info, SVectorList *list, int level, int kind) __a
 int takeFollower(SVectorList *list, int index, SVectorInfo *info) __asm__("FUN_0829be18");
 
 int findSpeechMode(const SSpeedPoint *points, int count, int way, short limit, short *error) __asm__("FUN_082d328c");
+
+int speechMode(const SSpeedPoint *point, int index, int way, int distance)
+{
+    if ((point->m_direction == 1 ? way == (point->m_way | 1) : way == point->m_way) && point->m_distance <= distance) {
+        switch (point->m_mode) {
+        case 0:
+            return 4;
+        case 1:
+            return 0;
+        case 3:
+            return index ? 4 : 0;
+        }
+        rgTrace(s_searchTrace, s_unknownMode);
+    }
+    return 2;
+}
 
 int findSpeechMode(const SSpeedPoint *points, int count, int way, short limit, short *error)
 {

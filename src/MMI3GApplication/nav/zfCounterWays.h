@@ -47,7 +47,8 @@ struct SCross {
     int m_index;
     short m_4;
     short m_heading;
-    char m_8[16];
+    short m_turnedHeading;
+    char m_a[14];
     SCrossWay m_next;
     int m_wayIndex;
     char m_54[2];

@@ -10,6 +10,7 @@ public:
     CWaveSetUp &operator=(const CWaveSetUp &other) __asm__("FUN_0854ec24");
     int operator==(const CWaveSetUp &other) const __asm__("FUN_08546a18");
     int index() const { return m_index; }
+    unsigned char indexByte() const { return m_index; }
     int repeatCount() const { return m_repeatCount; }
     int pulsTime() const { return m_pulsTime; }
     unsigned short pulsTimeWord() const { return m_pulsTime; }
@@ -17,6 +18,11 @@ public:
     void setIndex(const unsigned char &index) { m_index = index; }
     void setRepeatCount(const unsigned short &repeatCount) { m_repeatCount = repeatCount; }
     void setPulsTime(const unsigned short &pulsTime) { m_pulsTime = pulsTime; }
+    void clearPulsTime()
+    {
+        const unsigned short pulsTime = 0;
+        setPulsTime(pulsTime);
+    }
     void setPauseTime(const unsigned short &pauseTime) { m_pauseTime = pauseTime; }
     void set(unsigned char index, unsigned short repeatCount, unsigned short pulsTime,
              unsigned short pauseTime)

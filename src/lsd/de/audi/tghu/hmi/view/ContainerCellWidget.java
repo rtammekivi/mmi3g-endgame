@@ -253,6 +253,17 @@ implements ICellManager {
         return this.leftPosition + (this.width - n) / 2;
     }
 
+    int getVisibleWidth() {
+        int n = 0;
+        for (int i = 0; i < this.children.size(); ++i) {
+            AbstractCellWidget abstractCellWidget = (AbstractCellWidget)this.children.get(i);
+            if (abstractCellWidget.hasState(3)) {
+                n += abstractCellWidget.getSize() + this.cellSpacing;
+            }
+        }
+        return Math.max(0, n - this.cellSpacing);
+    }
+
     public int getContentWidth() {
         int n = 0;
         if (this.children != null) {

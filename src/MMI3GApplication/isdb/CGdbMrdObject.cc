@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
+/* asmtree-syms: _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZTV13CGdbMrdObject=0x098241ec */
 #include "CGdbMrdObject.h"
 #include "CGnTrace.h"
 
@@ -72,4 +73,27 @@ void CGdbMrdObject::Dump()
     CGnTraceScope trace(&traceDump);
     GN_ASSERT(&traceDump, GnError, 256, s_false, (s_notImplemented2));
     CGnTraceNull end;
+}
+
+CGdbMrdObject::CGdbMrdObject(unsigned char type, CHeapObjectBasePointer *selfReference)
+    : CHeapObject(type, selfReference), m_gdb(0), m_index(0), m_state(StateIdle)
+{
+    CGnTraceNull trace;
+    m_change.m_flags = 0;
+    m_change.m_offset = 0;
+}
+
+extern const CGnTraceContext traceDestroy __asm__("d_098246b4");
+extern const char s_text[] __asm__("s_09824330");
+
+void CGdbMrdObject::Destroy()
+{
+    CGnTraceScope trace(&traceDestroy);
+    GN_ASSERT(&traceDestroy, GnError, 69, s_false, (s_text));
+    m_state = StateDestroyed;
+    m_gdb = 0;
+    m_identifier = CRouteIdentifier();
+    m_index = 0;
+    m_change.m_flags = 0;
+    m_change.m_offset = 0;
 }

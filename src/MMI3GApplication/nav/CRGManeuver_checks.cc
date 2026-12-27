@@ -263,3 +263,16 @@ int CRGManeuver::getArrow(int isSimple, int isSpecial)
         return 8;
     return 20;
 }
+
+int CRGManeuver::isOtherName()
+{
+    if (*static_cast<int *>(getName(m_shownName))) {
+        CRGJunctionName *name = &m_name;
+        CRGJunctionName *other = &m_otherName;
+        if (name->isEqual(other))
+            return 1;
+        if (name->isValid() || other->isValid())
+            return 1;
+    }
+    return 0;
+}

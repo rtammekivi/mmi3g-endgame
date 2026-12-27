@@ -53,9 +53,8 @@ its `main.c` skeleton (`research/SSSProcess.md`).
 
 ## libhybrid
 
-Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the
-array/string callbacks after them, the a2dg/hwg engine (`0xc070`-`0x46bbc`) and the non-PIC object at the end.
-GCC 3.4.4 `-O -fno-delayed-branch -fPIC` (`research/libhybrid.md`).
+Hybrid Graphics' JNI library (`lsd/libhybrid.so`), 1214 functions on the High and 1369 on the Basic. Left are
+the engine's constant tables. GCC 3.3.5 `-O -fno-delayed-branch -fPIC` (`research/libhybrid.md`).
 
 ## libsse
 
@@ -63,16 +62,10 @@ Harman's StarRec speech signal enhancement library (`SSE (float) 2.6.7.10004`), 
 code behind the `sse*` API. Built with `tools/linkso.py` from the firmware asm, C objects by `object` lines in
 `layout/libsse.link`. GCC 3.4.4 with libpdiparser's flags (`research/libsse.md`).
 
-## libscp_core
-
-The speech control core (`usr/lib/libscp_core.so`), about 600 functions. It links from firmware asm with C objects
-unit by unit (GCF router, config, channels, MsgQueue, Tracer, PaCo, the IS* services, SysCallMgr, Rmss); the router
-unit needs to be in C as a whole. GCC 3.4.4 `-Os -fPIC` as libpdiparser (`research/libscp_core.md`).
-
 ## libtools
 
 StarRec support library (`usr/lib/libtools.so`), about 800 functions, linked by `tools/linkso.py` (ld 2.16.1).
-zlib 1.2.2 is built from its source; Harman's code is GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-gcse`
+zlib 1.2.2 is built from its source. Only `PDI_ParseLines` (`layout/libtools.park`, the same function as in libpdiparser) and data tables are left. Harman's code is GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-gcse`
 with the frame pointer, as libpal_core (`research/libtools.md`).
 
 ## ndr
@@ -85,6 +78,7 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
+- `devg-fpga.so`: the `park` lines in `layout/devg-fpga.link`, notes in `research/devg-fpga.md`.
 
 ## vdev-flexgps
 
@@ -96,13 +90,8 @@ some data words are left (`research/vdev-flexgps.md`).
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind
 the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
-`libc.so.2`. Left in asm: `main`, the message handler `0x08047a80` and the parked functions in `research/pci-sh7785.md`.
-
-## devc-ser8250hb
-
-Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m4a`, behind the asm-first link (ld
-2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The driver's zeroed variables are left in asm. The code from
-`0x08050120` (the `_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
+`libc.so.2`. Left in asm: `main`, `scan_device` and the message handler `0x08047a80`, whose C waits for the
+`movua.l` pattern (`research/pci-sh7785.md`).
 
 ## vdev-logvolmgr
 
@@ -144,11 +133,6 @@ asm-first link; `io_devctl_starter` and its literals are left in asm (`research/
 Harman's MV2 trace resource manager, C++ (libecpp-ne), 601 functions behind the asm-first link; functions go to C++
 one file each (`research/dev-mv2trace.md`).
 
-## layermanager
-
-Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
-(`research/layermanager.md`).
-
 ## dev-i2c-hbfpga
 
 Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C. Four functions with unaligned loads wait for a `movua.l`
@@ -157,31 +141,10 @@ pattern in the compiler patch that cse and combine leave alone (`research/dev-i2
 ## dev-adjmanager
 
 Harman's adjust data resource manager, GCC 3.4.4 `-m4` C, 24 functions behind the asm-first link (dev-ipc's
-layout). Open: `flashRawIo` (`research/dev-adjmanager.md`); the libgcc functions stay asm.
+layout). Open: `flashRawIo` (`research/dev-adjmanager.md`).
 
-## dev-sysregs
+## Out of scope
 
-Harman's FPGA register set resource manager, GCC 3.4.4 `-m4a` C, dev-ipc's layout plus devb-sdc-hbfpga's PIC DMA
-code. The configuration line parser and the open functions in `research/dev-sysregs.md` are left.
-
-## videotest
-
-Harman's dev-videoctrl test tool against libgf.so.1, GCC 3.4.4 C, 15 functions behind the asm-first link;
-functions go to C one file each (`research/videotest.md`).
-
-## PrintTime
-
-The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
-functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
-
-## Harman ifs-root binaries still copied from stock
-
-`make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
-verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
-to C unit by unit, with a `research/<name>.md` for its notes.
-
-- Harman resource managers and drivers: `eject-cd` (`usr/sbin`).
-
-Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
+NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
 `devf-generic`, `devf-ram`, `netstat`, `devc-sersci`; openQNX's `showmem`), IBM J9 and third-party libraries.

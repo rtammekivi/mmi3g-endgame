@@ -6,6 +6,7 @@
 
 class CNavPosition;
 class CLocationElement;
+struct CTransformDescription;
 
 class CLocation {
 public:
@@ -30,6 +31,9 @@ public:
     int position(int field, CNavPosition &position) const __asm__("FUN_0834393c");
     const CHBString &name(CHBString &name) const __asm__("FUN_08343ad4");
     int countryAbbreviation(CHBString &abbreviation) const __asm__("FUN_08343838");
+    int town(CHBString &town) const __asm__("FUN_08343b40");
+    int find(int field, CLocationElement &element) const __asm__("FUN_083438d0");
+    void describe(CTransformDescription &description) const __asm__("FUN_085d07b8");
     int country(CHBString &country) const __asm__("FUN_08343b70");
     CHBString toString() const __asm__("FUN_083431e0");
 

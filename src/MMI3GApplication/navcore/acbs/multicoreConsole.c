@@ -1,5 +1,5 @@
 /* cflags: -std=gnu99 -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-builtin */
-/* asmtree-syms: memcpy=0x08049910 memset=0x0804b7cc strncpy=0x0804b1ac strncat=0x0804b52c snprintf=0x080492f0 slogf=0x0804b660 abort=0x0804a294 open=0x0804cc5c close=0x0804d12c write=0x0804a72c delay=0x0804be08 TraceEvent=0x0804b9c4 pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 */
+/* asmtree-syms: memcpy=0x08049910 memset=0x0804b7cc strncpy=0x0804b1ac strncat=0x0804b52c snprintf=0x080492f0 slogf=0x0804b660 abort=0x0804a294 open=0x0804cc5c close=0x0804d12c write=0x0804a72c read=0x0804af98 __get_errno_ptr=0x0804acc0 delay=0x0804be08 TraceEvent=0x0804b9c4 pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 */
 enum { LogConsole = 10000, LogAbort = 20001, SeverityNotice = 4 };
 enum { TraceUserEvent = 0x30000020, TraceConsole = 2100, TextSize = 64 };
 enum { ErrorPermission = 1, ErrorAgain = 11, ErrorInvalid = 22, ErrorDeadlock = 45, ErrorTimedOut = 260 };
@@ -54,10 +54,14 @@ void abort() __attribute__((noreturn));
 int open(const char *name, int flags, ...);
 int close(int file);
 int write(int file, const void *data, int size);
+int read(int file, void *data, int size);
+int *__get_errno_ptr();
 int delay(int milliseconds);
 int TraceEvent(int code, ...);
 int pthread_mutex_lock(SMutex *mutex);
 int pthread_mutex_unlock(SMutex *mutex);
+void beginBlocking() __asm__("FUN_08e886d8");
+void endBlocking() __asm__("FUN_08e88704");
 int getSystemTicks() __asm__("FUN_08e882c4");
 const char *getConsoleDirectory() __asm__("FUN_09387ff8");
 int getConsoleIndex(int channel) __asm__("FUN_08e89d4c");
@@ -165,6 +169,28 @@ int setDebugLevel(unsigned level)
     }
     g_debugLevel = level;
     return 1;
+}
+
+static inline int changeDebugLevel(int level)
+{
+    if (g_debugLevel == level)
+        return 1;
+    return setDebugLevel(level);
+}
+
+int readDebugLevel(int file)
+{
+    char level;
+    int size;
+    beginBlocking();
+    size = read(file, &level, 1);
+    endBlocking();
+    if (size != 1) {
+        if ((size == -1 && *__get_errno_ptr() == ErrorAgain) || size == 0)
+            return 1;
+        return 0;
+    }
+    return changeDebugLevel(level);
 }
 
 int checkConsoleActive()

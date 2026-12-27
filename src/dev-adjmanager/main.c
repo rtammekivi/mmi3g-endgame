@@ -22,6 +22,7 @@ extern iofunc_attr_t ioAttr __asm__("d_0804b6c0");
 int ioDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08045700");
 
 static void exitHandler(int signo) __asm__("FUN_08044c80");
+int main(int argc, char **argv) __asm__("FUN_080450c0");
 
 static void exitHandler(int signo)
 {

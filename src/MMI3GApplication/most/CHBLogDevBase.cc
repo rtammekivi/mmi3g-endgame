@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Eitti=0x0808e760 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN13CHBLogDevBaseC1EhhP15CHBEventHandler=0x08c6ed74 _ZN13CHBLogDevBaseD0Ev=0x08c6edf4 _ZN13CHBLogDevBaseD1Ev=0x08c6ee98 _ZN13CHBLogDevBaseD2Ev=0x08c6ef34 _ZN13CHBLogDevBase7connectEtt=0x08c6ec38 _ZTV13CHBLogDevBase=0x09804cc0 _ZN17CHBLogDevHandlersC1Eii=0x08c6e770 _ZN17CHBLogDevHandlersD1Ev=0x08c6e6f4 _ZN18CHBLogDevFunctionsC1Ev=0x08c6e9a0 _ZN18CHBLogDevFunctionsD1Ev=0x08c6e948 _ZN13CHBLogDevInfoC1Ev=0x0806244c _ZN13CHBLogDevInfoD1Ev=0x080624a4 _ZN27CHBLogFuncNotificationCheckC1Ev=0x08c80d34 _Znwj=0x0807e738 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Eitti=0x0808e760 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN13CHBLogDevBaseC1EhhP15CHBEventHandler=0x08c6ed74 _ZN13CHBLogDevBaseD0Ev=0x08c6edf4 _ZN13CHBLogDevBaseD1Ev=0x08c6ee98 _ZN13CHBLogDevBaseD2Ev=0x08c6ef34 _ZN13CHBLogDevBase7connectEtt=0x08c6ec38 _ZTV13CHBLogDevBase=0x09804cc0 _ZN17CHBLogDevHandlersC1Eii=0x08c6e770 _ZN17CHBLogDevHandlersD1Ev=0x08c6e6f4 _ZN18CHBLogDevFunctionsC1Ev=0x08c6e9a0 _ZN18CHBLogDevFunctionsD1Ev=0x08c6e948 _ZN13CHBLogDevInfoC1Ev=0x0806244c _ZN13CHBLogDevInfoD1Ev=0x080624a4 _ZN27CHBLogFuncNotificationCheckC1Ev=0x08c80d34 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CHBLogDevBase14processMessageEP16CHBLogDevMessage=0x08c6f7a4 */
 #include "CHBLogFuncBase.h"
+#include "CHBTrace.h"
 
 extern const char fileName[] __asm__("s_09804d00");
 
@@ -264,5 +265,19 @@ void CHBLogDevBase::setNotificationCheck(int enabled)
         m_notificationCheck = new CHBLogFuncNotificationCheck;
         m_notificationCheck->setDevice(this);
         m_functions.insert(m_notificationCheck->functionId(), m_notificationCheck);
+    }
+}
+
+extern const CHBTraceInfo traceProcess __asm__("d_09d0ab7c");
+extern const char noHandler[] __asm__("s_09804d14");
+
+void CHBLogDevBase::processMessage(CHBLogDevMessage *const message)
+{
+    CHBTrace trace(&traceProcess);
+    CHBLogFuncMessage &inner = message->m_message;
+    CHBLogFuncBase *target = function(message->m_message.m_functionIdLow | message->m_message.m_functionIdHigh << 8);
+    if (target && !target->processEvent(&inner)) {
+        trace.error(noHandler);
+        return;
     }
 }

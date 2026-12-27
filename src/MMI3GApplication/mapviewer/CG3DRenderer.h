@@ -29,6 +29,8 @@ struct SG3DPoint {
     SG3DPoint(int x, int y) : m_x(x), m_y(y) {}
     SG3DPoint(const SG3DPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     SG3DPoint(const SG3DCell &cell) : m_x(cell.m_x), m_y(cell.m_y) {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
     int operator==(const SG3DPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
     SG3DPoint &operator=(const SG3DPoint &other)
     {
@@ -364,7 +366,7 @@ private:
 };
 
 struct SG3DHint {
-    long long value() const { return *(const long long *)this; }
+    const long long &value() const { return *(const long long *)this; }
 
     float m_height;
     short m_tile;
@@ -469,6 +471,7 @@ public:
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092f950c");
     float cameraDistance(const CG3DCamera &camera) const __asm__("FUN_092f50a4");
     int tileIndex(const SG3DCell &cell) const __asm__("FUN_092f5dfc");
+    const SG3DTile &tileAt(const SG3DCell &cell) const { return m_tiles[tileIndex(cell)]; }
     void loadedTiles(CG3DMeshIndexList &indices) const __asm__("FUN_09300200");
     void clear() __asm__("FUN_092f64cc");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092f6630");

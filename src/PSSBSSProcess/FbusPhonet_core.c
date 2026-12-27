@@ -19,7 +19,7 @@ int FbusPhonet_Init(struct FbusPhonet *p, void *notify, void *write, void *ctx, 
     p->notify = notify;
     p->write = write;
     p->state = 5;
-    p->rxlen = 0;
+    p->byteState = 0;
     p->phase = 0;
     if (mode <= 1)
         p->mode = mode;

@@ -44,3 +44,31 @@ int CGGlobeRenderer::heightAt(float &height, SGGlobeVector position) const
     }
     return 0;
 }
+
+int CGGlobeRenderer::updateHeight(const SGGlobeVector &position, float &height, SGGlobeHeightKey &key) const
+{
+    int x, y;
+    cellAt(x, y, position, m_level);
+    x = wrap(x, 8);
+    y = wrap(y, 8);
+    SGGlobeHeightKey current;
+    short index = x + (y << 3);
+    current.m_scale = m_heightScale;
+    current.m_tileIndex = index;
+    const SGGlobeTile &tile = m_tiles[index];
+    current.m_tileState = (signed char)tile.m_state;
+    current.m_level = (signed char)m_level;
+    if (*(long long *)&key == *(long long *)&current)
+        return 1;
+    if (((const int *)&key)[1] == ((const int *)&current)[1]) {
+        height *= current.m_scale / key.m_scale;
+        key = current;
+        return 1;
+    }
+    if (heightAt(height, position, tile)) {
+        height *= m_heightScale;
+        key = current;
+        return 1;
+    }
+    return 0;
+}

@@ -17,6 +17,9 @@
 #define FLUSH_MSEC 50
 #define MM_STATUS_WRITER_STOPPED 0x10
 #define DCMD_WMS_PLAYER_TIME 0x4010057c
+#define DCMD_WMS_SCAN_END 0x50d
+#define DCMD_WMS_SCAN_FORWARD 0x510
+#define DCMD_WMS_SCAN_BACKWARD 0x511
 
 struct player_time {
     int position;
@@ -60,6 +63,7 @@ struct a2dp {
     unsigned paused_at;
     int position;
     int reports;
+    int scan;
     char playing;
     char pausing;
     char paused;
@@ -403,7 +407,7 @@ static void *status_thread(void *arg)
             break;
         case MM_STATUS_PLAYING:
         case 0x100:
-            speed = 1000;
+            speed = g->scan ? g->scan : 1000;
             break;
         case 0x200:
             if (speed <= 1000)
@@ -417,7 +421,7 @@ static void *status_thread(void *arg)
             io_log(NAME, LOG_ERROR, "Strange filter status (%d)", status);
             break;
         }
-        if (state == IOM_PLAYING && g->paused) {
+        if (state == IOM_PLAYING && g->paused && !g->scan) {
             state = IOM_PAUSED;
             speed = 0;
         }
@@ -494,15 +498,17 @@ done:
     return err;
 }
 
-static int set_speed(MmGraph_t *mm, int speed)
+static int set_speed(struct a2dp *g, int speed)
 {
     if (speed == 0)
-        return MmPause(mm);
-    if (speed == 1000)
-        return MmResume(mm);
+        return MmPause(g->mm);
     if (speed < 0)
-        return MmScanBackward(mm, (-speed + 9) / 10, 0);
-    return MmScanForward(mm, (speed + 9) / 10, 0);
+        return devctl(g->fd, DCMD_WMS_SCAN_BACKWARD, 0, 0, 0);
+    if (speed > 1000)
+        return devctl(g->fd, DCMD_WMS_SCAN_FORWARD, 0, 0, 0);
+    if (g->scan)
+        return devctl(g->fd, DCMD_WMS_SCAN_END, 0, 0, 0);
+    return MmResume(g->mm);
 }
 
 static int a2dp_play(struct a2dp *g)
@@ -515,7 +521,7 @@ static int a2dp_play(struct a2dp *g)
             if (!g->output)
                 err = EINVAL;
             else if (!(err = MmStart(g->mm, 0))
-                     && (!g->status.speed || !(err = set_speed(g->mm, g->status.speed)))) {
+                     && (!g->status.speed || !(err = set_speed(g, g->status.speed)))) {
                 send_status(g, g->status.speed ? IOM_PLAYING : IOM_PAUSED);
                 pthread_cond_signal(&g->cond);
             }
@@ -551,7 +557,7 @@ static int a2dp_set_play_speed(struct a2dp *g, int speed)
         if (speed)
             car_plays(g);
         if (g->status.state > IOM_STOPPED) {
-            if (set_speed(g->mm, speed)) {
+            if (set_speed(g, speed)) {
                 pthread_mutex_unlock(&g->mutex);
                 return EIO;
             }
@@ -559,6 +565,7 @@ static int a2dp_set_play_speed(struct a2dp *g, int speed)
             pthread_cond_signal(&g->cond);
         }
         g->status.speed = speed;
+        g->scan = speed < 0 || speed > 1000 ? speed : 0;
     }
     pthread_mutex_unlock(&g->mutex);
     return 0;

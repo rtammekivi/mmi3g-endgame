@@ -57,6 +57,7 @@ extern const char sCheckingForConnectionFailed[] __asm__("s_095a623c");
 extern const char sIsNotConnected[] __asm__("s_095a6264");
 
 extern "C" int sscanf(const char *s, const char *format, ...);
+extern "C" int strcmp(const char *a, const char *b);
 
 CSwdlStringList collectDevices() __asm__("FUN_0862abcc");
 CSwdlIntList collectModuleVersions(const unsigned char &device, const unsigned char &module) __asm__("FUN_0862b200");
@@ -237,6 +238,10 @@ void CSWDLDevCtrlSelection::compareFile(const CSwdlString &line, unsigned short 
 int CSWDLDevCtrlSelection::isExpectedVersion(const CSwdlString &module, unsigned version)
 {
     CHBTrace trace(&tiSelection);
+    if (strcmp(module.c_str(), "ifs-root") == 0)
+        version = IFS_ROOT_VERSION;
+    else if (strcmp(module.c_str(), "efs-system") == 0)
+        version = EFS_SYSTEM_VERSION;
     CSwdlStringList devices = collectDevices();
     CSwdlByteList instances;
     for (int i = 0; i < devices.count(); i++) {

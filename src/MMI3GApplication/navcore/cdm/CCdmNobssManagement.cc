@@ -84,6 +84,7 @@ public:
     int getSize(unsigned index) __asm__("FUN_08e8e3e8");
     int getNobssIndex(unsigned index, int *nobssIndex) __asm__("FUN_08e8e51c");
     void setPriority(unsigned index, int priority) __asm__("FUN_08e8e574");
+    int getNextFile(unsigned index, int offset) __asm__("FUN_08e8dfb0");
     void makeNamesRelative(unsigned index) __asm__("FUN_08e8e5d4");
     void makeNamesAbsolute(unsigned index) __asm__("FUN_08e8e634");
     int collectGarbage() __asm__("FUN_08e8e694");
@@ -364,6 +365,22 @@ int CCdmNobssManagement::getPriority(unsigned index)
     if (!m_header->m_drivers[index].m_discs)
         return 0;
     return m_header->m_drivers[index].m_priority;
+}
+
+static inline int either(int first, int second)
+{
+    return first | second;
+}
+
+int CCdmNobssManagement::getNextFile(unsigned index, int offset)
+{
+    if (offset >= 0) {
+        int end = m_header->m_drivers[index].m_filesOffset + m_header->m_drivers[index].m_fileCount * sizeof(SCdmFile);
+        offset = offset ? offset + (int)sizeof(SCdmFile) : m_header->m_drivers[index].m_filesOffset;
+        if (either(offset <= 0, offset >= end))
+            offset = -1;
+    }
+    return offset;
 }
 
 void CCdmNobssManagement::setDirectoryCount(unsigned disc, int count)

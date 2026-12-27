@@ -10,6 +10,7 @@ void hbFree(void *memory) __asm__("FUN_0805e7a0");
 
 extern CNdrTelegram invalidTelegram __asm__("d_09d76820");
 extern const char sGrowFailed[] __asm__("s_0992f6cc");
+extern const char sAppendFailed[] __asm__("s_0992f690");
 extern const char sMutexName[] __asm__("s_0992f6fc");
 extern const char sConstructFailed[] __asm__("s_0992f70c");
 
@@ -157,7 +158,7 @@ int CNdrTelegramList::add(CNdrTelegram *telegram)
     return index;
 }
 
-void CNdrTelegramBuffer::add(CNdrTelegram *telegram)
+int CNdrTelegramBuffer::add(CNdrTelegram *telegram)
 {
     m_mutex.lock(-1);
     m_list.add(telegram);
@@ -191,6 +192,19 @@ CNdrTelegramBuffer::CNdrTelegramBuffer(int size)
     m_size = size;
 }
 
+void CNdrTelegramList::removeAt(int index)
+{
+    if (index < m_count - 1 && m_entries != 0) {
+        for (int i = index; i < m_count - 1; i++)
+            m_entries[i] = m_entries[i + 1];
+        m_entries[m_count - 1].key = -1;
+        m_count--;
+    } else {
+        m_entries[index].key = -1;
+        m_count--;
+    }
+}
+
 int CNdrTelegramList::remove(int index)
 {
     int result = -2;
@@ -211,4 +225,47 @@ void CNdrTelegramBuffer::remove(int index)
             delete telegram;
     }
     m_mutex.unlock();
+}
+
+int CNdrTelegramBuffer::append(int length, const char *data)
+{
+    int result = -1;
+    if (data == 0)
+        return result;
+    if (m_buffer == 0) {
+        m_buffer = (char *)hbAlloc(length);
+        if (m_buffer == 0) {
+            CNdrLog::instance();
+            CNdrLog::setCode(1400, 5);
+            CNdrLog::write(1, sAppendFailed, length);
+        } else {
+            memcpy(m_buffer, data, length);
+            m_read = 0;
+            m_write = length;
+            m_size = length;
+            result = 0;
+        }
+    } else {
+        int needed = m_write + length;
+        if (m_size < needed) {
+            char *buffer = (char *)hbRealloc(m_buffer, needed);
+            if (buffer == 0) {
+                CNdrLog::instance();
+                CNdrLog::setCode(1400, 5);
+                CNdrLog::write(1, sAppendFailed, length);
+                reset();
+            } else {
+                m_buffer = buffer;
+                memcpy(m_buffer + m_write, data, length);
+                m_size = needed;
+                m_write = needed;
+                result = 0;
+            }
+        } else {
+            memcpy(m_buffer + m_write, data, length);
+            m_write += length;
+            result = 0;
+        }
+    }
+    return result;
 }

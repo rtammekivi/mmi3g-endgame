@@ -14,31 +14,32 @@ struct TGdbMrdInformation;
 class CRouteIdentifier {
 public:
     enum { Undefined = -18 };
+    enum { IdWay, IdTrip, IdRoute, IdSegment, IdAmount };
 
     CRouteIdentifier()
     {
         m_navId = (unsigned char)Undefined;
-        m_wayId = 0;
-        m_tripId = 0;
-        m_routeId = 0;
-        m_segmentId = 0;
+        m_ids[IdWay] = 0;
+        m_ids[IdTrip] = 0;
+        m_ids[IdRoute] = 0;
+        m_ids[IdSegment] = 0;
     }
 
     CRouteIdentifier(unsigned char navId)
     {
         m_navId = navId;
-        m_wayId = 0;
-        m_tripId = 0;
-        m_routeId = 0;
-        m_segmentId = 0;
+        m_ids[IdWay] = 0;
+        m_ids[IdTrip] = 0;
+        m_ids[IdRoute] = 0;
+        m_ids[IdSegment] = 0;
     }
 
     CRouteIdentifier &operator=(const CRouteIdentifier &other)
     {
-        m_wayId = other.m_wayId;
-        m_tripId = other.m_tripId;
-        m_routeId = other.m_routeId;
-        m_segmentId = other.m_segmentId;
+        m_ids[IdWay] = other.m_ids[IdWay];
+        m_ids[IdTrip] = other.m_ids[IdTrip];
+        m_ids[IdRoute] = other.m_ids[IdRoute];
+        m_ids[IdSegment] = other.m_ids[IdSegment];
         m_navId = other.m_navId;
         return *this;
     }
@@ -50,14 +51,11 @@ public:
 
     int operator==(const CRouteIdentifier &other) const
     {
-        return m_navId == other.m_navId && m_wayId == other.m_wayId && m_tripId == other.m_tripId &&
-               m_routeId == other.m_routeId && m_segmentId == other.m_segmentId;
+        return m_navId == other.m_navId && m_ids[IdWay] == other.m_ids[IdWay] && m_ids[IdTrip] == other.m_ids[IdTrip] &&
+               m_ids[IdRoute] == other.m_ids[IdRoute] && m_ids[IdSegment] == other.m_ids[IdSegment];
     }
 
-    int m_wayId;
-    int m_tripId;
-    int m_routeId;
-    int m_segmentId;
+    int m_ids[IdAmount];
     unsigned char m_navId;
 };
 

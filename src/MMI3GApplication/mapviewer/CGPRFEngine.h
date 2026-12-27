@@ -7,6 +7,10 @@
 
 inline int isSingleByte(const CHBString &text) { return static_cast<unsigned>(text.size()) <= static_cast<unsigned>(text.length()); }
 
+class CGPathStepperBase;
+class CGFixedValue;
+struct CGPathPoint;
+
 class CGPRFObstacle {
 public:
     enum { Blocked = 2 };
@@ -32,6 +36,7 @@ public:
     int arrange(const CHBString &text, CGPRFGlyph *glyphs, const CScreenRect &area, unsigned flags) const __asm__("FUN_08cfc060");
     void getExtent(const CHBString &text, CScreenRect &extent, CScreenPoint *overhang) const __asm__("FUN_08cfc1ec");
     void getExtent(const int *text, unsigned length, CScreenRect &extent, CScreenPoint *overhang, int *ascent) const __asm__("FUN_08cfc458");
+    bool layoutPath(const CGPathPoint *points, int count, const int *text, CGPRFGlyph *glyphs, const CGFixedValue &translation, CGPRFObstacle *obstacle, int layer, int offsetFromStart, int isForward, CScreenRect *bounds, UInt16 maximumTurn, int isRotated) const __asm__("FUN_08cfc6e8");
     bool layoutRotated(const CScreenPoint &position, const int *text, CGPRFGlyph *glyphs, int angle, CScreenRect *bounds, CGPRFObstacle *obstacle, int layer, int) const __asm__("FUN_08cfd494");
     bool layoutAlong(const CScreenPoint &from, const CScreenPoint &to, const int *text, CGPRFGlyph *glyphs, CGPRFObstacle *obstacle, int layer, CScreenRect *bounds) const __asm__("FUN_08cfd6b0");
 
@@ -40,7 +45,9 @@ private:
     VerticalAlignment m_vertical;
     CScreenRect m_area;
     const CGPRFont *m_font;
-    int m_28[3];
+    int m_isDirectionWanted;
+    int m_isExact;
+    CGPathStepperBase *m_stepper;
 };
 
 #endif

@@ -125,6 +125,28 @@ void CGMapNameIconWithText::textBounds(SGMapNamePoint *from, SGMapNamePoint *to,
     }
 }
 
+void CGMapNameIconWithText::addCollisions(CGMapCollision *collision)
+{
+    if (m_style) {
+        unsigned char i = 0;
+        collision->begin(m_type, this, 0, -1, m_id);
+        SGMapNamePoint from(0, 0);
+        SGMapNamePoint to(0, 0);
+        SGMapNamePoint anchor(0, 0);
+        textBounds(&from, &to, &anchor);
+        collision->addRect(from.m_x, from.m_y, to.m_x, to.m_y);
+        int offset = 0;
+        if (m_drawMode == 1 && m_style)
+            offset = -(cityStyle()->iconHeight() / 2);
+        for (; i < m_labelCount; i++) {
+            int left = m_labels[i].m_position.x() + m_labels[i].m_rect.x();
+            int top = m_labels[i].m_position.y() + offset + m_labels[i].m_rect.y();
+            collision->addRect(left, top, left + m_labels[i].m_rect.width(), top + m_labels[i].m_rect.height());
+        }
+        collision->end();
+    }
+}
+
 int CGMapNameIconWithText::collectText(CGMapNameContext *view, const SGMapNamePoint &point, int radius, void *result)
 {
     int isFound = 0;

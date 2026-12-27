@@ -95,3 +95,18 @@ CGdbCluster *CGdbCluster::create(CGdbDatabase *database, SGdbLevelEntry *entry, 
     }
     return cluster;
 }
+
+int CGdbCluster::requestHeader(CGdbDatabase *database, const SGdbLevelEntry *const entry, const CGdbLevel *const level, int position, int *indexKind, int *const tileCount, int *const size)
+{
+    int count = entry->m_blockCount;
+    *indexKind = 0;
+    if (count > 255)
+        *indexKind = 1;
+    if (count > 65535)
+        *indexKind = 2;
+    *tileCount = 1 << (level->m_xShift + level->m_yShift + *indexKind);
+    if (level->hasLayers())
+        *tileCount += *tileCount;
+    *size = count * database->blockSize() + entry->m_byteCount;
+    return database->readerPool()->request(position, 0, *size);
+}

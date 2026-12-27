@@ -29,28 +29,28 @@ public:
     CGMatrix4 operator*(const CGMatrix4 &other) const __asm__("FUN_093c6660");
     int operator==(const CGMatrix4 &other) const __asm__("FUN_093c6990");
     CGMatrix4 inverse() const __asm__("FUN_093c6bf4");
-    void set(int row, int column, float value) __asm__("FUN_093c640c");
+    void set(float value, int row, int column) __asm__("FUN_093c640c");
     CGMatrix4 &setDiagonal(float value) __asm__("FUN_093c6494");
     void setScale(float x, float y, float z) __asm__("FUN_093c64d4");
     void setTranslation(const CGProjectionVector &offset) __asm__("FUN_093c6734");
     void set(const CGMatrix3 &matrix)
     {
-        set(0, 0, matrix.at(0, 0));
-        set(0, 1, matrix.at(0, 1));
-        set(0, 2, 0.0f);
-        set(0, 3, matrix.at(0, 2));
-        set(1, 0, matrix.at(1, 0));
-        set(1, 1, matrix.at(1, 1));
-        set(1, 2, 0.0f);
-        set(1, 3, matrix.at(1, 2));
-        set(2, 0, 0.0f);
-        set(2, 1, 0.0f);
-        set(2, 2, 1.0f);
-        set(2, 3, 0.0f);
-        set(3, 0, 0.0f);
-        set(3, 1, 0.0f);
-        set(3, 2, 0.0f);
-        set(3, 3, 1.0f);
+        set(matrix.at(0, 0), 0, 0);
+        set(matrix.at(0, 1), 0, 1);
+        set(0.0f, 0, 2);
+        set(matrix.at(0, 2), 0, 3);
+        set(matrix.at(1, 0), 1, 0);
+        set(matrix.at(1, 1), 1, 1);
+        set(0.0f, 1, 2);
+        set(matrix.at(1, 2), 1, 3);
+        set(0.0f, 2, 0);
+        set(0.0f, 2, 1);
+        set(1.0f, 2, 2);
+        set(0.0f, 2, 3);
+        set(0.0f, 3, 0);
+        set(0.0f, 3, 1);
+        set(0.0f, 3, 2);
+        set(1.0f, 3, 3);
     }
     void multiply(const CGMatrix4 &other) { *this = *this * other; }
     float at(int row, int column) const { return m_values[column][row]; }
@@ -67,6 +67,12 @@ public:
 class CGTranslationMatrix : public CGMatrix4 {
 public:
     CGTranslationMatrix(const CGProjectionVector &offset) { setTranslation(offset); }
+    static CGMatrix4 create(const CGProjectionVector &offset)
+    {
+        CGMatrix4 matrix;
+        matrix.setTranslation(offset);
+        return matrix;
+    }
 };
 
 struct CGGRMatrixState {

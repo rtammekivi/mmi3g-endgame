@@ -12,3 +12,8 @@
 0804a880 src/dev-mlb/script.c .rodata=0804f00c .bss=08050bd8 -O2 -fomit-frame-pointer -fno-regmove
 0804b560 src/devn-mlb/thread.c .rodata=0804f0fc .bss=08050fd8 -O2 -fomit-frame-pointer -fno-regmove
 0804c660 src/devn-mlb/trace.c .rodata=0804f338 -O2 -fomit-frame-pointer -fno-regmove
+0804c9a0 libgcc34:set_fpscr .data=080505d8
+0804c9c0 libgcc34:divdi
+0804ca60 libgcc34:udivmoddi4
+0804ca60 libgcc34:clz .rodata=0804f358
+0804d0e0 libgcc34:udivsi3_i4

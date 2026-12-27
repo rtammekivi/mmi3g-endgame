@@ -3,6 +3,8 @@
 #define MAPNAME_FILE "s_099ffe4c"
 #include "CGMapNameStreetSign.h"
 
+extern SGMapNamePoint *linePositions __asm__("d_09a5f2f8");
+
 CGMapNameStreetSign::CGMapNameStreetSign(SGMapStreetSignSource &source)
     : m_shape(source.m_shape), m_signs(0), m_signCount(0), m_variant(-1), m_mode(ModeNone), m_texture(0),
       m_faceScale(1), m_faceAnchor(1, 1), m_rotation(0), m_style(0)
@@ -177,4 +179,104 @@ int CGMapNameStreetSign::overlaps(CGMapNameContext *, const CGMapNameRect &rect)
         }
     }
     return isOverlapping;
+}
+
+int CGMapNameStreetSign::indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to)
+{
+    int found = -1;
+    int index = 0;
+    for (SGMapStreetSign *sign = m_signs; sign; sign = sign->m_next) {
+        const SGMapNamePoint &position = sign->m_position;
+        int isInside = position.m_x >= from.m_x && position.m_x <= to.m_x && position.m_y >= from.m_y;
+        if (isInside && position.m_y <= to.m_y) {
+            found = index;
+            break;
+        }
+        index++;
+    }
+    return found;
+}
+
+int CGMapNameStreetSign::isPlaceFree(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNamePoint &screenPosition,
+                                     const SGMapNamePoint &distance)
+{
+    int isFree = 1;
+    SGMapStreetSign *sign = m_signs;
+    if (m_mode == ModeFace) {
+        SGMapNamePoint buffer(&position);
+        view->toBuffer(buffer);
+        while (sign) {
+            if (sign->m_tile) {
+                SGMapNamePoint other(&sign->m_geoPosition);
+                view->toBuffer(other);
+                const SGMapNamePoint &place = sign->m_bufferPosition;
+                if (buffer.x() > place.x() - distance.x() && buffer.x() < place.x() + distance.x() && buffer.y() > place.y() - distance.y()
+                    && buffer.y() < place.y() + distance.y()) {
+                    isFree = 0;
+                    break;
+                }
+            }
+            sign = sign->m_next;
+        }
+    } else {
+        while (sign) {
+            if (sign->m_tile) {
+                const SGMapNamePoint &place = sign->m_position;
+                if (screenPosition.x() > place.x() - distance.x() && screenPosition.x() < place.x() + distance.x()
+                    && screenPosition.y() > place.y() - distance.y() && screenPosition.y() < place.y() + distance.y()) {
+                    isFree = 0;
+                    break;
+                }
+            }
+            sign = sign->m_next;
+        }
+    }
+    if (isFree && (m_mode || !view->isPerspective())) {
+        int i = 1;
+        do {
+            const SGMapNamePoint &line = linePositions[i];
+            if (screenPosition.x() > line.x() - m_anchor.x() && screenPosition.x() < line.x() + m_size.width() - m_anchor.y()
+                && screenPosition.y() > line.y() - m_anchor.y() && screenPosition.y() < line.y() + m_size.height() - m_anchor.y())
+                isFree = 0;
+            i--;
+            if (i < 0)
+                break;
+        } while (isFree);
+    }
+    return isFree;
+}
+
+void CGMapNameStreetSign::updateBounds()
+{
+    if (!m_style)
+        return;
+    const SGMapStreetSign *sign = m_signs;
+    int left = 0;
+    int right = 0;
+    int top = 0;
+    int bottom = 0;
+    for (; sign; sign = sign->m_next) {
+        int x = sign->m_position.m_x - m_anchor.m_x;
+        int y = sign->m_position.m_y - m_anchor.m_y;
+        int endX = x + m_size.m_width - 1;
+        int endY = y + m_size.m_height - 1;
+        if (sign == m_signs) {
+            left = x;
+            top = y;
+            right = endX;
+            bottom = endY;
+        } else {
+            if (left > x)
+                left = x;
+            if (top > y)
+                top = y;
+            if (right < endX)
+                right = endX;
+            if (bottom < endY)
+                bottom = endY;
+        }
+    }
+    m_bounds.setPosition(SGMapNamePoint(left, top));
+    m_bounds.setWidth(right - left + 1);
+    m_bounds.setHeight(bottom - top + 1);
 }

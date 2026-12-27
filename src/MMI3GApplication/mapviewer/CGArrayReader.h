@@ -11,6 +11,9 @@ public:
     short readShort() __asm__("FUN_08d2f9d8");
     unsigned readUnsigned() __asm__("FUN_08d2fa2c");
     int readInt() __asm__("FUN_08d2faac");
+    int readSignedByte() __asm__("FUN_08d2f948");
+    int hasMore() const { return !isAtEnd(); }
+    int isAtEnd() const { return (unsigned)m_position >= m_size; }
     void skip(unsigned size) { m_position += size; }
 
 private:

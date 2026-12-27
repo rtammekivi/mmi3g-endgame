@@ -7,7 +7,7 @@ extern const char sourceFile[] __asm__("s_09801534");
 CHBMOSTControlClientBase::CHBMOSTControlClientBase(void *context)
 {
     m_broker = 0;
-    m_24 = 0;
+    m_sequence = 0;
     m_broker = CHBMOSTControlClientBaseBroker::attach(context, this);
     if (m_broker == 0)
         hbAssertFailed(41, sourceFile);
@@ -36,14 +36,14 @@ void CHBMOSTControlClientBase::request(int id, bool start)
         m_broker->cancel(id, this);
 }
 
-int CHBMOSTControlClientBase::vf3() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf4() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf5() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf6() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf7() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf8() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf9() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf10() { return hbNotSupported(); }
-int CHBMOSTControlClientBase::vf11() { return hbNotSupported(); }
+void CHBMOSTControlClientBase::onAvailability(const int &, const int &) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onConnectionState(const int &, const int &) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onRequest0(int) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onRequest1(int) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onRequest2(int) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onResult0(int) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onResult1(int) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onResult2(int) { hbNotSupported(); }
+void CHBMOSTControlClientBase::onError(int) { hbNotSupported(); }
 void CHBMOSTControlClientBase::notify1() {}
 void CHBMOSTControlClientBase::notify2() {}

@@ -1,9 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV12CSmsBatchJob=0x096ef268 _ZN7CSmsJobC2EiiiiP18CSmsDeviceListener=0x0896e960 _ZN12CSmsBatchJobC2EiP18CSmsDeviceListenerRK11CSmsJobList=0x0896cb24 _ZN11CSmsJobListC1ERKS_=0x0896cad8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV12CSmsBatchJob=0x096ef268 _ZTV7CSmsJob=0x096efc10 _ZN7CSmsJobC2EiiiiP18CSmsDeviceListener=0x0896e960 _ZN7CSmsJobC1EiiiiP18CSmsDeviceListener=0x0896e9a4 _ZN12CSmsBatchJobC2EiP18CSmsDeviceListenerRK11CSmsJobList=0x0896cb24 _ZN11CSmsJobListC1ERKS_=0x0896cad8 */
 #include "CSmsJob.h"
 
 extern const CHBTraceInfo traceInvalidate __asm__("d_09d05c10");
 extern const CHBTraceInfo traceBatchJob __asm__("d_09d05afc");
+extern const CHBTraceInfo traceJob __asm__("d_09d05c58");
 extern const CHBTraceInfo traceFinish __asm__("d_09d05b2c");
 extern const CHBTraceInfo traceObjectMoved __asm__("d_09d05b50");
 extern const char sStatusChange[] __asm__("s_096ef468");
@@ -16,6 +17,16 @@ void CSmsJobList::invalidate()
         if ((*this)[i])
             (*this)[i]->setValid(0);
     }
+}
+
+CSmsJob::CSmsJob(int request, int type, int priority, int valid, CSmsDeviceListener *const listener)
+{
+    m_priority = priority;
+    m_request = request;
+    m_listener = listener;
+    m_type = type;
+    m_valid = valid;
+    CHBTrace trace(&traceJob);
 }
 
 CSmsBatchJob::CSmsBatchJob(int request, CSmsDeviceListener *listener, const CSmsJobList &jobs)

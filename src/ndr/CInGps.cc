@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV6CInGps=0x08090218 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ei=0x080484b4 _ZN6CInGpsD1Ev=0x0806153c _ZN6CInGpsD0Ev=0x080615d0 _ZN6CSeActD2Ev=0x08088148 _ZN6CSeActD1Ev=0x08088168 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadD1Ev=0x0804419c _ZN6CValueD1Ev=0x08046a20 */
+/* asmtree-syms: _ZTV6CInGps=0x08090218 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ei=0x080484b4 _ZN6CInGpsC1EiPKcS1_ii=0x080613dc _ZN6CInGpsD1Ev=0x0806153c _ZN6CInGpsD0Ev=0x080615d0 _ZN6CSeActC2EiPKcS1_S1_=0x080880e0 _ZN6CSeActC1EiPKcS1_S1_=0x08088114 _ZN6CSeActD2Ev=0x08088148 _ZN6CSeActD1Ev=0x08088168 _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c _ZN9CGpsStateC1Ev=0x0807d570 _ZN6CValueC1Ev=0x08048910 _ZN6CValueD1Ev=0x08046a20 */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -55,6 +55,20 @@ CThread *CInGps::thread()
     return &mThread;
 }
 
+CInGps::CInGps(int id, const char *name, const char *b, int prio, int policy)
+    : CSeAct(id, name, b, ""), CThreadOwner(), mThread(prio, policy), mFd(-1),
+      m0(0), mPollMs(100), mOpenErrors(0), mReopens(0), mTimer(-1), mTimerMs(10000), mTimerStarts(0),
+      md48(), mf4c(-1), mPos(0x7c000101, "", "", "")
+{
+    memset(mBuf, 0, sizeof mBuf);
+    memset(m8d8, 0, sizeof m8d8);
+    memset(m9e4, 0, sizeof m9e4);
+    memset(mb94, 0, sizeof mb94);
+    memset(&md48, 0, sizeof md48);
+    rootObject()->addMember(&mPos, 0);
+    mPos.addListener(this, -1);
+}
+
 CInGps::~CInGps()
 {
     close(mFd);
@@ -92,18 +106,18 @@ int CInGps::openDevice(int fd0, int flags)
     int fd = open(gpsDevice, flags, 0666);
     int err = errno;
     if (fd == -1) {
-        if (mCfg.mOpenErrors <= 5) {
-            mCfg.mOpenErrors++;
+        if (mOpenErrors <= 5) {
+            mOpenErrors++;
             debugErr("can't open(2) (%s), (%s)\n", gpsDevice, strerror(err));
         }
     } else {
         mf4c = 1;
         debugErr("GPS Device opened: %s\n", gpsDevice);
-        if (mCfg.mTimerMs != 0) {
-            if (mCfg.mTimerStarts != 0)
-                debugErr("ERROR! GPS Timer for devctrl was previously %i times started\n", mCfg.mTimerStarts);
+        if (mTimerMs != 0) {
+            if (mTimerStarts != 0)
+                debugErr("ERROR! GPS Timer for devctrl was previously %i times started\n", mTimerStarts);
             debugStd("start GPS Timer for devctrl\n");
-            startTimer(&mCfg.mTimer, mCfg.mTimerMs);
+            startTimer(&mTimer, mTimerMs);
             rootObject()->member(0x20314)->invalidate();
             rootObject()->member(0x20315)->invalidate();
             rootObject()->member(0x20313)->invalidate();
@@ -157,14 +171,14 @@ int CInGps::getVersion(int fd)
 int CInGps::threadRun()
 {
     if (mPos.mValue.intValue() != 0) {
-        sleepMs(mCfg.mPollMs);
+        sleepMs(mPollMs);
         return 1;
     }
     memset(mBuf, 0, sizeof mBuf);
     if (mFd == -1) {
         mFd = reopen(mFd, O_RDWR);
         if (mFd == -1) {
-            if (mCfg.mOpenErrors <= 5)
+            if (mOpenErrors <= 5)
                 debugErr("wrong GPSDEVICE descriptor = %i, open retry in 1000ms\n", mFd);
             sleepMs(1000);
         }
@@ -244,11 +258,11 @@ int CInGps::getFlashState(int fd)
 
 void CInGps::onTimer(int *t)
 {
-    if (*t != mCfg.mTimer) {
+    if (*t != mTimer) {
         debugErr("CInGPS: wrong timer handle\n");
         return;
     }
-    mCfg.mTimerStarts--;
+    mTimerStarts--;
     debugStd("flexGPS_getGPS_Version\n");
     getVersion(mFd);
     int s = getFlashState(mFd);
@@ -263,7 +277,7 @@ void CInGps::onTimer(int *t)
             debugErr("flexGPS_getFlashState...GPS_FLASH_ERROR\n");
             break;
         case 3:
-            startTimer(&mCfg.mTimer, mCfg.mTimerMs);
+            startTimer(&mTimer, mTimerMs);
             debugStd("flexGPS_getFlashState...GPS_FLASH_EAGAIN, retrying later\n");
             break;
         default:
@@ -337,7 +351,7 @@ int CInGps::update(const CValue &v, int id)
 int CInGps::startTimer(int *handle, int ms)
 {
     *handle = CTimerService::instance()->start(handle, ms, this);
-    mCfg.mTimerStarts++;
+    mTimerStarts++;
     return *handle != -1;
 }
 
@@ -370,7 +384,7 @@ int CInGps::reopen(int fd, int flags)
 {
     register int f __asm__ ("r5") = fd;
     if (f == -1) {
-        CInGpsCfg *c = &mCfg;
+        CInGpsCfg *c = (CInGpsCfg *)&m0;
         fd = openDevice(f, flags);
         if (fd == -1 && ++c->mReopens == 10) {
             CTrace::instance();

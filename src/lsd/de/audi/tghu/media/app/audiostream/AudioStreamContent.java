@@ -9,7 +9,6 @@ import org.dsi.ifc.base.DSINonFatalException;
 import org.dsi.ifc.media.DSIMedia;
 import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
-import de.audi.tghu.media.app.ATIPServices;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaPlayer;
@@ -20,9 +19,8 @@ public class AudioStreamContent extends AbstractMultiMediaContent
 {
     private static final int BLUETOOTH = 11;
     private static final int ANDROID_AUTO = 12;
-    private static final int TEXT_EXTERNAL_SOURCE = 27193;
-    private static final int TEXT_EXTERNAL_SOURCE_BASIC = 27199;
     private final ButtonListener btKeys = new BtKeys();
+    private boolean seekHeld;
     private String trackTitle = "";
     private int trackDuration;
     private int trackPosition;
@@ -36,6 +34,12 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     public AudioStreamContent(final MediaPlayer mediaPlayer) {
         super(mediaPlayer, 7, "audio stream", true);
         super.sourceListener = new SourceListener();
+        final ButtonListener controlKeys = new ControlKeys();
+        super.modelBank.ipodPlayPauseButton.setButtonListener(controlKeys);
+        super.modelBank.ipodNextTrackButton.setButtonListener(controlKeys);
+        super.modelBank.ipodPrevTrackButton.setButtonListener(controlKeys);
+        super.modelBank.ipodSeekForwardButton.setButtonListener(controlKeys);
+        super.modelBank.ipodSeekBackwardButton.setButtonListener(controlKeys);
     }
     
     private boolean isPlayer() {
@@ -130,7 +134,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         if (this.isPlayer() && title.length() > 0) {
             super.modelBank.ipodTitleLabel.setText(title + "\n" + (artist == null || artist.length() == 0 ? "-" : artist) + "\n" + (album == null || album.length() == 0 ? "-" : album));
         } else {
-            super.modelBank.ipodTitleLabel.setText(ATIPServices.getHMIService().getText(super.mediaPlayer.getConfiguration().isBasicVariant() ? TEXT_EXTERNAL_SOURCE_BASIC : TEXT_EXTERNAL_SOURCE));
+            super.modelBank.ipodTitleLabel.setText("");
         }
         final boolean aa = super.source == ANDROID_AUTO;
         super.modelBank.trackNameLabel.setText(this.isPlayer() ? (aa && title.length() == 0 ? "Android Auto" : title) : "");
@@ -250,17 +254,19 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
     
     protected void setFastBwButtonPressed(final boolean b) {
+        super.modelBank.ipodSeekBackwardButton.setPressed(b);
     }
     
     protected boolean isFastBwButtonPressed() {
-        return false;
+        return super.modelBank.ipodSeekBackwardButton.getPressed();
     }
     
     protected void setFastFwButtonPressed(final boolean b) {
+        super.modelBank.ipodSeekForwardButton.setPressed(b);
     }
     
     protected boolean isFastFwButtonPressed() {
-        return false;
+        return super.modelBank.ipodSeekForwardButton.getPressed();
     }
     
     protected void setMixButtonPressed(final boolean b) {
@@ -294,11 +300,87 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
     }
     
+    private class ControlKeys implements ButtonListener
+    {
+        public void keyPressed(final int n) {
+            switch (n) {
+                case 20119: {
+                    AudioStreamContent.this.modelBank.ipodNextTrackButton.setPressed(true);
+                    break;
+                }
+                case 20122: {
+                    AudioStreamContent.this.modelBank.ipodPrevTrackButton.setPressed(true);
+                    break;
+                }
+                case 20124:
+                case 20125: {
+                    AudioStreamContent.this.audioMgr.demute();
+                    AudioStreamContent.this.seekHeld = true;
+                    if (n == 20125) {
+                        AudioStreamContent.this.fastFwd();
+                    } else {
+                        AudioStreamContent.this.fastBwd();
+                    }
+                    break;
+                }
+            }
+        }
+
+        public void keyTyped(final int n) {
+            switch (n) {
+                case 20119: {
+                    AudioStreamContent.this.audioMgr.demute();
+                    AudioStreamContent.this.nextTrack();
+                    break;
+                }
+                case 20122: {
+                    AudioStreamContent.this.audioMgr.demute();
+                    AudioStreamContent.this.prevTrack();
+                    break;
+                }
+                case 20120: {
+                    final boolean muted = AudioStreamContent.this.audioMgr.isMuted();
+                    if (muted) {
+                        AudioStreamContent.this.audioMgr.demute();
+                    }
+                    if (!AudioStreamContent.this.playing) {
+                        AudioStreamContent.this.play();
+                    } else if (!muted) {
+                        AudioStreamContent.this.pause();
+                    }
+                    break;
+                }
+            }
+        }
+
+        public void keyReleased(final int n) {
+            switch (n) {
+                case 20119: {
+                    AudioStreamContent.this.modelBank.ipodNextTrackButton.setPressed(false);
+                    break;
+                }
+                case 20122: {
+                    AudioStreamContent.this.modelBank.ipodPrevTrackButton.setPressed(false);
+                    break;
+                }
+                case 20124:
+                case 20125: {
+                    if (AudioStreamContent.this.seekHeld) {
+                        AudioStreamContent.this.seekHeld = false;
+                        AudioStreamContent.this.play();
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
     private class SourceListener extends MultiMediaDSIListener
     {
         public void updatePlaybackState(final int n, final int n2) {
             if (AudioStreamContent.this.isPlayer()) {
                 super.updatePlaybackState(n, n2);
+                AudioStreamContent.this.modelBank.ipodPlayPauseButton.setPressed(!AudioStreamContent.this.playing);
                 AudioStreamContent.this.requestTrack();
             }
         }

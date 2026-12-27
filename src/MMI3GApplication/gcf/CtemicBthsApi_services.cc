@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CtemicGcfRefC1EP9GCFStruct=0x08fd14c4 */
 #include "CtemicBthsApi.h"
 
+extern const CHBTraceInfo traceOnCallForward __asm__("d_09d786e4");
 extern const CHBTraceInfo traceRespCLIR __asm__("d_09d78594");
 extern const CHBTraceInfo traceOnCLIR __asm__("d_09d785a0");
 extern const CHBTraceInfo traceRespPbkGetBooks __asm__("d_09d78690");
@@ -32,6 +33,13 @@ extern const char sTypeList[] __asm__("s_09965b98");
 extern const char sRespCallBarringErrorCannotCreateList[] __asm__("s_09965ba4");
 extern const char sRespCallBarringErrorAppendingData[] __asm__("s_09965be0");
 extern const char sRespCallBarringErrorAppendingList[] __asm__("s_09965c18");
+extern const char sOnCallForwardGcfStructIsNull[] __asm__("s_09965c50");
+extern const char sReason[] __asm__("s_09965c84");
+extern const char sOnCallForwardNotAbleToParseMessage[] __asm__("s_09965c8c");
+extern const char sNumber[] __asm__("s_09963b60");
+extern const char sTime[] __asm__("s_09965cc8");
+extern const char sOnCallForwardTimeNotFound[] __asm__("s_09965cd0");
+extern const char sOnCallForwardCallbackDoesNotWorkedCorrect[] __asm__("s_09965d20");
 extern const char sEventCallforward[] __asm__("s_09965d64");
 extern const char sReasonList[] __asm__("s_09965d78");
 extern const char sTimeList[] __asm__("s_09965d84");
@@ -154,6 +162,53 @@ int CtemicBthsApi::respFacilityLock(const SApiFacilityLock *locks, unsigned coun
     } else
         ok = 0;
     return ok;
+}
+
+void CtemicBthsApi::onCallForward(BTHSAPI_CB_IF *callback, GCFStruct *gcf)
+{
+    int ok = 1;
+    CHBTrace trace(&traceOnCallForward);
+    if (callback) {
+        if (!gcf)
+            trace.error(sOnCallForwardGcfStructIsNull);
+        else {
+            char *reasonText = 0;
+            char *modeText = 0;
+            char *number = 0;
+            int numberType = 0;
+            int service = 0;
+            int time = 0;
+            int mode;
+            int reason;
+            if (GCFStruct_GetIdentifier(gcf, sReason, &reasonText) || GCFStruct_GetIdentifier(gcf, sMode, &modeText)
+                || getIntValue(gcf, sClass, &service)) {
+                trace.error(sOnCallForwardNotAbleToParseMessage);
+                ok = 0;
+            } else {
+                mode = bthsEnumValue(bthsServiceModeNames, modeText);
+                if (mode != 2) {
+                    if (GCFStruct_GetString(gcf, sNumber, &number) || getIntValue(gcf, sType, &numberType)) {
+                        trace.error(sOnCallForwardNotAbleToParseMessage);
+                        ok = 0;
+                    }
+                }
+                reason = bthsEnumValue(bthsForwardReasonNames, reasonText);
+                if (reason == 2 && getIntValue(gcf, sTime, &time)) {
+                    trace.error(sOnCallForwardTimeNotFound);
+                    ok = 0;
+                }
+            }
+            if (ok) {
+                if (mode != 2) {
+                    if (callback->onCallForward(reason, mode, number, numberType, service, time, new CtemicGcfRef(gcf)) != 1)
+                        trace.error(sOnCallForwardCallbackDoesNotWorkedCorrect);
+                } else {
+                    if (callback->onCallForward(bthsEnumValue(bthsForwardReasonNames, reasonText), service, new CtemicGcfRef(gcf)) != 1)
+                        trace.error(sOnCallForwardCallbackDoesNotWorkedCorrect);
+                }
+            }
+        }
+    }
 }
 
 int CtemicBthsApi::respCallForward(const SApiCallForward *list, unsigned count, int result, CtemicGcfRef *ref)

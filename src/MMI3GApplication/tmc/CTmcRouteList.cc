@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN13CTmcRouteListC1EP14CTmcRouteTableP17CTmcRouteObserver=0x08265834 _ZN13CTmcRouteListC1ERKS_=0x08265868 __ashldi3=0x08048cec memset=0x0804b7cc memcpy=0x08049910 */
+/* asmtree-syms: _ZN13CTmcRouteListC1EP14CTmcRouteTableP17CTmcRouteObserver=0x08265834 _ZN13CTmcRouteListC1ERKS_=0x08265868 __ashldi3=0x08048cec __lshrdi3=0x093caae0 memset=0x0804b7cc memcpy=0x08049910 */
 #pragma interface
 #include "tmcRoute.h"
 #include "tmcTrace.h"
@@ -13,6 +13,10 @@ extern const char textAdjust[] __asm__("s_0942fbcc");
 extern const char textRenameExists[] __asm__("s_0942fbd4");
 extern const char textFreeLatest[] __asm__("s_0942fc04");
 extern const char textFreeLatestFailed[] __asm__("s_0942fc10");
+extern const char textCopyRemove[] __asm__("s_0942fc5c");
+extern const char textCopyConflict[] __asm__("s_0942fc68");
+extern const char textCopyNew[] __asm__("s_0942fc98");
+extern const char textCopyNotFree[] __asm__("s_0942fca4");
 extern const char textRemoveMessage[] __asm__("s_0942fccc");
 
 int CTmcRouteList::nextMessage(int *message, unsigned long long *mask, int position, unsigned long long wanted)
@@ -219,6 +223,47 @@ int CTmcRouteList::freeLatest(int position, unsigned long long seen)
     }
     navTrace(&tmcProblem, textFreeLatestFailed);
     return 0;
+}
+
+int CTmcRouteList::copyMessages(CTmcRouteList *other)
+{
+    int isChanged = 0;
+    int i;
+    unsigned long long bit;
+    if (m_known) {
+        unsigned long long lost = 0;
+        bit = 1;
+        for (i = 0; i < 64 && bit <= m_known; i++, bit <<= 1) {
+            if (m_used & m_known & bit) {
+                int index = other->find(m_messages[i], 1);
+                if (index < 0 || ((int)(other->m_known >> index) & 1) == 0)
+                    lost |= bit;
+            }
+        }
+        if (lost && removeMessages(textCopyRemove, lost))
+            isChanged = 1;
+    }
+    if (other->m_known) {
+        unsigned long long wanted = other->m_known & other->m_used;
+        bit = 1;
+        commit();
+        for (i = 0; hasBoth(i < 64, bit <= wanted); i++, bit <<= 1) {
+            if (bit & wanted) {
+                int index = find(other->m_messages[i], 1);
+                if (index >= 0) {
+                    unsigned long long found = 1ULL << index;
+                    if (found != bit)
+                        navTrace(&tmcProblem, textCopyConflict, index, i, found, bit);
+                } else if (!(m_known & bit)) {
+                    add(textCopyNew, other->m_messages[i], (other->m_delayed & bit) != 0, 0, 0, i);
+                    isChanged = 1;
+                } else {
+                    navTrace(&tmcProblem, textCopyNotFree, i, bit);
+                }
+            }
+        }
+    }
+    return isChanged;
 }
 
 int CTmcRouteList::remove(int message)

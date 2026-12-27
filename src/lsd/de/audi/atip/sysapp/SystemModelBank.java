@@ -155,6 +155,9 @@ extends AbstractModelBank {
     public static final int TUNER_TONE_STATION_TYPE_CHOICE = 75;
     public static final int TUNER_TONE_VOLUME_RANGE = 76;
     public static final int VEHICLE_ID_LABEL = 77;
+    public static final int VOLUME_POPUP_RANGE = 323;
+    public static final int VOLUME_POPUP_TITLE_CHOICE = 324;
+    public static final int VOLUME_POPUP_DISABLED_CHOICE = 325;
     public ButtonModelApp MitRootKlapptsModelButton = new ButtonModel(309);
     public MetricsModelApp acTemperatureMetrics = new MetricsModel(85, new Temperature(12.777778f, 1));
     public ChoiceModelApp acTemperatureStatusChoice = new ChoiceModel(86);
@@ -283,9 +286,15 @@ extends AbstractModelBank {
     public ChoiceModelApp tunerToneStationTypeChoice = new ChoiceModel(75);
     public RangeModelApp tunerToneVolumeRange = new RangeModel(76);
     public LabelModelApp vehicleIdLabel = new LabelModel(77);
+    public RangeModelApp volumePopupRange = new RangeModel(323);
+    public ChoiceModelApp volumePopupTitleChoice = new ChoiceModel(324);
+    public ChoiceModelApp volumePopupDisabledChoice = new ChoiceModel(325);
 
     public SystemModelBank() {
-        super(0, 323, 128);
+        super(0, 326, 131);
+        this.models[323] = (HMIModel)((Object)this.volumePopupRange);
+        this.models[324] = (HMIModel)((Object)this.volumePopupTitleChoice);
+        this.models[325] = (HMIModel)((Object)this.volumePopupDisabledChoice);
         this.models[309] = (HMIModel)((Object)this.MitRootKlapptsModelButton);
         this.models[85] = (HMIModel)((Object)this.acTemperatureMetrics);
         this.models[86] = (HMIModel)((Object)this.acTemperatureStatusChoice);

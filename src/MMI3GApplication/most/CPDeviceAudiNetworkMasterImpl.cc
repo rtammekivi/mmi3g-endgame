@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZTV29CPDeviceAudiNetworkMasterImpl=0x099e26ec _ZN25CPDeviceAudiNetworkMasterC2EP20CNetworkMasterConfig=0x09211d48 _ZN25CPDeviceAudiNetworkMasterD2Ev=0x092116b8 _ZN18CSGOnOffClientBaseC2EPv=0x08769b10 _ZN18CSGOnOffClientBaseD2Ev=0x08769b7c _ZN24CHBMOSTControlClientBaseC2EPv=0x08c5626c _ZN24CHBMOSTControlClientBaseD2Ev=0x08c562d8 _ZN37CSGNetworkMasterDiagnosticsClientBaseC2EPv=0x09373880 _ZN37CSGNetworkMasterDiagnosticsClientBaseD2Ev=0x093738ec _ZN29CPDeviceAudiNetworkMasterImplC1EP20CNetworkMasterConfig=0x092118a8 _ZN29CPDeviceAudiNetworkMasterImplD1Ev=0x0921180c _ZN29CPDeviceAudiNetworkMasterImplD0Ev=0x09211720 _ZThn24_N29CPDeviceAudiNetworkMasterImplD1Ev=0x09211800 _ZThn24_N29CPDeviceAudiNetworkMasterImplD0Ev=0x09211714 _ZThn40_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117f4 _ZThn40_N29CPDeviceAudiNetworkMasterImplD0Ev=0x09211708 _ZThn52_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117e8 _ZThn52_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116fc _ZThn68_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117dc _ZThn68_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116f0 _ZThn80_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117d0 _ZThn80_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116e4 _ZThn96_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117c4 _ZThn96_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116d8 */
+/* asmtree-syms: _ZN14CFBlockKeyListC1ERKS_=0x08063318 _ZN14CFBlockKeyListD1Ev=0x0806318c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZTV29CPDeviceAudiNetworkMasterImpl=0x099e26ec _ZN25CPDeviceAudiNetworkMasterC2EP20CNetworkMasterConfig=0x09211d48 _ZN25CPDeviceAudiNetworkMasterD2Ev=0x092116b8 _ZN18CSGOnOffClientBaseC2EPv=0x08769b10 _ZN18CSGOnOffClientBaseD2Ev=0x08769b7c _ZN24CHBMOSTControlClientBaseC2EPv=0x08c5626c _ZN24CHBMOSTControlClientBaseD2Ev=0x08c562d8 _ZN37CSGNetworkMasterDiagnosticsClientBaseC2EPv=0x09373880 _ZN37CSGNetworkMasterDiagnosticsClientBaseD2Ev=0x093738ec _ZN29CPDeviceAudiNetworkMasterImplC1EP20CNetworkMasterConfig=0x092118a8 _ZN29CPDeviceAudiNetworkMasterImplD1Ev=0x0921180c _ZN29CPDeviceAudiNetworkMasterImplD0Ev=0x09211720 _ZThn24_N29CPDeviceAudiNetworkMasterImplD1Ev=0x09211800 _ZThn24_N29CPDeviceAudiNetworkMasterImplD0Ev=0x09211714 _ZThn40_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117f4 _ZThn40_N29CPDeviceAudiNetworkMasterImplD0Ev=0x09211708 _ZThn52_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117e8 _ZThn52_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116fc _ZThn68_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117dc _ZThn68_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116f0 _ZThn80_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117d0 _ZThn80_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116e4 _ZThn96_N29CPDeviceAudiNetworkMasterImplD1Ev=0x092117c4 _ZThn96_N29CPDeviceAudiNetworkMasterImplD0Ev=0x092116d8 */
 #include "CHBTrace.h"
 #include "CPDeviceAudiNetworkMasterImpl.h"
 
@@ -14,8 +14,13 @@ extern const char sCPDeviceAudiNetworkMasterImplBroadcastSystemStateState0x02X[]
 extern const char sCPDeviceAudiNetworkMasterImplBroadcastSystemStateOnMostSetSystemStateFailed[] __asm__("s_099e2988");
 extern const char sCPDeviceAudiNetworkMasterImplMostCommunicationState0x02X[] __asm__("s_099e2a88");
 extern const char sMOSTSubSystem[] __asm__("s_099e2ac8");
+extern const char sFBlockKey[] __asm__("s_099e2b04");
+extern const char sDataStateNotOk[] __asm__("s_099e2b14");
+extern const char sStateNotOk[] __asm__("s_099e2b2c");
 extern const char sOnOffDevCtrl[] __asm__("s_099e2ad8");
 extern const char sNetworkMasterDtcCollector[] __asm__("s_099e2ae8");
+
+enum { MaxKeys = 40 };
 
 void CPDeviceAudiNetworkMasterImpl::broadcastMMIState(int state)
 {
@@ -112,5 +117,34 @@ int CPDeviceAudiNetworkMasterImpl::updateProperty(CNetworkMasterEvent *event)
         return updateShutDownState(event);
     case 3327:
         return updateDiagnosis(event);
+    }
+}
+
+static inline unsigned short valueOf(unsigned short value)
+{
+    return value;
+}
+
+void CPDeviceAudiNetworkMasterImpl::onFBlockKeys(int id, int state)
+{
+    CHBTrace trace(&traceNetworkMaster);
+    if (state == 2) {
+        CNetworkMasterDevice *registry = m_config->m_registry;
+        int keyState = registry->m_fblockKeyState;
+        const CFBlockKeyList &keys = CFBlockKeyList(registry->m_fblockKeys);
+        if (keyState == 2) {
+            unsigned short values[MaxKeys];
+            int count = keys.count() > MaxKeys - 1 ? MaxKeys : keys.count();
+            for (int i = 0; i < count; i++) {
+                const unsigned short &key = keys[i].m_key;
+                values[i] = valueOf(key);
+                trace.info(sFBlockKey, values[i]);
+            }
+            notifyMostState(id, values, count, 0, 0);
+        } else {
+            trace.info(sDataStateNotOk);
+        }
+    } else {
+        trace.info(sStateNotOk);
     }
 }

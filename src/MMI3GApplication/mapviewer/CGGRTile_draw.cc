@@ -12,6 +12,8 @@ extern const SGGRPrimitiveTypes primitiveTypes __asm__("d_09a06db0");
 extern template class CHBList<TGeometryPoint>;
 
 extern const CHBTraceInfo tracePrepare __asm__("d_09d8970c");
+extern const CHBTraceInfo traceTouch __asm__("d_09d896e8");
+extern const char textTouch[] __asm__("s_09a06dbc");
 
 void CGGRTile::begin(SGGRDrawContext *context, int isMatrixLoaded) const
 {
@@ -63,6 +65,22 @@ void CGGRTile::setTransform(const CGGRTransform &transform, const SGGRLimits &li
     SGGRPosition from = inverse * limits.m_from;
     SGGRPosition to = inverse * limits.m_to;
     m_limits = SGGRLimits(from, to);
+}
+
+void CGGRTile::touch(int index, const SGGRPosition &position, int vector, int mode)
+{
+    CHBTrace trace(&traceTouch);
+    int x = position.m_x;
+    trace.info(textTouch, index, x, position.m_y, vector);
+    CGGRRouteMarker *marker = m_context->routeMarker();
+    if (marker) {
+        TGeometryPoint touched((const TGeometryPoint &)position);
+        CGGRTransform inverse = m_transform.inverse();
+        marker->touch(m_info.m_level, m_info.m_tile, index, vector, touched, inverse);
+    }
+    CGGRTileJob *touchedJob = job(index);
+    if (touchedJob)
+        touchedJob->touch(position, vector, m_transform, mode);
 }
 
 void CGGRTile::draw(SGGRDrawContext *context)

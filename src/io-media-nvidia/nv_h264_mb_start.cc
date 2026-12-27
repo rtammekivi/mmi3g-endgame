@@ -29,8 +29,8 @@ struct fz_sparser {
     fz_sctx ctx;
 
     void StartMb(int x) __asm__("FUN_081d7840");
-    void InitMbFrame() __asm__("FUN_081d78e0");
-    void InitMbField() __asm__("FUN_081d7a00");
+    void InitMbFrame(int mb) __asm__("FUN_081d78e0");
+    void InitMbField(int mb) __asm__("FUN_081d7a00");
 };
 
 void fz_sparser::StartMb(int x)
@@ -38,10 +38,9 @@ void fz_sparser::StartMb(int x)
     fz_sctx *c = &ctx;
     c->x4b28 = c->x4f20;
     if (c->x6c70)
-        InitMbField();
+        InitMbField(x);
     else
-        InitMbFrame();
-    __asm__ volatile ("" : : "r" (x));
+        InitMbFrame(x);
     fz_smb *m = c->mb;
     m->x8 = x;
     memset(c->mb->nz16, 0, 16);

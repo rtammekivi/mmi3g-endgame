@@ -6,8 +6,10 @@
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
 void *hbAlloc(unsigned size) __asm__("FUN_0805e5e0");
 void hbFree(void *memory) __asm__("FUN_0805e7a0");
+void *hbRealloc(void *memory, unsigned size) __asm__("FUN_0805e680");
 
 extern const char sNoMemory[] __asm__("s_0992f5d8");
+extern const char sNoAppend[] __asm__("s_0992f648");
 
 void CNdrTelegram::setHeader(int version, int size, int type, int id, int index, int length)
 {
@@ -125,3 +127,48 @@ CNdrTelegram::~CNdrTelegram()
         m_data = 0;
     }
 }
+
+int CNdrTelegram::resize(int length)
+{
+    int result = -1;
+    if (m_data == 0)
+        return result;
+    int size = length + HeaderSize;
+    char *data = (char *)hbAlloc(size);
+    if (data == 0) {
+        ndrTraceError(sNoMemory, size);
+    } else {
+        if (size < m_size)
+            memcpy(data, m_data, size);
+        else
+            memcpy(data, m_data, m_size);
+        hbFree(m_data);
+        m_data = data;
+        m_size = length + HeaderSize;
+        memcpy(data + 4, &m_size, sizeof m_size);
+        result = 0;
+    }
+    return result;
+}
+
+int CNdrTelegram::append(int length, const char *data)
+{
+    if (data == 0)
+        return -1;
+    if (m_data == 0)
+        return -1;
+    int old = m_size;
+    int size = old + length;
+    char *grown = (char *)hbRealloc(m_data, size);
+    if (grown == 0) {
+        ndrTraceError(sNoAppend, size);
+        return -1;
+    }
+    m_size = size;
+    m_data = grown;
+    memcpy(m_data + 4, &m_size, sizeof m_size);
+    memcpy(m_data + old, data, length);
+    return 0;
+}
+
+

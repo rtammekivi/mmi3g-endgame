@@ -61,7 +61,7 @@ public:
     short m_level;
     CGdbLineRef *m_references;
     int m_maximumReferences;
-    CGdb *m_gdb;
+    CGdb *const m_gdb;
     CGdbLineRefCache *m_cache;
 };
 

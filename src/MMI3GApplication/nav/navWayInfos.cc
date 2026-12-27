@@ -29,12 +29,13 @@ extern int s_infoTrace[] __asm__("d_09cb7b44");
 extern int s_warningTrace[] __asm__("d_09cb7b84");
 extern SWayInfo s_wayInfos[] __asm__("d_09cd047c");
 
+extern const char getWeginfoDOutOfRangeInfosCleared[] __asm__("s_09468888");
 extern const char setWeginfoDOutOfRangeInfosNotSet[] __asm__("s_094688bc");
 extern const char copyWeginfoDDIllegal[] __asm__("s_094688ec");
 extern const char copyWeginfoDDSourceIsFromOutsideSet[] __asm__("s_09468908");
 
 void rgTrace(void *context, const char *format, ...) __asm__("FUN_08e832b0");
-int wayIndex(int number) __asm__("FUN_082cc1fc");
+int wayIndex(int number) __asm__("FUN_082cc1fc") __attribute__((pure));
 void clearWayInfo(SWayInfo *info) __asm__("FUN_082cc1dc");
 void getWayInfo(SWayInfo *info, int number) __asm__("FUN_082cc214");
 
@@ -42,6 +43,17 @@ void initWayInfo(SWayInfo *info, int number) __asm__("FUN_082cc280");
 void setWayInfo(const SWayInfo *info, int number) __asm__("FUN_082cc2c0");
 int copyWayInfo(int from, int to) __asm__("FUN_082cc320");
 void clearWayState(SWayState *const state) __asm__("FUN_082cc500");
+
+void getWayInfo(SWayInfo *info, int number)
+{
+    int index = wayIndex(number);
+    if (index >= 0) {
+        memcpy(info, &s_wayInfos[index], 32);
+    } else {
+        clearWayInfo(info);
+        rgTrace(s_infoTrace, getWeginfoDOutOfRangeInfosCleared, number);
+    }
+}
 
 void initWayInfo(SWayInfo *info, int number)
 {

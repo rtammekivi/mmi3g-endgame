@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: memcpy=0x0804524c _Znaj=0x08044fdc atexit=0x08045b1c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
 extern "C" int atexit(void (*f)(void));
@@ -40,12 +40,10 @@ extern const char s_bad_command[] __asm__("s_082b5de0");
 struct INvUnknown {
     virtual int v0();
     virtual int Release();
+    virtual int v2();
 };
 
-struct INvSocket {
-    virtual int v0();
-    virtual int v1();
-    virtual int v2();
+struct INvSocket : virtual INvUnknown {
     virtual int v3();
     virtual int v4();
     virtual int Close();
@@ -106,35 +104,43 @@ struct NvSpyThread {
 };
 
 int nv_spy_recv(NvSpyThread *s) __asm__("FUN_0816c4e0");
-int nv_spy_send(NvSpyThread *s) __asm__("FUN_0816c460");
+void nv_spy_send(NvSpyThread *s) __asm__("FUN_0816c460");
+
+static inline void nv_get(void *d, INvMsgBuf *m, unsigned n)
+{
+    void *(*cp)(void *, const void *, unsigned) = memcpy;
+    cp(d, m->Data(), n);
+}
+
+static inline void nv_put(INvMsgBuf *m, const void *s, unsigned n)
+{
+    memcpy(m->Data() + 4, s, n);
+}
 
 int nv_spy_run(NvSpyThread *s) __asm__("FUN_0816c220");
-int nv_spy_run(NvSpyThread *s)
+int nv_spy_run(NvSpyThread *const s)
 {
     bool cont;
-
+    NvSpyHdr h;
     do {
         int hr = nv_spy_recv(s);
-        bool bad = (unsigned)hr >> 31;
-        if (__builtin_expect(bad, 1)) {
-            nv_trace_nop(nv_trace_get(), 3, s_bad_request);
-            cont = false;
-            s->sock->Close();
-            INvSocket *k = s->sock;
-            INvUnknown *u = (INvUnknown *)((char *)k + ((int *)*(void **)k)[-6]);
-            u->Release();
-        } else {
-            NvSpyHdr h;
-            memcpy(&h, s->msg->Data(), 8);
-            if (h.cmd > 7) {
+        if (~hr < 0) {
+            nv_get(&h, s->msg, 8);
+            if (h.cmd <= 7) {
+                cont = (s->*s->cmds[h.cmd])(&h);
+                INvMsgBuf *m = s->msg;
+                nv_put(m, s->reply, 0x1084);
+                m->SetSize(0x1088);
+                nv_spy_send(s);
+            } else {
                 nv_trace_print(nv_trace_get(), 1, s_bad_command);
                 break;
             }
-            cont = (s->*s->cmds[h.cmd])(&h);
-            INvMsgBuf *m = s->msg;
-            memcpy(m->Data() + 4, s->reply, 0x1084);
-            m->SetSize(0x1088);
-            nv_spy_send(s);
+        } else {
+            nv_trace_nop(nv_trace_get(), 3, s_bad_request);
+            cont = false;
+            s->sock->Close();
+            s->sock->Release();
         }
     } while (cont);
     NvSpyMsg e;

@@ -1,6 +1,15 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CG3DRenderer.h"
+#include "CHBTrace.h"
+
+extern const CHBTraceInfo traceHeight __asm__("d_09d89fe0");
+extern const char textHints[] __asm__("s_09a0aac0");
+extern const char textSameHint[] __asm__("s_09a0aadc");
+extern const char textOffsets[] __asm__("s_09a0aaf8");
+extern const char textScaledHint[] __asm__("s_09a0ab24");
+extern const char textTileHeight[] __asm__("s_09a0ab64");
+extern const char textMultiply[] __asm__("s_09a0ab94");
 
 enum { NoState, CoarseState, StreamedState = 3 };
 
@@ -40,4 +49,46 @@ long long CG3DRenderer::heightHint(const SG3DCell &cell) const
         hint.m_state = StreamedState;
     hint.m_level = m_level;
     return value;
+}
+
+int CG3DRenderer::heightAt(const SGGlobeVector &position, float &height, SG3DHint &hint) const
+{
+    CHBTrace trace(&traceHeight);
+    SG3DCell cell = cellAt(position, m_level);
+    long long value = heightHint(cell);
+    SG3DHint &current = *(SG3DHint *)&value;
+    do {
+        trace.info(textHints, hint.value(), current.value());
+    } while (0);
+    if (hint.value() == current.value()) {
+        do {
+            trace.info(textSameHint);
+        } while (0);
+        return 1;
+    }
+    do {
+        trace.info(textOffsets, m_heightScale, m_nextHeightScale);
+    } while (0);
+    if (((const int *)&hint)[1] == ((const int *)&current)[1] && m_heightScale == 1 && m_nextHeightScale == 1) {
+        do {
+            trace.info(textScaledHint, current.m_height, hint.m_height);
+        } while (0);
+        height *= current.m_height / hint.m_height;
+        hint = current;
+        return 1;
+    }
+    if (heightAt(height, position, tileAt(cell), current.m_state == StreamedState)) {
+        do {
+            trace.info(textTileHeight, height);
+        } while (0);
+        do {
+            trace.info(textMultiply, heightScale());
+        } while (0);
+        height *= heightScale();
+        if (height < 1)
+            current.m_state = StreamedState;
+        hint = current;
+        return 1;
+    }
+    return 0;
 }

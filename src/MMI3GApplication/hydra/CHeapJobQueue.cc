@@ -1,17 +1,22 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN13CHeapJobQueueC1Et=0x080b818c _ZN13CHeapJobQueueD1Ev=0x080b81c0 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618 _ZdaPv=0x0807e79c */
+/* asmtree-syms: _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN13CHeapJobQueueC1Et=0x080b818c _ZN13CHeapJobQueueD1Ev=0x080b81c0 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618 _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
 #include "CHeapJobQueue.h"
 #include "CHeapJobBase.h"
 #include "CHeapLock.h"
 #include "CGnTrace.h"
 
 extern const CGnTraceContext traceDestroy __asm__("d_093df778");
+extern const CGnTraceContext traceInsertJob __asm__("d_093df784");
 extern const CGnTraceContext traceFindIndex __asm__("d_093df790");
 extern const CGnTraceContext traceFinish __asm__("d_093df79c");
 extern const CGnTraceContext traceWaitFor __asm__("d_093df7a8");
 extern const CGnTraceContext traceInvalidateDataBuffer __asm__("d_093df7b4");
 extern const CGnTraceContext tracePerformTask __asm__("d_093df7c0");
 extern const char s_jobQueue[] __asm__("s_093df424");
+extern const char s_newVector[] __asm__("s_093df46c");
+extern const char s_noQueueMemory[] __asm__("s_093df478");
+extern const char s_notAllocated[] __asm__("s_093df4a4");
+extern const char s_noJobQueue[] __asm__("s_093df4c0");
 extern const char s_jobPointer[] __asm__("s_093df4ec");
 extern const char s_nullJob[] __asm__("s_093df4f0");
 extern const char s_indexValid[] __asm__("s_093df544");
@@ -49,6 +54,39 @@ CHeapJobQueue::~CHeapJobQueue()
         m_capacity = 0;
     }
     lock.unlock();
+}
+
+unsigned short CHeapJobQueue::insertJob(CHeapJobBase *const job)
+{
+    CGnTraceScope trace(&traceInsertJob);
+    CHeapLock lock(m_mutex);
+    if (m_jobAmount >= m_capacity || !m_jobs) {
+        int capacity = m_jobAmount * 2 + 10;
+        CHeapJobBase **jobs = new CHeapJobBase *[capacity];
+        if (!jobs)
+            GN_ASSERT(&traceInsertJob, GnError, 74, s_newVector, (s_noQueueMemory));
+        if (!jobs)
+            return 0;
+        if (m_jobs) {
+            for (int i = 0; i < m_jobAmount; i++)
+                jobs[i] = m_jobs[i];
+            delete[] m_jobs;
+        }
+        m_jobs = jobs;
+        m_capacity = capacity;
+    }
+    m_jobs[m_jobAmount] = job;
+    m_jobAmount++;
+    if (job->m_jobQueue)
+        GN_ASSERT(&traceInsertJob, GnError, 92, s_noJobQueue, (s_notAllocated));
+    job->m_jobQueue = this;
+    unsigned short jobId = m_nextJobId++;
+    if (!jobId)
+        jobId = m_nextJobId++;
+    job->m_error = 0;
+    m_errors[jobId & 63] = 0;
+    job->m_jobId = jobId;
+    return jobId;
 }
 
 int CHeapJobQueue::findJobIndex(unsigned jobId)

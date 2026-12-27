@@ -27,7 +27,7 @@ typedef struct VGILenCache {
     VGIVec *points;
 } VGILenCache;
 
-extern const int vgiSegmentCoords[] __asm__("d_00049918") __attribute__((visibility("hidden")));
+extern const int vgiSegmentCoords[] __attribute__((visibility("hidden")));
 extern unsigned hgFloatCleanFinite(unsigned x) __attribute__((const));
 extern unsigned hgFloatSqrt(unsigned x) __attribute__((const));
 extern float vgiArrayGet(VGIPath *p, int i);

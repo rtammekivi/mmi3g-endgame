@@ -84,17 +84,6 @@ struct CHBMostOutMessage {
     int m_40;
 };
 
-struct CHBFBlockId {
-    CHBFBlockId(unsigned short key)
-    {
-        instanceId = key;
-        fblockId = key >> 8;
-    }
-
-    unsigned char fblockId;
-    unsigned char instanceId;
-};
-
 class CHBMOSTServiceBrokerListener {
 public:
     CHBMOSTServiceBrokerListener();
@@ -193,8 +182,8 @@ public:
                              unsigned short functionId, unsigned char opType) __asm__("FUN_08ddefe8");
     void requestNetBlock(unsigned short deviceId, int position) __asm__("FUN_08ddef00");
     void setExclusiveMessageTransmissionMode(const int &mode) __asm__("FUN_08ddf01c");
-    int isOwnFBlock(const CHBFBlockId &id) __asm__("FUN_08ddea20");
-    int isRemoteFBlock(const CHBFBlockId &id) __asm__("FUN_08ddea90");
+    int addFBlock(const unsigned char &fblock, const unsigned char &instance) __asm__("FUN_08ddea20");
+    int removeFBlock(const unsigned char &fblock, const unsigned char &instance) __asm__("FUN_08ddea90");
 
     void syncDeinitResource(const CHBString &handle) __asm__("FUN_08ddfe28");
     void syncInitResource(const CHBString &handle, int channelCount, int blockWidth) __asm__("FUN_08ddff64");

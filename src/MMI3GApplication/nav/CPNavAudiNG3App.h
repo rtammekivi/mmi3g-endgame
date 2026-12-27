@@ -135,6 +135,11 @@ private:
 
 public:
     int m_status;
+    const int &getSpeaking(int &status) const
+    {
+        status = m_status;
+        return m_isSpeaking;
+    }
     int isSpeaking(int &value) const
     {
         value = m_isSpeaking;

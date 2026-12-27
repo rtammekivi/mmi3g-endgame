@@ -36,15 +36,10 @@ struct smlc_statusEl {
     struct smlc_cfg *cfg;
 };
 
-struct smlc_cmdRef {
-    char id[8];
-    unsigned short status;
-};
-
 
 unsigned short bt_os_strlen(const char *s) __asm__("FUN_081d5cac");
 void wbxml_StrSetUInt(struct wbxml_in *s, unsigned int v) __asm__("FUN_080da144");
-unsigned short smlc_CheckStatus(void) __asm__("FUN_080d73f8");
+unsigned short DB_RecordOp(void *rec) __asm__("FUN_080d73f8");
 
 struct smlc_statusEl *smlc_BuildStatus(struct smlc_cmdRef *ref, unsigned char type) __asm__("FUN_080c5a44");
 
@@ -54,27 +49,13 @@ struct smlc_statusEl *smlc_BuildStatus(struct smlc_cmdRef *ref, unsigned char ty
 
     if (smlc.itemStatus == 0) {
         if (type != 23) {
-            {
-                struct smlc_auth *auth;
-                register int off1 __asm__("r0") = 0x791;
-                register struct smlc_cfg *cfg __asm__("r1") = smlc.cfg;
-                register unsigned char *p __asm__("r4");
-                __asm__ ("" : "+r"(off1));
-                smlc.stRef = ref;
-                smlc.stCfg = cfg;
-                {
-                    register int off __asm__("r4") = 0x790;
-                    __asm__ ("" : "+r"(off));
-                    auth = smlc.auth;
-                    p = (unsigned char *)&smlc + off;
-                    __asm__ volatile ("" : "+r"(p));
-                }
-                *((unsigned char *)&smlc + off1) = 0;
-                *p = 0;
-                if (auth != 0)
-                    smlc.stNonce = auth->nonce;
-            }
-            smlc.itemStatus = smlc_CheckStatus();
+            smlc.cmdDone = 0;
+            smlc.stRef = ref;
+            smlc.stCfg = smlc.cfg;
+            smlc.cmd = 0;
+            if (smlc.auth != 0)
+                smlc.stNonce = smlc.auth->nonce;
+            smlc.itemStatus = DB_RecordOp(&smlc.cmd);
         } else
             smlc.itemStatus = 200;
     }

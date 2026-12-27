@@ -88,7 +88,7 @@ unsigned int StarRec_PAL_strlen(const char *s);
 void set_error(SseHandle *h, int code);
 void resample(const Resampler *s, const short *in, int n, short *out);
 int mode_update(SseFrame *f, void *in, short **out, void *o, Prompt *p);
-void postfilter(void *spec, void *in, int once, int f3c, int f48, SseFrame *prev, void *o, void **w) __asm__("FUN_00021e04");
+void postfilter(void *spec, void *in, int once, int f3c, int f48, SseFrame *prev, void *o, void **w);
 int synthesize(void *spec, int f98, int f90, int active, SseFrame *prev, void *o, void **w);
 
 int process_output(SseHandle *h, int *level, short **out0, short **out1)

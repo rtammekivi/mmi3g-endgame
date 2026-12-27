@@ -15,6 +15,8 @@ unsigned strlen(const char *text);
 char *strstr(const char *text, const char *part);
 }
 
+extern const char noFileName[] __asm__("s_0991fec4");
+extern const char noIdParameter[] __asm__("s_0991ff04");
 extern const char languageSeparator[] __asm__("s_0991fec0");
 
 class CLwtSDSTranslateList : public CLwtJobBase {
@@ -72,3 +74,34 @@ int CLwtSDSTranslateList::getOption(const char *options, const char *name, char 
     return isFound;
 }
 
+
+int CLwtSDSTranslateList::setFileOptions(const char *columns, const char *parameters, const char *options, CLwtSDSFileHeader &header, char *name, unsigned size, int hasLanguages)
+{
+    int isValid = 1;
+    if (!name) {
+        isValid = 0;
+        lwtTrace(lwtTraceInfo, noFileName);
+    }
+    if (isValid) {
+        if (!getOption(columns, CLwtSDSFileIO::getColumnName(2), ';', 0, 0)) {
+            isValid = 0;
+            lwtTrace(lwtTraceInfo, noIdParameter);
+        }
+    }
+    if (isValid) {
+        header.setFormat(CLwtSDSFileIO::getFormatName(5));
+        header.addColumn(0, 0);
+        if (getOption(parameters, CLwtSDSFileIO::getColumnName(1), ';', 0, 0))
+            header.addColumn(1, 1);
+        header.addColumn(2, 0);
+        if (!getOption(options, CLwtSDSFileIO::getOptionName(3), ';', name, size) && !getOption(options, CLwtSDSFileIO::getOptionName(4), ';', name, size))
+            *name = 0;
+        if (hasLanguages) {
+            header.addColumn(0, 0);
+            if (getOption(parameters, CLwtSDSFileIO::getColumnName(1), ';', 0, 0))
+                header.addColumn(1, 1);
+            header.addColumn(2, 0);
+        }
+    }
+    return isValid;
+}

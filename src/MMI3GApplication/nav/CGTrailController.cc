@@ -31,6 +31,7 @@ extern const char noSizeText[] __asm__("s_09814ab8");
 extern const char sizeText[] __asm__("s_09814af4");
 
 extern const CGTraceInfo cloneInfo __asm__("d_09815100");
+extern const CGTraceInfo freeInfo __asm__("d_098150d0");
 extern const char cloneCondition[] __asm__("s_09814584");
 extern const char cloneErrorText[] __asm__("s_0981459c");
 
@@ -342,5 +343,20 @@ void CGTrailController::addLayers(CHydraTypeList &types, CHydraLayerList &layers
             layers.append(0x0d000000);
             break;
         }
+    }
+}
+
+void CGTrailController::requestFreeContainer(const CHydraAccessor &accessor)
+{
+    CGTraceScope scope(&freeInfo);
+    if (accessor.m_kind == 13 &&
+        accessor.m_address < m_server->pool().size() &&
+        accessor.m_end < m_server->pool().size() &&
+        !(accessor.m_address & 3) &&
+        !(accessor.m_end & 3)) {
+        CTrailTile *tile = reinterpret_cast<CTrailTile *>(m_server->pool().base() + accessor.m_address - reinterpret_cast<int>(&reinterpret_cast<CTrailTile *>(0)->bounds()));
+        char *end = reinterpret_cast<char *>(m_server->pool().base() + accessor.m_end);
+        if (reinterpret_cast<char *>(tile) == end - 72 && *reinterpret_cast<const unsigned char *>(end - 57) == 20 && tile->isUsed())
+            CTrailTile::release(tile);
     }
 }

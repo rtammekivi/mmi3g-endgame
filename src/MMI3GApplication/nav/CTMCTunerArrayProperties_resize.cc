@@ -9,7 +9,7 @@ extern const SMostByteRange stateRange __asm__("d_09a75e8c");
 
 void CTMCStationListProperty::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -21,7 +21,7 @@ void CTMCStationListProperty::resize(unsigned rows)
         m_column4.push(new CMostStreamField(14));
         m_column5.push(new CMostByteField(0, qualityRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
@@ -30,7 +30,7 @@ void CTMCStationListProperty::resize(unsigned rows)
         m_fields.add(m_column4[i]);
         m_fields.add(m_column5[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
@@ -39,7 +39,7 @@ void CTMCStationListProperty::resize(unsigned rows)
         m_setFields.add(m_column4[i]);
         m_setFields.add(m_column5[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -49,13 +49,13 @@ void CTMCStationListProperty::resize(unsigned rows)
         m_changeFields.add(m_column5[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }
 
 void CTMCServiceListProperty::resize(unsigned rows)
 {
-    if (rows <= m_rows || rows > m_size[MAX_ROWS])
+    if (rows <= m_rows || rows > m_maxRows)
         return;
     int i;
     for (i = m_rows; i < (int)rows; i++) {
@@ -64,21 +64,21 @@ void CTMCServiceListProperty::resize(unsigned rows)
         m_column2.push(new CMostStreamField(13));
         m_column3.push(new CMostByteField(0, stateRange));
     }
-    m_fields.reserve(rows * m_size[COLUMNS]);
+    m_fields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_fields.add(m_column0[i]);
         m_fields.add(m_column1[i]);
         m_fields.add(m_column2[i]);
         m_fields.add(m_column3[i]);
     }
-    m_setFields.reserve(rows * m_size[COLUMNS]);
+    m_setFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_setFields.add(m_column0[i]);
         m_setFields.add(m_column1[i]);
         m_setFields.add(m_column2[i]);
         m_setFields.add(m_column3[i]);
     }
-    m_changeFields.reserve(rows * m_size[COLUMNS]);
+    m_changeFields.reserve(rows * m_columns);
     for (i = m_rows; i < (int)rows; i++) {
         m_changeFields.add(m_column0[i]);
         m_changeFields.add(m_column1[i]);
@@ -86,6 +86,6 @@ void CTMCServiceListProperty::resize(unsigned rows)
         m_changeFields.add(m_column3[i]);
     }
     m_rows = rows;
-    m_indexRange.set(rows * m_size[COLUMNS], 0);
-    m_fieldRange.set(rows * m_size[COLUMNS], 0);
+    m_indexRange.set(rows * m_columns, 0);
+    m_fieldRange.set(rows * m_columns, 0);
 }

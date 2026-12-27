@@ -4,6 +4,7 @@
 typedef unsigned short UInt16;
 
 float getSine(short angle) __asm__("FUN_08cf94bc");
+float getCosine(short angle) __asm__("FUN_08cf950c");
 UInt16 getArcTangent(int x, int y) __asm__("FUN_08cf9568");
 UInt16 getArcTangent(float x, float y) __asm__("FUN_08cf95e0");
 UInt16 getAngle(int x, int y) __asm__("FUN_08cf965c");
@@ -21,6 +22,16 @@ float getSine(short angle)
     while (angle < 0)
         angle += FullCircle;
     return sineTable[static_cast<short>(angle % FullCircle)];
+}
+
+float getCosine(short angle)
+{
+    short index = angle;
+    index %= FullCircle;
+    index -= 270;
+    while (index < 0)
+        index += FullCircle;
+    return sineTable[index];
 }
 
 UInt16 getArcTangent(int x, int y)

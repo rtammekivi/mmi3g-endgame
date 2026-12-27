@@ -9,7 +9,7 @@ struct SGMapNameIconEntry {
     SGMapNameIconEntry() : m_element(0), m_tile(0), m_globalLow(0), m_globalHigh(0), m_priority(0), m_style(0), m_offset(0, 0), m_icon(0) {}
     SGMapNameIconEntry(unsigned short element, unsigned long long tile, const SGMapNamePoint &position, int globalLow, int globalHigh, int priority,
                        CGMapStylePOI *style, const SGMapNamePoint &offset, CGMapNameIcon *icon)
-        : m_element(element), m_tile(tile), m_position(position), m_globalLow(globalLow), m_globalHigh(globalHigh), m_priority(priority), m_style(style),
+        : m_element(element), m_tile(tile), m_position(&position), m_globalLow(globalLow), m_globalHigh(globalHigh), m_priority(priority), m_style(style),
           m_offset(offset), m_icon(icon)
     {
     }

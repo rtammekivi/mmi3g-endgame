@@ -39,15 +39,6 @@ private:
     int m_4[16];
 };
 
-class CNavManeuverPois {
-public:
-    CNavManeuverPois();
-    ~CNavManeuverPois();
-
-private:
-    int m_0[6];
-};
-
 extern const CHBTraceInfo traceManeuverList __asm__("d_09ce090c");
 extern const char s_noText[] __asm__("d_09564c30");
 extern const char s_slash[] __asm__("d_09566928");

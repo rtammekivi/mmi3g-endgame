@@ -1,9 +1,12 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN18CMostEventReceiverC2Ev=0x080b44a4 _ZN18CMostEventReceiverD2Ev=0x080b43a4 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN13CHBStringListC1Ev=0x080642b0 _ZN13CHBStringListD1Ev=0x0804d4b0 _ZN25CGMostFileResourceLocatorC1EP27CGFileResourceAdministrator=0x080b4708 _ZN25CGMostFileResourceLocatorD1Ev=0x080b4444 _ZN25CGMostFileResourceLocatorD0Ev=0x080b43cc _ZTV25CGMostFileResourceLocator=0x093ddd0c _ZN12CGMostStreamC1ERKS_=0x0807d454 _ZN12CGMostStreamD1Ev=0x0807d524 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZdlPv=0x0807e414 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
+/* asmtree-syms: _ZN18CMostEventReceiverC2Ev=0x080b44a4 _ZN18CMostEventReceiverD2Ev=0x080b43a4 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN13CHBStringListC1Ev=0x080642b0 _ZN13CHBStringListD1Ev=0x0804d4b0 _ZN25CGMostFileResourceLocatorC1EP27CGFileResourceAdministrator=0x080b4708 _ZN25CGMostFileResourceLocatorD1Ev=0x080b4444 _ZN25CGMostFileResourceLocatorD0Ev=0x080b43cc _ZTV25CGMostFileResourceLocator=0x093ddd0c _ZN12CGMostStreamC1ERKS_=0x0807d454 _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN9CHBStringC1EPKcj=0x08078018 _ZN12CGMostStreamD1Ev=0x0807d524 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZdlPv=0x0807e414 */
+#define CHBSTRING_SIZED_CTOR
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CGMostFileResourceLocator.h"
 #include "CGFileResourceAdministrator.h"
 #include "CGHydraServer.h"
+#include "CGFileResource.h"
+#include "CBlockIterator.h"
 
 enum CGMostReason {
     MostReasonReply = 1,
@@ -31,11 +34,14 @@ CGMostStarter *mostStarter() __asm__("FUN_0818228c");
 extern const CGnTraceContext traceDestroy __asm__("d_093de20c");
 extern const CGnTraceContext traceCreate __asm__("d_093de224");
 extern const CGnTraceContext traceRequest __asm__("d_093de230");
+extern const CGnTraceContext traceFound __asm__("d_093de218");
 extern const CGnTraceContext traceProcessOperable __asm__("d_093de23c");
 extern const CGnTraceContext traceProcessEvent __asm__("d_093de248");
 extern const CGnTraceContext traceProcessTimer __asm__("d_093de254");
 extern const char textDestroy[] __asm__("s_093dddc8");
 extern const char textCreate[] __asm__("s_093ddf20");
+extern const char textFound[] __asm__("s_093dde0c");
+extern const char textDescription[] __asm__("s_093dde38");
 extern const char textCanNotInstantiate[] __asm__("s_093ddf40");
 extern const char textLocatorNotNull[] __asm__("s_093ddf70");
 extern const char textRequest[] __asm__("s_093ddfb0");
@@ -201,6 +207,48 @@ void CGMostFileResourceLocator::updateResourceNamePatterns()
             m_namePatterns.insert(m_namePatterns.count(), 1, &pattern);
     }
     request();
+}
+
+static inline int isSeparator(int c)
+{
+    return c == '/' || c == '\\';
+}
+
+void CGMostFileResourceLocator::found(const CGMostStream &stream)
+{
+    CGnTraceScope trace(&traceFound);
+    CBlockIterator iterator(stream.data(), stream.size());
+    unsigned count = iterator.readUInt32();
+    GN_TRACE(&traceFound, GnInfo, (textFound, count));
+    for (unsigned i = 0; i < count; i++) {
+        CGFileResourceDescription description;
+        description.m_type = iterator.readChar();
+        char type;
+        const char *text;
+        unsigned length;
+        iterator.readString(type, text, length);
+        description.m_fileName = CHBString(text, length);
+        iterator.readString(type, text, length);
+        description.m_name = CHBString(text, length);
+        if (description.m_name.isEmpty() && !description.m_fileName.isEmpty()) {
+            int position = description.m_fileName.length() - 1;
+            for (;; position--) {
+                if (isSeparator(description.m_fileName.at(position)) || !position)
+                    break;
+            }
+            description.m_name = description.m_fileName.mid(description.m_fileName.length() - position - 1);
+        }
+        description.m_offset = iterator.readUInt64();
+        description.m_size = iterator.readUInt64();
+        iterator.readUInt16();
+        iterator.readChar();
+        iterator.readChar();
+        GN_TRACE(&traceFound, GnInfo,
+                 (textDescription, description.m_name.c_str(), (unsigned)(description.m_size >> 32),
+                  (unsigned)description.m_size, description.m_fileName.c_str(),
+                  (unsigned)((unsigned long long)description.m_offset >> 32), (unsigned)description.m_offset));
+        m_administrator->open(description);
+    }
 }
 
 void CGMostFileResourceLocator::request()

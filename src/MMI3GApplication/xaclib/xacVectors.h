@@ -74,4 +74,14 @@ static inline int xacGetBlockIndex(const char *block, const short **offsets, uns
     return 0;
 }
 
+typedef struct {
+    const short *m_offsets;
+    unsigned m_count;
+} SXacBlockIndex;
+
+static inline int xacFindBlockIndex(const char *block, SXacBlockIndex *index)
+{
+    return xacGetBlockIndex(block, &index->m_offsets, &index->m_count);
+}
+
 #endif

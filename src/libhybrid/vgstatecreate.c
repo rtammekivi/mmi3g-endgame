@@ -15,7 +15,7 @@ typedef struct VGIScratch {
 
 extern VGIVec3 vgiVec3Make(float x);
 extern int vgiFloatToFixed(int frac, float v);
-extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
+extern void *vgiAllocTagged(unsigned tag, int size);
 
 VGIScratch *vgiScratchCreate(void)
 {

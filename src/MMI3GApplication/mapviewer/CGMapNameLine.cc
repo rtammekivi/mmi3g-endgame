@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN9CGMapNameD2Ev=0x0929fb34 _ZN17CGMapNameLineBaseC2Ev=0x09294028 _ZN13CGMapNameLineC1EP19SGMapNameLineSource=0x09295bec _ZN13CGMapNameLineD1Ev=0x0929481c _ZN13CGMapNameLineD0Ev=0x092947ac _ZTV13CGMapNameLine=0x09a000ac _ZTV17CGMapNameLineBase=0x09a0003c _ZN15CGMapNameTargetC1Ev=0x09346d24 _ZN18SGMapNameLineStyleC1Ev=0x092946d0 _ZN20SGMapNameLineElementC1Ev=0x09295c6c _ZN20SGMapNameLineElementD1Ev=0x092946ec _ZdlPv=0x0807e414 _ZdaPv=0x0807e79c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CGMapStyleTextureC1Ei=0x092afae4 _ZN13CGMapNameRectC1Ev=0x080bbd60 __fpscr_values=0x09a61230 _ZN9CHBStringC1EPKj=0x080784cc _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN9CGMapNameD2Ev=0x0929fb34 _ZN17CGMapNameLineBaseC2Ev=0x09294028 _ZN13CGMapNameLineC1EP19SGMapNameLineSource=0x09295bec _ZN13CGMapNameLineD1Ev=0x0929481c _ZN13CGMapNameLineD0Ev=0x092947ac _ZTV13CGMapNameLine=0x09a000ac _ZTV17CGMapNameLineBase=0x09a0003c _ZN15CGMapNameTargetC1Ev=0x09346d24 _ZN18SGMapNameLineStyleC1Ev=0x092946d0 _ZN20SGMapNameLineElementC1Ev=0x09295c6c _ZN20SGMapNameLineElementD1Ev=0x092946ec _ZdlPv=0x0807e414 _ZdaPv=0x0807e79c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CGMapStyleTextureC1Ei=0x092afae4 _ZN13CGMapNameRectC1Ev=0x080bbd60 __fpscr_values=0x09a61230 _ZN9CHBStringC1EPKj=0x080784cc _ZN9CHBStringD1Ev=0x08077774 __fpscr_values=0x09a61230 */
 #define MAPNAME_FILE "s_09a00120"
 #define CHBSTRING_IMPL
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
@@ -29,6 +29,7 @@ extern const char textRemoved[] __asm__("s_09a00148");
 extern const char textCentrePixel[] __asm__("s_09a00154");
 extern const char textCentreGeo[] __asm__("s_09a0016c");
 extern char lineNameBuffer[] __asm__("d_09d85c74");
+extern const CHBTraceInfo traceLineUpdate __asm__("d_09d85c68");
 
 int distanceToRect(const SGMapNamePoint &point, const SGMapNamePoint &origin, int width, int height) __asm__("FUN_0929fbaa");
 const char *lineNameText(const unsigned *name) __asm__("FUN_09294698");
@@ -330,4 +331,56 @@ int CGMapNameLine::isShown(const SGMapStreetClass *const street, const CGMapName
                 isShown = 1;
     }
     return isShown;
+}
+
+static inline void assign(float &target, const float &value)
+{
+    target = value;
+}
+
+int CGMapNameLine::update(CGMapNameContext *view, CGMapNameTileSource *tiles, SGMapNameLineSource *source, CGMapNameLineFilter *filter, int mode)
+{
+    CHBTrace trace(&traceLineUpdate);
+    if (trace.isEnabled(8))
+        trace.info(textLineName, lineNameText(m_text->name()));
+    m_mode = mode;
+    clearCandidates();
+    m_candidates = source->m_candidates;
+    source->m_candidates = 0;
+    m_id = source->m_id;
+    if (m_style && m_style->m_font && m_style->m_font->isTextured()) {
+        updateTextured(view, tiles);
+    } else {
+        if (mode == 0) {
+            if (m_textSize.width() > 0 && m_textSize.height() > 0)
+                placeElement(view, tiles, filter);
+            if (!m_elements)
+                clearCandidates();
+            else
+                updateBounds();
+        } else if (mode == 1)
+            updateFaces(view, tiles);
+    }
+    m_72 = view->m_zoom;
+    return m_elements != 0;
+}
+
+void CGMapNameLine::updateScale(CGMapNameContext *const view)
+{
+    unsigned short width = m_textSize.m_width;
+    if (width) {
+        float scale = m_textSize.m_width * view->scale();
+        if (scale < 0)
+            scale = -scale;
+        assign(m_scale, scale / width);
+        m_offsetY = -m_textSize.m_width * m_scale * 0.5f;
+        m_baseline = 0;
+        if (m_style && m_style->m_font && m_style->m_font->isTextured()) {
+            SGMapNamePoint from;
+            SGMapNamePoint size;
+            SGMapNamePoint anchor;
+            m_style->textExtent(&from, &size, &anchor);
+            m_baseline = from.y() * m_scale;
+        }
+    }
 }

@@ -345,14 +345,6 @@ int FUN_080f5936(int a) { int t1 = *(int *)((a + 64) + 48); return t1; }
 int FUN_080f5948(int a) { int t1 = *(int *)((a + 64) + 52); return t1; }
 int FUN_080f595a(int a) { int t1 = *(int *)((a + 64) + 56); return t1; }
 int FUN_080f59d8(int a) { return (a + 64); }
-int FUN_080f6a32(int a) { int t1 = *(int *)((a + 124) + 4); return t1; }
-int FUN_080f6a44(int a) { unsigned short t1 = *(unsigned short *)(a + 132); return t1; }
-int FUN_080f6a5a(int a) { unsigned short t1 = *(unsigned short *)(a + 134); return t1; }
-int FUN_080f6a70(int a) { int t1 = *(int *)((a + 124) + 12); return t1; }
-int FUN_080f6a82(int a) { int t1 = *(int *)((a + 124) + 16); return t1; }
-int FUN_080f6a94(int a) { int t1 = *(int *)((a + 124) + 20); return t1; }
-int FUN_080f6af4(int a) { unsigned short t1 = *(unsigned short *)(a + 16); return t1; }
-int FUN_080f6b08(int a) { return (a + 20); }
 void FUN_080f7c6c(int a) { *(int *)(a + 4) = 161682320; *(signed char *)a = 0; *(signed char *)(a + 1) = 0; }
 void FUN_080f7d0c(int a) { *(int *)(a + 4) = 161682320; *(short *)a = 0; *(signed char *)(a + 2) = 0; }
 void FUN_080f7dac(int a) { *(short *)a = 0; *(short *)(a + 2) = 0; }

@@ -24,7 +24,13 @@ implements AnimationListener {
     private static final float[] fishCanMovingValues;
 
     protected static void initializeAnimationParameters() {
-        animationParameters = new float[32][6];
+        animationParameters = new float[63][6];
+        AnimationEvolution.animationParameters[62][0] = 2.0f;
+        AnimationEvolution.animationParameters[62][1] = 0.03f;
+        AnimationEvolution.animationParameters[62][2] = 3.0f;
+        AnimationEvolution.animationParameters[62][3] = 250.0f;
+        AnimationEvolution.animationParameters[62][4] = 250.0f;
+        AnimationEvolution.animationParameters[62][5] = 1.0f;
         AnimationEvolution.animationParameters[20][0] = 2.0f;
         AnimationEvolution.animationParameters[20][1] = 5.0f;
         AnimationEvolution.animationParameters[20][2] = 5.0f;
@@ -485,7 +491,8 @@ implements AnimationListener {
             case 14: 
             case 15: 
             case 17: 
-            case 18: {
+            case 18: 
+            case 62: {
                 this.animateListener();
                 break;
             }

@@ -41,11 +41,16 @@ struct hd_slice {
     int qpc;
     char padf2c[0xf38 - 0xf2c];
     int w;
-    short h;
+    int h;
 };
 
 struct hd_ring {
     long base, id, wr, avail, cnt, f20, f24, pos, size;
+};
+
+struct hd_hdr {
+    unsigned char fl, a, b, qp;
+    short w, h;
 };
 
 class hd_xform {
@@ -93,6 +98,11 @@ struct CNvH264PredVP1 : ddsp_i {
     void dec_b8() __asm__("FUN_08250fe0");
 };
 
+static inline bool hd_failed(int r)
+{
+    return r < 0;
+}
+
 void CNvH264PredVP1::dec_b8()
 {
     unsigned char *p;
@@ -100,8 +110,7 @@ void CNvH264PredVP1::dec_b8()
     int fl;
     int k;
     short b[64];
-    if (get(m184 ? ((slc->flags ^ 1) & 1) : 0, 4, 2, &p, &n) < 0) {
-    }
+    hd_failed(get(m184 ? ((slc->flags ^ 1) & 1) : 0, 4, 2, &p, &n));
     unsigned char *c = p;
     fl = 0;
     if (hist[0])
@@ -119,14 +128,16 @@ void CNvH264PredVP1::dec_b8()
             fl |= 0x80;
     }
     for (k = 0; k < 4; k++) {
-        int x = (k & 1) * 8;
-        unsigned char y = ((k >> 1) << 3) << 4;
-        c[1] = ((3 - k) << 4) | 3;
-        c[0] = fl;
-        c[2] = y | x;
-        c[3] = slc->bqp8[k] + 1;
-        *(short *)(c + 4) = slc->w;
-        *(short *)(c + 6) = slc->h;
+int x = k & 1;
+int z = (3 - k) << 4;
+((hd_hdr *)c)->fl = fl;
+((hd_hdr *)c)->a = z | 3;
+unsigned char q = (k >> 1) << 7;
+int bx = x * 8;
+c[2] = q | bx;
+c[3] = slc->bqp8[k] + 1;
+*(short *)(c + 4) = slc->w;
+*(short *)(c + 6) = slc->h;
         if ((mb->cbp8 >> k) & 1) {
             xf->scan8(slc->coef8[k], b, slc->lossless != 0);
         } else {
@@ -134,26 +145,24 @@ void CNvH264PredVP1::dec_b8()
         }
         xf->dequant8(b, pps->qp[0], slc->scale8);
         xf->idct8(b);
-        m270->put8(b, &((short *)n)[y + x], 16);
+        m270->put8(b, &((short *)n)[q + bx], 16);
         c += 8;
     }
     ring[2].cnt += 4;
     ring[2].wr += 0x20;
     ring[2].pos += 0x100;
     get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 3, &p, &n);
-    unsigned char *d = p;
+    c = p;
     ring[3].cnt++;
-    { register int k_l __asm__("r3") = 0x80;
     ring[3].wr += 8;
-    ring[3].pos += k_l;
-    }
-    *d++ = 3;
-    *d++ = 0;
-    *d++ = fl | 2;
-    *d++ = slc->qpc + 1;
-    *(short *)d = slc->w;
-    d += 2;
-    *(short *)d = slc->h;
+    ring[3].pos += 0x80;
+    *c++ = fl | 2;
+    *c++ = 3;
+    *c++ = 0;
+    *c++ = slc->qpc + 1;
+    *(short *)c = slc->w;
+    c += 2;
+    *(short *)c = slc->h;
     short b4[16];
     for (int c = 0; c < 2; c++) {
         if (mb->dc[c]) {

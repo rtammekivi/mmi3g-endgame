@@ -1,6 +1,6 @@
 #include "vgi.h"
 
-extern const int vgiSegmentCoords[] __asm__("d_00049918") __attribute__((visibility("hidden")));
+extern const int vgiSegmentCoords[] __attribute__((visibility("hidden")));
 
 VGIPaint *vgiPaintObject(VGPaint paint)
 {

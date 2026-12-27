@@ -6,7 +6,11 @@
 
 class CHBBoolBits {
 public:
-    CHBBoolBits() : m_bits(0), m_size(0) {}
+    CHBBoolBits()
+    {
+        m_bits = 0;
+        m_size = 0;
+    }
 
     unsigned long long m_bits;
     unsigned char m_size;
@@ -14,7 +18,7 @@ public:
 
 class CHBParaBoolField : public CHBParameter {
 public:
-    CHBParaBoolField(unsigned size);
+    CHBParaBoolField(const unsigned size);
     virtual ~CHBParaBoolField();
     virtual int recover();
     virtual int writeToStream(CHBStream *stream);

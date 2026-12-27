@@ -6,6 +6,7 @@
 #pragma interface
 
 class CGrmRoutePreparation;
+class CRouteJob;
 
 class CGrmRouteGuidance {
 public:
@@ -15,8 +16,11 @@ public:
 
     void requestStart(unsigned short routeHandle, unsigned char orderNumber, unsigned short options) __asm__("FUN_082027f0");
     int requestStop() __asm__("FUN_0820286c");
+    CRouteJob check(CRouteJob job) __asm__("FUN_082028e8");
 
 private:
+    int isPoint() const { return m_routeHandle & 0xff00; }
+
     CNavSemaphore m_semaphore;
     int m_request;
     unsigned short m_timestamp;

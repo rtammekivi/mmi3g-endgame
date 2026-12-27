@@ -1,3 +1,5 @@
+#include <errno.h>
+#include <semaphore.h>
 #include <stdlib.h>
 #include <string.h>
 #include "lvm.h"
@@ -238,6 +240,7 @@ int res_comm_buf_get(res_comm_buf_t *buf)
 
     pthread_mutex_lock_test(&buf->mutex, "buf get");
     if (buf->count > 0) {
+        __asm__ ("" : "+m" (buf->rd));
         ret = buf->data[buf->rd];
         buf->rd = (buf->rd + 1) & (RES_COMM_BUFSIZE - 1);
         buf->count--;
@@ -617,5 +620,35 @@ int res_comm_analyze_line(res_comm_t *comm, const char *line)
             pthread_mutex_unlock(&comm_list_mutex);
         }
     }
+    return 0;
+}
+
+int res_comm_check_input(res_comm_t *comm)
+{
+    int c;
+
+    do {
+        while (sem_wait(&comm->sem) == -1 && errno == EINTR)
+            ;
+        do {
+            c = res_comm_buf_get(&comm->in);
+            if (c < 0)
+                break;
+            __asm__ ("" : : "r" (comm));
+            while (0)
+                ;
+            if ((unsigned int)comm->linepos < RES_COMM_BUFSIZE)
+                comm->line[comm->linepos++] = c;
+            if (c == '\n' || c == '\r') {
+                comm->line[comm->linepos] = 0;
+                if (comm->linepos > 0)
+                    comm->line[comm->linepos - 1] = 0;
+                LVM_TRACE(LVM_LOG_INFO, 414, "LIN <- %s\n", comm->line);
+                res_comm_analyze_line(comm, comm->line);
+                comm->linepos = 0;
+                __asm__ ("" : : "r" (c));
+            }
+        } while (c >= 0);
+    } while (c >= 0);
     return 0;
 }

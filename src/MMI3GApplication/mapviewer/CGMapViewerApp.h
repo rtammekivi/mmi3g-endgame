@@ -390,7 +390,7 @@ public:
     void setArguments(const int &index, const CHBMemoryStream &arguments) __asm__("FUN_08114780");
 
 private:
-    void execute();
+    int execute();
 
     CGMapViewerApp *m_app;
     CHBTimer m_timer;

@@ -13,6 +13,27 @@ extern const CHBTraceInfo s_traceDriveInfo __asm__("d_09ce4e80");
 extern const char s_fourCharacters[] __asm__("s_095c4828");
 extern const char s_versions[] __asm__("s_095c4834");
 extern const char s_noClient[] __asm__("s_095c4860");
+extern char s_driveContext[] __asm__("s_095c487c");
+extern const char s_timerName[] __asm__("s_095c4894");
+
+static inline const char *timerName(const char *s)
+{
+    if (s)
+        return s;
+    return 0;
+}
+
+CSwdlDvd::CSwdlDvd()
+    : CSGDriveControlClientBase(s_driveContext),
+      m_driveInfoReceived(0),
+      m_initialized(0),
+      m_client(0),
+      m_timer(this, CHBString(timerName(s_timerName)))
+{
+    m_client = new CSwdlDvdClient;
+    request(0x80000005, true);
+    m_timer.start(3000, 20);
+}
 
 CSwdlDvd::~CSwdlDvd()
 {

@@ -53,3 +53,13 @@ CHBMOSTServiceEntry &CHBMOSTServiceEntry::assign(const CHBMOSTServiceAddress &ad
     }
     return *this;
 }
+
+int CHBMOSTServiceEntry::operator==(const CHBMOSTServiceEntry &other) const
+{
+    int result = 0;
+    if (m_address.deviceId() == other.m_address.deviceId()
+        && m_address.fblockKey() == other.m_address.fblockKey()
+        && m_address.contextId() == other.m_address.contextId())
+        result = 1;
+    return result;
+}

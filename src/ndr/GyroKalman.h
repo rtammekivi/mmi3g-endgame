@@ -1,6 +1,7 @@
 #ifndef NDR_GYROKALMAN_H
 #define NDR_GYROKALMAN_H
 
+#include <math.h>
 #include "GyroBiasKalman.h"
 #include "GpsCheck.h"
 
@@ -16,6 +17,22 @@ public:
         unsigned short q = mQuality;
         return q * 1000 + 1000;
     }
+    int Quality()
+    {
+        return mQuality;
+    }
+    float Var()
+    {
+        return mVar;
+    }
+    float WScale()
+    {
+        return mWScale;
+    }
+    float Var2()
+    {
+        return mVar2;
+    }
 
     float mWScale;
     float mVar;
@@ -27,6 +44,7 @@ public:
 
 struct CAccum {
     CAccum() : mHi(0.0f), mLo(0.0f), mCount(0) {}
+    CAccum(const CAccum &o) : mHi(o.mHi), mLo(o.mLo), mCount(o.mCount) {}
     CAccum Add(const float *d) __asm__("FUN_08074158");
     float Get()
     {
@@ -85,6 +103,8 @@ struct SenConfig {
     unsigned short mHistMin;
     char m24[0x2c - 0x24];
     short mGpsOnly;
+    char m2e[0x36 - 0x2e];
+    unsigned short mResetOnStart;
 };
 
 extern SenConfig gSenCfg __asm__("d_0809a870");
@@ -159,6 +179,30 @@ public:
     int UseGps()
     {
         return mGpsMode != 0;
+    }
+    float HeadingSigma()
+    {
+        return mP[3][3] > 39.4784203f ? 360.0f : sqrtf(mP[3][3]) * 57.2957764f;
+    }
+    float Heading()
+    {
+        return mHeading;
+    }
+    float Factor()
+    {
+        return m39c;
+    }
+    float Bias()
+    {
+        return mBias;
+    }
+    float WScale()
+    {
+        return mWScale;
+    }
+    float ScaleSum()
+    {
+        return mScaleSum;
     }
     float LonScaleInv()
     {

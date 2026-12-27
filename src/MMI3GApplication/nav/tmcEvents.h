@@ -232,7 +232,7 @@ public:
     int areaDistance() const __asm__("FUN_080f44be");
     int areaDirection() const __asm__("FUN_080f44d0");
     bool isTmcDirection() const __asm__("FUN_080f44e2");
-    bool hasLocationText() const __asm__("FUN_080f44f4");
+    bool hasLocationText() const __asm__("FUN_080f44f4") __attribute__((pure));
     unsigned roadClass() const __asm__("FUN_080f4a98");
     unsigned short countryCode() const __asm__("FUN_080d42a0");
     void setCountryCode(unsigned short country) __asm__("FUN_080dfec0");

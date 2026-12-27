@@ -262,3 +262,5 @@ void DsrF_ReportParam(int handle, unsigned int param, const char *text)
         }
     }
 }
+
+__asm__(".global s_0815f150\n\t.set s_0815f150, .LC83");

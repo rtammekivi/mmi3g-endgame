@@ -164,6 +164,50 @@ private:
     CXacDatabase *m_xacdb;
 };
 
+static inline int isStopping(CNdlThread *thread)
+{
+    int state = thread->getState();
+    return (state == 3) | (state == 5);
+}
+
+int CNdlLoader::openDatabases()
+{
+    if (!m_heap)
+        assertFailed(s_heap, s_file, 0, 346);
+    if (!isReady())
+        return 0;
+    while (!loaderThread)
+        sleepMilliseconds(10);
+    CLitDatabase *lit = 0;
+    CNdlThread *thread = loaderThread;
+    int error = 0;
+    if (m_lit)
+        m_lit->unlock();
+    lit = openLit(&litStorage, m_heap, &error, litVersion);
+    m_lit = lit;
+    if (!error) {
+        navTrace(ndlTrace, s_litOpened);
+    } else {
+        if (isStopping(thread))
+            return 0;
+        navTrace(ndlError, s_litFailed);
+    }
+    if (m_xacdb)
+        m_xacdb->unlock();
+    CNdlJobQueue *queue = getJobQueue();
+    m_xacdb = openXacdb(m_heap, queue);
+    if (m_xacdb) {
+        m_xacdb->setLoaded();
+        navTrace(ndlTrace, s_xacdbOpened);
+    } else {
+        if (isStopping(thread))
+            return 0;
+        navTrace(ndlError, s_xacdbFailed);
+    }
+    m_state = STARTED;
+    return 1;
+}
+
 void CNdlLoader::shutdown()
 {
     int state = m_state;
@@ -239,4 +283,56 @@ void CNdlLoader::initHeap()
     initNdlTypes();
     initNdlFiles();
     navTrace(ndlTrace, s_heapReady, m_heap, size);
+}
+
+int CNdlLoader::useSharedHeap(char *start, unsigned int size)
+{
+    if (!isRegionValid() || !m_region) {
+        navTrace(ndlTrace, s_normalStartup);
+        return 0;
+    }
+    m_region->m_magic = 0;
+    navTrace(ndlTrace, s_recovering);
+    int difference = start - m_region->m_start;
+    if (difference) {
+        navTrace(ndlWarning, s_moved, difference);
+        return 0;
+    }
+    m_value2 = m_region->m_value;
+    m_lit = m_region->m_lit;
+    m_xacdb = m_region->m_xacdb;
+    m_heap = new (m_region->m_heap) CNdlHeap(start, size, 10000, 0);
+    int isRecovered;
+    if (m_heap && m_heap->isValid()) {
+        int isValid = 1;
+        isValid = isValid && m_heap->startRecovery(0);
+        if (m_lit) {
+            isValid = isValid && m_lit->recover(0);
+            m_lit->setLoaded();
+        }
+        if (m_xacdb) {
+            isValid = isValid && m_xacdb->recover(0);
+            m_xacdb->setLoaded();
+        }
+        for (unsigned int i = 0; i < getListenerCount(); i++) {
+            if (listeners[i])
+                listeners[i]->started();
+        }
+        isValid = isValid && m_heap->finishRecovery();
+        isRecovered = isValid;
+    } else {
+        isRecovered = 0;
+    }
+    if (isRecovered) {
+        navTrace(ndlTrace, s_recovered);
+    } else {
+        navTrace(ndlError, s_recoveryFailed);
+        if (m_heap)
+            m_heap->~CNdlHeap();
+        m_heap = 0;
+        m_value2 = 0;
+        m_lit = 0;
+        m_xacdb = 0;
+    }
+    return isRecovered;
 }

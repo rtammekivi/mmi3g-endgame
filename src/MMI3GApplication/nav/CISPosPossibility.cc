@@ -209,6 +209,57 @@ void CISPosRestingAreaPossibility::check()
     }
 }
 
+void CISPosParkingPossibility::update()
+{
+    if (!m_falt)
+        assertFailed(0, s_file, 577);
+    int state = m_state;
+    if (m_falt->getPath()->getAttributes()->get40() || m_falt->getPath()->getAttributes()->get44()) {
+        switch (m_state) {
+        case 0:
+            if (m_falt->getPath()->getAttributes()->get40() || m_falt->getPath()->getAttributes()->get44()) {
+                m_state = 2;
+            } else if (!(m_falt->getPath()->getLength() < 5.0f)) {
+                if (!(m_falt->m_offset > m_falt->getPath()->getLength() - 5.0f))
+                    m_state = 1;
+            } else if (!(m_falt->m_offset > 0.0f)) {
+                m_state = 1;
+            }
+            break;
+        case 1:
+            if (m_falt->m_offset < 35.0f) {
+                CISPosJunctionPointer junction(m_falt->getPath()->getTwid());
+                IPathJunction *paths = junction.get();
+                if (!paths || !paths->getAmount()) {
+                    m_state = 2;
+                } else {
+                    for (int i = 1; i < paths->getAmount(); i++) {
+                        if (paths->getPath(i)->getAttributes()->getClass() <= m_falt->getPath()->getAttributes()->getClass()) {
+                            if (paths->getPath(i)->getAttributes()->get40() || paths->getPath(i)->getAttributes()->get44()) {
+                                m_state = 2;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            break;
+        case 3:
+            m_state = 0;
+            break;
+        }
+    } else {
+        m_state = 0;
+    }
+    CISPosFaltMan &falts = getPosition()->m_falts;
+    if ((m_state == 2) & (state != 2)) {
+        falts.m_flags |= 0x1000;
+        m_falt->m_state = CISPosFalt::State_56;
+        m_falt->m_84 = 0;
+        m_falt->m_geometry.estimate(m_falt->getPath());
+    }
+}
+
 void CISPosParkingPossibility::check()
 {
     CISPosFaltMan &falts = getPosition()->m_falts;

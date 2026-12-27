@@ -3,6 +3,7 @@
 #pragma interface
 
 #include "CISLitDatabaseIterator.h"
+#include "CISLitText.h"
 #include "CISLitDecodeTree.h"
 #include "CLwtLitAccess.h"
 #include "CLwtPoiCategorieSpeller.h"
@@ -145,6 +146,19 @@ static inline int isInside(unsigned value, unsigned last)
 static inline const char *getColumnText(const CISLitColumns *columns, short column, int offset)
 {
     return (const char *)(column * (int)sizeof(CISLitColumnText) + (int)columns + offset);
+}
+
+int CLwtPoiCategorieSpeller::isSameSearch(const CISLitColumns *columns)
+{
+    int isSame = 1;
+    short i = 0;
+    do {
+        isSame &= compareLitText(columns->m_columns[i].m_text, m_columns.m_columns[i].m_text) == 0;
+        i++;
+        if (i >= ColumnAmount)
+            break;
+    } while (isSame);
+    return isSame;
 }
 
 short CLwtPoiCategorieSpeller::getCategoryColumn(const CISLitColumns *columns)

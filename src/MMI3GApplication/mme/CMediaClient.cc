@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN16CMediaClientBaseC2Ev=0x08dd5a44 _ZTV12CMediaClient=0x095e5160 _ZN12CMediaClientD0Ev=0x08768234 _ZN16CMediaClientBaseD2Ev=0x08dd5780 */
+/* asmtree-syms: _ZN16CMediaClientBaseC2EPKc=0x08dd5a44 _ZTV12CMediaClient=0x095e5160 _ZN12CMediaClientD0Ev=0x08768234 _ZN16CMediaClientBaseD2Ev=0x08dd5780 _ZN12CMediaClientC1EPKc=0x08767fb8 */
 
 class CMediaBase0 {
 public:
@@ -179,17 +179,22 @@ private:
 
 class CMediaClientBase : public CMediaBase0, public CMediaBase1, public CMediaBase2, public CMediaBase3, public CMediaBase4, public CMediaBase5, public CMediaBase6, public CMediaBase7, public CMediaBase8, public CMediaBase9, public CMediaBase10, public CMediaBase11 {
 public:
-    CMediaClientBase();
+    CMediaClientBase(const char *name);
     virtual ~CMediaClientBase();
 };
 
 class CMediaClient : public CMediaClientBase {
 public:
-    CMediaClient();
+    CMediaClient(const char *name);
     virtual void c_0();
     virtual ~CMediaClient();
     void operator delete(void *client) __asm__("FUN_0807e414");
 };
+
+CMediaClient::CMediaClient(const char *name)
+    : CMediaClientBase(name)
+{
+}
 
 CMediaClient::~CMediaClient()
 {

@@ -6,7 +6,6 @@ extern "C" unsigned strlen(const char *text);
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern "C" void *copyBytes(void *destination, const void *source, unsigned size) __asm__("FUN_08defb3c");
 CHBString decodeWestern(const char *text, unsigned size) __asm__("FUN_08c7ac6c");
-void encodeWestern(char *text, unsigned size, const CHBString &source, char replacement) __asm__("FUN_081b08b4");
 
 extern const char dbStringFile[] __asm__("s_09409258");
 extern int characterSet __asm__("d_09a328e4");
@@ -55,6 +54,95 @@ void CNavDBString::assign(const char *text, int raw)
         m_text = CHBString(text);
 }
 
+void encodeWestern(char *text, unsigned size, const CHBStringText &source, int replacement) __asm__("FUN_081b08b4");
+
+void encodeWestern(char *text, unsigned size, const CHBStringText &source, int replacement)
+{
+    if ((text != 0 && size != 0) != 0) {
+        const CHBStringHeader *header = source.m_header;
+        unsigned length = header->m_size + 1;
+        if (size < length)
+            length = size;
+        unsigned last = length - 1;
+        const char *from = header->m_text;
+        for (unsigned i = 0; i < last; i++) {
+            char first = *from++;
+            int code = (unsigned char)first;
+            int out;
+            if (first == (char)0xc2) {
+                out = (unsigned char)*from++;
+                switch (out) {
+                case 164:
+                case 166:
+                case 168:
+                case 180:
+                case 184:
+                case 188:
+                case 189:
+                case 190:
+                    out = replacement;
+                    break;
+                }
+            } else if (code == 0xc3) {
+                out = (unsigned char)(*from++ + 64);
+            } else if (code == 0xc5) {
+                out = (unsigned char)*from++;
+                switch (out) {
+                case 0xa0:
+                    out = 166;
+                    break;
+                case 0xa1:
+                    out = 168;
+                    break;
+                case 0xbd:
+                    out = 180;
+                    break;
+                case 0xbe:
+                    out = 184;
+                    break;
+                case 0x92:
+                    out = 188;
+                    break;
+                case 0x93:
+                    out = 189;
+                    break;
+                case 0xb8:
+                    out = 190;
+                    break;
+                default:
+                    out = replacement;
+                    break;
+                }
+            } else if (code == 0xe2) {
+                out = replacement;
+                if ((unsigned char)*from++ == 0x82 && (unsigned char)*from == 0xac)
+                    out = 164;
+                from++;
+            } else if ((signed char)code < 0) {
+                int count = 0;
+                for (int bit = 0; bit < 7; bit++) {
+                    if ((code >> (7 - bit)) & 1)
+                        count++;
+                    else
+                        bit = 8;
+                }
+                if (count >= 2 && count <= 6) {
+                    from += count - 1;
+                    out = replacement;
+                } else {
+                    out = 0;
+                }
+            } else {
+                out = code;
+            }
+            text[i] = out;
+            if (!out)
+                i = last;
+        }
+        text[last] = 0;
+    }
+}
+
 void copyDBString(char *text, unsigned size, const CHBStringText &source) __asm__("FUN_081b0a40");
 
 void copyDBString(char *text, unsigned size, const CHBStringText &source)
@@ -69,7 +157,7 @@ void copyDBString(char *text, unsigned size, const CHBStringText &source)
                 copyBytes(text, source.m_header->m_text, length);
                 text[length - 1] = 0;
             } else {
-                encodeWestern(text, size, (const CHBString &)source, '?');
+                encodeWestern(text, size, source, '?');
             }
             text[size - 1] = 0;
         }

@@ -25,6 +25,10 @@ extern const char s_allocChanged[] __asm__("s_09854fe0");
 extern const char s_deviceRemoved[] __asm__("s_09855010");
 extern const char s_validationTimeout[] __asm__("s_09855044");
 extern const char s_startScan[] __asm__("s_09855098");
+extern const char s_ignoredAnswer[] __asm__("s_098550b8");
+extern const char s_exclude[] __asm__("s_098550d8");
+extern const char s_startRescan[] __asm__("s_0985512c");
+extern const char s_ownConflict[] __asm__("s_09855160");
 extern const char s_monitorRestart[] __asm__("s_09855204");
 extern const char s_conflictDelay[] __asm__("s_09855248");
 extern const char s_conflictDifferent[] __asm__("s_09855274");
@@ -292,6 +296,38 @@ void CGDeviceScanner::startScan()
         m_scanDelay = SCAN_DELAY;
     } else {
         startValidation();
+    }
+}
+
+static inline int isExcluded(unsigned short type, unsigned short id)
+{
+    return type == 15 || id == 0 || (id >= 0xffd && id <= 0xfff) || (id >= 0x300 && id <= 0x4ff);
+}
+
+void CGDeviceScanner::onAnswerFromIgnoredDevice(const CHBMostChipMessage &message)
+{
+    CHBTrace trace(&traceScanner);
+    trace.info(s_ignoredAnswer);
+    if (isRescanPossible()) {
+        int deviceId = message.deviceId();
+        if (deviceId != OWN_DEVICE_ID && message.instance() != 0) {
+            if (deviceId != m_devices[message.instance()].deviceId) {
+                unsigned conflicts = m_devices[message.instance()].conflicts;
+                unsigned short id = message.deviceId() & 0xfff;
+                unsigned short type = (message.deviceId() & 0xf000) >> 12;
+                resetDevices(1);
+                if (isExcluded(type, id)) {
+                    trace.info(s_exclude, message.deviceId());
+                    m_devices[message.instance()].deviceId = message.deviceId();
+                    m_devices[message.instance()].conflicts = conflicts;
+                }
+                trace.info(s_startRescan);
+                m_state = STATE_ON;
+                startScan();
+            }
+        } else {
+            trace.info(s_ownConflict);
+        }
     }
 }
 

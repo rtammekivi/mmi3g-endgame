@@ -1,5 +1,5 @@
-/* cflags: -std=gnu99 -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: memset=0x0804b7cc stricmp=0x0804a764 */
+/* cflags: -std=gnu99 -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-optimize-sibling-calls */
+/* asmtree-syms: memset=0x0804b7cc stricmp=0x0804a764 strncpy=0x0804b1ac */
 
 #include "xacEndian.h"
 #include "xacTrace.h"
@@ -60,6 +60,7 @@ extern char g_locationNameLock[] __asm__("d_09433824");
 extern char g_serviceLock[] __asm__("d_09433888");
 
 void *memset(void *to, int value, unsigned size);
+char *strncpy(char *to, const char *from, unsigned size);
 int stricmp(const char *a, const char *b);
 int memcmp(const void *a, const void *b, unsigned size) __asm__("FUN_0804b44c");
 
@@ -137,6 +138,155 @@ int xacOpenTmcBlock(const char *data, SXacTmcReader *reader)
     reader->m_index = 0;
     reader->m_entries = data + 8;
     return 0;
+}
+
+static inline unsigned xacReadWord(const unsigned *data)
+{
+    unsigned value = *data;
+
+    __asm__("swap.b %0, %0" : "+r"(value));
+    __asm__("swap.w %0, %0" : "+r"(value));
+    __asm__("swap.b %0, %0" : "+r"(value));
+    return value;
+}
+
+static inline unsigned short xacSwapShort(short value)
+{
+    unsigned short swapped;
+
+    __asm__("swap.b %0, %0" : "=r"(swapped) : "0"(value));
+    return swapped;
+}
+
+static inline const char *xacOpenNextBlock(SXacTmcReader *reader)
+{
+    short number;
+    const char *block;
+
+    if (reader->m_provider) {
+        number = reader->m_number;
+        do {
+            block = reader->m_provider(++number);
+            if (!block)
+                break;
+            if (!xacOpenTmcBlock(block + 24, reader))
+                goto found;
+        } while (1);
+    }
+    xacClearTmcReader(reader);
+    return 0;
+found:
+    reader->m_number = number;
+    reader->m_block = block;
+    return block;
+}
+
+int xacNextTmcEntry(SXacTmcReader *reader, SXacTmcEntry *entry)
+{
+    const char *data;
+    const char *end;
+    const char *block;
+    unsigned name;
+    unsigned title;
+    unsigned char bits;
+    unsigned char size;
+    int hasRange;
+    int hasLanguage;
+    int hasOffset;
+    int hasBounds;
+    int padding;
+    short number;
+
+    if (!entry)
+        return -1;
+    memset(entry, 0, sizeof(*entry));
+    if (!reader)
+        return -1;
+    if (!reader->m_entries) {
+        block = xacOpenNextBlock(reader);
+        if (!block)
+            return 0;
+        if (!reader->m_entries)
+            return 0;
+    }
+    if (reader->m_provider && (!reader->m_block || reader->m_number < 0
+        || reader->m_provider(reader->m_number) != reader->m_block)) {
+        xacClearTmcReader(reader);
+        return 0;
+    }
+    data = reader->m_entries;
+    name = xacSwapShort(*(const short *)data);
+    data += 2;
+    title = xacSwapShort(*(const short *)data);
+    data += 2;
+    strncpy(entry->m_countryCode, data, 2);
+    data += 2;
+    entry->m_countryCode[2] = 0;
+    entry->m_country = *data++;
+    entry->m_table = *data++;
+    entry->m_version = *data++;
+    bits = *data++;
+    entry->m_state = bits & 3;
+    bits >>= 2;
+    bits >>= 2;
+    entry->m_scope = bits & 3;
+    entry->m_kind = bits >> 2 & 3;
+    bits = *data++;
+    hasBounds = bits & 0x80;
+    size = *data;
+    padding = size & 3;
+    hasLanguage = bits & 0x40;
+    hasOffset = bits & 0x20;
+    hasRange = bits & 0x10;
+    if (padding) {
+        xacClearTmcReader(reader);
+        return -1;
+    }
+    data++;
+    end = data + size;
+    if (hasBounds) {
+        entry->m_hasBox = 1;
+        entry->m_box[0] = xacReadWord((const unsigned *)data);
+        data += 4;
+        entry->m_box[1] = xacReadWord((const unsigned *)data);
+        data += 4;
+        entry->m_box[2] = xacReadWord((const unsigned *)data);
+        data += 4;
+        entry->m_box[3] = xacReadWord((const unsigned *)data);
+        data += 4;
+    }
+    if (hasLanguage) {
+        strncpy(entry->m_languageCode, data, 4);
+        entry->m_languageCode[4] = 0;
+        data += 4;
+    }
+    if (hasOffset) {
+        entry->m_offset = xacReadWord((const unsigned *)data);
+        data += 4;
+    }
+    if (hasRange) {
+        entry->m_first = xacSwapShort(*(const short *)data);
+        data += 2;
+        entry->m_last = xacSwapShort(*(const short *)data);
+        data += 2;
+        if (!entry->m_first && !entry->m_last)
+            entry->m_rangeKind = 1;
+        else
+            entry->m_rangeKind = 2;
+    } else {
+        entry->m_last = 0xffff;
+    }
+    if (data > end || xacGetTmcString((const short *)reader->m_strings, name, entry->m_name, 224, 1)
+        || xacGetTmcString((const short *)reader->m_strings, title, entry->m_title, 224, 1)) {
+        xacClearTmcReader(reader);
+        return -1;
+    }
+    reader->m_index++;
+    if (reader->m_index < reader->m_count)
+        reader->m_entries = end;
+    else
+        reader->m_entries = 0;
+    return 1;
 }
 
 int xacFindTmcEntry(const char *data, const char *name, SXacTmcTable *found)

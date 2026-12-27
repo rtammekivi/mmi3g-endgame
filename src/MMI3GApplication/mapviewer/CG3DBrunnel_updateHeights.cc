@@ -162,3 +162,18 @@ void CG3DBrunnel::updateHeights(float scale, int zoom, int unused)
         }
     }
 }
+
+static inline const SGBrunnelVertex &positionOf(CHBList<SGBrunnelRoute> &routes, int knot)
+{
+    return routes[knot].m_position;
+}
+
+void CG3DBrunnel::prepare(float scale, float height, int layer, int isLayerUnchanged, int isCarmine)
+{
+    updateHeights(height, layer, isLayerUnchanged);
+    for (int i = 0; i < m_segments.count(); i++) {
+        CGBrunnelRouteSegment *segment = m_segments[i].m_segment;
+        segment->prepare(positionOf(m_routes, m_segments[i].m_first), positionOf(m_routes, m_segments[i].m_last), scale,
+                         m_isHeightMissing, isCarmine);
+    }
+}

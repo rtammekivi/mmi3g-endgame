@@ -44,6 +44,7 @@ public:
     int mountOther() __asm__("FUN_08e8f9c8");
     int declareStandard() __asm__("FUN_08e8fbc8");
     int mountStandard() __asm__("FUN_08e8fd84");
+    int execute() __asm__("FUN_08e8fe44");
 
 private:
     int m_source;
@@ -63,6 +64,7 @@ int strcmp(const char *left, const char *right);
 int strnicmp(const char *left, const char *right, unsigned size);
 int strlen(const char *text);
 void print(void *log, const char *format, ...) __asm__("FUN_08e832b0");
+int getMilliseconds() __asm__("FUN_08e882c4");
 int getInsertState() __asm__("FUN_08e8be80");
 int getRootHandle(SCdmFileHandle *handle, unsigned disc) __asm__("FUN_08e8becc");
 int getRawHandle(SCdmFileHandle *handle) __asm__("FUN_08e8bf1c");
@@ -123,6 +125,13 @@ extern const char g_declareStandard[] __asm__("s_098795f0");
 extern const char g_databaseCount[] __asm__("s_09879614");
 extern const char g_databasePart[] __asm__("s_09879640");
 extern const char g_rootIsStandard[] __asm__("s_09879664");
+extern const char g_updateNavcd[] __asm__("s_09879694");
+extern const char g_setCurrentUpdate[] __asm__("s_098796b0");
+extern const char g_wrongUpdateState[] __asm__("s_098796cc");
+extern const char g_unsupportedJob[] __asm__("s_0987970c");
+extern const char g_executeMount[] __asm__("s_09879734");
+extern const char g_mountOk[] __asm__("s_09879748");
+extern const char g_mountFailed[] __asm__("s_0987976c");
 extern const char g_infoInvalid[] __asm__("s_09879798");
 extern const char g_currentLabel[] __asm__("s_098797b8");
 extern const char g_storedLabel[] __asm__("s_098797cc");
@@ -338,6 +347,42 @@ int CCdmMountJob::mountStandard()
         return declareStandard();
     print(g_errorLog, g_handleInvalid);
     return InvalidHandle;
+}
+
+int CCdmMountJob::execute()
+{
+    int result;
+    m_state = JobRunning;
+    switch (m_type) {
+    case StandardNavigation:
+        print(g_infoLog, g_executeMount);
+        result = mountStandard();
+        break;
+    case UpdateNavigation:
+        print(g_infoLog, g_updateNavcd);
+        result = checkHandle();
+        if (result == 0) {
+            if (getInsertState() == InsertedOther) {
+                setInsertState(InsertedUpdate, g_setCurrentUpdate);
+            } else {
+                print(g_errorLog, g_wrongUpdateState);
+                result = NoDisc;
+            }
+        }
+        break;
+    default:
+        result = InvalidArgument;
+        print(g_errorLog, g_unsupportedJob, getInsertStateName(m_type));
+    }
+    if (result == 0) {
+        print(g_infoLog, g_mountOk, getMilliseconds());
+        m_state = JobDone;
+    } else {
+        print(g_infoLog, g_mountFailed, getMilliseconds(), result);
+        m_state = JobFailed;
+    }
+    m_result = result;
+    return result;
 }
 
 int isDiscUnchanged()

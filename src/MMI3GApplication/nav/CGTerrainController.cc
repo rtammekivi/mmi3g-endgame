@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN14CSoarReferenceC1EPv=0x08cc48a0 _ZN14CSoarReferenceD1Ev=0x08cc48ec _ZN17CGHydraControllerC2EP13CGHydraServer=0x0924669c _ZN17CGHydraControllerD2Ev=0x092466b0 _ZN18CSoarTerrainHeaderC1Ev=0x08cf0340 _ZN19CGTerrainControllerC1EP13CGHydraServer=0x08ca09e8 _ZN19CGTerrainControllerD0Ev=0x08ca08ec _ZN19CGTerrainControllerD1Ev=0x08ca0970 _ZN19CHydraContainerListC1Ev=0x083f97a4 _ZN19CHydraContainerListD1Ev=0x080afab8 _ZN23CSoarContainerReferenceD1Ev=0x08cc48ec _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZTV19CGTerrainController=0x098132c4 _ZdlPv=0x0807e414 _Znwj=0x0807e738 */
+/* asmtree-syms: _ZN14CSoarReferenceC1EPv=0x08cc48a0 _ZN14CSoarReferenceD1Ev=0x08cc48ec _ZN17CGHydraControllerC2EP13CGHydraServer=0x0924669c _ZN17CGHydraControllerD2Ev=0x092466b0 _ZN18CSoarTerrainHeaderC1Ev=0x08cf0340 _ZN19CGTerrainControllerC1EP13CGHydraServer=0x08ca09e8 _ZN19CGTerrainControllerD0Ev=0x08ca08ec _ZN19CGTerrainControllerD1Ev=0x08ca0970 _ZN19CHydraContainerListC1ERKS_=0x080aff70 _ZN19CHydraContainerListC1Ev=0x083f97a4 _ZN19CHydraContainerListD1Ev=0x080afab8 _ZN23CSoarContainerReferenceD1Ev=0x08cc48ec _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZTV19CGTerrainController=0x098132c4 _ZdlPv=0x0807e414 _Znwj=0x0807e738 */
 #include "CGTerrainController.h"
 
 extern const CGTraceInfo multipleInfo __asm__("d_09813cfc");
@@ -18,6 +18,9 @@ extern const char singleErrorText[] __asm__("s_09813b38");
 extern const char taskText[] __asm__("s_09813b58");
 extern const char queuedText[] __asm__("s_09813b88");
 extern const CGTraceInfo executeInfo __asm__("d_09813d38");
+extern const CGTraceInfo completeInfo __asm__("d_09813d14");
+extern const char successText[] __asm__("s_09813784");
+extern const char failureText[] __asm__("s_098137a8");
 extern const char accessorText[] __asm__("s_09813c00");
 extern const char addedText[] __asm__("s_09813c2c");
 extern const char noAccessorText[] __asm__("s_09813c50");
@@ -122,4 +125,29 @@ int CGTerrainController::executeGetContainer(CGTerrainGetContainerTask &task)
     }
     task.m_isDone = 1;
     return 1;
+}
+
+void CGTerrainController::completeGetContainer(CGTerrainGetContainerTask &task)
+{
+    const CGTraceInfo *info = &completeInfo;
+    CGTraceScope scope(&completeInfo);
+    if (task.m_isSingle) {
+        if (task.m_isDone && task.m_accessors.count() > 0) {
+            CHydraContainerList containers(task.m_containers);
+            for (int i = 0; i < containers.count(); i++)
+                CGTRACE(CGTRACE_CHANGE, info, (successText, containers[i]));
+            int session = task.session();
+            int context = task.context();
+            const CHydraAccessor &accessor = task.m_accessors[0];
+            m_server->responseSingleContainer(session, context, reinterpret_cast<const CHydraIdList &>(accessor));
+        } else {
+            CGTRACE(CGTRACE_CHANGE, info, (failureText));
+            m_server->errorGetSingleContainer(task.session());
+        }
+    } else {
+        if (task.m_isDone)
+            m_server->responseMultipleContainers(task.session(), task.context(), reinterpret_cast<const CHydraIdList &>(task.m_accessors));
+        else
+            m_server->errorGetMultipleContainers(task.session());
+    }
 }

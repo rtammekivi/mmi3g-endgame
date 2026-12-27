@@ -6,6 +6,7 @@ package de.audi.tghu.hmi.view;
 
 import de.audi.atip.hmi.modelaccess.ChoiceModelGUI;
 import de.audi.atip.hmi.modelaccess.LabelModelGUI;
+import de.audi.atip.hmi.modelaccess.RangeModelGUI;
 import fi.hybrid.hwg.Font;
 import fi.hybrid.hwg.Drawable;
 import de.audi.atip.hmi.event.ModelUpdateEvent;
@@ -32,6 +33,7 @@ public class LabelCellWidget extends AbstractCellWidget implements TextReplaceme
     protected TextElement textElement;
     protected boolean elementReady;
     protected boolean textAbbreviated;
+    private int fixedWidth = -1;
     
     public LabelCellWidget() {
         super(1);
@@ -43,7 +45,14 @@ public class LabelCellWidget extends AbstractCellWidget implements TextReplaceme
         this.textAbbreviated = false;
     }
     
+    public void setFixedWidth(final int fixedWidth) {
+        this.fixedWidth = fixedWidth;
+    }
+    
     public int getContentWidth() {
+        if (this.fixedWidth >= 0) {
+            return this.fixedWidth;
+        }
         if (this.text == null) {
             this.updateValue();
         }
@@ -246,6 +255,10 @@ public class LabelCellWidget extends AbstractCellWidget implements TextReplaceme
                 }
                 case 2: {
                     this.text = Integer.toString(((ChoiceModelGUI)super.model).getValue());
+                    break;
+                }
+                case 5: {
+                    this.text = Integer.toString(((RangeModelGUI)super.model).getValue());
                     break;
                 }
                 default: {

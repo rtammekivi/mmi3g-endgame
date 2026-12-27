@@ -47,6 +47,35 @@ int CGpsDiagBD320::init()
     return 0;
 }
 
+void CGpsDiagBD320::notify(CIOSObject *src, int arg)
+{
+    if (arg == -1)
+        arg = src->id();
+    switch (arg) {
+    case 0x200ae: {
+        int v = src->value(-1).asChar();
+        if (v <= 1) {
+            if (mActive == 0) {
+                mActive = 1;
+                mStart = rootObject()->member(0x20425)->value(-1).asInt();
+            }
+        } else if (mActive != 0) {
+            mActive = 0;
+            value(-1).setLong(0);
+        }
+        break;
+    }
+    case 0x20425: {
+        int d = src->value(-1).asInt() - mStart;
+        if (mActive != 0 && d > mLimit) {
+            value(-1).setLong(1);
+            mActive = 0;
+        }
+        break;
+    }
+    }
+}
+
 CIOSObject *CGpsDiagBD320::cast(const CClassInfo *info)
 {
     if (__builtin_expect(info == &gpsDiagClass, 1))

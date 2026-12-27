@@ -24,10 +24,11 @@ struct CHBNetBlockKey {
 };
 
 struct CHBNetBlockRequest {
+    static int isSame(int a, int b) { return a == b; }
     int matches(const unsigned char &functionId, const unsigned char &instanceId, const unsigned short &length,
                 const CHBMessageStream &content) const
     {
-        return functionId == key.functionId && instanceId == key.position && length != 0 &&
+        return functionId == key.functionId && isSame(instanceId, key.position) && length != 0 &&
                *streamBytes(&data) == *streamBytes(&content);
     }
 

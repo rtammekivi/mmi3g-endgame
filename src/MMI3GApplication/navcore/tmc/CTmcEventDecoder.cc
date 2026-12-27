@@ -3,6 +3,9 @@
 #pragma interface
 #include "tmcMostDecoder.h"
 
+extern const char s_transmitEvent[] __asm__("s_0942d858");
+extern const char s_truncated[] __asm__("s_0942d878");
+extern const char s_event[] __asm__("s_0942d8ac");
 extern const char s_arraySize[] __asm__("s_0942d8cc");
 extern const char s_getEventError[] __asm__("s_0942d8f8");
 extern const char s_noMessage[] __asm__("s_0942d920");
@@ -24,6 +27,17 @@ struct TmcSourceRecord {
     int m_service;
 };
 
+struct TmcSystemConfig {
+    int m_reserved[2];
+    int m_state;
+};
+
+extern const TmcSystemConfig *const tmcSystemConfig __asm__("d_09874968");
+
+int formatEvent(char *text, unsigned size, const char *prefix, const TmcMessageEvent *event, int language, int *flags)
+    __asm__("FUN_08264928");
+unsigned tmcBaseEvent(unsigned event) __asm__("FUN_08255c58");
+unsigned textLength(const char *text) __asm__("FUN_0804cc08");
 int currentLanguage() __asm__("FUN_08e84e38");
 int copyMessage(TmcTmcContext *context, int handle, TmcMessage *message) __asm__("FUN_08255bb8");
 int messageHandler() __asm__("FUN_08258c64");
@@ -43,6 +57,59 @@ const char *CTmcEventDecoder::copyText(char *text, unsigned size, const char *so
     }
     *text = 0;
     return source;
+}
+
+static inline int isMarker(int character)
+{
+    if (character == 1)
+        return 1;
+    if (character == 2)
+        return 1;
+    return 0;
+}
+
+int CTmcEventDecoder::sendEvent(const TmcEventRequest *request, const TmcMessageEvent *event, int language, int *count,
+                                int *flags, int transmit)
+{
+    TmcEventJob job;
+    char text[256];
+    int length = formatEvent(text + 1, sizeof(text) - 1, 0, event, language, flags);
+    if (!transmit) {
+        if (length > 0)
+            (*count)++;
+        return 0;
+    }
+    if (length <= 0)
+        return -1;
+    if (*count <= 0)
+        return -2;
+    const char *source;
+    unsigned code = event->m_code;
+    if (tmcSystemConfig->m_state == 2 ? code - 70 > 6 : code <= 2047)
+        code = tmcBaseEvent(code);
+    (*count)--;
+    memset(&job, 0, sizeof(job));
+    job.m_request = request->m_request;
+    job.m_messageId = request->m_messageId;
+    job.m_reserved = request->m_reserved;
+    job.m_remaining = *count;
+    job.m_code = code;
+    job.m_length = (event->m_length + 499) / 1000;
+    if (isMarker(text[1])) {
+        source = text + 1;
+    } else {
+        text[0] = 1;
+        source = text;
+    }
+    source = copyText(job.m_text, sizeof(job.m_text), source);
+    job.m_type = TMC_JOB_MESSAGE_EVENT;
+    tmcTrace(&tmcTraceDebug, s_transmitEvent, job.m_type, jobName(job.m_type), job.m_code, job.m_length, job.m_text);
+    int result = sendJob(m_queue, &job, 276, 1);
+    if (result < 0)
+        return result;
+    if (source && *source)
+        tmcTrace(&tmcTraceError, s_truncated, s_event, textLength(source), source);
+    return 0;
 }
 
 int CTmcEventDecoder::sendEventParts(const TmcEventRequest *request, const TmcMessageEvent *event, int language, int *count,

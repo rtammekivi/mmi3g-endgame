@@ -137,6 +137,7 @@ public:
     virtual void spell() __asm__("FUN_0813f80c");
     virtual void quitSpeller() __asm__("FUN_08141c44");
     virtual void beginOperation(int operation) __asm__("FUN_081427ec");
+    void setSelectedDetails(const CNavLocationDetails &details) { m_state.m_selectedDetails = details; }
     virtual void checkDone() __asm__("FUN_08142098");
     virtual void updateValidCharacters(const CHBString &characters, int isFullMatch, const CHBString &input) __asm__("FUN_08144b90");
     virtual void processEvent(const CSGNavAppNotificationEvent &event) __asm__("FUN_08140b38");

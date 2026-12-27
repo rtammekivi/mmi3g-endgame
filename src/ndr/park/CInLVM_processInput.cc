@@ -8,47 +8,35 @@ void CInLVM::processInput()
     tv.tv_usec = 0;
     int r = select(mFd + 1, &fds, 0, 0, &tv);
     if (r > 0) {
-        if (fgets(m15c, 0x400, mFile) != 0) {
+        char *l = fgets(m15c, 0x400, mFile); if (l != 0) {
             long code = 0;
-            if (sscanf(m15c, "%3ld", &code) == 1) {
+            if (sscanf(m15c, "%3ld", &code) != 1) {
+                debugErr("CInLVM invalid message %s", m15c);
+            } else {
                 debugStd("CInLVM read %s", m15c);
                 int len = strlen(m15c);
-                if (m15c[len - 4] == '*') {
-                    len -= 4;
-                    m15c[len] = 0;
-                }
+                if (m15c[len - 4] == '*') { m15c[len - 4] = 0; len -= 4; }
                 switch (code) {
-                case 200:
-                    if (mfa0 == 2) {
-                        if (requestPackage() != 0) {
-                            lock(id());
-                            mfa0 = 0;
-                            publishQueues();
-                            mf64 = 1;
-                            unlock();
-                        }
-                        debugStd("CInLVM suppressed sending of status %s in state LVM_PACKAGES\n", m15c + 11);
-                    } else {
-                        mf64 = 1;
-                        mfa0 = 0;
-                        if (m18b0 != 0) {
-                            debugStd("CInLVM suppressed sending of status %s due to an internal command\n", m15c + 11);
-                        } else if (len > 15) {
-                            m15c[len - 1] = 0;
-                            lock(id());
-                            CIOSObject *o = rootObject()->member(0x203b8);
-                            o->update(CValue(m15c + 11), -1);
-                            o->notifyListeners();
-                            unlock();
-                        }
-                    }
+                case 301:
+                    addFiledefs();
                     break;
-                case 201:
-                    strncpy(mdc, "DISPLAY RESOURCES\n", 19);
+                case 210: {
                     lock(id());
-                    queueCommand(mdc);
+                    CIOSObject *o = rootObject()->member(0x2065b);
+                    o->update(CValue(m15c + 4), -1);
+                    o->notifyListeners();
                     unlock();
                     break;
+                }
+                case 205: len = 0;
+                    break;
+                case 206: {
+                    char *tok[32];
+                    memset(tok, 0, sizeof(tok));
+                    if (split(m15c, tok, 32, "=,:@# ") > 1)
+                        snprintf(m182c, 127, "%s", tok[1]);
+                    break;
+                }
                 case 202: {
                     char *tok[32];
                     memset(tok, 0, sizeof(tok));
@@ -75,37 +63,47 @@ void CInLVM::processInput()
                 case 204:
                     mfa8--;
                     break;
-                case 205:
-                    break;
-                case 206: {
-                    char *tok[32];
-                    memset(tok, 0, sizeof(tok));
-                    if (split(m15c, tok, 32, "=,:@# ") > 1)
-                        snprintf(m182c, 127, "%s", tok[1]);
-                    break;
-                }
-                case 210: {
+                case 201:
+                    strncpy(mdc, "DISPLAY RESOURCES\n", 19);
                     lock(id());
-                    CIOSObject *o = rootObject()->member(0x2065b);
-                    o->update(CValue(m15c + 4), -1);
-                    o->notifyListeners();
+                    queueCommand(mdc);
                     unlock();
                     break;
-                }
+                case 200:
+                    if (mfa0 == 2) {
+                        if (requestPackage() != 0) {
+                            lock(id());
+                            publishQueues();
+                            mfa0 = 0;
+                            mf64 = 1;
+                            unlock();
+                        }
+                        debugStd("CInLVM suppressed sending of status %s in state LVM_PACKAGES\n", m15c + 11);
+                    } else {
+                        mf64 = 1;
+                        mfa0 = 0;
+                        if (m18b0 != 0) {
+                            debugStd("CInLVM suppressed sending of status %s due to an internal command\n", m15c + 11);
+                        } else if (len > 15) {
+                            m15c[len - 1] = 0;
+                            lock(id());
+                            CIOSObject *o = rootObject()->member(0x203b8);
+                            o->update(CValue(m15c + 11), -1);
+                            o->notifyListeners();
+                            unlock();
+                        }
+                    }
+                    break;
                 case 300:
                     addResources();
                     break;
-                case 301:
-                    addFiledefs();
-                    break;
+
                 }
-            } else {
-                debugErr("CInLVM invalid message %s", m15c);
             }
         } else {
             debugErr("LVM loop read error %s!\n", strerror(errno));
             fclose(mFile);
-            mFile = 0;
+            mFile = (FILE *)l;
             mFd = -1;
             mf64 = 1;
         }

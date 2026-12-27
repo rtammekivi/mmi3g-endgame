@@ -1,7 +1,7 @@
 #include <string.h>
 #include "hgegli.h"
 
-int eglGetError(void)
+int hgEglGetError(void)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLThread *t;
@@ -25,7 +25,7 @@ int eglGetError(void)
     return e;
 }
 
-int eglInitialize(EGLDisplay dpy, int *major, int *minor)
+int hgEglInitialize(EGLDisplay dpy, int *major, int *minor)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLDisplay *d;
@@ -73,7 +73,7 @@ int eglInitialize(EGLDisplay dpy, int *major, int *minor)
     return 1;
 }
 
-int eglGetConfigs(EGLDisplay dpy, EGLConfig *configs, int size, int *num)
+int hgEglGetConfigs(EGLDisplay dpy, EGLConfig *configs, int size, int *num)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLDisplay *d;
@@ -110,7 +110,7 @@ int eglGetConfigs(EGLDisplay dpy, EGLConfig *configs, int size, int *num)
     return 1;
 }
 
-int eglGetConfigAttrib(EGLDisplay dpy, EGLConfig config, int attribute, int *value)
+int hgEglGetConfigAttrib(EGLDisplay dpy, EGLConfig config, int attribute, int *value)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLDisplay *d;
@@ -173,7 +173,7 @@ static __inline__ int hgeglInRange(int x, int lo, int hi)
     return (unsigned)(x - lo) <= (unsigned)(hi - lo);
 }
 
-int eglChooseConfig(EGLDisplay dpy, const int *attribs, EGLConfig *configs, int size, int *num)
+int hgEglChooseConfig(EGLDisplay dpy, const int *attribs, EGLConfig *configs, int size, int *num)
 {
     HGEGLState *s;
     HGEGLDisplay *d;
@@ -337,7 +337,7 @@ static __inline__ int hgeglFloorPow2(unsigned x)
     return 1 << (31 - n);
 }
 
-EGLSurface eglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *attribs)
+EGLSurface hgEglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *attribs)
 {
     int attrs[29];
     int fmt[24];
@@ -375,7 +375,7 @@ EGLSurface eglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *
         hgeglSetError(EGL_BAD_CONFIG, hgeglGetThread());
         return 0;
     }
-    eglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
+    hgEglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
     while (attribs != 0 && *attribs != EGL_NONE) {
         int attr = *attribs++;
         int value = *attribs++;
@@ -473,7 +473,7 @@ EGLSurface eglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *
             return 0;
         }
     }
-    eglGetConfigAttrib(dpy, config, EGL_SURFACE_TYPE, &surfaceType);
+    hgEglGetConfigAttrib(dpy, config, EGL_SURFACE_TYPE, &surfaceType);
     if (!(surfaceType & EGL_PBUFFER_BIT)) {
         hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
         return 0;
@@ -562,7 +562,7 @@ EGLSurface eglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *
     return sf->handle;
 }
 
-int eglDestroySurface(EGLDisplay dpy, EGLSurface surface)
+int hgEglDestroySurface(EGLDisplay dpy, EGLSurface surface)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLDisplay *d;
@@ -598,7 +598,7 @@ int eglDestroySurface(EGLDisplay dpy, EGLSurface surface)
     return 1;
 }
 
-int eglBindAPI(int api)
+int hgEglBindAPI(int api)
 {
     HGEGLThread *t = hgeglGetThread();
 
@@ -624,7 +624,7 @@ int eglBindAPI(int api)
     return 1;
 }
 
-EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const int *attribs)
+EGLContext hgEglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const int *attribs)
 {
     int renderable;
     HGEGLState *s;
@@ -688,7 +688,7 @@ EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, 
         hgeglUnlockAll(sh, 0, 0);
         return 0;
     }
-    eglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
+    hgEglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
     if (!((renderable & EGL_OPENGL_ES_BIT) && (api == EGL_OPENGL_ES_API && version == 1)
         || (renderable & EGL_OPENGL_ES2_BIT) && (api == EGL_OPENGL_ES_API && version == 2)
         || (renderable & EGL_OPENVG_BIT) && api == EGL_OPENVG_API)) {
@@ -751,7 +751,7 @@ EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, 
     return c->handle;
 }
 
-EGLDisplay eglGetDisplay(void *native)
+EGLDisplay hgEglGetDisplay(void *native)
 {
     HGEGLState *s = hgeglGetState();
 
@@ -763,7 +763,7 @@ EGLDisplay eglGetDisplay(void *native)
     return hgeglDisplayFor(native, s);
 }
 
-int eglDestroyContext(EGLDisplay dpy, EGLContext ctx)
+int hgEglDestroyContext(EGLDisplay dpy, EGLContext ctx)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLDisplay *d;
@@ -800,7 +800,7 @@ int eglDestroyContext(EGLDisplay dpy, EGLContext ctx)
     return 1;
 }
 
-int eglTerminate(EGLDisplay dpy)
+int hgEglTerminate(EGLDisplay dpy)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLDisplay *d;
@@ -892,7 +892,7 @@ int hgeglSurfaceCheckNative(HGEGLSurface *sf)
     return 1;
 }
 
-int eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx)
+int hgEglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx)
 {
     HGEGLLock *l0, *l1, *l2;
     HGEGLThread *t, *cur;
@@ -1233,7 +1233,7 @@ int eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext 
     return 1;
 }
 
-int eglWaitNative(int engine)
+int hgEglWaitNative(int engine)
 {
     HGEGLState *s = hgeglGetState();
 
@@ -1246,7 +1246,7 @@ int eglWaitNative(int engine)
     return 0;
 }
 
-int eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
+int hgEglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
 {
     HGEGLThread *t = hgeglGetThread();
     HGEGLState *s = t != 0 ? t->state : 0;
@@ -1319,7 +1319,7 @@ int eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
     return ok;
 }
 
-int eglReleaseThread(void)
+int hgEglReleaseThread(void)
 {
     HGEGLState *s = hgeglGetState();
     HGEGLThread *t, *cur;
@@ -1335,9 +1335,9 @@ int eglReleaseThread(void)
     }
     cur = hgeglFindThread();
     t->api = EGL_OPENGL_ES_API;
-    eglMakeCurrent(0, 0, 0, 0);
+    hgEglMakeCurrent(0, 0, 0, 0);
     t->api = EGL_OPENVG_API;
-    r = eglMakeCurrent(0, 0, 0, 0);
+    r = hgEglMakeCurrent(0, 0, 0, 0);
     t->api = hgeglHasAPI(2, s) || hgeglHasAPI(0, s) ? EGL_OPENGL_ES_API : EGL_NONE;
     if (hgeglRefKill(&cur->ref))
         hgeglThreadDestroy(s, cur);
@@ -1432,7 +1432,7 @@ int hgeglStateFree(void)
     return 1;
 }
 
-EGLSurface eglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig config, const int *attribs)
+EGLSurface hgEglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig config, const int *attribs)
 {
     int attrs[29];
     int fmt[24];
@@ -1474,7 +1474,7 @@ EGLSurface eglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig confi
         hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
         return 0;
     }
-    eglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
+    hgEglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
     while (attribs != 0 && *attribs != EGL_NONE) {
         int attr = *attribs++;
         int value = *attribs++;
@@ -1548,7 +1548,7 @@ EGLSurface eglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig confi
         hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
         return 0;
     }
-    eglGetConfigAttrib(dpy, config, EGL_SURFACE_TYPE, &surfaceType);
+    hgEglGetConfigAttrib(dpy, config, EGL_SURFACE_TYPE, &surfaceType);
     if (!(surfaceType & EGL_PBUFFER_BIT)) {
         hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
         return 0;
@@ -2210,12 +2210,12 @@ typedef struct HGEGLConfigAttrs {
     int a[29];
 } HGEGLConfigAttrs;
 
-extern const HGEGLConfigDesc hgeglColorConfigs[] __asm__("d_00048b3c") __attribute__((visibility("hidden")));
-extern const unsigned char hgeglDepthTable[] __asm__("d_00048c2c") __attribute__((visibility("hidden")));
-extern const unsigned char hgeglStencilTable[] __asm__("d_00048c30") __attribute__((visibility("hidden")));
-extern const unsigned char hgeglMaskTable[] __asm__("d_00048c34") __attribute__((visibility("hidden")));
-extern const HGEGLConfigAttrs hgeglDefaultAttrs __asm__("d_00048c38") __attribute__((visibility("hidden")));
-extern void hgeglConfigPatch(int *attrs, HGEGLState *s) __asm__("FUN_000250d0");
+extern const HGEGLConfigDesc hgeglColorConfigs[] __attribute__((visibility("hidden")));
+extern const unsigned char hgeglDepthTable[] __attribute__((visibility("hidden")));
+extern const unsigned char hgeglStencilTable[] __attribute__((visibility("hidden")));
+extern const unsigned char hgeglMaskTable[] __attribute__((visibility("hidden")));
+extern const HGEGLConfigAttrs hgeglDefaultAttrs __attribute__((visibility("hidden")));
+extern void hgeglConfigPatch(int *attrs, HGEGLState *s);
 
 static __inline__ void hgeglDecodeConfig(int *idx, int id)
 {

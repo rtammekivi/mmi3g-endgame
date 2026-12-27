@@ -1,6 +1,6 @@
 /* cflags: -std=gnu99 -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-builtin */
-/* asmtree-syms: strcpy=0x08048cd0 strncpy=0x0804b1ac memset=0x0804b7cc pthread_key_create=0x0804ac50 pthread_getspecific=0x080491a0 pthread_setspecific=0x0804d244 pthread_self=0x0804c3f0 sem_init=0x0804acf8 sem_destroy=0x08049b24 sem_post=0x08049e34 ClockId_r=0x0804c914 atomic_add_value=0x0804b1c8 */
-enum { NoTask = 0x7fff, TaskNameSize = 8, TraceTaskStarted = 2100 };
+/* asmtree-syms: strcpy=0x08048cd0 strncpy=0x0804b1ac memset=0x0804b7cc pthread_key_create=0x0804ac50 pthread_getspecific=0x080491a0 pthread_setspecific=0x0804d244 pthread_self=0x0804c3f0 sem_init=0x0804acf8 sem_destroy=0x08049b24 sem_post=0x08049e34 ClockId_r=0x0804c914 atomic_add_value=0x0804b1c8 TimerTimeout_r=0x0804b484 SyncSemWait_r=0x0804b158 SchedYield=0x08049f14 */
+enum { NoTask = 0x7fff, TaskNameSize = 8, TraceTaskStarted = 2100, ClockMonotonic = 2, TimeoutSemaphore = 0x20000, TimedOut = 260, TickLength = 10000000 };
 
 typedef struct {
     int m_count;
@@ -54,6 +54,10 @@ int sem_post(SSemaphore *semaphore);
 int ClockId_r(int process, int thread);
 unsigned atomic_add_value(unsigned *value, unsigned increment);
 
+int TimerTimeout_r(int clock, int flags, const void *notify, const unsigned long long *time, unsigned long long *remaining);
+int SyncSemWait_r(SSemaphore *semaphore, int isTry);
+int SchedYield(void);
+
 void printAcbsLog(const char *format, ...) __asm__("FUN_08e830f0");
 void reportAssertion(int condition, const char *file, int line) __asm__("FUN_08e8ba78");
 void *allocateCleared(unsigned count, unsigned size) __asm__("FUN_0805e840");
@@ -69,6 +73,10 @@ int initTaskTrace() __asm__("FUN_08e897b8");
 int startThread(void (*run)(STask *task), STask *task, const char *name) __asm__("FUN_08e887a4");
 void terminateThread(unsigned short id) __asm__("FUN_08e88658");
 
+void lockReader(void) __asm__("FUN_08e886d8");
+void unlockReader(void) __asm__("FUN_08e88704");
+void yieldTask(void) __asm__("FUN_08e880ac");
+
 void destroyTask(STask *task) __asm__("FUN_08e87a40");
 int initTasks() __asm__("FUN_08e87b04");
 int disableTaskSwitch() __asm__("FUN_08e87c38");
@@ -76,6 +84,7 @@ int enableTaskSwitch() __asm__("FUN_08e87ccc");
 void runTask(STask *task) __asm__("FUN_08e87d54");
 STask *createTask(const char *name, TaskFunction function, int stackSize, void *argument) __asm__("FUN_08e87e30");
 int changeTaskPriority(int change) __asm__("FUN_08e88038");
+int sleepTicks(unsigned ticks) __asm__("FUN_08e880d8");
 int wakeTask(STask *task) __asm__("FUN_08e881a4");
 int getTaskTime() __asm__("FUN_08e8825c");
 
@@ -228,6 +237,43 @@ int changeTaskPriority(int change)
     }
     printAcbsLog(g_illegalTask);
     return -1;
+}
+
+static inline unsigned long long *remainingTime(int isIgnored)
+{
+    return (unsigned long long *)!isIgnored;
+}
+
+static inline short waitTimed(STask *task, unsigned long long time)
+{
+    int error = TimerTimeout_r(ClockMonotonic, TimeoutSemaphore, 0, &time, remainingTime(1));
+    if (error < 0)
+        error = -error;
+    else
+        error = SyncSemWait_r(&task->m_wakeup, 0);
+    if (!error)
+        return 1;
+    if (error == TimedOut)
+        return 0;
+    SchedYield();
+    return -1;
+}
+
+int sleepTicks(unsigned ticks)
+{
+    STask *task;
+    if (ticks && (task = pthread_getspecific(g_taskKey))) {
+        short result;
+        unsigned long long time = ticks;
+        time *= TickLength;
+        lockReader();
+        result = waitTimed(task, time);
+        unlockReader();
+        return result;
+    }
+    SchedYield();
+    yieldTask();
+    return 0;
 }
 
 int wakeTask(STask *task)

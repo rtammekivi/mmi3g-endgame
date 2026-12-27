@@ -6,6 +6,7 @@
 class CGNameRect {
 public:
     CGNameRect() __asm__("FUN_080bbd60");
+    int bottom() const { return m_origin.m_y + m_size.m_height; }
 
     CGNamePoint m_origin;
     SGMapStyleSize m_size;
@@ -55,6 +56,31 @@ int CGMapStyleStreet::arrangeName(const int *text, CGPRFGlyph *glyphs, int isSel
         }
     }
     return isArranged;
+}
+
+void CGMapStyleStreet::nameOffset(const int *text, CGFixedValue &offset, const CGMapFont *font, int isSelected)
+{
+    const SGMapStreetName *style = nameStyle(isSelected);
+    if (((text != 0) & (style != 0)) != 0) {
+        int anchor = style->m_flags & SGMapStreetName::AnchorMask;
+        if (anchor == SGMapStreetName::AnchorTop) {
+            CGNameRect bounds;
+            int bottom = 0;
+            for (; *text; text++) {
+                font->getBounds(*text, bounds);
+                int end = bounds.bottom();
+                if (end > bottom)
+                    bottom = end;
+            }
+            offset = CGFixedValue(-bottom / 2);
+        } else if (anchor == SGMapStreetName::AnchorCenter) {
+            offset = CGFixedValue(lineWidth() / 2);
+        } else if (anchor == SGMapStreetName::AnchorCenterOffset) {
+            offset = CGFixedValue(style->m_offset) + CGFixedValue(lineWidth() / 2);
+        } else if (anchor == SGMapStreetName::AnchorOffset) {
+            offset = CGFixedValue(style->m_offset);
+        }
+    }
 }
 
 int CGMapStyleStreet::layoutName(const CGPathPoint *points, int count, const int *text, CGPRFGlyph *glyphs, CGPRFObstacle *const obstacle, int spacing,

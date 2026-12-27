@@ -31,7 +31,11 @@ struct SManeuverRecord {
     short m_id;
     signed char m_isStraight;
     char m_663;
-    char m_664[840];
+    char m_664[4];
+    int m_laneKind;
+    char m_672[825];
+    char m_isGuided;
+    char m_1498[6];
     int m_kind;
     int m_1508;
     int m_side;

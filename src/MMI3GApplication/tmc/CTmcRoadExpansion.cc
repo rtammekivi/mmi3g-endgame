@@ -1,11 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-memset */
-/* asmtree-syms: memset=0x0804b7cc __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: memcpy=0x08049910 memset=0x0804b7cc __movstrSI12_i4=0x0804d180 */
 #pragma interface
 #include "CTmcRoadExpansion.h"
 #include "tmcTrace.h"
 
 extern "C" void *memset(void *target, int value, unsigned size);
+extern "C" void *memcpy(void *target, const void *source, unsigned size);
 
+extern const char textNoSpace[] __asm__("s_0942fd10");
 extern const char textStopLayer[] __asm__("s_0942fd30");
 extern const char textStopFailed[] __asm__("s_0942fd5c");
 
@@ -31,6 +33,93 @@ void CTmcRoadExpansion::reset()
     m_segment = -2;
     for (unsigned i = 0; i < 10; i++)
         m_roads[i].reset();
+}
+
+static inline int hasAny(bool a, bool b)
+{
+    return a | b;
+}
+
+int CTmcRoadExpansion::move(const STmcPathPosition *const position, int count, const STmcRoadKey *roads)
+{
+    char isKept[10];
+    char isKnown[10];
+    int lowest = -1;
+    int i;
+    int j;
+    memset(isKept, 0, sizeof isKept);
+    for (i = 0; i < count; i++) {
+        char found = 0;
+        for (j = 0; j <= m_last; j++) {
+            if (roads[i].m_location == m_roads[j].m_road.m_location
+                && roads[i].direction() == m_roads[j].m_road.m_direction
+                && roads[i].country() == m_roads[j].m_road.country()
+                && roads[i].m_table == m_roads[j].m_road.m_table) {
+                found = 1;
+                isKept[j] = 1;
+                break;
+            }
+        }
+        isKnown[i] = found;
+    }
+    int needed = 0;
+    for (j = 0; j <= m_last; j++)
+        needed += isKept[j] == 0;
+    if (!m_list->table()->hasRoom(needed))
+        return 0;
+    int unused = m_last + 1;
+    for (j = m_last; j >= 0; j--) {
+        if (isKept[j]) {
+            m_roads[j].m_end = *position;
+        } else {
+            if (j == m_last)
+                m_last = j - 1;
+            m_roads[j].m_end.m_distance = position->m_distance;
+            m_roads[j].m_end.m_time = position->m_time;
+            finish(&m_roads[j]);
+            m_roads[j].reset();
+            if (hasAny(lowest < 0, lowest > j))
+                lowest = j;
+            if (j < unused)
+                unused = j;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        if (!isKnown[i]) {
+            for (j = unused; j < 10; j++) {
+                if (!m_roads[j].isUsed()) {
+                    m_roads[j].m_road = roads[i];
+                    m_roads[j].m_start = *position;
+                    m_roads[j].m_end = *position;
+                    if (m_last < j) {
+                        m_last = j;
+                        lowest = -1;
+                    }
+                    unused = j + 1;
+                    break;
+                }
+            }
+            if (unused <= j)
+                navTrace(&tmcWarning, textNoSpace, roads[i].m_direction, roads[i].m_country, roads[i].m_table,
+                         roads[i].m_location);
+        }
+    }
+    if (lowest >= 0) {
+        while (lowest <= m_last) {
+            j = m_last;
+            if (!m_roads[j].isUsed()) {
+                m_last = j - 1;
+            } else if (lowest != j && !m_roads[lowest].isUsed()) {
+                memcpy(&m_roads[lowest], &m_roads[j], sizeof m_roads[j]);
+                m_roads[m_last].reset();
+                m_last--;
+                lowest++;
+            } else {
+                lowest++;
+            }
+        }
+    }
+    return 1;
 }
 
 int CTmcRoadExpansion::close(const STmcPathPosition *position)

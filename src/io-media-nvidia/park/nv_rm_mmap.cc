@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-thread-jumps */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: free=0x08045e64 malloc=0x08045300 munmap=0x08045108 mmap=0x08045438 mmap_device_memory=0x08045744 sprintf=0x08045aec shm_open=0x08045144 shm_unlink=0x08045a44 strncpy=0x0804575c strtol=0x080454bc pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c snprintf=0x080450fc open=0x08045d38 exit=0x08045c78 strerror=0x080450b4 memset=0x08045954 close=0x08045e10 fprintf=0x0804557c __get_errno_ptr=0x08045684 _Stderr=0x08380678 */
 extern "C" void free(void *p);
 extern "C" void *malloc(unsigned int n);
@@ -87,6 +87,14 @@ void nv_clidev_destroy(nv_clidev *c) __asm__("FUN_0815c860");
 
 
 
+static inline nv_clidev *nv_clidev_find(int id)
+{
+    for (nv_clidev *c = nv_clidevs; c; c = c->next)
+        if (c->id == id)
+            return c;
+    return 0;
+}
+
 void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int len, int x, unsigned int flags, int id) __asm__("FUN_0815cac0");
 void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int len, int x, unsigned int flags, int id)
 {
@@ -94,33 +102,28 @@ void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int 
     switch (region) {
     case 12:
     case 13: {
-        nv_clidev *c;
-        for (c = nv_clidevs; c; c = c->next)
-            if (c->id == fd)
-                break;
-        if (!c)
-            break;
         unsigned long long *phys = 0;
-        if (region == 12)
-            phys = &c->dev->reg_phys;
-        else if (region == 13)
-            phys = &c->dev->fb_phys;
-            __asm__ ("" : "+r" (phys));
-        r = mmap_device_memory(0, len, 0xb00, 65, *phys + off);
-        __asm__ volatile ("" : : "r" (len));
+        nv_clidev *c = nv_clidev_find(fd);
+        if (c) {
+            if (region == 12)
+                phys = &c->dev->reg_phys;
+            else if (region == 13)
+                phys = &c->dev->fb_phys;
+            r = mmap_device_memory(0, len, 0xb00, 65, *phys + off);
+        }
         break;
     }
     case 14: {
         char *name = (char *)malloc(32);
-        __asm__ volatile ("" : : "r" (name));
         sprintf(name, s_shm_fmt, id);
         int sfd = shm_open(name, 2, 0777);
         if (sfd >= 0) {
-            unsigned int t = (flags >> 12) & 15;
             int prot = 0x300;
-            if (__builtin_expect(t == 0 || t == 2, 0))
+            unsigned int k = (flags >> 12) & 15;
+            if (k == 0)
                 prot |= 0x800;
-                __asm__ ("" : "+m" (prot));
+            else if (k == 2)
+                prot |= 0x800;
             r = mmap(0, len, prot, 1, sfd, 0);
             close(sfd);
         }

@@ -18,6 +18,7 @@ int arcTangent(unsigned adjacent, int opposite) __asm__("FUN_08ca8434");
 int directionAngle(int dx, int dy, int *length) __asm__("FUN_08ca84a4");
 void vectorDirection(int dx, int dy, int *length, int *angle) __asm__("FUN_08ca84fc");
 int scaledDifference(int x1, unsigned scale1, int x2, unsigned scale2) __asm__("FUN_08ca8004");
+int positionDistance(const SScaledPosition *from, const SScaledPosition *to) __asm__("FUN_08ca8144");
 void positionVector(const SScaledPosition *from, const SScaledPosition *to, int *length, short *angle) __asm__("FUN_08ca8194");
 int positionOnLine(int x, int y, int fromX, int fromY, int toX, int toY) __asm__("FUN_08ca9044");
 extern "C" int abs(int value);
@@ -62,6 +63,17 @@ int scaledDifference(int x1, unsigned scale1, int x2, unsigned scale2)
 inline int isMissing(const SScaledPosition *first, const SScaledPosition *second)
 {
     return !first | !second;
+}
+
+int positionDistance(const SScaledPosition *from, const SScaledPosition *to)
+{
+    if (!from)
+        return 0;
+    if (!to)
+        return 0;
+    int dx = scaledDifference(from->m_x, from->m_xScale, to->m_x, to->m_xScale);
+    int dy = from->m_y - to->m_y;
+    return vectorLength(dx, dy);
 }
 
 void positionVector(const SScaledPosition *from, const SScaledPosition *to, int *length, short *angle)

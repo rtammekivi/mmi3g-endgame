@@ -22,6 +22,24 @@ void CG25DRenderer::addBitmap(CGImage *image, const CGSurfaceColor &color, const
     m_newGroup.m_group->append(instance);
 }
 
+static inline int isMissing(const CScreenPoint *offset)
+{
+    return offset == 0;
+}
+
+void CG25DRenderer::drawInstances()
+{
+    CScreenPoint offset = viewOffset();
+    int hasShadows = isMissing(&offset);
+    CScreenRect area(CScreenPoint(0, 0), (const CScreenSize &)m_context.m_device->m_size);
+    for (int i = 0; i < m_groups.count(); i++) {
+        CGGRImageInstanceGroup *group = m_groups[i].m_group;
+        if (hasShadows)
+            group->drawShadows(0, area, offset, m_context.graphics(), (CGSurfaceQnx *)m_context.m_device);
+        group->draw(area, offset, m_context.graphics(), (CGSurfaceQnx *)m_context.m_device);
+    }
+}
+
 void CG25DRenderer::clearGroups()
 {
     for (int i = 0; i < m_groups.count(); i++)

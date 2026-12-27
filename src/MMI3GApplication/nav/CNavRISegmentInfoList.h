@@ -170,10 +170,11 @@ public:
     bool getInfo13(int &value) const __asm__("FUN_08e35b68");
     bool getLocation(CNavLocationDescription &location) const __asm__("FUN_08e35ba4");
     bool getName(CHBString &name, int index) const __asm__("FUN_08e35bf0");
-    bool getLocationList(int type, CNavLocationDescriptionStream &locations) const __asm__("FUN_08e353bc");
+    int getLocationList(int type, CNavLocationDescriptionStream &locations) const __asm__("FUN_08e353bc");
 
 private:
     CNavRISegmentInfo *infoAt(int index) const __asm__("FUN_08e35028");
+    const CNavLocationDescription *locationAt(int index) const;
     CNavRISegmentInfo *copyInfo(const CNavRISegmentInfo *info) __asm__("FUN_08e34f40");
     bool readManeuverPosition(const CNavRISegmentInfo *info, int &longitude, int &latitude, int &first, int &second) const __asm__("FUN_08e34d3c");
     unsigned isSet(int type) const { return (m_flags >> type) & 1; }

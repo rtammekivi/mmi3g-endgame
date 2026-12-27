@@ -18,6 +18,12 @@ extern const char tileNotFound[] __asm__("s_09921ab0");
 extern const char typeNotSupported[] __asm__("s_09921b00");
 extern const char tileIndexName[] __asm__("s_09921c38");
 extern const char tileAdded[] __asm__("s_09921c44");
+extern int tileTrace __asm__("d_09d5e734");
+extern const char tileHeader[] __asm__("s_09921b60");
+extern const char tileMagic[] __asm__("s_09921ba8");
+extern const char tileSize[] __asm__("s_09921bc8");
+extern const char tileMatrix[] __asm__("s_09921be4");
+extern const char tileOffset[] __asm__("s_09921c1c");
 
 CLwtSDSDataCollectorStrTiles::CLwtSDSDataCollectorStrTiles(const SLwtPosition &position, const char *language, int radius, int maximumSize)
     : m_index(0), m_language(language), m_name(), m_position(position), m_radius(radius ? radius : DefaultRadius), m_tileExtent(0),
@@ -106,6 +112,28 @@ int CLwtSDSDataCollectorStrTiles::getData(int type, char *buffer, int size)
         }
     }
     return length;
+}
+
+int CLwtSDSDataCollectorStrTiles::readTileHeaderFromBinary()
+{
+    unsigned isRead = m_file.read((char *)&m_header, sizeof m_header);
+    if (isRead) {
+        SLwtPosition from;
+        SLwtPosition to;
+        from.m_x = m_header.m_firstColumn * m_header.m_tileWidth;
+        to.m_x = from.m_x;
+        from.m_y = m_header.m_firstRow * m_header.m_tileHeight;
+        to.m_y = (m_header.m_firstRow + 1) * m_header.m_tileHeight;
+        int width = getWidth(&to, &from) / 10;
+        int height = getHeight(&to, &from) / 10;
+        m_tileExtent = height > width ? height : width;
+        lwtTrace(&tileTrace, tileHeader);
+        lwtTrace(&tileTrace, tileMagic, m_header.m_magic, m_header.m_format);
+        lwtTrace(&tileTrace, tileSize, m_header.m_tileWidth, m_header.m_tileHeight);
+        lwtTrace(&tileTrace, tileMatrix, m_header.m_firstColumn, m_header.m_columnAmount, m_header.m_firstRow, m_header.m_rowAmount);
+        lwtTrace(&tileTrace, tileOffset, m_header.m_offset, m_header.m_criteria);
+    }
+    return isRead;
 }
 
 int CLwtSDSDataCollectorStrTiles::openTileIndex()

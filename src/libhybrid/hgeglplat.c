@@ -20,9 +20,9 @@ typedef struct HGEGLConfigRow {
     int id;
 } HGEGLConfigRow;
 
-extern const HGEGLConfigRow hgeglConfigRows[10] __asm__("d_00048cac") __attribute__((visibility("hidden")));
+extern const HGEGLConfigRow hgeglConfigRows[10] __attribute__((visibility("hidden")));
 
-void hgeglConfigPatch(int *a, HGEGLState *s) __asm__("FUN_000250d0");
+void hgeglConfigPatch(int *a, HGEGLState *s);
 
 void hgeglNop(void)
 {

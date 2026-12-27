@@ -250,3 +250,50 @@ unsigned CGdbMrdTrip::EndProcess(int &processed)
         return 0x80000000;
     }
 }
+
+extern const CGnTraceContext traceGetObjects __asm__("d_09826db0");
+extern const char s_objects[] __asm__("s_098267b4");
+extern const char s_noObjects[] __asm__("s_098267c4");
+
+static inline int isPresent(const void *data) { return data != 0; }
+static inline int isLess(unsigned first, unsigned second) { return first < second; }
+static inline int isRequested(unsigned type, unsigned own) { return type == own || type == (unsigned)CGdbMrdObject::AllObjectTypes; }
+
+unsigned CGdbMrdTrip::GetObjects(unsigned type, CGdbMrdObjectPointer *objects, unsigned maximumAmount, unsigned &amount)
+{
+    CGnTraceScope trace(&traceGetObjects);
+    if (!objects)
+        GN_ASSERT(&traceGetObjects, GnError, 236, s_objects, (s_noObjects));
+    if (isRequested(type, ObjectTypeTrip)) {
+        if (isLess(amount, maximumAmount) & isPresent(objects))
+            objects[amount].set(this);
+        amount++;
+    }
+    for (unsigned index = 0; index < m_wayAmount; index++)
+        m_ways[index]->GetObjects(type, objects, maximumAmount, amount);
+    return 0;
+}
+
+extern const CGnTraceContext traceDestroy __asm__("d_09826e04");
+extern const char s_text[] __asm__("s_09826ad8");
+
+void CGdbMrdTrip::Destroy()
+{
+    CGnTraceScope trace(&traceDestroy);
+    m_state = StateDestroyed;
+    while (m_wayAmount) {
+        if (m_ways[m_wayAmount - 1].isValid())
+            m_ways[m_wayAmount - 1]->Destroy();
+        else
+            GN_TRACE(&traceDestroy, GnError, (s_text, m_wayAmount - 1));
+        m_ways[--m_wayAmount] = CGdbMrdObjectPointer();
+    }
+    m_currentWay = -1;
+    m_gdb = 0;
+    m_identifier = CRouteIdentifier();
+    m_index = 0;
+    m_change.m_flags = 0;
+    m_change.m_offset = 0;
+    m_root = CGdbMrdObjectPointer();
+    
+}

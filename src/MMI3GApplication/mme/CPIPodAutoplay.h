@@ -82,6 +82,7 @@ public:
     void onGetPlaybackEntryTitleInfo() __asm__("FUN_0878ebe8");
     void onLastModeTitleInfo() __asm__("FUN_0878d510");
     void onLastModeStrategyStarted() __asm__("FUN_0878d950");
+    void onLastModeFolderEntered() __asm__("FUN_0878d7a4");
     void onFolderInfo() __asm__("FUN_0878e000");
     void onFolderEntriesReceived() __asm__("FUN_0878e408");
     void onChildFolderEntered() __asm__("FUN_0878e7d8");

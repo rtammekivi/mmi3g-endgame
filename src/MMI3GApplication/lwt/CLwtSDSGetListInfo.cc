@@ -135,6 +135,27 @@ int CLwtSDSGetListInfo::handleResult(const CLwtPoiResultHandle &handle)
     return isHandled;
 }
 
+void CLwtSDSGetListInfo::getPoiInfo(SLwtSDSListRequest *const request, CLwtSDSOptionString &amount, CLwtSDSOptionString &format,
+                                    CLwtSDSOptionString &language, int hasPhonemes, CLwtSDSOptionString &phonemes)
+{
+    int count = 0;
+    if (request->hasListFlag(SLwtSDSListRequest::FlagCategory)) {
+        CLwtSDSDataCollectorPoi collector(&request->m_columns, m_pool, m_iterator, m_speller,
+                                          CLwtSDSDataCollectorPoi::KindCategories, 0, request->m_isComplete, 1);
+        if (collector.moveToFirst())
+            count = 1;
+        while (collector.moveToNext())
+            count++;
+    } else if (m_pool && m_pool->prepare(&request->m_columns, 1)) {
+        count = m_pool->getResultAmount();
+    }
+    if (hasPhonemes)
+        phonemes.append(noPhonemes);
+    amount.append(count);
+    format.append(CLwtSDSFileIO::getFormatName(0));
+    language.append(CLwtSDSFileHeader::getLanguageName(request->m_columns.m_number));
+}
+
 int CLwtSDSGetListInfo::getLanguage(const char *name, char *language)
 {
     int isFound = 0;

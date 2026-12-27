@@ -1,10 +1,18 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
 #include "mmiMostOrder.h"
 
-enum { SYSTEM_RESULT = 13 };
+enum { SYSTEMS_RESULT = 11, SYSTEM_RESULT = 13 };
 enum { MOST_UNKNOWN, MOST_DEFAULT, MOST_METRIC, MOST_IMPERIAL_GB, MOST_IMPERIAL_US };
 enum { METRIC = 1, IMPERIAL_GB, IMPERIAL_US };
 
+typedef struct SMostMetricSystems {
+    int m_id;
+    int m_type;
+    int m_amount;
+    int m_systems[3];
+} SMostMetricSystems;
+
+extern const char s_systems[] __asm__("s_09a23a20");
 extern const char s_file[] __asm__("s_09a23a4c");
 extern const char s_metric[] __asm__("s_09a23ac8");
 extern const char s_imperialUs[] __asm__("s_09a23ad0");
@@ -18,8 +26,29 @@ int unitSystem(void) __asm__("FUN_08e84e38");
 int setUnitSystem(int system) __asm__("FUN_08e84b74");
 void resetLanguages(void) __asm__("FUN_08e84f40");
 
+int mostSendMetricSystems(SMostOwner *owner, int id) __asm__("FUN_093a0b68");
 int mostSendMetricSystem(SMostOwner *owner, int id) __asm__("FUN_093a0be8");
 int mostSetMetricSystem(SMostOwner *owner) __asm__("FUN_093a0ca8");
+
+int mostSendMetricSystems(SMostOwner *owner, int id)
+{
+    navTrace(&mostDebug, s_systems);
+    SMostMetricSystems *result = (SMostMetricSystems *)mostOpenResult(owner);
+    if (!result) {
+        navTrace(&mostError, s_file, 47, 0);
+        return -1;
+    }
+    result->m_type = SYSTEMS_RESULT;
+    result->m_amount = 2;
+    result->m_id = id;
+    int end = result->m_amount == 0;
+    result->m_systems[0] = MOST_IMPERIAL_US;
+    int *systems = result->m_systems;
+    result->m_systems[1] = MOST_IMPERIAL_GB;
+    systems[2] = end;
+    mostSendResult(owner);
+    return 0;
+}
 
 int mostSendMetricSystem(SMostOwner *owner, int id)
 {

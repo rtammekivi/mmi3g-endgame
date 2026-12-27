@@ -1,7 +1,7 @@
 #include <string.h>
 #include "vgi.h"
 
-extern const int vgiConvertFlags[] __asm__("d_00049a4c") __attribute__((visibility("hidden")));
+extern const int vgiConvertFlags[] __attribute__((visibility("hidden")));
 extern int vgiPaintRamp(VGIPaint *p) __attribute__((visibility("hidden")));
 extern int vgiImageReady(VGIImage *img);
 
@@ -83,7 +83,7 @@ static __inline__ int vgiPaintMode(int m, int caps)
     return m & 4 ? 4 : (m & 2 ? 2 : 1);
 }
 
-int vgiStateSetPaint(VGIStateSetup *st, VGIPaint *p, int mode, const float *m, float r, float g, float b, float a)
+int vgiStateSetPaint(VGIStateSetup *st, VGIPaint *p, int mode, float r, float g, float b, float a, const float *m)
 {
     const VGIMatrix9 *sm = (const VGIMatrix9 *)m;
     VGIMatrix9 *dm = &st->matrix;

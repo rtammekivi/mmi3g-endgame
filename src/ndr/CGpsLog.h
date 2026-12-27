@@ -29,6 +29,8 @@ struct CLogMsg {
 
 class CGpsLog {
 public:
+    CGpsLog() {}
+    int putNone(CLogStream *s, const CLogMsg *m) { return 0; }
     static CGpsLog *instance() __asm__("FUN_08062540");
     int write(int a, int b, int time, const void *buf, int n) __asm__("FUN_080632d8");
 

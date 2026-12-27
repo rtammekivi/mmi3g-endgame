@@ -99,3 +99,16 @@ void CGMapView::frameComplete(const CGMapFrameEvent &event)
         view->jobFinished(result.m_isIncomplete);
     }
 }
+
+void CGMapView::setTarget(const CGMapPosition &target, int route, const CGMapTileId *tile, int isUserMotion)
+{
+    if (m_mode == 1 & isUserMotion == 1)
+        m_isUserMotion = 1;
+    CGMapViewCamera camera(m_camera.camera());
+    m_targetState.m_isSet = 1;
+    m_targetState.m_position = target;
+    m_targetState.m_route = route;
+    m_targetState.m_tile = *tile;
+    camera.setCenter(target);
+    m_camera.moveTo(camera, 1, 1);
+}

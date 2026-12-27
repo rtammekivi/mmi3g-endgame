@@ -224,6 +224,9 @@ public:
 
 class CGTexturedFace {
 public:
+    CGTexturedFace() {}
+    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, int layer);
+    ~CGTexturedFace();
     int project(CGCornerPoints &points, const CGFaceRenderer &renderer) const __asm__("FUN_092aefa8");
     void setDepth(float depth) __asm__("FUN_092acf60");
     void drawOn(CGFaceRenderer *renderer) const __asm__("FUN_092ae844");
@@ -238,6 +241,17 @@ public:
     void shadowMatrix(float *matrix, const float *plane, const float *light) __asm__("FUN_092ac49c");
 
     float height() const { return m_height; }
+    void setAnchor(float x, float y)
+    {
+        m_anchorX = x;
+        m_anchorY = y;
+    }
+    void setPosition(float x, float y, float z)
+    {
+        m_position.m_x = x;
+        m_position.m_y = y;
+        m_position.m_z = z;
+    }
 
     CGFaceTexture *m_texture;
     CGFaceTexture *m_background;
@@ -255,6 +269,7 @@ public:
     int m_isKept;
     int m_isDirected;
     int m_hasShadow;
+    int m_72[8];
 };
 
 static inline float squareDistance(const SGFacePosition &position, const SGFaceCenter &center)

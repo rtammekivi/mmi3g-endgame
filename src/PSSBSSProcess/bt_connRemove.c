@@ -25,9 +25,9 @@ int bt_connRemove(unsigned short h)
     fl = bt_glob.conn[i].flags;
     if (fl & 4) {
         bt_glob.nconn--;
-        bt_glob.acl += bt_glob.conn[i].f1a;
+        bt_glob.buf.acl += bt_glob.conn[i].f1a;
     } else if (fl & 8)
-        bt_glob.sco += bt_glob.conn[i].f1a;
+        bt_glob.buf.sco += bt_glob.conn[i].f1a;
     while (q = &bt_glob.conn[i].q, q->next != q) {
         e.handle = bt_glob.conn[i].handle;
         e.type = 17;

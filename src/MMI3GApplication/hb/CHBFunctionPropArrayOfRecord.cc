@@ -1,7 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventD1Ev=0x0809a928 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN28CHBFunctionPropArrayOfRecord16sendAutoStatusAtEiihh=0x080ab2b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
+/* asmtree-syms: _ZN28CHBFunctionPropArrayOfRecord22canCreateSTATUSMessageEv=0x080a82e4 _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventD1Ev=0x0809a928 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN28CHBFunctionPropArrayOfRecord16sendAutoStatusAtEiihh=0x080ab2b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
 #include "CHBFunctionPropArrayOfRecord.h"
 
+extern const CHBTraceInfo traceCanCreateStatus __asm__("d_09a6bbd8");
+extern const char msgSizeZero[] __asm__("s_093da350");
+extern const char msgOneElement[] __asm__("s_093da384");
+extern const char msgOnlyRecord[] __asm__("s_093da3b4");
+extern const char msgOneRecord[] __asm__("s_093da3f4");
+extern const char msgOneColumn[] __asm__("s_093da418");
+extern const char msgCompleteArray[] __asm__("s_093da43c");
 extern const CHBTraceInfo traceWriteParams __asm__("d_09a6bb84");
 extern const char msgWriteError[] __asm__("s_093da464");
 extern const CHBTraceInfo traceSend __asm__("d_09a6bbe4");
@@ -401,4 +408,98 @@ void CHBFunctionPropArrayOfRecord::readDECMessage(CHBMessageStream *stream, int 
     } else {
         sendOpTypeError(ERROR_OPTYPE_NOT_AVAILABLE, OPTYPE_DEC, receiver, stream);
     }
+}
+
+int CHBFunctionPropArrayOfRecord::canCreateSTATUSMessage()
+{
+    CHBTrace trace(&traceCanCreateStatus);
+    int result = 0;
+    if (supports(SUPPORTS_STATUS)) {
+        if (m_statusMask.count() == 0) {
+            if (m_size == 0) {
+                result = 1;
+                m_posX = 0;
+                m_posY = 0;
+                m_196 = 1;
+                trace.info(msgSizeZero);
+            }
+        } else if (m_statusMask.count() == 1 && m_recordSize != 1) {
+            result = 1;
+            m_posX = positionX(m_statusParams.indexOf(m_statusMask.first(&m_statusParams)));
+            m_posY = positionY(m_statusParams.indexOf(m_statusMask.first(&m_statusParams))) + 1;
+            trace.info(msgOneElement, m_posX, m_posY);
+        } else {
+            unsigned char count;
+            int isInterrupted;
+            int i;
+            if (m_statusMask.count() == m_recordSize) {
+                int first = firstOfRecord(m_statusParams.indexOf(m_statusMask.first(&m_statusParams)));
+                result = isSelected(&m_statusMask, &m_statusParams, first);
+                if (m_size == 1 && m_sizeSet) {
+                    m_posX = 0;
+                    m_posY = 0;
+                    m_196 = 1;
+                    trace.info(msgOnlyRecord);
+                } else {
+                    m_posX = positionX(first);
+                    m_posY = 0;
+                    trace.info(msgOneRecord, m_posX);
+                }
+            }
+            if (!result) {
+                count = 0;
+                isInterrupted = 0;
+                unsigned char column = positionY(m_statusParams.indexOf(m_statusMask.first(&m_statusParams)));
+                for (i = column; i < m_234 * m_recordSize; i += m_recordSize) {
+                    if (m_statusMask.isSet(i)) {
+                        if (isInterrupted) {
+                            result = 0;
+                        } else {
+                            result = 1;
+                            count++;
+                        }
+                    } else {
+                        isInterrupted = 1;
+                    }
+                }
+                if (result) {
+                    if (m_recordSize != 1) {
+                        m_size = count;
+                        m_posX = 0;
+                        m_posY = column + 1;
+                        trace.info(msgOneColumn, m_posY);
+                        if (count != m_statusMask.count())
+                            result = 0;
+                    } else {
+                        result = 0;
+                    }
+                }
+            }
+            if (!result) {
+                count = 0;
+                isInterrupted = 0;
+                for (i = 0; i < m_234 * m_recordSize; i += m_recordSize) {
+                    if (isSelected(&m_statusMask, &m_statusParams, i)) {
+                        if (isInterrupted) {
+                            result = 0;
+                        } else {
+                            result = 1;
+                            count++;
+                        }
+                    } else {
+                        isInterrupted = 1;
+                    }
+                }
+                if (result) {
+                    m_size = count;
+                    m_sizeSet = 0;
+                    m_posX = 0;
+                    m_posY = 0;
+                    m_196 = 1;
+                    trace.info(msgCompleteArray);
+                }
+            }
+        }
+    }
+    return result;
 }

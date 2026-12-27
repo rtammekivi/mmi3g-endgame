@@ -9,7 +9,7 @@ void Srec_EnterSilence(struct SrecPhon *phon, int score, int path, struct SrecNo
                        int node) __asm__("FUN_080c3188");
 void Srec_EnterPhone(struct SrecPhon *phon, int score, int path, struct SrecNode *nodes,
                      int node) __asm__("FUN_080c1a8c");
-void Features_Read(int *to, int *from, int frame) __asm__("FUN_0810d5ac");
+void Scores_Accumulate(int *to, int *from, int frame) __asm__("FUN_0810d5ac");
 void Srec_ScoreStates(struct SrecPhon *phon, int f48, int count, struct SrecState *states,
                       struct SrecFrames *frames) __asm__("FUN_080c6f88");
 void Srec_AdvanceFrame(struct SrecPhon *phon, int frame) __asm__("FUN_080c6880");
@@ -132,7 +132,7 @@ void Srec_AdvanceFrame(struct SrecPhon *phon, int input)
     next = phon->next;
     phon->history.bests[frames->frame] = phon->next->score;
     f48 = phon->features->f48;
-    Features_Read(phon->f28, &phon->features->f44, input);
+    Scores_Accumulate(phon->f28, &phon->features->f44, input);
     Srec_ScoreStates(phon, f48, count, next, frames);
     phon->history.gains[frames->frame] = phon->next->score - phon->history.bests[frames->frame];
     frames->nstates = count;

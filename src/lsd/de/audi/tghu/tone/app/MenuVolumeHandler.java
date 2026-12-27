@@ -465,6 +465,7 @@ implements RangeListener {
 
     public void keyTyped(int n) {
         if (n == 100021) {
+            this.tone.volumePopup.hide();
             this.tone.toggleOnOffButton();
         } else {
             this.tone.logger.hmi.log(10000000, 655451, (long)n);
@@ -544,6 +545,7 @@ implements RangeListener {
     }
 
     private void changeAudibleVolume(int n) {
+        this.tone.volumePopup.show();
         if (n > 0) {
             if (this.tone.connStore.hasFocus(8) && this.tone.connStore.isStarted(5)) {
                 this.tone.dsi.releaseConnection(8);
@@ -566,6 +568,9 @@ implements RangeListener {
     }
 
     private void setActiveVolumeMenu(int n) {
+        if (n != -1) {
+            this.tone.volumePopup.hide();
+        }
         this.activeVolumeMenu = n;
         this.tone.toneServices.activeVolumeSetting(n);
     }

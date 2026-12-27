@@ -1,8 +1,19 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: strcpy=0x08048cd0 */
+/* asmtree-syms: strcpy=0x08048cd0 memcpy=0x08049910 _ZN10CLimStatusC1Ev=0x08efa060 */
 #include "CLim.h"
 
 extern "C" char *strcpy(char *target, const char *source);
+
+class CLimStatus : public SLwtStatus {
+public:
+    CLimStatus();
+};
+
+struct SLimReadyMessage {
+    SNavDataQueue *m_queue;
+    int m_4;
+    short m_blockSize;
+};
 
 struct SLimHeader {
     unsigned m_number;
@@ -15,17 +26,33 @@ extern const char s_received[] __asm__("s_0991b0b0");
 extern const char s_unknownJob[] __asm__("s_0991b0fc");
 extern const char s_noJobData[] __asm__("s_0991b154");
 extern const char s_noMessage[] __asm__("s_0991b18c");
+extern const char s_lwtReady[] __asm__("s_0991b1d0");
+extern const char s_noLitDatabase[] __asm__("s_0991b1f4");
+extern const char s_mediumNeeded[] __asm__("s_0991b230");
+extern const char s_mediumCanceled[] __asm__("s_0991b258");
+extern const char s_mediumInserted[] __asm__("s_0991b294");
+extern const char s_unknownStatus[] __asm__("s_0991b2c4");
 extern const char s_cancelText[] __asm__("s_0991b320");
+extern const char s_queueReady[] __asm__("s_0991b300");
 extern const char s_canceled[] __asm__("s_0991b34c");
 extern const char s_notCanceled[] __asm__("s_0991b380");
 extern const char s_noJob[] __asm__("s_0991b3c0");
 extern const char s_readError[] __asm__("s_0991b3f8");
 extern const char s_noRequest[] __asm__("s_0991ba8c");
 extern const char s_losing[] __asm__("s_0991bacc");
+extern const char s_waiting[] __asm__("s_0991bb18");
+extern const char loadRecordedTour __asm__("d_09874970");
+extern const char isNameNeeded __asm__("d_09874972");
+
+class CLimMultiCriterionParser;
 
 void fixResult(SLimResult *result) __asm__("FUN_08efbb20");
 int isMostType(int type) __asm__("FUN_08efba60");
+void setSlow(int isSlow) __asm__("FUN_08efa0fc");
 unsigned convertDescription(SLimMostRequest *most, const SLimRequest *request) __asm__("FUN_08efbc18");
+CLimMultiCriterionParser *getParser() __asm__("FUN_08efcf20");
+void resetParser(CLimMultiCriterionParser *parser) __asm__("FUN_08efa090");
+int startWithJob(CLimFunction *function, SLimMostRequest *request, CLimFilter *filter) __asm__("FUN_08f04160");
 
 CLimFunction *CLim::getFunction(unsigned type)
 {
@@ -144,6 +171,59 @@ int CLim::handleLwtMessage()
     return result;
 }
 
+static inline int getStatusJob(const SLwtStatus &status)
+{
+    return static_cast<unsigned short>(status.m_job);
+}
+
+void CLim::handleLwtStatus()
+{
+    CLimStatus last;
+    unsigned size;
+    while (navQueue_count(&m_statusRing)) {
+        SLwtStatus *status = (SLwtStatus *)navQueue_peek(&m_statusRing, &size);
+        if (!status)
+            continue;
+        switch (status->m_kind) {
+        case 0:
+            m_isConnected = status->m_data;
+            m_isReady = status->m_isReady;
+            setSlow(status->m_isSlow);
+            navTrace(&limTrace, 1, s_lwtReady);
+            if (m_isConnected && m_isReady) {
+                m_sender.connect(m_reader, &m_resultRing, m_writer, &m_statusRing);
+                m_sender.setVersion(status->m_version);
+            } else {
+                navTrace(&limTrace, 0, s_noLitDatabase);
+            }
+            break;
+        case 2:
+            navTrace(&limTrace, 1, s_mediumNeeded);
+            m_isMediumNeeded = 1;
+            break;
+        case 1:
+            navTrace(&limTrace, 1, s_mediumCanceled);
+            m_isMediumNeeded = 0;
+            break;
+        case 3:
+            navTrace(&limTrace, 1, s_mediumInserted);
+            m_isMediumNeeded = 0;
+            break;
+        case 5:
+            if (getStatusJob(*status) != getStatusJob(last) && getStatusJob(last))
+                cancelJob(&last);
+            memcpy(&last, status, sizeof(last));
+            break;
+        default:
+            navTrace(&limTrace, 0, s_unknownStatus, status->m_kind);
+            break;
+        }
+        navQueue_release(&m_statusRing);
+    }
+    if (last.m_job)
+        cancelJob(&last);
+}
+
 void CLim::cancelRequest(unsigned number, int type)
 {
     SLimError *cancel = (SLimError *)navQueue_reserve(m_resultQueue, sizeof(SLimError));
@@ -243,7 +323,73 @@ void CLim::convertToMostStart()
     }
 }
 
-static inline int isAccepted(CLimFunction *function, const CLimFilter *filter)
+int CLim::handleRequest()
 {
-    return function && function->accepts(filter);
+    handleLwtStatus();
+    if (m_isMediumNeeded)
+        return 5;
+    if (m_isWaiting) {
+        if (m_isReady)
+            m_isWaiting = navLocaleId() != 6;
+        else
+            handleLwtMessage();
+        return 5;
+    }
+    if (handleLwtMessage() || !getRequest())
+        return 5;
+    CLimFunction *function = getFunction(m_mostRequest.m_type);
+    if (isAccepted(function)) {
+        if (!loadRecordedTour && (!m_isReady || (m_isConnected && navLocaleId() != 6))) {
+            m_isWaiting = 1;
+            m_hasRequest = 1;
+            navTrace(&limTrace, 1, s_waiting, navQueue_count(m_requestQueue) + 1);
+            return 5;
+        }
+        m_hasRequest = 0;
+        if (m_isConnected) {
+            if (!function)
+                return 5;
+            resetParser(getParser());
+            int result = 1;
+            if (m_isPartial && (m_filter.getState() == 2 || m_filter.getState() == 3))
+                result = startWithJob(function, &m_mostRequest, &m_filter);
+            else if (!isNameNeeded || m_filter.hasName())
+                result = function->run(&m_mostRequest, &m_filter);
+            if (!result)
+                return 5;
+            if (result != 1) {
+                function->cancel(m_mostRequest.m_number);
+                return 5;
+            }
+        }
+    }
+    if (m_isMost)
+        convertToMostStart();
+    m_request.m_number |= 0x2000000;
+    sendLimRequest(&m_request);
+    return 5;
+}
+
+int CLim::work()
+{
+    enum { ResultDone = 2, ResultMediumNeeded = 130 };
+
+    if (m_isStarting) {
+        if (m_reader && m_reader->m_isInitialized && m_writer && m_writer->m_isInitialized) {
+            SLimReadyMessage *message = (SLimReadyMessage *)navQueue_reserve(m_writer, sizeof(SLimReadyMessage));
+            navTrace(&limTrace, 1, s_queueReady);
+            if (message) {
+                message->m_4 = 0;
+                message->m_queue = &m_statusRing;
+                message->m_blockSize = laneConfig.m_blockSize;
+                navQueue_commit(m_writer, sizeof(SLimReadyMessage));
+                m_isStarting = 0;
+            }
+        }
+    } else if (!m_isReady) {
+        handleLwtMessage();
+    }
+    if (isWaiting())
+        navLocaleId();
+    return isMediumNeeded() ? ResultMediumNeeded : ResultDone;
 }

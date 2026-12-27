@@ -163,6 +163,29 @@ void CGNavAppRISM::setPendingRouteState(int state)
     }
 }
 
+void CGNavAppRISM::calculateFirstRoute(const CNavRoute &route, int requestId)
+{
+    if (!m_ctrl->m_stub.m_ricStatus.get()) {
+        if (m_ctrl->getRouteGuidance()->isGuidanceActive()) {
+            m_resumeGuidance.set(1);
+            m_previousRoute.set(m_ctrl->m_stub.m_rgCurrentRoute.get());
+        } else {
+            m_resumeGuidance.set(0);
+        }
+    }
+    CGNavAppRouteList routes;
+    CGNavAppRoute entry(route);
+    routes.append(entry);
+    m_ctrl->setRIC_Routes(routes);
+    unsigned idx = 0;
+    routes.at(idx).m_routeHandle = -1;
+    m_ctrl->setRIC_CurrentRouteIndex(idx);
+    m_ctrl->setRIC_Status(1);
+    m_ctrl->getRouteGuidance()->suspendGuidance();
+    stopCalculation();
+    m_ctrl->sendRIC_Result(requestId, 0, idx, -1);
+}
+
 void CGNavAppRISM::appendRoute(const CNavRoute &route)
 {
     CGNavAppRouteList routes(m_ctrl->getStub().m_ricRoutes.get());

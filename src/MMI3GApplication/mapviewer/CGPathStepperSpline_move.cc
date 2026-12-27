@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN19CGPathStepperSpline4moveEPi=0x08d00e6c _ZN19CGPathStepperSpline7advanceE12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 */
+/* asmtree-syms: _ZN19CGPathStepperSpline4moveEi=0x08d00e6c _ZN19CGPathStepperSpline7advanceE12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 */
 #include "CGPathStepperSpline.h"
 
 static inline int separation(int from, int to)
@@ -8,7 +8,7 @@ static inline int separation(int from, int to)
     return difference < 0 ? -difference : difference;
 }
 
-int CGPathStepperSpline::move(int *)
+int CGPathStepperSpline::move(int)
 {
     CGFixedValue offset = m_position.m_offset;
     CGPathPoint origin(m_position.x(), m_position.y());

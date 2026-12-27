@@ -10,6 +10,12 @@ extern const char driverInIteratorDoesnotCorrespondText[] __asm__("s_09879fb8");
 extern const char handleNULLText[] __asm__("s_09879fe8");
 extern const char multiDatabaseAccessConfiguredButText[] __asm__("s_0987a06c");
 extern const char getDriverStateText[] __asm__("s_0987a204");
+extern const char invalidStartLenText[] __asm__("s_0987a0b8");
+extern const char readAlignedHandleZeroText[] __asm__("s_0987a148");
+extern const char readFailedDiscChangeText[] __asm__("s_0987a17c");
+extern const char pcFileNotOpenText[] __asm__("s_0987a1a8");
+extern const char readingCanceledText[] __asm__("s_0987a1bc");
+extern const char readFromDatabaseFailedText[] __asm__("s_0987a1e4");
 extern SCdmDriver multiDatabaseDriver __asm__("d_09d1cc68");
 extern int lastStateCheck __asm__("d_09a5bc34");
 
@@ -157,9 +163,43 @@ int CCdmMultiDatabaseAccess::getParent(SCdmDriver *driver, const SCdmFileHandle 
     return getHandleType(driver, file) == CDM_HANDLE_FILE ? CDM_NO_ENTRY : CDM_FAILED;
 }
 
+int CCdmMultiDatabaseAccess::read(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, int length)
+{
+    if (CDM_UNLIKELY(offset < 0 || !length)) {
+        CDM_TRACE(cdmFileFatal, invalidStartLenText, -22, 721, offset, length);
+        return -22;
+    }
+    if (!file) {
+        CDM_TRACE(cdmError, readAlignedHandleZeroText);
+        return CDM_INVALID_HANDLE;
+    }
+    if (file->m_medium != m_state.m_changes) {
+        CDM_TRACE(cdmInfo, readFailedDiscChangeText);
+        return -101;
+    }
+    if (!m_files.isOpen()) {
+        CDM_TRACE(cdmError, pcFileNotOpenText);
+        return CDM_FAILED;
+    }
+    if (m_state.m_isCanceled) {
+        CDM_TRACE(cdmInfo, readingCanceledText);
+        m_state.m_isCanceled = 0;
+        return -105;
+    }
+    if (buffer) {
+        int result = m_files.read(offset, 0, buffer, length, file->m_first);
+        if (result) {
+            CDM_TRACE(cdmError, readFromDatabaseFailedText, result);
+            return result;
+        }
+    }
+    m_state.m_isCanceled = 0;
+    return 0;
+}
+
 int readMultiDatabase(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, unsigned int length)
 {
-    return getMultiDatabaseAccess()->read(driver, file, buffer, offset, length);
+    return getMultiDatabaseAccess()->read(driver, file, offset, buffer, length);
 }
 
 void CCdmMultiDatabaseAccess::getState(SCdmDriver *driver, SCdmDriverState *state)

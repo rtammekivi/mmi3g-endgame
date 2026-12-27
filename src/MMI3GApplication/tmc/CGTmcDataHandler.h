@@ -9,6 +9,9 @@
 class CGTmcCentralBuilder;
 class CTmcDataListener;
 class CTmcEntryList;
+class CTmcEventDataList;
+class CTmcEventMessageList;
+class CTmcIdList;
 class CTmcMessage;
 
 class CTmcMessageRequest {
@@ -52,6 +55,8 @@ public:
     CTmcDataRequest(const CTmcMessageRequests &requests, CTmcDataListener *listener, int context, int mode);
     ~CTmcDataRequest();
     const CTmcMessageRequests &requests() const __asm__("FUN_080dcf12");
+    int context() const __asm__("FUN_080dcf22");
+    void respond(const CTmcEventMessageList &messages, const CTmcIdList &storageIds) __asm__("FUN_080dcee4");
     void cancel() __asm__("FUN_080dd3b4");
 
 private:
@@ -68,6 +73,7 @@ public:
     int count() const { return m_count; }
     CTmcDataRequest &operator[](int index) __asm__("FUN_080dd720");
     void append(const CTmcDataRequest &request) __asm__("FUN_080de9b4");
+    void remove(int first, int last) __asm__("FUN_080de244");
     void clear() __asm__("FUN_080de7a8");
 
 private:
@@ -87,7 +93,8 @@ public:
     virtual void requestTmcData_MemInit(const int &address, const int &length, const int &pid, const CHBString &path,
                                         const int &offset);
     virtual void requestTmcData_ForceUpdate();
-    virtual void requestTmcData_Details();
+    virtual void requestTmcData_Details(const int &clientId, const CTmcEventDataList &events,
+                                        const CTmcIdList &storageIds);
     virtual void requestTmcData_RegisterTmcDataClientResult();
     virtual void requestTmcData_Update(CTmcStorageIdUpdates &updates);
     virtual void responseTmcData_Details(const CTmcMessageRequests &requests, const int &clientId)
@@ -106,6 +113,8 @@ public:
     virtual void requestTmcData_MemInit(const int &address, const int &length, const int &pid, const CHBString &path,
                                         const int &offset) __asm__("FUN_080dcf34");
     virtual void requestTmcData_ForceUpdate() __asm__("FUN_080dcfdc");
+    virtual void requestTmcData_Details(const int &clientId, const CTmcEventDataList &events,
+                                        const CTmcIdList &storageIds) __asm__("FUN_080de2bc");
     virtual void requestTmcData_Update(CTmcStorageIdUpdates &updates) __asm__("FUN_080dddcc");
     virtual void responseTmcData_Details(const CTmcMessageRequests &requests, const int &clientId)
         __asm__("FUN_080dd7ec");

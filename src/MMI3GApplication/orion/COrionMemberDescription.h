@@ -75,6 +75,37 @@ public:
 template <EType Type>
 class CArrayMemberDescription : public CElementDescription<Type>, public CArrayMember {};
 
+class CArrayPairMember {
+public:
+    void setOffset(unsigned offset) __asm__("FUN_092546b2");
+    void setWidth(unsigned width) __asm__("FUN_092546c2");
+
+    unsigned m_offset;
+    CMemberDescription<Type_UInt32> m_amount;
+    unsigned m_width;
+    CMemberDescription<Type_UInt32> m_second;
+    CMemberDescription<Type_UInt32> m_first;
+};
+
+class CPairMember {
+public:
+    CMemberDescription<Type_UInt32> m_first;
+    CMemberDescription<Type_UInt32> m_second;
+};
+
+class CStructureMember {
+public:
+    void setOffset(unsigned offset) __asm__("FUN_092546ba");
+
+    unsigned m_offset;
+};
+
+#define GN_DISABLED_CHECK(level) \
+    do { \
+        if (false) \
+            gnTrace->isEnabled(level); \
+    } while (0)
+
 template <class TDescription>
 struct SMemberTrace {
     static const CGnTraceContext s_index;
@@ -93,27 +124,32 @@ extern const char s_unknownPartKind[] __asm__("s_0982a164");
 extern const char s_offsetNotDirect[] __asm__("s_0982a46c");
 
 template <EType Type>
-inline Bool initializeMemberDescription(CMemberDescription<Type> &member, const SOrionPart *part)
+inline Bool initializeMemberDescription(const SOrionMemberComposite *composite, CMemberDescription<Type> &member,
+                                        unsigned index)
 {
     typedef SMemberTrace<CMemberDescription<Type> > Trace;
+    const SOrionPart *part = composite->m_parts[index];
+    GN_DISABLED_CHECK(GnInfo);
     switch (part->m_kind) {
     case Kind_Constant:
         member.initConstant(part->m_value);
         break;
     case Kind_Direct: {
-        int conversion = getConversion(Type, static_cast<EType>(part->m_type), static_cast<EType>(0));
+        int conversion;
+        conversion = getConversion(Type, static_cast<EType>(part->m_type), static_cast<EType>(0));
         member.init(static_cast<EType>(part->m_type), conversion, part->m_offset, part->m_value);
         break;
     }
     case Kind_Indirect: {
-        const SOrionPart *index = part->m_index->m_parts[0];
-        if (index->m_kind != Kind_Direct) {
+        const SOrionPart *indexPart = part->m_index->m_parts[0];
+        if (indexPart->m_kind != Kind_Direct) {
             GN_LIGHT_ASSERT(false, &Trace::s_index, GnError, 0x8c9, s_indexDirect, (s_indexNotDirect));
             return false;
         }
-        int conversion = getConversion(Type, static_cast<EType>(part->m_type),
-                                       static_cast<EType>(index->m_type));
-        member.init(static_cast<EType>(part->m_type), conversion, index->m_offset, part->m_value);
+        int conversion;
+        conversion = getConversion(Type, static_cast<EType>(part->m_type),
+                                   static_cast<EType>(indexPart->m_type));
+        member.init(static_cast<EType>(part->m_type), conversion, indexPart->m_offset, part->m_value);
         break;
     }
     default:
@@ -124,26 +160,31 @@ inline Bool initializeMemberDescription(CMemberDescription<Type> &member, const 
 }
 
 template <EType Type>
-inline Bool initializeMemberDescription(CElementDescription<Type> &member, const SOrionPart *part)
+inline Bool initializeMemberDescription(const SOrionMemberComposite *composite, CElementDescription<Type> &member,
+                                        unsigned index)
 {
     typedef SMemberTrace<CElementDescription<Type> > Trace;
+    const SOrionPart *part = composite->m_parts[index];
+    GN_DISABLED_CHECK(GnInfo);
     switch (part->m_kind) {
     case Kind_Constant:
         member.initConstant(part->m_value);
         break;
     case Kind_Direct: {
-        int conversion = getConversion(Type, static_cast<EType>(part->m_type), static_cast<EType>(0));
+        int conversion;
+        conversion = getConversion(Type, static_cast<EType>(part->m_type), static_cast<EType>(0));
         member.init(static_cast<EType>(part->m_type), conversion, part->m_value);
         break;
     }
     case Kind_Indirect: {
-        const SOrionPart *index = part->m_index->m_parts[0];
-        if (index->m_kind != Kind_Direct) {
+        const SOrionPart *indexPart = part->m_index->m_parts[0];
+        if (indexPart->m_kind != Kind_Direct) {
             GN_LIGHT_ASSERT(false, &Trace::s_index, GnError, 0x8fd, s_indexDirect, (s_indexNotDirect));
             return false;
         }
-        int conversion = getConversion(Type, static_cast<EType>(part->m_type),
-                                       static_cast<EType>(index->m_type));
+        int conversion;
+        conversion = getConversion(Type, static_cast<EType>(part->m_type),
+                                   static_cast<EType>(indexPart->m_type));
         member.init(static_cast<EType>(part->m_type), conversion, part->m_value);
         break;
     }
@@ -152,12 +193,6 @@ inline Bool initializeMemberDescription(CElementDescription<Type> &member, const
         return false;
     }
     return true;
-}
-
-template <class TDescription>
-Bool initializeMemberDescription(const SOrionMemberComposite *composite, TDescription &member, unsigned index)
-{
-    return initializeMemberDescription(member, composite->m_parts[index]);
 }
 
 template <EType Type>
@@ -170,9 +205,9 @@ Bool initializeArrayMemberDescription(const SOrionMemberComposite *composite, CA
         return false;
     }
     member.setOffset(offset->m_offset);
-    if (!initializeMemberDescription(member.m_amount, composite->m_parts[1]))
+    if (!initializeMemberDescription(composite, member.m_amount, 1))
         return false;
-    if (!initializeMemberDescription(static_cast<CElementDescription<Type> &>(member), composite->m_parts[2]))
+    if (!initializeMemberDescription(composite, static_cast<CElementDescription<Type> &>(member), 2))
         return false;
     return true;
 }

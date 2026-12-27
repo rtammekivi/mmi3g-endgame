@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-memset */
-/* asmtree-syms: memset=0x0804b7cc strlen=0x0804cc08 strncpy=0x0804b1ac __udivsi3_i4=0x0804a33c */
+/* asmtree-syms: memset=0x0804b7cc strlen=0x0804cc08 strncpy=0x0804b1ac strcpy=0x08048cd0 __udivsi3_i4=0x0804a33c */
 #pragma interface
 #include "CTmcTextOutput.h"
 #include "tmcLogic.h"
@@ -24,6 +24,8 @@ public:
     int writeString(STmcTextOutput *output, STmcTextRequest *request, int *remaining, const char *string, int kind) __asm__("FUN_08268948");
     int writeLocationType(STmcTextOutput *output, STmcTextRequest *request, int *remaining, char type, unsigned code, int kind)
         __asm__("FUN_08268a04");
+
+    char *languageText() { return m_language; }
 
     int m_channel;
     char m_language[4];
@@ -52,6 +54,7 @@ extern const char textNoLanguage[] __asm__("s_0943007c");
 extern const char textInitLanguage[] __asm__("s_0943009c");
 extern const char textSendFailed[] __asm__("s_094300e0");
 extern const char textMetric[] __asm__("s_09430104");
+extern const char textLanguage[] __asm__("s_0943012c");
 extern const char textUpdate[] __asm__("s_09430204");
 extern const char textNew[] __asm__("s_09430208");
 extern const char textDelete[] __asm__("s_0943020c");
@@ -62,10 +65,12 @@ int tmcCopyText(int id, char *text, int size, int language) __asm__("FUN_082640e
 int tmcFindLocation(int country, int table, unsigned short location, STmcLocation *result) __asm__("FUN_08277910");
 extern "C" void *memset(void *destination, int value, unsigned size);
 extern "C" unsigned strlen(const char *text);
+extern "C" char *strcpy(char *destination, const char *source);
 extern "C" char *strncpy(char *destination, const char *source, unsigned size);
 int navPrint(char *text, int size, const char *format, ...) __asm__("FUN_08e85840");
 int navMetricSystem() __asm__("FUN_08e84e38");
 int tmcLanguage(char *language, int size) __asm__("FUN_08264134");
+int equalsLanguage(const char *first, const char *second) __asm__("FUN_08e859ca");
 unsigned tmcKindSpeed(int kind) __asm__("FUN_0824b5e4");
 int tmcSendCommand(int channel, STmcCommand *command, int size, int priority) __asm__("FUN_0825f024");
 const char *tmcActionName(int action) __asm__("FUN_08268724");
@@ -176,6 +181,19 @@ int CTmcTextDecoder::updateMetric()
         m_metric = current;
         isChanged = 1;
         send(1);
+    }
+    return isChanged;
+}
+
+int CTmcTextDecoder::updateLanguage()
+{
+    int isChanged = 0;
+    char language[4];
+    if (tmcLanguage(language, sizeof(language)) == 0 && !equalsLanguage(languageText(), language)) {
+        navTrace(&tmcInfo, textLanguage, languageText(), language);
+        strcpy(languageText(), language);
+        send(0);
+        isChanged = 1;
     }
     return isChanged;
 }

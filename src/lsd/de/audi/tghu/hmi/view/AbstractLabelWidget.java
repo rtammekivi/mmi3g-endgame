@@ -37,6 +37,7 @@ TextReplacement {
     protected boolean multiLine = false;
     protected boolean autoWrap = false;
     protected boolean wordWrap = false;
+    protected int emptyTextId = -1;
     protected int alignmentH = 1;
     protected int alignmentV = 4;
     protected int textId = -1;
@@ -289,6 +290,9 @@ TextReplacement {
             switch (this.model.getModelType()) {
                 case 3: {
                     this.text = ((LabelModelGUI)((Object)this.model)).getText();
+                    if (this.emptyTextId >= 0 && this.text != null && this.text.length() == 0) {
+                        this.text = this.screenFactory.getText(this.emptyTextId);
+                    }
                     break;
                 }
                 case 9:
@@ -342,6 +346,10 @@ TextReplacement {
 
     public void setWordWrap(boolean bl) {
         this.wordWrap = bl;
+    }
+
+    public void setEmptyTextId(int n) {
+        this.emptyTextId = n;
     }
 
     public void setAutoWrap(boolean bl) {

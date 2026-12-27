@@ -1,4 +1,4 @@
-08041ca0 src/dev-sysregs/bcmu_thread.c .rodata=0804af08 .bss=0804f880 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=bcmu=d_0804f86c
+08041b60 src/dev-sysregs/bcmu.c .rodata=0804ae8c .bss=0804f880 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=bcmu=d_0804f86c -redefine-sym=pci_info=d_0804f9c4 -redefine-sym=pci_handle=d_0804f90c
 08042060 src/dev-sysregs/hblog.c .rodata=0804b1b8 .data=0804ed10 -O2 -fomit-frame-pointer -fno-regmove
 08042660 src/dev-sysregs/main.c .rodata=0804b31c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=foreground=d_0804f8f8 -redefine-sym=dma_delay=d_0804ed0c -redefine-sym=config_file=d_0804f8f4 -redefine-sym=devices=d_0804f908 -redefine-sym=fpga_handle=d_0804f8ec -redefine-sym=status_buffer=d_0804f910 -redefine-sym=num_devices=d_0804f8e8 -redefine-sym=status_size=d_0804f918 -redefine-sym=areas=d_0804f8e4 -redefine-sym=device_list=d_0804f904 -redefine-sym=cpu_areas=d_0804f8e0 -redefine-sym=resmgr_id=d_0804ed14 -redefine-sym=signals=d_0804ed18 -redefine-sym=dma_error_thread=FUN_08044180
 08042f00 src/dev-sysregs/area.c -O2 -fomit-frame-pointer -fno-regmove
@@ -13,7 +13,8 @@
 08044dc0 src/dev-sysregs/dma_channels.c -O2 -fomit-frame-pointer -fno-regmove
 08044f00 src/dev-sysregs/options.c .rodata=0804c37c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=poweron=d_0804f8fc -redefine-sym=foreground=d_0804f8f8 -redefine-sym=dma_delay=d_0804ed0c -redefine-sym=config_file=d_0804f8f4 -redefine-sym=dll_handle=d_0804f8f0
 080452e0 src/dev-sysregs/shadow.c -O2 -fomit-frame-pointer -fno-regmove
-08046900 src/dev-sysregs/config.c .rodata=0804ccb4 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=parse_line=FUN_08045340
+08046900 src/dev-sysregs/config.c .rodata=0804ccb4 -O2 -fomit-frame-pointer -fno-regmove
+08046d00 src/dev-sysregs/fpga_attach.c .rodata=0804cdbc -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=pci_info=d_0804f9c4 -redefine-sym=pci_handle=d_0804f90c
 08046ec0 src/dev-sysregs/cpu_map.c .rodata=0804ce64 -O2 -fomit-frame-pointer -fno-regmove
 08046f20 src/dev-sysregs/access.c .rodata=0804ce80 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=poweron=d_0804f8fc
 08047580 src/dev-sysregs/pcidma.c .rodata=0804cff4 .data=0804ed34 .data.rel.ro=0804eb38 .bss=0804f924 -O2 -fpic
@@ -22,3 +23,4 @@
 08048de0 src/deva-ctrl-hbfacb/pcidma_7785.c .rodata=0804d4c4 .data.rel.ro.local=0804eae0 .data.rel.local=0804f0d0 .bss=0804f930 -O2 -fpic
 08049600 src/deva-ctrl-hbfab/pcidma_bitfield.c .rodata=0804d62c -O2 -fpic
 08049980 src/dev-sysregs/pcidma_fpga.c .rodata=0804d638 .data.rel.ro.local=0804eb14 .data=0804f3a0 .data.rel.local=0804f3a4 .bss=0804f934 -O2 -fpic
+08045340 src/dev-sysregs/parse_line.c .rodata=0804c4d8 .bss=0804f91c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=cpu_areas=d_0804f8e0 -redefine-sym=pci_info=d_0804f9c4 -redefine-sym=pci_handle=d_0804f90c -redefine-sym=dll_handle=d_0804f8f0 -redefine-sym=pci_server=d_0804ed08

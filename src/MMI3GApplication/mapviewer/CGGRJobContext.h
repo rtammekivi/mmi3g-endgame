@@ -54,6 +54,7 @@ struct SGGRJobTarget {
 class CGGRStopFlag {
 public:
     CGGRStopFlag() { m_isStopped = 0; }
+    int isStopped() const { return m_isStopped; }
 
 private:
     int m_isStopped;

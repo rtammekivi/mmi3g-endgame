@@ -12,12 +12,16 @@ enum {
 
 enum { Negative, Zero, Positive };
 
+enum { DiagonalFactor = 92682 };
+
 extern "C" int abs(int value);
 
 extern const short g_arcTangents[] __asm__("d_09870dac");
 extern const short g_sines[] __asm__("d_09870fae");
 
 int xacDistance(int x, int y) __asm__("FUN_08e80968");
+unsigned squareRoot(unsigned value) __asm__("FUN_09382ed8");
+unsigned squareRoot64(unsigned long long value) __asm__("FUN_09382efc");
 int arcTangent(int adjacent, int opposite) __asm__("FUN_08e80a38");
 int getQuadrantAngle(int x, int y, int *distance) __asm__("FUN_08e80ab0");
 void xacPolar(int x, int y, int *distance, int *angle) __asm__("FUN_08e80b14");
@@ -32,7 +36,37 @@ int roundToInt(double value) __asm__("FUN_08e80e18");
 void roundPoint(int *x, int *y, double exactX, double exactY) __asm__("FUN_08e80e5c");
 int divideRounded(int value, int divisor) __asm__("FUN_08e80e98");
 
-static inline int fitsShort(int value) { return (short)value == value; }
+static inline bool fitsShort(int value) { return (short)value == value; }
+
+static inline bool isSame(int left, int right)
+{
+    return left == right;
+}
+
+static inline int absolute(int value)
+{
+    int sign = value >> 31;
+    value ^= sign;
+    return value - sign;
+}
+
+int xacDistance(const int x, int y)
+{
+    int width = x;
+    int height = y;
+    width = absolute(width);
+    y = absolute(height);
+    if (fitsShort(width) && fitsShort(y)) {
+        if (!isSame(y, width))
+            return squareRoot(width * width + y * y);
+        return (unsigned)(width * DiagonalFactor + 32767) >> 16;
+    }
+    long long square = width;
+    square *= width;
+    long long heightSquare = y;
+    heightSquare *= y;
+    return squareRoot64(square + heightSquare);
+}
 
 int arcTangent(int adjacent, int opposite)
 {

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 __movstrSI12_i4=0x0804d180 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN15CISLitPathEntryC1Ev=0x08cc73a0 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN17CISLitBlockHeaderC1Ev=0x08ccf690 _ZN12CISLitReaderC2Ev=0x08cd0698 _ZN12CISLitCursorC1Ev=0x08cc71b4 */
+/* asmtree-syms: memcpy=0x08049910 __movstrSI12_i4=0x0804d180 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN15CISLitPathEntryC1Ev=0x08cc73a0 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN17CISLitBlockHeaderC1Ev=0x08ccf690 _ZN12CISLitReaderC2Ev=0x08cd0698 _ZN12CISLitCursorC1Ev=0x08cc71b4 _ZN17CISLitBlockReaderC2Ev=0x08ccf6a4 */
 #include "CISLitReader.h"
 
 static inline int isPresent(const void *data) { return data != 0; }
@@ -229,8 +229,8 @@ int CISLitBlockReader::nextRecord()
         }
         break;
     case 4:
-        m_firstRecord = ((int)m_begin << m_cursor.m_depth) + m_cursor.m_first;
-        m_lastRecord = ((int)m_end << m_cursor.m_depth) + m_cursor.m_last;
+        m_point.m_x = ((int)m_begin << m_cursor.m_depth) + m_cursor.m_first;
+        m_point.m_y = ((int)m_end << m_cursor.m_depth) + m_cursor.m_last;
         break;
     case 5:
     case 6:
@@ -438,4 +438,14 @@ int CISLitRangeReader::next(unsigned *type, int *low, int *high, const char **si
     }
     m_index++;
     return 1;
+}
+
+CISLitBlockReader::CISLitBlockReader()
+{
+    m_isFirst = 1;
+    m_lastIndex = -1;
+    m_point.m_x = 0;
+    m_point.m_y = 0;
+    m_range.m_type = 0;
+    m_records = 0;
 }

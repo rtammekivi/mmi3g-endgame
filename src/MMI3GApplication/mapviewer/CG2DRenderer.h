@@ -126,6 +126,7 @@ public:
     void renderGroups(const CScreenRect &area, const CGGRCancelFlag &cancelFlag);
     void renderGroupsWithoutRedraw(const CG3DRectangleSet &areas, const CHBList<CGGRImageInstanceGroup *> &groups);
     int renderOverlapped(CGGRImageInstanceGroup *group, int kind, const CScreenRect &area, CG3DRectangleSet &areas);
+    void prepareNamingTiles(const CGGRTileList &tiles, const CScreenRect &area, int &visibleCount);
     void doNaming(const CGGRTileList &tiles, SGGRRenderOptions &options, const CScreenRect &area) __asm__("FUN_09316e78");
     unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
     void includeTile(CGGRTile *tile, CG3DRectangle &area) const;
@@ -146,6 +147,10 @@ private:
     void clearValidBufferRect();
     void checkNewTiles();
     void updateRenderingNaming(const CScreenRect &area, const CScreenRect &shown, const SGGRRenderOptions &options);
+    void handleSurfaceSize();
+    void activateSurface();
+    void clipGroups();
+    CScreenRect bufferedArea(const CG2DTransform &view, const CScreenPoint &low, const CScreenPoint &high) const;
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
 
 public:

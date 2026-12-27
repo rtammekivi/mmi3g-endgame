@@ -26,7 +26,7 @@ public:
     virtual void request6();
     virtual void destroy();
     void start(int priority, int flags) __asm__("FUN_08ca7724");
-    static int abandon() __asm__("FUN_080b7ea4");
+    int waitJob(CGHeapMutex *mutex) __asm__("FUN_080b7ea4");
 
 protected:
     unsigned short m_token;

@@ -6,7 +6,7 @@
 class CGdbLineRef {
 public:
     enum { InvalidTileId = -1, RawVectorsTillNext = 0x7fff, InvalidRawPos = 0xffff };
-    enum { FlagRawRoute = 2, FlagUnknownCount = 32 };
+    enum { FlagRawRoute = 2, FlagUnknownCount = 32, FlagUnresolvable = 64 };
 
     CGdbLineRef();
 
@@ -17,6 +17,9 @@ public:
     void setRawRouteRange(unsigned short rawRoutePos, unsigned short rawRouteCount) __asm__("FUN_08cb8a48");
     static int compare(const CGdbLineRef *first, const CGdbLineRef *second) __asm__("FUN_08cae2fc");
 
+    void reverse() __asm__("FUN_08cae234");
+    int merge(const CGdbLineRef &next) __asm__("FUN_08cade90");
+    void setUnresolvable() { m_flags |= FlagUnresolvable; }
     void setCountUnknown(int isUnknown) __asm__("FUN_08cae270");
     void clearDirection() { m_flags &= ~24; }
     void setDirection(int isForward)

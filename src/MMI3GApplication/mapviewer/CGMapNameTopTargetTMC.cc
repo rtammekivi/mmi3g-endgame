@@ -1,7 +1,18 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN9CGMapNameC2Ev=0x0929fafc _ZN9CGMapNameD2Ev=0x0929fb34 _ZN21CGMapNameTopTargetTMCD1Ev=0x0929908c _ZN21CGMapNameTopTargetTMCD0Ev=0x092990d0 _ZTV21CGMapNameTopTargetTMC=0x09a00580 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN9CGMapNameC2Ev=0x0929fafc _ZN15CGMapNameTargetC1Ev=0x09346d24 _ZN21CGMapNameTopTargetTMCC1Ev=0x09299018 _ZN9CGMapNameD2Ev=0x0929fb34 _ZN21CGMapNameTopTargetTMCD1Ev=0x0929908c _ZN21CGMapNameTopTargetTMCD0Ev=0x092990d0 _ZTV21CGMapNameTopTargetTMC=0x09a00580 _ZdlPv=0x0807e414 */
 #define MAPNAME_FILE "s_09a005e0"
 #include "CGMapNameTopTargetTMC.h"
+
+CGMapNameTopTargetTMC::CGMapNameTopTargetTMC() : m_zoom(0)
+{
+    m_id = 0;
+    m_faceScale = 0;
+    m_faceAnchor.m_x = 1;
+    m_faceAnchor.m_y = 1;
+    m_80 = 0;
+    m_index = 0;
+    m_style = 0;
+}
 
 CGMapNameTopTargetTMC::~CGMapNameTopTargetTMC()
 {

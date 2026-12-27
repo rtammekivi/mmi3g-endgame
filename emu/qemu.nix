@@ -17,8 +17,12 @@
   dontCheckForBrokenSymlinks = true;
   separateDebugInfo = false;
   buildInputs = old.buildInputs ++ [ pkgs.libusb1 pkgs.ffmpeg-headless ];
-  configureFlags = old.configureFlags ++ [ "--enable-libusb" ];
-  patches = old.patches ++ [ ./qemu/mmi3g.patch ];
+  hardeningDisable = [ "all" ];
+  env = (old.env or { }) // {
+    NIX_CFLAGS_COMPILE = "-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip";
+  };
+  configureFlags = old.configureFlags ++ [ "--enable-libusb" "--disable-stack-protector" ];
+  patches = old.patches ++ [ ./qemu/mmi3g.patch ./qemu/fast.patch ];
   postPatch = old.postPatch + ''
     cp ${./qemu/hw/sh4}/*.[ch] hw/sh4/
     cp ${./qemu/include/hw/sh4}/*.h include/hw/sh4/

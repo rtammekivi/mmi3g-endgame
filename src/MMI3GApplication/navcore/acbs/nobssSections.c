@@ -42,10 +42,45 @@ void allocateSection(int index, unsigned size, unsigned clearSize) __asm__("FUN_
 void addNameToChecksum(int *checksum, const char *name) __asm__("FUN_08e822a0");
 void checkSections() __asm__("FUN_08e82360");
 void printSections() __asm__("FUN_08e827ec");
+void clearSections(int isAll, int isKeeping) __asm__("FUN_08e82044");
 void setNobssSignature() __asm__("FUN_08e82958");
 void clearNobssSignature() __asm__("FUN_08e829c4");
 int getSection(unsigned index, char **start, unsigned *size) __asm__("FUN_08e82a30");
 int getSectionOffset(unsigned index, int *offset) __asm__("FUN_08e82a98");
+
+static inline int canClear(const SNobssSection *section, int isKeeping)
+{
+    if (!section->m_isKept)
+        return 1;
+    if (isKeeping)
+        return 0;
+    return 1;
+}
+
+static inline void clearSection(SNobssSection *section, unsigned size)
+{
+    memset(section->m_start, 0, size);
+}
+
+void clearSections(int isAll, int isKeeping)
+{
+    int i;
+    SNobssSection *section = g_sections;
+    for (i = 0; i <= LastSection; i++, section++) {
+        unsigned size;
+        if ((unsigned)i <= SectionChecked)
+            continue;
+        if (!section->m_start)
+            continue;
+        if (!section->m_size)
+            continue;
+        size = section->m_clearSize;
+        if ((size > section->m_size) | (isAll != 0))
+            size = section->m_size;
+        if (canClear(section, isKeeping) && size)
+            clearSection(section, size);
+    }
+}
 
 void placeSection(char **position, int index, unsigned size, unsigned clearSize, int isKept)
 {

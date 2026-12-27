@@ -115,14 +115,14 @@ int CGTmcMsgQueueManager::send(int type, int jobId, const void *data, int size)
     return result;
 }
 
-void CGTmcMsgQueueManager::requestDetails(const int &msgId, const int &details, int &jobId)
+int CGTmcMsgQueueManager::requestDetails(const int &msgId, const int &details, int &jobId)
 {
     int data[3];
     clearMemory(data, 0, sizeof data);
     jobId = m_jobId;
     data[0] = msgId;
     data[1] = details | 128;
-    send(CTmcMsg::MESSAGE_DETAIL, m_jobId++, data, sizeof data);
+    return send(CTmcMsg::MESSAGE_DETAIL, m_jobId++, data, sizeof data);
 }
 
 void CGTmcMsgQueueManager::selectTmcSources(const int &tmcSources)

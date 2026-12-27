@@ -17,6 +17,24 @@ extern const char readFailedText[] __asm__("s_098692b0");
 
 bool hasReadError(const CNavDataBuffer &buffer) __asm__("FUN_08df0450");
 
+bool CNavRISegmentInfoList::isListInfo(int type) const
+{
+    bool isList = true;
+    switch (type) {
+    case 1:
+    case 2:
+    case 3:
+    case 9:
+    case 10:
+    case 12:
+        isList = false;
+        break;
+    default:
+        isList = true;
+    }
+    return isList;
+}
+
 int CNavRISegmentInfoList::count() const
 {
     int count = 0;

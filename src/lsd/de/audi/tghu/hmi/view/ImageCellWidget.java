@@ -27,6 +27,7 @@ extends AbstractCellWidget {
     protected String bitmapPath = null;
     protected Composite imageComposite;
     private int modulateColor = -1;
+    private int bitmapFormat = 1;
 
     public ImageCellWidget() {
         super(3);
@@ -84,6 +85,14 @@ extends AbstractCellWidget {
         this.processStateChange = bl ? 1 : 0;
     }
 
+    public void setColorStateChange() {
+        this.processStateChange = STATE_COLOR_CHANGE;
+    }
+
+    public void setBitmapFormat(int n) {
+        this.bitmapFormat = n;
+    }
+
     public void setValue(int n) {
         this.bitmapIndex = n;
     }
@@ -127,7 +136,7 @@ extends AbstractCellWidget {
             this.imageComposite.setPosition(this.x + n, this.y + n2);
             bitmap.setPosition(0, 0);
             if (this.processStateChange == 2) {
-                bitmap.setModulateColor(redrawContext.getColor(1));
+                bitmap.setModulateColor(redrawContext.getColor(this.getCurrentVisState()));
             }
             this.imageComposite.addDrawable(bitmap, 0);
             this.composites[this.compositeIndex].addDrawable(this.imageComposite, 0);
@@ -155,7 +164,7 @@ extends AbstractCellWidget {
         if (this.processStateChange == 1) {
             return this.getBitmap(this.bitmapIndex + this.getCurrentVisState());
         }
-        return this.getBitmap(this.bitmapIndex);
+        return this.getBitmap(this.bitmapIndex, this.bitmapFormat);
     }
 
     protected void destroyHWGElements() {

@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fdefer-pop -fno-cse-skip-blocks */
+/* asmtree-syms: memset=0x0804b7cc __movstrSI12_i4=0x0804d180 */
 #include "kdvSort.h"
 #include "kdvWay.h"
 
@@ -31,8 +32,21 @@ struct SNameSearch {
     STwidSort *m_sort;
 };
 
+struct SCrossingBuffer {
+    int m_values[200];
+};
+
+enum { CROSSING_SIZE = 200, SEARCH_ALL = 7 };
 enum { STOP_FOUND = 1, SKIP_WAY = 2, FOLLOW_WAY = 3 };
 
+extern "C" void *memset(void *to, int value, unsigned size);
+int searchWays(unsigned twid, int direction, int mode, int limit,
+    int (*check)(SNameSearch *search, const SCrossingWay *way), SNameSearch *search, SCrossingBuffer *buffer, int size)
+    __asm__("FUN_0827040c");
+void clearPoint(SKdvPoint *point) __asm__("FUN_0827c2cc");
+int isNameId(unsigned name) __asm__("FUN_08282790");
+int addCrossingWay(const SKdvTwidInfo *info, unsigned name, SKdvPoint *point, int kind, STwidSort *sort)
+    __asm__("FUN_08ed3fdc");
 int firstName(SKdvNameIterator *iterator, SKdvNameInfo *info, unsigned segment) __asm__("FUN_082740a4");
 int nextName(SKdvNameIterator *iterator, SKdvNameInfo *info) __asm__("FUN_08273dc4");
 int readWayLevel(unsigned segment, int *level) __asm__("FUN_0827a0f0");
@@ -125,4 +139,82 @@ int findNamedWay(SNameSearch *search, const SCrossingWay *way)
     }
 skip:
     return SKIP_WAY;
+}
+
+static inline int accessOf(const SKdvAttributes *attributes)
+{
+    return attributes->m_class >> 3 & 3;
+}
+
+static inline int crossingRank(const SKdvAttributes *attributes, int direction)
+{
+    int rank = 3;
+    if (attributes->m_direction == direction) {
+        int access = accessOf(attributes);
+        if (direction + access == 2)
+            rank = 0;
+        else if (access - direction != 1)
+            rank = direction ? 1 : 2;
+    } else {
+        int access = accessOf(attributes);
+        if (access - attributes->m_direction == 1)
+            rank = 0;
+        else if (attributes->m_direction + access != 2)
+            rank = direction ? 1 : 2;
+    }
+    return rank;
+}
+
+int addCrossingWay(const SKdvTwidInfo *info, unsigned name, SKdvPoint *point, int kind, STwidSort *sort)
+{
+    SNameSearch search;
+    SCrossingBuffer buffer;
+    if (point)
+        clearPoint(point);
+    if (!info)
+        return 0;
+    if (!isNameId(name))
+        return 1;
+    int flags = hasBits(info->m_attributes.m_class, 0x300);
+    if (flags)
+        return 0;
+    if (!sort)
+        kind = 0;
+    memset(&search, 0, sizeof(search));
+    search.m_name = name;
+    search.m_sort = (STwidSort *)flags;
+    search.m_ownTwid = info->m_attributes.m_twid;
+    search.m_mode = flags;
+    const SKdvAttributes *attributes = &info->m_attributes;
+    int direction;
+    {
+        int access = accessOf(attributes);
+        int own = attributes->m_direction;
+        if (access - own != 1)
+            direction = own;
+        else
+            direction = !own;
+    }
+    searchWays(search.m_ownTwid, direction, SEARCH_ALL, 0, findNamedWay, &search, &buffer, CROSSING_SIZE);
+    if (!search.m_isFound) {
+        direction = !direction;
+        searchWays(search.m_ownTwid, direction, SEARCH_ALL, 0, findNamedWay, &search, &buffer, CROSSING_SIZE);
+        if (!search.m_isFound)
+            return 0;
+    }
+    if (point)
+        *point = !direction ? info->m_point : *(const SKdvPoint *)&info->m_attributes.m_unknown4;
+    if (!sort)
+        return 1;
+    search.m_sort = sort;
+    if (search.m_hasJunction) {
+        search.m_isNameOnly = 1;
+    } else {
+        search.m_count += addTwid(sort, info, 0, kind > 1 ? crossingRank(&info->m_attributes, !direction) : 3);
+        if (!kind)
+            return 1;
+        search.m_mode = kind;
+    }
+    searchWays(search.m_ownTwid, direction, SEARCH_ALL, 0, findNamedWay, &search, &buffer, CROSSING_SIZE);
+    return 1;
 }

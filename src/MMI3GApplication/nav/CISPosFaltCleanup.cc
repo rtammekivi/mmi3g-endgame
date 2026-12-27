@@ -34,6 +34,40 @@ int CISPosFaltRelValCleanup::cleanup()
     return amount;
 }
 
+static inline int isDifferent(int first, int second, int state)
+{
+    return (first == state && second != state) || (second == state && first != state);
+}
+
+int CISPosFaltDoubleCleanup::cleanup()
+{
+    int amount = 0;
+    if (!m_man)
+        assertFailed(0, s_file, 128);
+    for (CISPosFalt *falt = m_man->m_used; falt; falt = falt->m_next) {
+        if (falt->m_state == CISPosFalt::State_50)
+            continue;
+        for (CISPosFalt *other = falt->m_next; other; other = other->m_next) {
+            if (other->m_state == CISPosFalt::State_50)
+                continue;
+            int isSame = !(falt->getPath()->getTwid() != other->getPath()->getTwid());
+            if (!isSame)
+                continue;
+            int first = falt->m_state;
+            int second = other->m_state;
+            if (isDifferent(first, second, CISPosFalt::State_51) || isDifferent(first, second, CISPosFalt::State_54))
+                continue;
+            if (falt->m_match.getMean() > other->m_match.getMean()) {
+                falt->kill(s_double, 0);
+                break;
+            }
+            other->kill(s_double, 0);
+            amount++;
+        }
+    }
+    return amount;
+}
+
 int CISPosFaltKlmnRangeCleanup::getRange()
 {
     CISPosCar &car = getPosition()->m_car;
@@ -71,6 +105,41 @@ int CISPosFaltKlmnRangeCleanup::cleanup()
         }
     }
     return amount;
+}
+
+static inline int isActive(const CISPosFalt *falt)
+{
+    return __builtin_expect(falt->m_state == CISPosFalt::State_52, 1) || falt->m_state == CISPosFalt::State_53;
+}
+
+int CISPosFaltLimitCleanup::cleanup()
+{
+    int sum = 0;
+    int amount = 0;
+    if (!m_man)
+        assertFailed(0, s_file, 288);
+    m_man->count();
+    if (m_man->m_active > 3) {
+        CISPosFalt *falt;
+        for (falt = m_man->m_used; falt; falt = falt->m_next) {
+            if (isActive(falt)) {
+                sum += falt->m_match.getMean();
+                amount++;
+            }
+        }
+        if (amount > 3) {
+            int limit = sum / amount * 2;
+            amount = 0;
+            for (falt = m_man->m_used; falt; falt = falt->m_next) {
+                if (isActive(falt) && falt->getPath()->getAttributes()->getState() && falt->getPath()->getAttributes()->getState() != 3 && falt->getPath()->getAttributes()->getState() != 1 && falt->m_match.getMean() > limit) {
+                    falt->kill(s_limit, 0);
+                    amount++;
+                }
+            }
+            return amount;
+        }
+    }
+    return 0;
 }
 
 int CISPosFaltWaitCleanup::cleanup()

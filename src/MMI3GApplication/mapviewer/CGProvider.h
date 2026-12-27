@@ -174,9 +174,24 @@ public:
 };
 
 struct CGProviderPoint {
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
     CGProviderPoint() : m_x(0), m_y(0) {}
     CGProviderPoint(int x, int y) : m_x(x), m_y(y) {}
     CGProviderPoint(const CGProviderPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+
+    int m_x;
+    int m_y;
+};
+
+struct CGProviderSize {
+    CGProviderSize() : m_x(0), m_y(0) {}
+    CGProviderSize(int x, int y) : m_x(x), m_y(y) {}
     int x() const { return m_x; }
     int y() const { return m_y; }
 
@@ -195,16 +210,24 @@ struct CGProviderCenter {
 
 struct CGProviderArea {
     CGProviderArea();
-    int left() const { return m_x; }
-    int top() const { return m_y; }
-    int right() const { return m_x + m_width; }
-    int bottom() const { return m_y + m_height; }
+    CGProviderArea(const CGProviderPoint &origin, const CGProviderSize &size);
+    CGProviderArea &operator=(const CGProviderArea &other) __asm__("FUN_080bbd40");
+    int left() const { return m_origin.m_x; }
+    int top() const { return m_origin.m_y; }
+    const CGProviderSize &size() const { return m_size; }
+    int width() const { return m_size.x(); }
+    int height() const { return m_size.y(); }
+    int right() const { return m_origin.m_x + m_size.x(); }
+    int bottom() const { return m_origin.m_y + m_size.y(); }
     int operator==(const CGProviderArea &other) const __asm__("FUN_08d67eac");
+    void setOrigin(const CGProviderPoint &point)
+    {
+        m_origin.m_x = point.m_x;
+        m_origin.m_y = point.m_y;
+    }
 
-    int m_x;
-    int m_y;
-    int m_width;
-    int m_height;
+    CGProviderPoint m_origin;
+    CGProviderSize m_size;
 };
 
 class CGProviderCamera {
@@ -283,8 +306,54 @@ public:
     float m_scale;
 };
 
+class CGProviderBox {
+public:
+    CGProviderBox();
+    ~CGProviderBox();
+    void add(const CGProviderPoint &point) __asm__("FUN_09267e54");
+    int minX() const { return m_minX; }
+    int minY() const { return m_minY; }
+    int maxX() const { return m_maxX; }
+    int maxY() const { return m_maxY; }
+
+    int m_0;
+    int m_minX;
+    int m_minY;
+    int m_maxX;
+    int m_maxY;
+};
+
+class CGProviderBitmap {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual int extent(CGProviderPoint &size, CGProviderPoint &hotspot, int state);
+    int width() const __asm__("FUN_08d0f238");
+    int height() const __asm__("FUN_08d0f248");
+};
+
+class CGProviderBitmaps {
+public:
+    int count() const __asm__("FUN_0926d930");
+    CGProviderBitmap *at(int index, CGProviderPoint &hotspot) __asm__("FUN_0926d990");
+    CGProviderBitmap *find(int kind, unsigned short number) __asm__("FUN_0926de0c");
+};
+
 class CGProviderMap {
 public:
+    CGProviderBitmaps &bitmaps() { return *(CGProviderBitmaps *)(m_0 + 752); }
     const CGProviderCamera &camera() const { return *(const CGProviderCamera *)(m_0 + 39352); }
     CGProviderView &view() { return *(CGProviderView *)(m_0 + 39856); }
     void setCamera(const CGProviderCamera &camera, int animate) __asm__("FUN_08d34bbc");

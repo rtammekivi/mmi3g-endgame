@@ -9,6 +9,10 @@ struct CSensorGyroTelegram {
     unsigned short time() const { return m_time; }
 
     unsigned short m_time;
+    short m_2;
+    int m_angle;
+    unsigned short m_period;
+    short m_10;
 };
 
 struct CSensorSampleTelegram {
@@ -276,7 +280,7 @@ private:
     int m_1724;
     unsigned short m_reportedAngle;
     int m_1732;
-    int m_1736[3];
+    CSensorGyroTelegram m_lastTelegram;
     int m_1748;
     short m_1752;
     short m_1754;

@@ -110,6 +110,61 @@ int CISPosDemoRoute::getNextLink()
     return link;
 }
 
+int CISPosDemoRoute::read(int isConnected)
+{
+    CRouteHandle route;
+    route.openCurrent();
+    if (route.check() || m_isLeaving)
+        return 0;
+    int link = route.getLink();
+    if (!link)
+        return 0;
+    m_offset = route.getOffset();
+    for (UInt32 i = 0; i < MaximumAmount; i++) {
+        m_links[i] = link;
+        link = route.getNextLink();
+        if (isConnected) {
+            if (m_isLeaving)
+                link = 0;
+            CISPosTwid twid(m_links[i] & 0xffff7ffe, ~m_links[i] & 1 ? 1 : 0);
+            CISPosJunctionPointer junction(twid);
+            if (junction.isValid()) {
+                IPathJunction *paths = junction.get();
+                for (short j = 0; j < paths->getAmount(); j++) {
+                    IPath *path = paths->getPath(j);
+                    if (path->getTwid().getVid() == twid.getVid())
+                        continue;
+                    if (path->getTwid().getVid() == (link & 0xffff7ffe))
+                        continue;
+                    if (path->getAttributes()->getClass() > 4)
+                        continue;
+                    if (!path->getAttributes()->get12())
+                        continue;
+                    if (path->getAttributes()->isClosed(1))
+                        continue;
+                    if (path->getAttributes()->get20())
+                        continue;
+                    if (path->getAttributes()->get52())
+                        continue;
+                    if (!m_isLeaving) {
+                        if (i > 7)
+                            continue;
+                    }
+                    if (!path->getTwid().isReverse())
+                        link = path->getTwid().getVid() | 1;
+                    else
+                        link = path->getTwid().getVid();
+                    m_isLeaving = 1;
+                    break;
+                }
+            }
+        }
+    }
+    m_index = 0;
+    m_last = route.getLastLink();
+    return 0;
+}
+
 inline short isSystemState(int flag)
 {
     return (onceControl(&systemState, 0) & flag) != 0;
@@ -177,6 +232,45 @@ int CISPosDemo::getTarget(CISPosGeo *target)
             *target = destination.m_position;
     }
     return !isNoPosition(target);
+}
+
+static inline int isForward(int isReverse)
+{
+    if (isReverse)
+        return 0;
+    return 1;
+}
+
+void CISPosDemo::match(const CISPosGeo *position, int direction)
+{
+    m_summary.m_state = SPosSummary::State_OffRoad;
+    m_summary.m_link = 0;
+    m_result.m_kind = 8;
+    m_result.m_amount = 0;
+    m_result.m_roadAmount = 0;
+    if (xacCheckMark() == m_mark)
+        return;
+    CISPosPathSearch search;
+    int isReverse;
+    float offset;
+    float weight;
+    IPath *path = search.find(*position, direction, 100, 90, &weight, &offset, &isReverse);
+    int isFound = (weight >= 0.0f) & (path != 0);
+    if (isFound) {
+        m_summary.m_state = SPosSummary::State_OnRoad;
+        m_summary.m_link = !isReverse ? path->getTwid().getVid() | 1 : path->getTwid().getVid();
+        m_result.m_kind = 6;
+        m_result.m_amount = 1;
+        m_result.m_roadAmount = 1;
+        m_result.m_candidates[0].m_vid = path->getTwid().getVid();
+        m_result.m_candidates[0].m_isForward = isForward(isReverse);
+        m_result.m_candidates[0].m_kind = 1;
+        m_result.m_candidates[0].m_heading = direction;
+        m_result.m_candidates[0].m_offset = static_cast<int>(offset + 0.5f);
+    }
+    if (path)
+        delete path;
+    m_mark = xacCheckMark();
 }
 
 void CISPosDemo::setPosition(const CISPosGeo *position, int direction)

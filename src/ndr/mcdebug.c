@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 extern const char *mcRootName __asm__("d_08099bf0");
 extern unsigned mcRootLength __asm__("d_0809a40c");
 extern int mcDefaultLevel __asm__("d_0809a428");
@@ -58,6 +58,7 @@ int mcConsole(void)
 }
 
 #include <unistd.h>
+#include <errno.h>
 #include <pthread.h>
 #include <sys/slog.h>
 
@@ -84,8 +85,8 @@ int mcHash(int unused, const char *s, int n) __asm__("FUN_0806d390");
 int mcSetDefault(unsigned level) __asm__("FUN_0806d904");
 void mcCloseChannel(char ch) __asm__("FUN_0806dd18");
 void mcUnlock(void) __asm__("FUN_0806e200");
-int mcShowNames(void) __asm__("FUN_0806e508");
-int mcFlush(void) __asm__("FUN_0806e558");
+char *mcShowNames(void) __asm__("FUN_0806e508");
+char *mcFlush(void) __asm__("FUN_0806e558");
 void mcShowSizes(void) __asm__("FUN_0806eb30");
 void mcSetState(char module, int v) __asm__("FUN_0806eed0");
 int mcThread(int tid) __asm__("FUN_0806eeec");
@@ -130,7 +131,7 @@ void mcUnlock(void)
     mcUnlockOut(0);
 }
 
-int mcShowNames(void)
+char *mcShowNames(void)
 {
     multicoreLog(48, 2, "multiFilename %s, processName %s", mcRootName ? mcRootName : "NULL",
                  mcProcName ? mcProcName : "NULL");
@@ -138,7 +139,7 @@ int mcShowNames(void)
     return 0;
 }
 
-int mcFlush(void)
+char *mcFlush(void)
 {
     multicoreLog(48, 2, "Flush output buffer");
     mcUnlock();
@@ -223,12 +224,12 @@ pthread_mutex_t *mcMutex(unsigned which)
 #include <errno.h>
 
 extern int mcCommandsAdded __asm__("d_0809a430");
-void mcAddCommand(const char *name, int (*fn)(), const char *help) __asm__("FUN_0806d4a4");
-int mcCmdSetLevel() __asm__("FUN_0806e22c");
-int mcCmdShowLevels() __asm__("FUN_0806e34c");
-int mcCmdStats() __asm__("FUN_0806e46c");
-int mcCmdInputFiles() __asm__("FUN_0806e3ec");
-int mcCmdInput(const char *cmd) __asm__("FUN_0806e584");
+void mcAddCommand(const char *name, char *(*fn)(), const char *help) __asm__("FUN_0806d4a4");
+char *mcCmdSetLevel() __asm__("FUN_0806e22c");
+char *mcCmdShowLevels() __asm__("FUN_0806e34c");
+char *mcCmdStats() __asm__("FUN_0806e46c");
+char *mcCmdInputFiles() __asm__("FUN_0806e3ec");
+char *mcCmdInput(const char *cmd) __asm__("FUN_0806e584");
 void mcAddCommands(void) __asm__("FUN_0806dd60");
 
 void mcAddCommands(void)
@@ -269,7 +270,7 @@ extern unsigned long mcWriteIgnored __asm__("d_08099bf8");
 extern unsigned long mcBadVectors __asm__("d_08099bf4");
 void mcShowBuffers(void) __asm__("FUN_0806ea04");
 
-int mcCmdStats()
+char *mcCmdStats()
 {
     multicoreLog(48, 2, "blockBuffer_OpenCount %lu", mcOpenCount);
     multicoreLog(48, 2, "blockBuffer_WriteCount %lu", mcWriteCount);
@@ -281,7 +282,7 @@ int mcCmdStats()
     return 0;
 }
 
-int mcCmdInputFiles()
+char *mcCmdInputFiles()
 {
     int n = 0;
     int i;
@@ -300,7 +301,30 @@ int mcCmdInputFiles()
 
 int consoleReadLine(char ch, char *buf, int n) __asm__("FUN_0806dc5c");
 
-int mcCmdInput(const char *cmd)
+int consoleReadLine(char ch, char *buf, int n)
+{
+    int t = mcThread(0);
+    int r;
+    int *p;
+    if (n <= 0 || buf == 0)
+        return -1;
+    p = &mcChannelFd[ch];
+    if (*p == -1) {
+        int fd = mcOpenChannel(ch);
+        if (fd == -1)
+            return -1;
+        *p = fd;
+        mcChannelPos[ch] = t;
+    }
+    if (mcChannelPos[ch] != t)
+        return -1;
+    r = read(mcChannelFd[ch], buf, n);
+    if (r == -1 && errno == EAGAIN)
+        r = 0;
+    return r;
+}
+
+char *mcCmdInput(const char *cmd)
 {
     char buf[1024];
     char c;
@@ -322,7 +346,7 @@ int mcCmdInput(const char *cmd)
 
 struct McCommand {
     char name[16];
-    int (*fn)();
+    char *(*fn)();
     const char *help;
 };
 extern short mcCommandCount __asm__("d_080997dc");
@@ -355,12 +379,45 @@ int mcFindCommand(const char *name, struct McCommand **out)
     return 0;
 }
 
+void mcAddCommand(const char *name, char *(*fn)(), const char *help)
+{
+    struct McCommand *e;
+    if (name == 0)
+        return;
+    if (strlen(name) >= 16) {
+        multicoreLog(102, 1, "acline_set_function('%s') failed, prefix too long", name);
+        return;
+    }
+    if (mcFindCommand(name, &e) != 2) {
+        mcLockOut(2);
+        if (mcCommandCount >= 100)
+            e = 0;
+        else {
+            e = &mcCommands[mcCommandCount];
+            strcpy(e->name, name);
+            e->fn = 0;
+            mcCommandCount++;
+        }
+        mcUnlockOut(2);
+    }
+    if (e == 0) {
+        multicoreLog(102, 1, "acline_set_function('%s') failed, no free entries", name);
+        return;
+    }
+    if (fn != 0 && e->fn != 0 && e->fn != fn)
+        multicoreLog(102, 1, "acline_set_function('%s'): change function from %08lX to %08lX", name, e->fn, fn);
+    mcLockOut(2);
+    e->fn = fn;
+    e->help = help;
+    mcUnlockOut(2);
+}
+
 extern int mcHelpAdded __asm__("d_080997e4");
 extern const char *(*mcCurrentCommand)() __asm__("d_080997e0");
 const char *mcExecCommand(const char *line, char key) __asm__("FUN_0806d5bc");
-int mcCmdHelp(const char *cmd) __asm__("FUN_0806d69c");
+char *mcCmdHelp(const char *cmd) __asm__("FUN_0806d69c");
 
-int mcCmdHelp(const char *cmd)
+char *mcCmdHelp(const char *cmd)
 {
     struct McCommand *e;
     int i;
@@ -395,7 +452,7 @@ const char *mcExecCommand(const char *line, char key)
         mcHelpAdded = 1;
     }
     if (line != 0) {
-        int (*fn)() = 0;
+        char *(*fn)() = 0;
         mcLockOut(2);
         if (mcFindCommand(line, &e) == 0)
             multicoreLog(102, 2, "unknown acline cmd '%s'", line);
@@ -505,6 +562,98 @@ extern unsigned long mcNoFree __asm__("d_0809a44c");
 extern int mcNoFreeWarned __asm__("d_0809a450");
 char *mcGetBuffer(void) __asm__("FUN_0806e610");
 
+char *mcGetBuffer(void)
+{
+    int i;
+    int busy = 0;
+    mcLockOut(1);
+    for (i = 0; i < 100; i++) {
+        switch (mcBuffers[i].state) {
+        case 0:
+            mcBuffers[i].state = 1;
+            mcUnlockOut(1);
+            mcBuffers[i].marker = 0x12345678;
+            mcNoFreeWarned = 0;
+            return &mcBuffers[i].data[2];
+        case 2:
+            busy = 1;
+            break;
+        case 1:
+        case 3:
+            break;
+        default:
+            mcBuffers[i].state = 3;
+            slogf(10000, 4, "%s mi_getMulticoreBuffer invalid buffer[ %d ].state %d", mcName(), i,
+                  mcBuffers[i].state);
+            break;
+        }
+    }
+    mcNoFree++;
+    if (busy) {
+        mcUnlock();
+        mcNoFreeFlushes++;
+    }
+    for (i = 0; i < 100; i++)
+        if (mcBuffers[i].state == 3)
+            mcBuffers[i].state = 0;
+    for (i = 0; i < 100; i++) {
+        if (mcBuffers[i].state == 0) {
+            mcBuffers[i].state = 1;
+            mcUnlockOut(1);
+            mcBuffers[i].marker = 0x12345678;
+            mcNoFreeWarned = 0;
+            return &mcBuffers[i].data[2];
+        }
+    }
+    mcUnlockOut(1);
+    if (mcNoFreeWarned == 0) {
+        mcNoFreeWarned = 1;
+        slogf(10000, 4, "%s mi_getMulticoreBuffer : no free buffers", mcName());
+    }
+    mcNoBuffer++;
+    return 0;
+}
+
+char *mcCmdShowLevels()
+{
+    int n = 0;
+    int i;
+    for (i = 0; i < 256; i++) {
+        if (mcLevels[i] != -1) {
+            char c = isprint(i) ? (char)i : '?';
+            n++;
+            multicoreLog(48, 2, "Console %c (%d) : set to %d", c, i, mcLevels[i]);
+        }
+    }
+    if (n == 0)
+        multicoreLog(48, 2, "All Consoles at default %d", mcDefaultLevel);
+    return 0;
+}
+
+void mcShowBuffers(void)
+{
+    int n = 0;
+    int i;
+    int j;
+    multicoreLog(48, 2, "cppStats\n\n");
+    multicoreLog(48, 2, "noFreeBuffers %lu", mcNoFree);
+    multicoreLog(48, 2, "noFreeBuffersFlushes %lu", mcNoFreeFlushes);
+    multicoreLog(48, 2, "noBufferAvailable %lu", mcNoBuffer);
+    multicoreLog(48, 2, "printfStats\n\n");
+    for (i = 0; i < 256; i++) {
+        if (mcSentCount[i] != 0 || mcSentBytes[i] != 0) {
+            char c = isprint(i) ? (char)i : '?';
+            n++;
+            multicoreLog(48, 2, "Console %c (%3d) : %6lu sent %6lu bytes", c, i, mcSentCount[i], mcSentBytes[i]);
+        }
+    }
+    if (n == 0)
+        multicoreLog(48, 2, "No Consoles active");
+    for (j = 0; j <= 225; j++)
+        if (mcLenHist[j] != 0)
+            multicoreLog(48, 2, "outputBufferLengthHistogram[%d] = %lu", j, mcLenHist[j]);
+}
+
 
 #include <sys/neutrino.h>
 #include <sys/syspage.h>
@@ -530,4 +679,366 @@ unsigned mcNow(void)
     if (ClockTime_r(CLOCK_MONOTONIC, 0, (unsigned long long *)&t) != 0)
         return 0;
     return t / 1000000;
+}
+
+extern char mcProcBuf[10] __asm__("d_0809d204");
+
+const char *mcName(void)
+{
+    int n;
+    if (mcProcName == 0) {
+        n = snprintf(mcProcBuf, 10, "%d", getpid());
+        if (n < 0) {
+            const char tmp[7] = "??????";
+            mcConsoleLevel = 6;
+            mcProcName = tmp;
+        } else {
+            mcProcName = mcProcBuf;
+            if (n > 9)
+                n = 9;
+            mcConsoleLevel = n;
+        }
+    }
+    return mcProcName;
+}
+
+#include <fcntl.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <sys/trace.h>
+#include <sys/uio.h>
+
+extern int mcVecCount __asm__("d_0809a410");
+extern unsigned mcLastFlush __asm__("d_0809a414");
+extern int mcVecBytes __asm__("d_0809a41c");
+extern struct iovec mcVec[] __asm__("d_0809cbb4");
+extern int mcOutFd __asm__("d_0809a420");
+extern int mcWriteOpenWarned __asm__("d_0809a434");
+extern int mcWriteWarned __asm__("d_0809a438");
+unsigned mcNow(void) __asm__("FUN_0806f120");
+void mcPutV(char module, const char *fmt, va_list ap) __asm__("FUN_0806eb98");
+
+static __inline__ int openOut(void)
+{
+    char path[64];
+    const char *name = "/hbsystem/multicore/navi/multi";
+    if (mcRootName != 0) {
+        if (mcRootLength == 0 || mcRootLength + 12 > 64) {
+            slogf(10000, 4, "%s writeQueuedOutput Opened filename root too big %s len =  %d", mcName(), mcRootName,
+                  mcRootLength);
+            return 0;
+        }
+        memcpy(path, mcRootName, mcRootLength);
+        memcpy(path + mcRootLength, "/navi/multi", 12);
+        name = path;
+    }
+    mcOutFd = open(name, O_WRONLY | O_NONBLOCK, 0200);
+    mcOpenCount++;
+    if (mcOutFd == -1) {
+        int e = errno;
+        mcOpenErrors++;
+        if (mcWriteOpenWarned == 0) {
+            slogf(10000, 4, "%s MultiConsole write open %s error %d", mcName(), name, e);
+            mcWriteOpenWarned = 1;
+        }
+        return 0;
+    }
+    slogf(10000, 4, "%s writeQueuedOutput Opened %s fd %d", mcName(), name, mcOutFd);
+    mcWriteOpenWarned = 0;
+    return 1;
+}
+
+void mcFlushAll(void)
+{
+    int tries = 0;
+    int r;
+    mcLastFlush = mcNow();
+    if (mcVecCount == 0)
+        return;
+    if (mcOutFd == -1 && !openOut()) {
+        mcReleaseBuffers();
+        mcVecCount = 0;
+        mcVecBytes = 0;
+        mcWriteIgnored++;
+        return;
+    }
+    do {
+        r = writev(mcOutFd, mcVec, mcVecCount);
+        if (r != mcVecBytes) {
+            int e = errno;
+            if (mcWriteWarned == 0) {
+                slogf(10000, 4, "%s writeQueuedOutput : writev error %d : wrote %d of %d", mcName(), e, r, mcVecBytes);
+                mcWriteWarned = 1;
+            }
+            mcWriteErrors++;
+            tries++;
+        }
+    } while (tries < 10 && mcOutFd != -1 && r != mcVecBytes);
+    mcReleaseBuffers();
+    mcVecCount = 0;
+    mcVecBytes = 0;
+    mcWriteCount++;
+}
+
+static __inline__ void traceText(const char *s, unsigned n)
+{
+    char tmp[64];
+    if (n > 63)
+        n = 63;
+    memcpy(tmp, s, n);
+    tmp[n] = 0;
+    TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 2100, tmp);
+}
+
+void mcPutV(char module, const char *fmt, va_list ap)
+{
+    int len = 0;
+    char *buf = mcGetBuffer();
+    int flags = mcModuleState[module];
+    int room = 224;
+    char *p = buf;
+    char *msg;
+    int n;
+    int k;
+    if (buf == 0)
+        return;
+    if (flags & 1) {
+        unsigned t = mcNow();
+        n = snprintf(p, room, "%5.5lu.%03d ", t / 1000, t % 1000);
+        len = n;
+        if (len == -1)
+            len = 0;
+        else if (len >= room)
+            len = 0;
+        p += len;
+        room -= len;
+    }
+    if (flags & 2) {
+        const char *name = mcName();
+        int nl = mcConsole();
+        if (name != 0 && nl > 0 && nl < room) {
+            memcpy(p, name, nl);
+            p += nl;
+            *p = ' ';
+            room -= nl;
+            p++;
+            room--;
+            len += nl + 1;
+        }
+    }
+    if (flags & 4) {
+        unsigned t = mcThread(0);
+        if (t <= 9 && mcThreadNames[t] != 0)
+            n = snprintf(p, room, "[%6s] ", mcThreadNames[t]);
+        else
+            n = snprintf(p, room, "[%.3d] ", t);
+        k = n;
+        if (k == -1)
+            k = 0;
+        else if (k >= room)
+            k = 0;
+        p += k;
+        room -= k;
+        len += k;
+    }
+    msg = p;
+    n = vsnprintf(p, room, fmt, ap);
+    if (n == -1)
+        n = 0;
+    else if (n >= room) {
+        n = snprintf(p, room, "DATA LOST %10s\n", fmt);
+        if (n == -1)
+            n = 0;
+        else if (n >= room)
+            n = room - 1;
+    }
+    p += n;
+    room -= n;
+    len += n;
+    if (room > 0 && p[-1] != '\n') {
+        *p = '\n';
+        len++;
+    }
+    traceText(msg, len);
+    mcLogBuffer(module, len, buf);
+}
+
+extern unsigned mcLastWrite __asm__("d_0809a43c");
+extern int mcVecWarned __asm__("d_0809a440");
+extern unsigned mcFlushPeriod __asm__("d_0809a418");
+unsigned mcNow(void) __asm__("FUN_0806f120");
+
+static __inline__ int checkVec(char *d, int n)
+{
+    int l;
+    if (d == 0 || n < 3)
+        return 0;
+    l = d[1] + 2;
+    if (n != l)
+        return 0;
+    return 1;
+}
+
+static __inline__ void addVec(char *d, int n)
+{
+    if (mcVecCount > 201) {
+        if (mcVecWarned == 0) {
+            slogf(10000, 4, "%s addWriteVector Vector overflow : RESIZE", mcName());
+            mcVecWarned = 1;
+        }
+    } else {
+        if (d == 0 || n < 3 || !checkVec(d, n))
+            mcBadVectors++;
+        else {
+            mcVec[mcVecCount].iov_base = d;
+            mcVec[mcVecCount].iov_len = n;
+            mcVecBytes += n;
+            mcVecCount++;
+        }
+    }
+}
+
+void mcAddWriteVector(struct McBuffer *b, unsigned n)
+{
+    char tmp[64];
+    unsigned now;
+    if (b != 0 && (int)n > 0) {
+        now = mcNow();
+        unsigned len = n > 63 ? 63 : n;
+        memcpy(tmp, b->data + 2, len);
+        tmp[len] = 0;
+        TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 2100, tmp);
+        mcLockOut(0);
+        mcLastWrite = now;
+        b->state = 2;
+        addVec(b->data, n);
+        if (mcFlushPeriod + mcLastFlush < now || mcVecCount > 200)
+            mcFlushAll();
+        mcUnlockOut(0);
+    }
+}
+
+extern int mcInputWarned[] __asm__("d_0809c7b4");
+extern int mcReadOpenWarned __asm__("d_0809a42c");
+
+int mcOpenChannel(char ch)
+{
+    char buf[120];
+    int len = 19;
+    int fd;
+    int c = ch;
+    const char *names[9] = { "/temic/1", "/navi/S", "/trace/0", "/st10/0", "/frame/0", "/temic/0", "/dsp/0",
+                             "/custom/0", "/custom/1" };
+    if (mcRootName != 0) {
+        if (mcRootLength == 0 || mcRootLength > 120) {
+            if (mcInputWarned[ch] == 0) {
+                slogf(10000, 4, "%s openInputFile Opened filename root too big %s len =  %d", mcName(), mcRootName,
+                      mcRootLength);
+                mcInputWarned[ch] = 1;
+            }
+            return -1;
+        }
+        memcpy(buf, mcRootName, mcRootLength);
+        len = mcRootLength;
+    } else
+        memcpy(buf, "/hbsystem/multicore", len);
+    if (ch < 'R') {
+        if (len + 8 > 120) {
+            if (mcInputWarned[c] == 0) {
+                slogf(10000, 4, "%s openInputFile Opened filename too long, len = %d", mcName(), len + 8);
+                mcInputWarned[c] = 1;
+            }
+            return -1;
+        }
+        memcpy(buf + len, "/navi/", 7);
+        len += 6;
+        if (!isprint(ch))
+            return -1;
+        buf[len] = ch;
+        buf[len + 1] = 0;
+    } else {
+        const char *n;
+        int size;
+        int l;
+        if (ch > 'Z')
+            return -1;
+        n = names[c - 'R'];
+        size = strlen(n) + 1;
+        l = len + size;
+        if (l > 120) {
+            if (mcInputWarned[c] == 0) {
+                slogf(10000, 4, "%s openInputFile Opened filename root too long len = %d", mcName(), l);
+                mcInputWarned[c] = 1;
+            }
+            return -1;
+        }
+        memcpy(buf + len, n, size);
+    }
+    fd = open(buf, O_RDWR | O_NONBLOCK | O_EXCL, 0);
+    if (fd == -1) {
+        int e = errno;
+        if (mcReadOpenWarned == 0) {
+            slogf(10000, 4, "%s MultiConsole read open %s error %d", mcName(), buf, e);
+            mcReadOpenWarned = 1;
+        }
+    } else
+        slogf(10000, 4, "%s Opened %s for input fd %d", mcName(), buf, fd);
+    return fd;
+}
+
+static __inline__ int setLevel(char module, int level)
+{
+    if (level < -1 || level > 3)
+        return 0;
+    mcLevels[module] = level;
+    return 1;
+}
+
+static __inline__ int getLevel(char module)
+{
+    int l = mcLevels[module];
+    if (l == -1)
+        return mcDefaultLevel;
+    return l;
+}
+
+char *mcCmdSetLevel(const char *cmd)
+{
+    int ok = 0;
+    char c;
+    if (cmd == 0)
+        return 0;
+    cmd += 9;
+    while (*cmd == ' ')
+        cmd++;
+    c = *cmd;
+    if (!isprint(c))
+        return 0;
+    cmd++;
+    while (*cmd == ' ')
+        cmd++;
+    if (*cmd++ != ',')
+        return 0;
+    while (*cmd == ' ')
+        cmd++;
+    switch (*cmd++) {
+    case '-':
+        if (*cmd == '1')
+            ok = setLevel(c, -1);
+        break;
+    case '0':
+        ok = setLevel(c, 0);
+        break;
+    case '1':
+        ok = setLevel(c, 1);
+        break;
+    case '2':
+        ok = setLevel(c, 2);
+        break;
+    case '3':
+        ok = setLevel(c, 3);
+        break;
+    }
+    multicoreLog(48, 0, "setDbgLvl: %c %s actual dbglvl %d", c, ok == 0 ? "failed" : "ok", getLevel(c));
+    return 0;
 }

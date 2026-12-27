@@ -11,6 +11,22 @@ extern const char axisParallelRectText[] __asm__("s_098344a0");
 extern const char originFormat[] __asm__("s_098344c0");
 extern const char endFormat[] __asm__("s_098344d8");
 
+CGMapAxisParallelRect &CGMapAxisParallelRect::normalize()
+{
+    int shiftX = 0;
+    int shiftY = 0;
+    if (m_size.x() < 0) {
+        m_size.setX(-m_size.x());
+        shiftX = m_size.x();
+    }
+    if (m_size.y() < 0) {
+        m_size.setY(-m_size.y());
+        shiftY = m_size.y();
+    }
+    m_origin -= CGMapRectPoint(shiftX, shiftY);
+    return *this;
+}
+
 CGMapAxisParallelRect CGMapAxisParallelRect::square(int size, const CGMapRectPoint &center) const
 {
     CGMapRectPoint extent(size, size);
@@ -96,4 +112,28 @@ void CGMapRotatedRect::appendTo(CHBString &text) const
     CHBString corners;
     corners.format(cornersFormat, (double)m_corners[0].x(), (double)m_corners[0].y(), (double)m_corners[1].x(), (double)m_corners[1].y(), (double)m_corners[2].x(), (double)m_corners[2].y(), (double)m_corners[3].x(), (double)m_corners[3].y());
     text += corners;
+}
+
+float mapSqrtf(float value) __asm__("FUN_09370a5c");
+
+void CGMapRotatedRect::updateBounds()
+{
+    m_outer.setOrigin(m_corners[0].x(), m_corners[3].y());
+    m_outer.setSize(CGMapRectPoint(m_corners[2].x() - m_corners[0].x(), m_corners[1].y() - m_corners[3].y()));
+    m_outer.normalize();
+
+    CGMapRectPoint center;
+    CGMapRectPoint diagonal;
+    int sumX = m_corners[1].x() + m_corners[3].x();
+    int sumY = m_corners[1].y() + m_corners[3].y();
+    center.setX(sumX / 2);
+    center.setY(sumY / 2);
+    diagonal.setX(m_corners[1].x() - m_corners[3].x());
+    diagonal.setY(m_corners[1].y() - m_corners[3].y());
+    float halfX = diagonal.x() / 2;
+    float halfY = diagonal.y() / 2;
+    int radius = (int)mapSqrtf(halfX * halfX + halfY * halfY);
+    m_inner.setOrigin(center.x() - radius, center.y() - radius);
+    m_inner.setSize(CGMapRectPoint(2 * radius, 2 * radius));
+    m_inner.normalize();
 }

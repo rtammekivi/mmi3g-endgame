@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
 /* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN19CGdbRefTablePointerC1ER22CHeapObjectBasePointer=0x08cb7068 _ZN19CGdbRefTablePointerC1ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cb7074 _ZN21CGdbRefTableDirectoryC1EP22CHeapObjectBasePointeriiPKcP4CGdb=0x08cb5324 _ZN21CGdbRefTableDirectoryD1Ev=0x08cb53f8 _ZN21CGdbRefTableDirectoryD0Ev=0x08cb5448 _ZTV21CGdbRefTableDirectory=0x09820618 _ZN12CGdbRefTableC1EP22CHeapObjectBasePointerccit=0x08cb5a44 _ZTV12CGdbRefTable=0x0982098c */
 #include "CGdbRefTableDirectory.h"
+#include "CBlockIterator.h"
 #include "CGdb.h"
 #include "CGnTrace.h"
 
@@ -99,4 +100,34 @@ void CGdbRefTableDirectory::getDescription(char *description)
     }
     if (description)
         sprintf(description, s_refTableDirectoryEntriesFromLoaded, m_numberOfRefTables, m_firstTable, loaded);
+}
+
+extern const CGnTraceContext traceOnLoaded __asm__("d_09820968");
+extern const char s_jobOk[] __asm__("s_098206f4");
+extern const char s_jobStatusNotOk[] __asm__("s_09820700");
+extern const char s_nothingLoaded[] __asm__("s_09820714");
+extern const char s_mInitFrom[] __asm__("s_09820724");
+
+void CGdbRefTableDirectory::onLoaded(CHeapJobBase *job)
+{
+    CGnTraceScope trace(&traceOnLoaded);
+    if (!job->m_error)
+        GN_ASSERT(&traceOnLoaded, GnError, 81, s_jobOk, (s_jobStatusNotOk));
+    if (!m_initFrom)
+        GN_ASSERT(&traceOnLoaded, GnError, 88, s_mInitFrom, (s_nothingLoaded));
+    if (m_initFrom) {
+        CBlockIterator iterator(m_initFrom, 0);
+        for (int index = 0; index < m_numberOfRefTables; index++) {
+            if (job->m_error) {
+                unsigned tables = (unsigned)m_tables;
+                CGdbRefTableEntry *entry = (CGdbRefTableEntry *)(index * sizeof(CGdbRefTableEntry) + tables);
+                iterator >> entry->m_offset;
+                iterator >> m_tables[index].m_size;
+            } else {
+                m_tables[index].m_offset = 0;
+                m_tables[index].m_size = 0;
+            }
+        }
+        m_initFrom = 0;
+    }
 }

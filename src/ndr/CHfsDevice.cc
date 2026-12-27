@@ -90,6 +90,16 @@ public:
     CDirNode mRoot;
 };
 
+extern CHfsTree hfsTree __asm__("d_080a3d10");
+
+int hfsDump() __asm__("FUN_0808451c");
+
+int hfsDump()
+{
+    hfsTree.dump();
+    return 0;
+}
+
 CHfsTree::CHfsTree()
     : mRoot(1)
 {
@@ -231,7 +241,6 @@ int CHfsDevice::nameLen()
     return mNameLen;
 }
 
-extern CHfsTree hfsTree __asm__("d_080a3d10");
 void hfsTreeInit(CHfsTree *t) __asm__("FUN_08084964");
 void hfsTreeExit(CHfsTree *t) __asm__("FUN_08084984");
 

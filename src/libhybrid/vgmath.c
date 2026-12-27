@@ -1,9 +1,9 @@
 #include "vgi.h"
 
-extern const unsigned short vgiToGammaSlope[256] __asm__("d_00048e78") __attribute__((visibility("hidden")));
-extern const unsigned short vgiToGammaBase[256] __asm__("d_00049078") __attribute__((visibility("hidden")));
-extern const unsigned short vgiToLinearSlope[256] __asm__("d_00049278") __attribute__((visibility("hidden")));
-extern const unsigned short vgiToLinearBase[256] __asm__("d_00049478") __attribute__((visibility("hidden")));
+extern const unsigned short vgiToGammaSlope[256] __attribute__((visibility("hidden")));
+extern const unsigned short vgiToGammaBase[256] __attribute__((visibility("hidden")));
+extern const unsigned short vgiToLinearSlope[256] __attribute__((visibility("hidden")));
+extern const unsigned short vgiToLinearBase[256] __attribute__((visibility("hidden")));
 
 unsigned short vgiLinearToGamma(unsigned short x)
 {

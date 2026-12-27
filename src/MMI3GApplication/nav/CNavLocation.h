@@ -10,6 +10,9 @@ class CNavGeoPos {
 public:
     CNavGeoPos();
     CNavGeoPos(const int &longitude, const int &latitude);
+#ifdef CNAVGEOPOS_COPY
+    CNavGeoPos(const CNavGeoPos &other);
+#endif
     ~CNavGeoPos();
     bool operator==(const CNavGeoPos &other) const __asm__("FUN_08340448");
     CNavGeoPos &assign(const CNavGeoPos &other) __asm__("FUN_08340678");

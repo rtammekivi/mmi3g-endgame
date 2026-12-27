@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 /* asmtree-syms: _ZTV11CTimeAccess=0x0808ae70 _ZN11CTimeAccessC1EiPKcS1_ii=0x08043894 _ZN11CTimeAccessD1Ev=0x08043614 _ZN11CTimeAccessD0Ev=0x08043678 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c */
 /* asmtree-syms: _ZN10CTimerListC1ERKiS1_i=0x08043a08 _ZN6CMutexC1Ei=0x08081f74 _ZN6CMutexD1Ev=0x08081ffc */
 #include <stdlib.h>
@@ -62,6 +63,7 @@ extern CClassInfo iosObjectClass __asm__("d_0809abf8");
 extern CIOSErrorObject errorObject __asm__("d_0809ac10");
 extern int invalidTimer __asm__("d_080994ac");
 extern CTimerList timerList __asm__("d_0809abb0");
+extern int nextTimerId __asm__("d_0809aba8");
 unsigned getTime(unsigned div) __asm__("FUN_0804370c");
 void sleepMs(unsigned ms) __asm__("FUN_080822f8");
 
@@ -159,6 +161,28 @@ void CTimerList::insertAt(int i, int ms, int *handle, CIOSObject *owner)
         mData[i + 1].delta -= mData[i].delta;
 }
 
+int CTimerList::add(int *handle, int ms, CIOSObject *owner)
+{
+    mMutex.lock(mTimeout);
+    int left = ms;
+    int id = nextTimerId;
+    nextTimerId = id + 1;
+    *handle = id;
+    mCount++;
+    if (mCount > mCapacity)
+        grow(mGrowBy);
+    int i;
+    for (i = 0; i < mCount; i++) {
+        if (mData[i].delta >= left || *mData[i].handle == -1) {
+            insertAt(i, left, handle, owner);
+            break;
+        }
+        left -= mData[i].delta;
+    }
+    mMutex.unlock();
+    return *mData[i].handle;
+}
+
 int CTimeAccess::start(int *handle, int ms, CIOSObject *owner)
 {
     return timerList.add(handle, ms, owner);
@@ -197,6 +221,22 @@ int CTimerList::remove(int handle)
 void CTimeAccess::stop(int *handle)
 {
     timerList.remove(*handle);
+}
+
+bool CTimerList::release(int *handle)
+{
+    int i = 0;
+    bool ret = false;
+    int unique = 1;
+    for (i = 0; i < mCount; i++) {
+        if (*handle == *mData[i].handle)
+            unique = 0;
+    }
+    if (unique) {
+        *handle = -1;
+        ret = true;
+    }
+    return ret;
 }
 
 int CTimerList::tick(int ms)

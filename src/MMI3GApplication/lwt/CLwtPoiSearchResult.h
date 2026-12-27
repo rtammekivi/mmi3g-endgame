@@ -99,7 +99,7 @@ public:
     void keepSelectedOnly(int isSorting) __asm__("FUN_08f2c11c");
     short findLast(const char *name, short position, int isSorted) __asm__("FUN_08f2c318");
     void setIterator(CISLitDatabaseIterator *iterator) __asm__("FUN_08f1c5d0");
-    unsigned short getAmount() const __asm__("FUN_08f16fd8");
+    unsigned int getAmount() const __asm__("FUN_08f16fd8");
     CLwtPoiResultEntry *getEntries() const __asm__("FUN_08f16fb8");
     CLwtPoiResultEntry **getSortedEntries() const __asm__("FUN_08f16fc8");
     int isFull() const __asm__("FUN_08f1c5e0");

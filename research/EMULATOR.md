@@ -6,7 +6,7 @@ boots the High or the BNav; without a name it asks in a terminal and fails in a 
 (`out/build-hnav/fw/card`, `FW=` another firmware directory; the stock `fw/` or `fw-bnav/` when no card is built) with the
 console on SCIF1 at stdio; Ctrl-A x quits. Without an `ifs` argument (or with `''`) the board boots what the flash
 holds, as the IPL does: each reset loads ifs-root from 0x780000, or ifs-emg from 0x1c0000 when ifs-root has no
-valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
+valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu-hnav/flash-card.bin` (`out/emu-hnav/flash.bin` for stock),
 which `emu/mkflash.py` builds from the firmware's partitions on first run and again when the card's efs-system is
 newer, so `make fw hnav` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
 writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
@@ -27,24 +27,35 @@ real hardware and is the reference for what each step should print.
 
 ## Testing the card locally
 
-`make fw hnav` builds the card into `out/build-hnav/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
-run `out/emu/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
+`make fw hnav` builds the card into `out/build-hnav/fw/card`; `emu/run.sh` builds `out/emu-hnav/flash-card.bin` (and on the first
+run `out/emu-hnav/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
 QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 
-    mkdir -p out/emu/wav
+    mkdir -p out/emu-hnav/wav
     PHONE=18d1:4ee7 emu/run.sh hnav '' -monitor unix:/tmp/mon.sock,server,nowait \
       -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off \
       -chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off \
       -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
-      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav [-global mmi3g-fpga.audio-in=MIC.raw]
-    python3 emu/btphone.py -s /tmp/bt.sock -c /tmp/btctl.sock --keys out/emu/btkeys.txt \
-      --pcm /tmp/btpcm.sock --wav-dir out/emu/wav [--voice downlink.wav]
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu-hnav/wav [-global mmi3g-fpga.audio-in=MIC.raw]
+    python3 emu/btphone.py -s /tmp/bt.sock -c /tmp/btctl.sock --keys out/emu-hnav/btkeys.txt \
+      --pcm /tmp/btpcm.sock --wav-dir out/emu-hnav/wav [--voice downlink.wav]
 
 - The console is the shell (`cat /tmp/aad.log`, `cat /tmp/adblink.log`, `sloginfo`; no pipes). The HMI is up
   about 2 minutes into a boot; the Telephone screen shows the Bluetooth state some 45 s later.
 - Keys and screendumps: `emu/ioc-key.py -s /tmp/ioc.sock -m /tmp/mon.sock tel wait:3 shot:/tmp/tel.png`
   (`keys` lists the names; `sk-se` and `sk-sw` are the lower soft keys, Answer and End call in a call). Waits
   are guest seconds; a key pressed while a popup still fades in is lost.
+- `PANEL=1 emu/run.sh hnav` opens the screen in a window and the control panel (`emu/panel.py`) in another, with
+  the key lights the HMI sets. It replaces `-chardev ...,id=ioc`: the panel is QEMU's client and listens on
+  `/tmp/ioc.sock` itself, so `ioc-key.py` and `ioc-vehicle.py` work next to it. Click or hold a key; scroll over a
+  knob or drag the control knob's ring to turn it; click its cap to push it and drag the cap for the joystick;
+  `emu-panel --help` lists the keyboard. The layout follows `mmi3g-fpga.car`, `PANEL=b8|c6|b8-facelift` forces one,
+  and a right click changes it. Only `c6` has the DISPLAY key: a B8 switches its screen off in Setup > Display.
+  - `b8` (A4/A5 B8, Q5; 8T0919609) and `c6` (A6 C6 4F1919611, Q7 4L0919611, A8 D3; also the other cars), 3G High and
+    Basic: NAV, INFO, CAR, SETUP left and RADIO, MEDIA, NAME, TEL right, swapped on right-hand drive. Only the
+    3G High knob has a joystick.
+  - `b8-facelift` (8T0919611), 3G+: NAV, TEL, RADIO, MEDIA, MENU, BACK, CAR. MENU sends SETUP's bit here, a guess: this
+    firmware has no other key for it. The A8 D4's 3G+ touch panel is left out, its TONE and touchpad have none.
 - Pairing: `btphone.py -c /tmp/btctl.sock visible on`, `pin 0000`, `pair`; on "PIN entry required. Connect?"
   push Yes, type 0000 (`push` four times), `turn:-1` to OK, `push`. The flash keeps the pairing (run.sh does not
   snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
@@ -56,12 +67,13 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   before pairing makes PSS load `pss.cfg` (SBC only).
   Media > Source > Bluetooth device plays it: title, artist and album on the screen, the track's tone (440, 660,
   880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`, the same with SBC and AAC. Next and previous, the volume knob's push (mute)
-  and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; `next`, `prev`, `pause` and
+  and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; a held FAST_FORWARD or REWIND moves the
+  position 10 s per second until its release (`scan playing`: the phone keeps reporting "playing" meanwhile, as some do); `next`, `prev`, `pause` and
   `stop` on btphone are the phone's own keys; `--track-ms N` shortens the tracks (180 s), the phone goes on to
   the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
   the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
   btphone paces the stream by the guest clock from `--pcm`.
-- Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
+- Audio lands in `out/emu-hnav/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
   amplifier sink N adds to it (1 radio, 2 phone, ringtone and other announcements, 4 SDS), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
   `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
@@ -71,7 +83,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   media keep playing through it (2026-12-22; before, 19 s of silence in `amp-sink6`); `aad`'s stall recorder, which
   fires after 4 s, costs gaps of 30 to 230 ms with it.
 - QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
-- The guest runs with `-icount shift=2,sleep=on`: the same guest timeline in every boot (Timing). `ICOUNT=0` runs it
+- The guest runs with `-icount shift=2,sleep=on` and halts while procnto is idle (Timing); `-machine fast=off` turns
+  that off and gives the same guest timeline in every boot. `ICOUNT=0` runs it
   in real time, which boots on devbox but not on a slower host (the HMI's 5 s DSIStartup wait fails on a laptop
   core with the host otherwise idle); any other value is passed to `-icount`.
 
@@ -109,8 +122,8 @@ clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WA
 
     emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most \
-      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav -global mmi3g-fpga.audio-in=MIC.raw
-    out/aa-host/aa-phone -o out/emu/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu-hnav/wav -global mmi3g-fpga.audio-in=MIC.raw
+    out/aa-host/aa-phone -o out/emu-hnav/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
       voice:1 mic:4 guide:3:700 wait:8 voice:0 stop:media focus:4 wait:4 quit
 
 - With the radio playing, on the console: `touch /tmp/aad.hold`, `slay aad`, then
@@ -153,9 +166,9 @@ config size and context fixes above, the graph failed with `MME:_play: Could not
 
 The card goes onto a stock unit the way FLASHING.md does it on the car:
 
-    rm -f out/emu/flash.bin out/emu/flash.secsi
+    rm -f out/emu-hnav/flash.bin out/emu-hnav/flash.secsi
     emu/mksd.sh
-    FW=fw SD=out/emu/sd-card.img emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+    FW=fw SD=out/emu-hnav/sd-card.img emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -monitor unix:/tmp/mon.sock,server,nowait
 
 With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187;
@@ -207,7 +220,7 @@ reports IOCBoloMode 1, as the model leaves its bootloader only on a KWP ECUReset
 (`CSWDLIocClient`, the jobs `CHBJobIOCErase`/`Program`/`Verify` on `/dev/ipc/ch7`) waits for in the bootloader boot
 is open. The SWDL reads a module's installed version
 from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw hnav` writes from
-`version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
+`version-hnav.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
 ("2001 -> 2001"), and the card keeps that summary on screen.
 
 ## The board
@@ -406,8 +419,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     units. Each picture counts one frame period (the SPS timing if 10-60 fps, else 1/30 s) of decoded time, so
     the 300 ms decode-ahead paces the ring and the clock runs from the played pictures, raw `.264` included. The
     newest picture whose time has been played is the DSP's output: `mmi3g_nv18_video.c` writes it, scaled to
-    the field's line length (720, or 800 with `aa_vcap800`) and height, into every captured field instead of
-    the camera while an H.264 codec is loaded, as the DSP's video port feeds VCAP input 1 on the car. Like the
+    the field's line length (720, or 800 with `aa_vcap800`) and height, into every captured field while
+    dev-videoctrl selects VCAP input 1 (the DSP's video port) with bit 16 of PCRTC_GPIO_EXT 0x60081c; input 0 is
+    the camera (`NEDL: Switching source to`), also while a codec is loaded. Like the
     DSP's display driver, it writes the picture's id into the first 20 luma bytes of the frame's top line, as
     ASCII hex (`0-9A-F`): the pts (0, as the car's H264BP pictures), then the serial number, each eight digits
     lowest first, then a four-digit tag (0), highest first. io-media's capture worker parses it
@@ -416,7 +430,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     HMI keeps "Connecting to phone..." over the projection for the whole session. Capture
     runs only while a capture layer is shown: with no Android Auto session `/mnt/efs-system/tools/
     ShowDisplayables 0 25` during the play shows displayable 25 (`NEDL: Switching source to 0`, `Enabling
-    Capture`) and a screendump has the decoded picture. The three celsius passes per field (`draw_tri`) then
+    Capture`), which is the camera; the decoded picture needs input 1. The three celsius passes per field (`draw_tri`) then
     slow the guest to about a tenth of real time. A video graph stopped before its stream ends (`iomplay -s`
     shorter than the clip; stop sequence clock stop 0xb07, codec 5, clock detach 0xb1a, codec 3, unload, ring
     close 0xf01e after the unload) kills io-media-nvidia in its own teardown, at that stop or at the next
@@ -519,7 +533,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   of them except one culling enable. Video adds texture format 0x1a (720x240 4:2:2 rect, `Cb Y0 Cr Y1`, sampled
   as RGB through BT.601 limited range), 0x1b (16-bit rect, green from the low byte, blue from the high one) and
   render targets 0x9 (8-bit) and 0xa (16-bit, blue low, green high).
-  Rasterising runs in the vCPU thread under the BQL, and the video path alone shades about 8 M pixels per guest
+  PFIFO and PGRAPH run on a thread of their own, as the chip does beside the CPU (`mmi3g-nv18.async`; off with
+  `-machine fast=off`): it takes the DMA_PUT writes of all channels in order, and the guest sees DMA_GET, REF, notifiers
+  and the notify interrupt as the work gets done. An access to PFIFO, PGRAPH or PRAMIN waits for it to go idle.
+  Before, rasterising ran in the vCPU thread under the BQL, and the video path alone shades about 8 M pixels per guest
   second at boot (five draws per frame: the two field planes, the 800x480 layer and two 800x480 copies), which
   took 90% of host time. A draw with blending off whose state, vertices and texture bytes equal one of the last
   32 draws and that writes all channels is replayed from that draw's result (the pixels it wrote, recorded as
@@ -749,8 +766,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
       the model's 0xD19), one for all sinks: the model takes them as dB for a low shelf at 100 Hz and a high
       shelf at 10 kHz (RBJ biquads, slope 1); 0x402, 0x46B, 0xD12, 0xD13, 0xD15 are only echoed.
   - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
-    host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
-    (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
+    host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"; a Set of 0x520 or 0x521 moves the cluster's clock until QEMU exits), 0x510 board computer
+    (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7, byte 0 the source: 1 quartz), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
     0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
     driving and VIN, 0xC12 (15 fields), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. 0xD8's functions
     are records whose first field is a 5-byte stream (4 for 0x425 and 0x42C), then u8, u16 and enum fields: 0x41B
@@ -799,7 +816,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     conditioning, instrument cluster, RDK, wipers, SIA, seats, central locking, compass, charisma, oil level, VIN,
     clock, air suspension, HUD, central unit master, hybrid, board book, MKE. All zero (a fresh unit) is an empty
     menu. The model shows (7) interior light, parking, exterior light, windows, air conditioning, instrument
-    cluster, RDK, wipers, SIA and central locking; the menu lists the ones whose gateway functions answer.
+    cluster, RDK, wipers, SIA, central locking and the clock; the menu lists the ones whose gateway functions answer.
   - Vehicle coding: RpC ids 0x15-0x18 are persistence keys 0x100002 steering wheel, 0x100008 body (vehicle
     derivat), 0x100004 configuration line and 0x100006 vehicle model line (the write switch at 0x8910d9c sends
     them as 0x115-0x118; strings `*_SLIDER, value %d`). `CarCodingEEPROM.getEOLFlagVehicleType` turns the model
@@ -961,7 +978,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
-    2-3 s after SPHPersistence (the car: 1 s).
+    2-3 s after SPHPersistence (the car: 1 s). Datasets 7 to 32 code the same CAR menu entries one by one, in the order of RpC id 0x40; 27, the
+    clock, at 0 hides SETUP > Time.
   - `CIOCPresCtrlPersistence` maps each persistence key to an RpC id in one switch (0x8911f80, the id in r0,
     the key from the literal pool): 0x1d 0x100060, 0x1e 0x100062, 0x1f 0x110001, 0x21 0x120000, 0x22 0x120001,
     0x23 0x120002, 0x25 0x120004, 0x2e 0x130000, 0x2f 0x130001. 0x130001 is FLAG_LAST_ON (namespace 3):
@@ -1024,8 +1042,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     the on/off key: short or long press is timed in MMI3GApplication), eject, display (display off/on). Keys fire
     on edges against the previous frame. Bytes 4/5 count volume knob steps and 6/7 the control knob's (encoders
     17 and 16); the even byte is a positive count, the HMI's RIGHTTURN, which moves a list cursor up, the odd one
-    negative (LEFTTURN, cursor down); every frame with a count fires. Byte 8 is the 3G+ joystick (a direction
-    1-9 per nibble), bytes 0x14-0x17 the steering wheel (nibbles: 1 pressed, 3 double, 4 long; 0x14 roller left,
+    negative (LEFTTURN, cursor down); every frame with a count fires. Byte 8 is the joystick (per nibble 0 centre,
+    1-8 clockwise from north), bytes 0x14-0x17 the steering wheel (nibbles: 1 pressed, 3 double, 4 long; 0x14 roller left,
     mode, 0x15 roller right, PTT, 0x16 two signed roller counts, 0x17 info). Byte 9 is the key source: 0 the front
     panel (keyboard 1, FCC), anything else keyboard 2 (the rear console table).
   - The SH4 sends ch 8 frames `22 <on> <byte 0 mask> <byte 1 mask> 00 00 01 02` to switch a key's light on or off
@@ -1039,7 +1057,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - `emu/ioc-key.py` drives the panel through `-chardev socket,id=ioc,path=...,server=on,wait=off` (one client
     at a time): `ioc-key.py -s SOCK [-m MONITOR] [-v] setup turn:-1 push back`, or without actions a REPL
     (`ioc>`, or a script on stdin). `KEY+KEY` presses keys together, `KEY:S` holds S seconds, `turn:N`,
-    `volume:N`, `wait:S`, `shot:FILE.png` screendumps through `-m` (`-monitor unix:...,server,nowait`), `keys`
+    `volume:N`, `joy:DIR`, `wait:S`, `shot:FILE.png` screendumps through `-m` (`-monitor unix:...,server,nowait`), `keys`
     lists names and aliases; `-v` prints what the SH4 sends on channels 2+ and decodes the key lights. From the
     Radio FM screen the HMI follows the keys as on the car: SETUP opens Setup Radio FM, the knob moves the cursor,
     push opens a value popup and selects (Traffic prog. on shows TP), back closes it and returns to Radio, the
@@ -1089,7 +1107,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   two eject cycles, with and without an SD card): the track plays again about 1 s after the store comes back.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
-  sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
+  sparse 40 GB `out/emu-hnav/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
   `mkqnx6fs`, as `format-hdd` does, under `-icount shift=2,sleep=on` (about 4 minutes on devbox). Without
@@ -1427,9 +1445,14 @@ In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/ups
   OHCI frame wrote the main loop's eventfd, and the main loop took the BQL for nothing.
 - sh4 flushes only its MMU indexes 0 and 1 (`SH4_MMU_IDX_BITS`), not all 16. An ASID change (PTEH write,
   `cpu_sh4_write_pteh`) flushes only the pages `superh_cpu_tlb_fill` installed through the UTLB/ITLB since the
-  last change (up to 64, then the whole TLB), so the kernel's P1 mappings and their jump-cache entries stay.
+  last change (up to 256, then the whole TLB), so the kernel's P1 mappings and their jump-cache entries stay.
   `ldtlb` skips the flush of a replaced non-shared entry of another ASID (with MMUCR.SV clear), whose pages that
   ASID change removed.
+
+`fast.patch` is what the machine's `fast` property (default on, `-machine fast=off`) switches: the vCPU halts in
+procnto's idle loop, and a clock that is behind the host skips idle time (at most 100 ms at once); QEMU's TLB keeps
+pages the UTLB replaced until the guest reads or writes the TLB arrays (procnto's flush scans them, and would miss
+such a page); the jump cache is tagged with the ASID; a timer deadline waits for the end of its TB (about 2 µs).
 
 The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
 
@@ -1463,8 +1486,12 @@ other agents at load 3-4), First Screen in wall and guest seconds:
 | before the celsius replay, host time, free core | 0 of 7 | 86-131 s | | |
 | before the celsius replay, `shift=2,sleep=off` | all | | 86-131 s | 16 s |
 
-With icount guest time is 4 ns per executed instruction (`shift=2`; the CPU never sleeps, below): JDSI at 10 s
-(car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every boot and under any host
+The boots in this table and the rates below are from before `fast` (QEMU fixes), as `-machine fast=off` still runs.
+With `fast` the guest clock follows the host's while procnto is idle, so boots differ slightly; JDSIBundle
+still takes 4.6-4.7 s.
+
+With icount guest time is 4 ns per executed instruction (`shift=2`; with `fast=off` the CPU never sleeps, below): JDSI at
+10 s (car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every boot and under any host
 load. `shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` only
 prints "The guest is now late"; `shift=auto` follows host time, and two of its five boots lost the DSIStartup wait
 below. `sleep=off` skips idle time, so the guest clock then races, also against anything timed on the host.
@@ -1472,16 +1499,16 @@ below. `sleep=off` skips idle time, so the guest clock then races, also against 
 `[0xf0][8][virtual ms, u64 LE]`, and the script sleeps until enough guest time has passed. Without an answer it
 falls back to host seconds. `emu/mkhdd.py` keeps `shift=2,sleep=on`: without it `mkqnx6fs` did not finish.
 
-procnto never executes SLEEP, so `sleep=on` adds nothing and guest time under icount is the instruction count
-alone (hence the same 16 s with `sleep=off`). The idle hook at cpupage - 48 (`*0x880858ac - 48`, 0x8ffe7000) stays 0
+procnto never executes SLEEP, so with `fast=off` `sleep=on` adds nothing and guest time under icount is the instruction
+count alone (hence the same 16 s with `sleep=off`). The idle hook at cpupage - 48 (`*0x880858ac - 48`, 0x8ffe7000) stays 0
 in every boot, and the idle thread's loop at 0x88073436 calls kernel call 2 (`trapa #2` at 0x88079228, which runs
 0x88073640 in the kernel: next timer expiry, no hook, return) back to back, about 90000 times per second. The car
 spins the same way: without an idle hook kerext_idle (0x88073640) calls halt() (0x8805f780), which is an empty
 function, as in openQNX's SH kernel (`halt()`: "NIY: add power management"). The hook comes only from a process
 calling InterruptHookIdle, and no firmware binary but libc names it; the one SLEEP opcode in procnto-instr is
 literal-pool data (0x88082308). No boot path or device model can change that. The car pays nothing for the
-spinning; in QEMU the vCPU thread never idles, without icount as well, so its CPU share says little about guest
-load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
+spinning; in QEMU with `fast=off` the vCPU thread never idles, without icount as well, so its CPU share says little about
+guest load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
 (0x8ffefac4) in physical page 0x0ffef000, which also holds the kernel's exception and interrupt code
 (0x8ffef0d0-0x8ffef81a); every one of those stores went through QEMU's SMC invalidation until the fast path (QEMU
 fixes): 36% of host time in an idle boot on host time, 73% with an AAC stream under icount, under 1% after.
@@ -1525,8 +1552,8 @@ Guest time on Radio FM climbs from about 1.0 to 1.4 of real time over the first 
 `cpu_io_recompile` went from about 10% of the vCPU's host time to 0.5%, the TLB page flushes from 5.6% to 0.9%,
 the ASID changes to 0.4%. What remains: jump-cache misses (15%: every `ldtlb` page flush also clears two 64-entry
 regions of the 4096-entry jump cache), soft-TLB fills with the 64-entry UTLB scan (16%), and the TB lookup of
-every TLB-miss unwind (`tcg_tb_lookup`, 3.5%). Not flushing on UTLB replacement would keep QEMU's TLB larger than
-the chip's UTLB and make the guest's miss count depend on QEMU's TLB size, which resizes on host time.
+every TLB-miss unwind (`tcg_tb_lookup`, 3.5%). Not flushing on UTLB replacement (`fast`) makes the
+guest's miss count depend on QEMU's TLB size, which resizes on host time.
 Measuring guest time through the IOC chardev needs a client that keeps reading it: the IOC model writes the
 SH4's frames with `qemu_chr_fe_write_all`, which sleeps in the vCPU thread while the socket is full.
 

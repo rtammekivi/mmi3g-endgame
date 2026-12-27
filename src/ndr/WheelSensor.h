@@ -44,10 +44,10 @@ public:
     }
     void setFirst(unsigned short c0, unsigned short c1, unsigned short c2, unsigned short c3)
     {
-        mCt0 = mCt2_0 = c0;
-        mCt1 = mCt2_1 = c1;
-        mCt2 = mCt2_2 = c2;
-        mCt3 = mCt2_3 = c3;
+        mCt2_0 = mCt0 = c0;
+        mCt2_1 = mCt1 = c1;
+        mCt2_2 = mCt2 = c2;
+        mCt2_3 = mCt3 = c3;
     }
     void reset()
     {

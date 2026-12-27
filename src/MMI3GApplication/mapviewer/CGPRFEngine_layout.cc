@@ -144,3 +144,43 @@ bool CGPRFEngine::layout(const CScreenPoint &position, const CHBString &text, CG
     }
     return true;
 }
+
+bool CGPRFEngine::layoutRotated(const CScreenPoint &position, const int *text, CGPRFGlyph *glyphs, int angle, CScreenRect *bounds, CGPRFObstacle *obstacle, int layer, int) const
+{
+    int isInvalid;
+    if (!glyphs || (isInvalid = !m_font || !text))
+        return false;
+    CGPRFDirection origin(position);
+    CScreenPoint low(10000, 10000);
+    CScreenPoint high(-10000, -10000);
+    int i = 0;
+    CGPRFGlyph *glyph = glyphs;
+    while (text[i]) {
+        glyph->m_code = text[i];
+        m_font->createGlyph(glyph->m_code, *glyph, angle, 1, 0, 0);
+        glyph->m_origin.m_x = static_cast<int>(origin.m_x);
+        glyph->m_origin.m_y = static_cast<int>(origin.m_y);
+        glyph->m_position += glyph->m_origin;
+        origin.m_x += glyph->m_direction.m_x;
+        origin.m_y += *&glyph->m_direction.m_y;
+        int glyphRight = glyph->right() - 1;
+        int glyphBottom = glyph->bottom() - 1;
+        if (bounds) {
+            if (glyph->left() < low.m_x)
+                low.m_x = glyph->left();
+            if (glyph->top() < low.m_y)
+                low.m_y = glyph->top();
+            if (glyphRight > high.m_x)
+                high.m_x = glyphRight;
+            if (glyphBottom > high.m_y)
+                high.m_y = glyphBottom;
+        }
+        if (obstacle && obstacle->test(glyph->left(), glyph->top(), glyph->right(), glyph->bottom(), layer, -1, -1, 0, 0, 0) == CGPRFObstacle::Blocked)
+            return false;
+        i++;
+        glyph++;
+    }
+    if (bounds)
+        *bounds = CScreenRect(low, CScreenSize(high.m_x - low.m_x + 1, high.m_y - low.m_y + 1)) & m_area;
+    return true;
+}

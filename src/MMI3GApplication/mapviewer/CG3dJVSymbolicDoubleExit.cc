@@ -20,7 +20,7 @@ CG3dJVSymbolicDoubleExit::~CG3dJVSymbolicDoubleExit()
 
 int CG3dJVSymbolicDoubleExit::calculate(int isRamp, const CGMapSymbolicJVStyleDB *style,
                                         const CG3dJVLaneSelection *selection, const CG3dVertex *start,
-                                        const void *before, const void *after, const void *side, const void *lanes)
+                                        CG3dVertex *before, CG3dVertex *after, int side, CG3dVertex *lanes)
 {
     int isBorderCalculated = 1;
     if (!m_tunnel)
@@ -33,12 +33,15 @@ int CG3dJVSymbolicDoubleExit::calculate(int isRamp, const CGMapSymbolicJVStyleDB
         m_selection.m_isSet = 0;
     if (style->borderWidth() != 0.0f) {
         int isCalculated = 0;
-        if (calculateStreet(isRamp, style, start, before, after, 1, side, lanes))
+        if (calculateStreet(isRamp, style, start, before->m_coordinates, after->m_coordinates, 1, side,
+                            lanes->m_coordinates))
             isCalculated = 1;
         isBorderCalculated = isCalculated;
     }
     int isCalculated = 0;
-    if (isBorderCalculated && calculateStreet(isRamp, style, start, before, after, 0, side, lanes))
+    if (isBorderCalculated
+        && calculateStreet(isRamp, style, start, before->m_coordinates, after->m_coordinates, 0, side,
+                           lanes->m_coordinates))
         isCalculated = 1;
     m_isCalculated = isCalculated;
     return isCalculated;

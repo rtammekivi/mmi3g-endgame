@@ -72,6 +72,8 @@ public:
     int sendMOSTMessageToClient(CMoipMessageHeader &message) __asm__("FUN_08df2d68");
 
 private:
+    int isOpen() const;
+
     unsigned char m_fblockId;
     unsigned short m_contextId;
     int m_8[14];

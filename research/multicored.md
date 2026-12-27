@@ -17,21 +17,14 @@ asm with the C objects of `layout/multicored.cobjects`.
   `patches/gcc/gcc-3.4.4-sh4a-movua.patch` changes.
 - `udp_send` and `udp_receive` (`src/multicored/udp_message.c`) match byte for byte with that diagnostic build. The file is
   not linked; its functions belong in `udp.c` once the pattern changes.
+- `0x08059ba0`-`0x0805a2ff` is libgcc and stays asm: `__movstr_i4_even`/`_odd` and `__movstrSI12_i4`, `__sdivsi3_i4`,
+  `__udivsi3_i4`, `__set_fpscr`, `__floatdisf` (`0x08059c60`; Ghidra starts it at `0x08059c6a`), `__divdi3_i4`, `__udivdi3_i4`
+  and `__udivmoddi4`.
 
 ## Parked
 
 Halfwords that differ in brackets.
 
-- `log_next_buffer` `08042ee0` (87, exact size): only the order of the cold blocks behind the function differs: the firmware has the third
-  debug print, the `sock == file` jump, the second print, the first print, the `sock = next` arm; ours has the prints in source order,
-  then the arm and the jump. Needed: the file loop as `while (1) { if (file != first) { if (file->used == 0) { ...; steps++; continue; } }
-  else sync = 1; break; }`. Ruled out: 13 forms of that loop, nine of the `sock` loop, five of the last arm, seven of the debug prints,
-  the `buffers` initialisers, split `flags` tests, every arm swap.
-  In `.bbro` ours takes the cold blocks in round 3 as first, second, third print (key `-1070902`: 702 from the end of
-  a trace), `sock = next` arm, `sock == file` jump (both `-1068579`). The firmware's order needs the third print and
-  the jump with such a trace-end key and the first two prints and the arm without one (`-702`, `-679`), so the
-  scope test blocks of the first two prints and the `sock == first->next` test did not end a trace there: their
-  fall-through edge (1638 of 4680) passed the 50 % threshold of round 1, or the tail was laid out in round 2.
 - `listener_receive` `08057600` (33 with the diagnostic build): `client` and `new` swap `r11`/`r12`. Needed: both `accepted` arms
   falling into one `free(client); return 0;`. Ruled out: declaration orders and initialisers.
 - `addr_trace_add` `08055700` (298 with the diagnostic build): only a first draft.
@@ -42,14 +35,13 @@ Halfwords that differ in brackets.
   The firmware has two values for `&log.sync[i]`: it is built in `r2`, stored to its stack slot (read back only by the
   `!active[i]` arm's `= 0`) and then copied to `r12` for the test and the `= 1`; ours builds it in the register and
   stores that. `n` (`r9`) holds nothing else in the firmware, so it conflicts with the `r12` copy there.
-- `conn_demux` `08047ae0` (443, same size): block order (the firmware has the `'!'` case inline and the alphanumeric
-  range test later), one more zero extension before the range test, and the state test after the level switch is
-  threaded in ours. Needed: void `multicons_flush`, an if-chain on the state, `f28 = 0` in each level case. Ruled out:
-  signedness, compare orders, a local character, inverted range and digit tests.
-- `sloop_check` `080564a0` (341, 1344 of 1376 bytes): the firmware keeps a second stack copy of `&loop->wr` for the add
-  loop, which rotates `r9`/`r10` and `r12`/`r13`/`r14`, and tests `loop->flags >> 6 & 1` through `movt`. Needed: `while
-  (j < loop->max)` with `j++` last, `added = 0` after `pending[i] = NULL`. Ruled out: eight forms of the tail, a `for`
-  loop, signed counters.
+  Closer: an inlined `log_get_buffer(log, conn, i)` that computes `&log->sync[i]` itself and returns the buffer gives both copies of
+  the address and the firmware's blocks (852 of 860 bytes). Left: the register order, and the test of the returned buffer
+  in `r8` instead of `r0`. Also ruled out: exits that are always true on `ret`, `n`, `buf` or `buf->used`.
+  Closest (164): the buffer fetch written out in the loop, no helper (`if (!log.sync[i]) { buf = first; log.sync[i] = 1; } else buf = next;`, result straight into `r8`),
+  and `buf->used = ret`. The registers say that the success path went back to the loop test until after the allocation: with an opaque `if (x) goto
+  again;` behind the last print the unlock address loses its register as in the firmware. `n` also needs one use more (it ranks ahead of `ret`),
+  so that test is probably on `n`. No test that folds that late was found (`n >= 0`, `n > 0`, `!ret`, `tries = 0`, a flag).
 - `io_write` `08050720` (2816 bytes, 983 halfwords at 2656 bytes): entry, dispatch and the main loop have the firmware's
   code; the shared `nbytes` exit sits before the loop body in the firmware and at the end in ours, which shifts the rest,
   and the `i + 1` of the session parse loop is spilled in the firmware. Needed: `data`, `conn`, `nbytes` first and the
@@ -66,6 +58,10 @@ Halfwords that differ in brackets.
   firmware) and has lock failure, `n < 0`, the `0x1000` arm, `switched`, lock failure. Also ruled out: `NOT TIMED OUT` as the first arm
   (297), the `0x1000` test inverted with its arm last in the loop (299), the arm as `if`/`else` ahead of one `break` (no change), a
   `do`/`while (count < 3)` loop (622). Draft `out/drafts/multicored/send_loop.c` (208).
-- `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
-  in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
-  the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.
+  In the frequencies of `.31.bbro` the `0x1000` arm needs about 50%, ours is a loop exit with 2%. Also ruled out: every mix of `break` and
+  `goto` (behind the loop or to the next connection) for the exits, `count = 3` or a flag instead of the `break`, the arm
+  joined with the `count >= 3` test, `switch`, a `do {} while (0)` around it.
+  Closer (51 aligned lines off, was 144): `n == 0` as its own exit, `if (switched) { switched = 0; goto next; }`, then `if (!(events & 0x1000)) { count++;
+  pending[i] = 1; } else pending[i] = 0; if (pending[i]) { if (count < 3) continue; } break;`: the test behind the arms puts the `0x1000` arm where the firmware
+  has it, but stays in the code. Needed: a test there that goes away after the branch probabilities are set. Ruled out: a flag variable, `count`, dead
+  stores, `goto` into the `NOT TIMED OUT` arm, `do`/`while` conditions, `__builtin_expect` on every condition.

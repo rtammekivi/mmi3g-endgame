@@ -6,7 +6,7 @@ update packed again from those builds. Once a component rebuilds exactly, it can
 program.
 
 The firmware is the K0257_6 update (HNav_EU_K0257_6_D1) for the B8-platform cars with MMI 3G High: Audi A4 B8, A5 and
-Q5 (head units 8R0 906 961). The same update also serves the 3G High of the A6 C6, A8 D3 and Q7 (main units
+Q5. The same update also serves the 3G High of the A6 C6, A8 D3 and Q7 (main units
 MU9307 and MU9308 share one set of images; the discs carry their BO_D3, DSP_G3_C6 and BO_Q7 parts).
 
 ## Status
@@ -37,8 +37,8 @@ nix store add --mode flat --name b8-0257_6.rar "B8 firmware package to 0257_6.ra
 ```
 
 The build links `fw/` to `nix build .#fw-k0257` (the archive's `0257_6 - 5th` metainfo2.txt, `MU9307/` and `MU9308/`,
-checked against `layout/fw.sha256`); `FW_PKG=<dir>` points at an unpacked copy instead. `make firmware hnav` unpacks
-ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against `layout/firmware.sha256`; a build
+checked against `layout/hnav.fw.sha256`); `FW_PKG=<dir>` points at an unpacked copy instead. `make firmware hnav` unpacks
+ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against `layout/hnav.firmware.sha256`; a build
 that reads the firmware (a binary still partly in asm, the Java) runs it when `firmware/` is missing. Binaries fully
 in source build and verify without it.
 
@@ -106,9 +106,9 @@ make fw hnav           # the firmware update, in out/build-hnav/fw/card/
 |---|---|
 | `all` (default) | every component |
 | `<name>` | one component, e.g. `make libmmap hnav` |
-| `<name>-verify`, `verify` | one or every component, checked against `layout/firmware.sha256` |
+| `<name>-verify`, `verify` | one or every component, checked against `layout/hnav.firmware.sha256` |
 | `fw` | the firmware update (Firmware update below) |
-| `fw-verify` | `verify`, then every file of the update checked against `layout/fw.sha256` |
+| `fw-verify` | `verify`, then every file of the update checked against `layout/hnav.fw.sha256` |
 | `qnx-<name>` | a helper program from `qnx/<name>/` |
 | `list`, `clean` | the targets; remove `out/build-hnav/` |
 
@@ -178,7 +178,7 @@ decompiled code elsewhere); `src/lsd-stubs/` declares two classes the HMI refere
 ## Firmware update
 
 `make fw hnav` puts every component that rebuilds byte for byte into the stock K0257_6 update with `tools/pack_fw.sh`;
-everything else stays the original. `version.txt` sets `metainfo2.txt`'s `release` and the ifs-root and efs-system
+everything else stays the original. `version-hnav.txt` sets `metainfo2.txt`'s `release` and the ifs-root and efs-system
 versions. `FLASHING.md` describes getting a card onto the car.
 
 Both images are packed by QNX's own `mkifs`/`mkefs`: openQNX `utils/m/mkxfs` (6.4.0) built for the host with

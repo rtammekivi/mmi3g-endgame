@@ -6,7 +6,12 @@
 
 class CHBMaskedBits {
 public:
-    CHBMaskedBits() : m_mask(0) {}
+    CHBMaskedBits()
+    {
+        m_mask = 0;
+        m_size = 0;
+        m_bits = 0;
+    }
 
     unsigned long long m_bits;
     unsigned long long m_mask;

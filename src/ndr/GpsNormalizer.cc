@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZN13GpsNormalizerC1Ev=0x0807d570 _ZN6UbxMsgD2Ev=0x0807d040 _ZN12UbxNavPOSLLHC1EPKhi=0x0807d098 _ZN9UbxNavDOPC1EPKhi=0x0807d1fc _ZN9UbxNavSOLC1EPKhi=0x0807d2b4 _ZN8UbxMonHWC1EPKhi=0x0807d4fc _ZN12UbxNavPOSLLHD1Ev=0x0807f7f4 _ZN9UbxNavDOPD1Ev=0x0807f8d0 _ZN9UbxNavSOLD1Ev=0x0807f97c _ZN8UbxMonHWD1Ev=0x0807f6e0 _ZN12UbxNavVELNEDC1EPKhi=0x0807d368 _ZN12UbxNavVELNEDD1Ev=0x0807fc50 _ZTV12UbxNavPOSLLH=0x08095b78 _ZTV9UbxNavDOP=0x08095b98 _ZTV9UbxNavSOL=0x08095bb8 _ZTV12UbxNavVELNED=0x08095bf8 _ZTV8UbxMonHW=0x08095c38 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -fno-inline */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -fno-inline -funswitch-loops */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -774,6 +774,51 @@ void GpsNormalizer::parseAntenna(Parser *p)
     }
 }
 
+void GpsNormalizer::parseTxt(Parser *p)
+{
+    p->setDelims(" \t,:");
+    p->skipToken();
+    p->skipToken();
+    p->skipToken();
+    p->skipToken();
+    if (p->expect("ROM CORE") || p->expect("EXT CORE")) {
+        m_version = (int)(p->floatValue() * 100.0f + 0.5f);
+        if (m_type == 0 && m_version < 4.0)
+            m_type = 4;
+        return;
+    }
+    if (!p->expect("ANTARIS")) {
+antenna:
+        if (p->expect("ANTSTATUS")) {
+            if (p->expect("=OK"))
+                m_data.m_status = 1;
+            else if (p->expect("=OPEN"))
+                m_data.m_status = 2;
+            else if (p->expect("=SHORT"))
+                m_data.m_status = 3;
+            else
+                m_data.m_status = 0;
+        }
+        return;
+    }
+    if (!p->expect("ATR062"))
+        goto antenna;
+    switch (p->getChar()) {
+    case '0':
+        m_type = 4;
+        break;
+    case 'x':
+        m_type = 5;
+        break;
+    default:
+        m_type = 0;
+    }
+    m_version = 0;
+    m_quality = 0;
+    m_prevQuality = 0;
+    m_flags = 0;
+}
+
 void GpsNormalizer::sendFormat()
 {
     if (m_version >= 200 && m_version <= 9999 && m_x1ec != 0 && m_x1f0 != m_x1ec && (m_type >= 1 && m_type <= 3)) {
@@ -943,4 +988,23 @@ void globalInit() __asm__("FUN_08080300");
 void globalInit()
 {
     sensorsIdent = sensorsVersion();
+}
+
+void GpsNormalizer::parseSatellites(Parser *p)
+{
+    p->setDelims(",");
+    p->m_skip = 0;
+    p->skipToken();
+    m_x200++;
+    m_data.m_satCount = (short)p->longValue();
+    if (m_data.m_satCount > 16)
+        m_data.m_satCount = 16;
+    for (int i = 0; i < m_data.m_satCount; i++) {
+        m_data.m_prn[i] = p->longValue();
+        short elevation = p->longValue();
+        m_data.m_elevation[i] = elevation;
+        m_data.m_snr[i] = p->floatValue();
+    }
+    m_data.m_satValid = 1;
+    setTime(13, 0);
 }

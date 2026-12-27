@@ -14,3 +14,4 @@
 08045da0 src/dev-i2c-hbfpga/options.c .rodata=08048730 -O2 -fomit-frame-pointer -fno-regmove
 08046b80 src/dev-i2c-hbfpga/i2c_error.c -O2 -fomit-frame-pointer -fno-regmove
 08046c20 $QNX_SLOG/slog.c .rodata=08048a70 .data=08049b64 .bss=08049d18 -gcc=2.95 -O2 -msmallpools -nopad
+08046c00 libgcc34:set_fpscr .data=08049b5c

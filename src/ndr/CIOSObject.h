@@ -8,6 +8,8 @@
 class CIOSObject;
 
 struct TListEntry {
+    TListEntry(int k, int a, CIOSObject *o) : key(k), arg(a), obj(o) {}
+
     int key;
     int arg;
     CIOSObject *obj;

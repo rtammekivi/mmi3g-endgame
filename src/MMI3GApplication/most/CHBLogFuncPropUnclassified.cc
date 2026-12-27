@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _ZN26CHBLogFuncPropUnclassified17readSTATUSMessageEP16CHBMessageStream=0x08c5b1b0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _ZN26CHBLogFuncPropUnclassified17readSTATUSMessageEP16CHBMessageStream=0x08c5b1b0 _ZN26CHBLogFuncPropUnclassified22canCreateSETGETMessageEv=0x08c5aacc _ZN26CHBLogFuncPropUnclassified19canCreateGETMessageEv=0x08c5abb4 */
 #include "CHBLogFuncPropUnclassified.h"
 
 extern const CHBTraceInfo traceSend __asm__("d_09d0a840");
@@ -12,6 +12,56 @@ extern const char msgDec[] __asm__("s_09801df0");
 extern const char msgValidateError[] __asm__("s_09801e20");
 extern const char msgReadError[] __asm__("s_09801e3c");
 extern const char msgStatusRead[] __asm__("s_09801e54");
+
+int CHBLogFuncPropUnclassified::canCreateSETGETMessage()
+{
+    int result = 0;
+    int setAmount = 0;
+    int statusAmount = 0;
+    if (supports(SUPPORTS_SETGET)) {
+        int i = 0;
+        if (m_setGetParams.count() > 0) {
+            for (i = 0; i < m_setGetParams.count(); i++) {
+                if (m_setMask.isSet(i + m_setParams.count()))
+                    setAmount++;
+            }
+            if (m_statusParams.count() > 0) {
+                for (i = 0; i < m_statusParams.count(); i++) {
+                    if (m_getMask.isSet(i))
+                        statusAmount++;
+                }
+            }
+            if (setAmount == m_setGetParams.count() && statusAmount == m_statusParams.count())
+                result = 1;
+        }
+    }
+    return result;
+}
+
+int CHBLogFuncPropUnclassified::canCreateGETMessage()
+{
+    int result = 0;
+    int statusAmount = 0;
+    int getAmount = 0;
+    if (supports(SUPPORTS_GET)) {
+        int i = 0;
+        if (m_statusParams.count() > 0) {
+            for (i = 0; i < m_statusParams.count(); i++) {
+                if (m_getMask.isSet(i))
+                    statusAmount++;
+            }
+        }
+        if (m_getParams.count() > 0) {
+            for (int j = 0; j < m_getParams.count(); j++) {
+                if (m_setMask.isSet(j + m_setParams.count() + m_setGetParams.count()))
+                    getAmount++;
+            }
+        }
+        if (getAmount == m_getParams.count() && statusAmount == m_statusParams.count())
+            result = 1;
+    }
+    return result;
+}
 
 int CHBLogFuncPropUnclassified::areValid(CHBParameterList *parameters)
 {

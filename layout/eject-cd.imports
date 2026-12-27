@@ -1,0 +1,9 @@
+printf 200
+strerror 76
+devctl 184
+_init_libc 332
+atexit 72
+exit 40
+__set_fpscr 36
+open 112
+close 140

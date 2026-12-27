@@ -218,6 +218,10 @@ extends AbstractModelBank {
     public ChoiceModelApp navMapsChoice = new ChoiceModel(110200);
     public ChoiceModelApp aacChoice = new ChoiceModel(110201);
     public ChoiceModelApp restartPendingChoice = new ChoiceModel(110202);
+    public ChoiceModelApp timeZoneChoice = new ChoiceModel(110203);
+    public ChoiceModelApp summerTimeChoice = new ChoiceModel(110204);
+    public ChoiceModelApp radioClockChoice = new ChoiceModel(110205);
+    public ChoiceModelApp volumePopupChoice = new ChoiceModel(110206);
     public ChoiceModelApp bluetoothMainCursorposChoice = new ChoiceModel(110002);
     public ButtonModelApp btAudioSearchButton = new ButtonModel(110003, 110032);
     public ChoiceModelApp btBondingCodeChoice = new ChoiceModel(110004);
@@ -403,13 +407,17 @@ extends AbstractModelBank {
     public ChoiceModelApp timeSourceAvailabelChoice = new ChoiceModel(110142);
 
     public SettingsModelBank() {
-        super(11, 203, 189);
+        super(11, 207, 193);
+        this.models[206] = (HMIModel)((Object)this.volumePopupChoice);
         this.models[1] = (HMIModel)((Object)this.abortSetLanguageButton);
         this.models[190] = (HMIModel)((Object)this.adbSDSLoadingChoice);
         this.models[199] = (HMIModel)((Object)this.androidAutoChoice);
         this.models[200] = (HMIModel)((Object)this.navMapsChoice);
         this.models[201] = (HMIModel)((Object)this.aacChoice);
         this.models[202] = (HMIModel)((Object)this.restartPendingChoice);
+        this.models[203] = (HMIModel)((Object)this.timeZoneChoice);
+        this.models[204] = (HMIModel)((Object)this.summerTimeChoice);
+        this.models[205] = (HMIModel)((Object)this.radioClockChoice);
         this.models[2] = (HMIModel)((Object)this.bluetoothMainCursorposChoice);
         this.models[3] = (HMIModel)((Object)this.btAudioSearchButton);
         this.models[4] = (HMIModel)((Object)this.btBondingCodeChoice);

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN13CGLineStippleC1Efj=0x080c492c */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN13CGLineStippleC1Ejf=0x080c492c */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CG3dJVSymbolicFork.h"
 #include "CGMapJVRenderer.h"
@@ -42,8 +42,8 @@ void CG3dJVSymbolicFork::draw(const CGMapSymbolicJVStyleDB *style, const void *o
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
     setColor(&style->lineColor());
-    CGLineStipple center(style->laneWidth() * m_amount, SolidLine);
-    CGLineStipple border(style->laneWidth() * style->stippleWidth(), SolidLine);
+    CGLineStipple center(SolidLine, style->laneWidth() * m_amount);
+    CGLineStipple border(SolidLine, style->laneWidth() * style->stippleWidth());
     center.setColor(&style->lineColor());
     border.setColor(&style->stippleColor());
     border.setLength(style->stippleWidth());

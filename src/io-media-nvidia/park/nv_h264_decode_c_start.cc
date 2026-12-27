@@ -63,7 +63,7 @@ struct gd_ops {
 
 struct gd_frame {
     unsigned char *y;
-    unsigned char *cr;
+    union { unsigned char *cr; char u_cr_; };
     unsigned char *cb;
 };
 

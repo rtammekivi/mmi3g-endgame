@@ -14,8 +14,10 @@ struct CGLineColor {
 
 class CGLineStipple {
 public:
+    float m_length;
+
     CGLineStipple();
-    CGLineStipple(float length, unsigned pattern);
+    CGLineStipple(unsigned pattern, float length);
     void restart() __asm__("FUN_080c49c4");
     void advance(float distance) __asm__("FUN_080c4a18");
     float length() const { return m_length; }
@@ -62,7 +64,6 @@ private:
     int isSet() const { return (m_pattern & m_bit) != 0; }
     unsigned char runLength() const __asm__("FUN_080c4840");
 
-    float m_length;
     CGLineColor m_color;
     unsigned m_pattern;
     unsigned m_bit;

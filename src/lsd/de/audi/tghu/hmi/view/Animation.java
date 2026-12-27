@@ -361,7 +361,7 @@ public abstract class Animation implements TimerListener, IAnimation, WidgetCons
         if (this.animationWatchDog != null) {
             this.animationWatchDog.cancel();
         }
-        if (this.isScreenChangeType(this.type) || this.type == 3 || this.type == 17) {
+        if (this.isScreenChangeType(this.type) || this.type == 3 || this.type == 17 || this.type == 62) {
             this.manageRepaint();
             this.deactivateAnimation();
             if (this.listener != null) {
@@ -1158,6 +1158,10 @@ public abstract class Animation implements TimerListener, IAnimation, WidgetCons
             }
             case 31: {
                 string = "drawer open animation";
+                break;
+            }
+            case 62: {
+                string = "partial popup fading animation";
                 break;
             }
             default: {

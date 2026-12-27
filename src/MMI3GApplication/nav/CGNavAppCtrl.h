@@ -687,6 +687,8 @@ public:
     void requestDM_RecentRoutes_Replace(const int &id, const CNavRoute &route, const CHBString &title) __asm__("FUN_08131b04");
     void requestDM_RecentRoutes_Add(const CNavRoute &route, const CHBString &title) __asm__("FUN_08131d88");
     void sendDM_RecentRoutes_GetResult(const int &resultCode, const CNavRoute &route) __asm__("FUN_08131c80");
+    void sendDM_RecentRoutes_GetAllResult(const int &resultCode, const CNavNumberedRoutes &routes) __asm__("FUN_08131f68");
+    void requestDM_RecentRoutes_ReplaceAll(const CNavNumberedRoutes &routes) __asm__("FUN_081320e0");
     void setRIC_Routes(const CGNavAppRouteList &routes) __asm__("FUN_08132b60");
 
 private:

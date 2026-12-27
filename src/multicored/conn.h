@@ -58,7 +58,9 @@ typedef struct multicons {
     char f1c;
     unsigned char state;
     unsigned char level;
-    char f1f[9];
+    char f1f[3];
+    short number;
+    short digits;
     int f28;
     int f2c;
     int nbytes;
@@ -141,7 +143,7 @@ typedef struct mc_config {
     void *poll;
     pthread_cond_t cond;
     pthread_mutex_t mutex;
-    unsigned int flags;
+    unsigned short flags;
     int f20;
     pthread_t send_thread;
     pthread_t log_thread;

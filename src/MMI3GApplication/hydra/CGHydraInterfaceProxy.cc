@@ -60,3 +60,21 @@ CGHydraRequestMessage *CGHydraRequestMessage::create(CHBMessageStream &stream)
 {
     return new CGHydraRequestMessage(stream);
 }
+
+int CGHydraInterfaceProxy::requestGetExtendedElementInformation(CGHydraInterfaceListener *listener, const int &consumer,
+                                                                const int &type, const SGContainerHandle &handle,
+                                                                const int element,
+                                                                const CHBList<unsigned short> &attributes)
+{
+    track(0x80000007, ++m_sequence, listener);
+    CGHydraRequestMessage *message = createRequest(11);
+    CGHydraRequestData *const data = &message->m_data;
+    data->m_0 = consumer;
+    data->m_112 = type;
+    data->m_handle = handle;
+    data->m_116 = element;
+    data->m_attributes = attributes;
+    message->m_sequence = m_sequence;
+    send(message);
+    return m_sequence;
+}

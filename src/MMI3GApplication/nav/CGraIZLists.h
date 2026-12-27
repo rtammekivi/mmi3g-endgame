@@ -91,7 +91,7 @@ public:
     int create() __asm__("FUN_08f332c4");
     void clear() __asm__("FUN_08f33310");
     CGraIZPoint *allocate(unsigned int count) __asm__("FUN_08f33354");
-    unsigned short link(CGraIZPoint *const point) __asm__("FUN_08f33394");
+    unsigned short link(CGraIZPoint *point) __asm__("FUN_08f33394");
     CGraIZPoint *find(const SGraIZPointKey *key, unsigned int vector) const __asm__("FUN_08f33410");
     CGraIZPoint *find(const SGraIZPointKey *key) const __asm__("FUN_08f334e8");
     CGraIZPoint *next(const CGraIZPoint *point) const __asm__("FUN_08f33560");

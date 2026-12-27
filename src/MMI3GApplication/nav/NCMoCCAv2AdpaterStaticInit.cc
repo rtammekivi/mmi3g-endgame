@@ -49,3 +49,10 @@ void staticInitNCMoCCAv2Adpater(int initialize, int priority)
     if (int now = priority == 0xffff && initialize == 0)
         traceInfoFini(&traceNCMoCCAv2AdpaterMain);
 }
+
+void constructNCMoCCAv2Adpater() __asm__("FUN_08e88d7c");
+
+void constructNCMoCCAv2Adpater()
+{
+    staticInitNCMoCCAv2Adpater(1, 0xffff);
+}

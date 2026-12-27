@@ -99,6 +99,7 @@ public:
     ~CConstituentTraversor();
 
 private:
+    int compare(const CConstituentState &first, const CConstituentState &second) __asm__("FUN_08e5ed94");
     int check(CFeature *feature) __asm__("FUN_08e5f000");
     void restore(const CConstituentState &state) __asm__("FUN_08e5f228");
 
@@ -110,6 +111,25 @@ private:
     CConstituentNames *m_names;
     CConstituentAgenda *m_agenda;
 };
+
+static inline char isUnset(int value)
+{
+    if (value)
+        return 0;
+    return 1;
+}
+
+int CConstituentTraversor::compare(const CConstituentState &first, const CConstituentState &second)
+{
+    CFeature *firstConstituent = first.m_feature->find(constituentFeature, 0);
+    CFeature *secondConstituent = second.m_feature->find(constituentFeature, 0);
+    int isFirstOpen = isOpenConstituent(firstConstituent);
+    int isSecondOpen = isOpenConstituent(secondConstituent);
+    if ((isFirstOpen == isSecondOpen && first.m_feature->rank() < second.m_feature->rank())
+        || (!isUnset(isFirstOpen) && isUnset(isSecondOpen)))
+        return 1;
+    return -1;
+}
 
 int CConstituentTraversor::check(CFeature *feature)
 {

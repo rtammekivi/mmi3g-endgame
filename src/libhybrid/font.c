@@ -1,12 +1,6 @@
 #include <string.h>
 #include "hwg.h"
 
-extern void *hgFontOpen(void *impl, const jchar *name, int n, int style);
-extern const jchar *hgFontFamilyName(void *face, int *len);
-extern int hgFontStyle(void *face);
-extern void hgFontGetMetrics(void *face, int *m);
-extern void hgFontGetMaxGlyph(void *face, int *w, int *h);
-extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky);
 extern int hgFloor(int x);
 extern int hgFloatToInt(int x);
 extern int hgjArrayLength(HGJArray *a);
@@ -22,89 +16,6 @@ static __inline__ int hwgCeil(float x)
 
     u.f = x;
     return hgFloatToInt(hgFloor(u.i ^ 0x80000000) ^ 0x80000000);
-}
-
-static __inline__ int hwgMin(int a, int b)
-{
-    if (b < a)
-        a = b;
-    return a;
-}
-
-void HWGFont_destroy(HWGFont *f);
-
-HWGFont *HWGFont_create(HWGContextImpl *c, const jchar *name, int n, int style, int size0)
-{
-    int size = size0;
-    void *ctx = c->ctx;
-    void *r = HWGContextImpl_getRenderer(c);
-    HWGFont *f = hgAllocChecked(ctx, sizeof(HWGFont), 0, 0, 0);
-    int w;
-    int h;
-
-    if (f == 0)
-        return 0;
-    if (!hgObjectCreate(f, 3, 8, (void (*)(void *))HWGFont_destroy, ctx)) {
-        hgFree(ctx, f);
-        return 0;
-    }
-    f->refs = 0;
-    c->refs++;
-    f->context = c;
-    f->face = 0;
-    f->size = size;
-    f->cache = 0;
-    f->pages.slots = 0;
-    if (name == 0) {
-        hgError(ctx, 1, "null name");
-        return 0;
-    }
-    if (((style != 0) & (style != 2)) && ((style != 1) & (style != 3))) {
-        hgObjectAbort(f);
-        hgError(ctx, 2, "illegal style");
-        return 0;
-    }
-    if (size < 1 || size > 256) {
-        hgObjectAbort(f);
-        hgError(ctx, 2, "illegal size");
-        return 0;
-    }
-    f->face = hgFontOpen(HWGContextImpl_getPlatformImpl(c), name, n, style);
-    if (f->face == 0) {
-        hgObjectAbort(f);
-        hgError(ctx, 2, "unknown font file");
-        return 0;
-    }
-    f->pages.n = 4;
-    c->funcs->getMaxTextureSize(r, &f->maxW, &f->maxH);
-    f->maxW = hwgMin(f->maxW, 512);
-    f->maxH = hwgMin(f->maxH, 512);
-    {
-        HWGFontPages *p = &f->pages;
-
-        p->slots = hgAllocChecked(ctx, f->pages.n * 4, 0, 0, 0);
-        if (p->slots == 0) {
-            hgObjectAbort(f);
-            return 0;
-        }
-    }
-    __asm__ ("" : : "r" (name));
-    memset(f->pages.slots, 0, f->pages.n * 4);
-    hgFontSetSize(f->face, size);
-    hgFontGetMetrics(f->face, &f->ascent);
-    hgFontGetMaxGlyph(f->face, &w, &h);
-    if (w > f->maxW || h > f->maxH) {
-        hgObjectAbort(f);
-        hgError(ctx, 2, "illegal size");
-        return 0;
-    }
-    f->cache = hwgGlyphCacheCreate(f, w, h);
-    if (f->cache == 0) {
-        hgObjectAbort(f);
-        hgOutOfMemory(ctx);
-        return 0;
-    }
-    return f;
 }
 
 void HWGFont_destroy(HWGFont *f)
@@ -151,7 +62,7 @@ int HWGFont_getFamilyName(HWGFont *f, HGJArray *a)
 {
     void *ctx = f->ctx;
     int len;
-    const jchar *s = hgFontFamilyName(f->face, &len);
+    const jchar *s = hwgFontFamilyName(f, &len);
     int n;
     int l;
     jshort *d;
@@ -174,7 +85,7 @@ int HWGFont_getFamilyName(HWGFont *f, HGJArray *a)
 
 int HWGFont_getStyle(HWGFont *f)
 {
-    return hgFontStyle(f->face);
+    return hwgFontStyleOf(f);
 }
 
 int HWGFont_charWidth(HWGFont *f, jchar ch)
@@ -213,13 +124,13 @@ int HWGFont_charsWidth(HWGFont *f, HGJArray *a, int off, int n)
         hgError(ctx, 3, 0);
         return 0;
     }
-    hgFontSetSize(f->face, f->size);
+    hwgFontSetSize(f);
     for (i = 0; i < n; i++) {
         hwgGlyphCacheAdd(f->cache, s[i]);
         hwgGlyphCacheGet(f->cache, s[i], &g);
         hwgGlyphCacheRelease(f->cache, s[i]);
         w += g->glyph.advance;
-        if (i > 0 && hgFontKerning(f->face, s[i - 1], s[i], &k, 0))
+        if (i > 0 && hwgFontKerning(f, s[i - 1], s[i], &k, 0))
             w += k;
     }
     hgjArrayRelease(a);
@@ -243,13 +154,13 @@ int HWGFont_stringWidth(HWGFont *f, HGJString *str)
         return 0;
     }
     s = hgjStringChars(str, &end);
-    hgFontSetSize(f->face, f->size);
+    hwgFontSetSize(f);
     for (; s < end; prev = s, s++) {
         hwgGlyphCacheAdd(f->cache, *s);
         hwgGlyphCacheGet(f->cache, *s, &g);
         hwgGlyphCacheRelease(f->cache, *s);
         w += g->glyph.advance;
-        if (prev != 0 && hgFontKerning(f->face, *prev, *s, &k, 0))
+        if (prev != 0 && hwgFontKerning(f, *prev, *s, &k, 0))
             w += k;
     }
     hgjStringRelease(str);

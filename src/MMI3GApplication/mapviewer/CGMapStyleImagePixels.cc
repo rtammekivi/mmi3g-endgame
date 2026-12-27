@@ -56,6 +56,156 @@ void copyRgb888(const CGMapStyleImage &image, unsigned char **pixels, int format
     }
 }
 
+void copyRgba8888(const CGMapStyleImage &image, unsigned char **pixels, int format, int padding)
+{
+    unsigned char *out = *pixels;
+    if (!out)
+        return;
+    CGMapStyleImageReader reader(image, 0, 0, 0, image.height(), 1, 1);
+    CGMapStyleColorLine colors;
+    CGMapStyleAlphaLine alphas;
+    int opacity = 0;
+    colors.resize(image.width(), 0);
+    alphas.resize(image.width(), 0);
+    while (reader.read(&colors, &alphas, -1)) {
+        const unsigned *color = colors.data();
+        const unsigned *alpha = alphas.data();
+        for (int i = image.width() - 1; i >= 0; i--) {
+            switch (format) {
+            case 1:
+            case 12:
+                if (alpha && image.hasAlpha() == 1) {
+                    if (!(*alpha >> 31))
+                        opacity = (unsigned char)*alpha;
+                } else {
+                    opacity = 255;
+                }
+                *out++ = fiveBitLevels[*color & 0x1f];
+                *out++ = fiveBitLevels[(int)(*color & 0x7e0) >> 5];
+                *out++ = fiveBitLevels[(int)(*color & 0xf800) >> 11];
+                *out++ = opacity;
+                break;
+            case 2:
+            case 3:
+            case 4:
+                if (alpha && image.hasAlpha() == 1) {
+                    if (!(*alpha >> 31))
+                        opacity = (unsigned char)*alpha;
+                } else {
+                    opacity = 255;
+                }
+                *out++ = fiveBitLevels[*color & 0x1f];
+                *out++ = fiveBitLevels[(int)(*color & 0x3e0) >> 5];
+                *out++ = fiveBitLevels[*color >> 10 & 0x1f];
+                *out++ = opacity;
+                break;
+            case 5:
+            case 6:
+            case 7:
+                if (alpha && image.hasAlpha() == 1) {
+                    if (!(*alpha >> 31))
+                        opacity = (unsigned char)*alpha;
+                } else {
+                    opacity = 255;
+                }
+                out[2] = *color;
+                out[1] = *color >> 8;
+                out[0] = *color >> 16;
+                out += 3;
+                *out++ = opacity;
+                break;
+            }
+            color++;
+            if (alpha)
+                alpha++;
+        }
+        out += padding;
+    }
+}
+
+void copyRgba4444(const CGMapStyleImage &image, unsigned char **pixels, int format, int padding)
+{
+    unsigned char *out = *pixels;
+    if (!out)
+        return;
+    CGMapStyleImageReader reader(image, 0, 0, 0, image.height(), 1, 1);
+    CGMapStyleColorLine colors;
+    CGMapStyleAlphaLine alphas;
+    colors.resize(image.width(), 0);
+    alphas.resize(image.width(), 0);
+    while (reader.read(&colors, &alphas, -1)) {
+        const unsigned *color = colors.data();
+        const unsigned *alpha = alphas.data();
+        for (int i = image.width() - 1; i >= 0; i--) {
+            switch (format) {
+            case 1: {
+                int opacity = 0;
+                if (alpha && image.hasAlpha() == 1) {
+                    if (!(*alpha >> 31))
+                        opacity = (unsigned char)*alpha >> 4;
+                } else {
+                    opacity = 15;
+                }
+                if (opacity) {
+                    out[1] = (int)(*color & 0xf000) >> 8 | (int)(*color & 0x780) >> 7;
+                    int low = (unsigned char)(*color >> 1 << 4);
+                    low |= opacity;
+                    out[0] = low;
+                } else {
+                    out[0] &= 240;
+                }
+                out += 2;
+                break;
+            }
+            case 2:
+            case 3:
+            case 4: {
+                int opacity = 0;
+                if (alpha && image.hasAlpha() == 1) {
+                    if (!(*alpha >> 31))
+                        opacity = (unsigned char)*alpha >> 4;
+                } else {
+                    opacity = 15;
+                }
+                if (opacity) {
+                    out[1] = (int)(*color & 0x7800) >> 7 | (int)(*color & 0x3c0) >> 6;
+                    int low = (unsigned char)(*color >> 1 << 4);
+                    low |= opacity;
+                    out[0] = low;
+                } else {
+                    out[0] &= 240;
+                }
+                out += 2;
+                break;
+            }
+            case 5:
+            case 6:
+            case 7: {
+                int opacity = 0;
+                if (alpha && image.hasAlpha() == 1) {
+                    if (!(*alpha >> 31))
+                        opacity = (unsigned char)*alpha >> 4;
+                } else {
+                    opacity = 15;
+                }
+                if (opacity) {
+                    out[1] = (int)(*color & 0xf00000) >> 16 | (int)(*color & 0xf000) >> 12;
+                    out[0] = (*color & 240) | opacity;
+                } else {
+                    out[0] &= 240;
+                }
+                out += 2;
+                break;
+            }
+            }
+            color++;
+            if (alpha)
+                alpha++;
+        }
+        out += padding;
+    }
+}
+
 void createImageTexture(const CGMapStyleImage &image, int target, unsigned char **pixels, int format)
 {
     switch (target) {

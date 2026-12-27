@@ -1,7 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN7CHBListI16CGTextureCornersEC1Ev=0x092afcfc _ZN7CHBListI16CGTextureCornersED1Ev=0x092afba8 _Z16hbListLowerBoundI14CGTextureEntry16CGTextureCompareEiPKT_iRS3_T0_=0x092b004c __fpscr_values=0x09a61230 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN16CGTextureCornersC1Ev=0x092afcc8 _ZN16CGTextureCornersC1Etttt=0x092b00e8 _Z10hbListCopyI16CGTextureCornersEvPT_PKS1_i=0x092b010c _ZN7CHBListI16CGTextureCornersE6insertEiiPKS0_=0x092b0b0c _ZN7CHBListI16CGTextureCornersE6removeEii=0x092b0c54 _ZN7CHBListI16CGTextureCornersEixEi=0x092afea4 */
+/* asmtree-syms: _ZN7CHBListI16CGTextureCornersEC1Ev=0x092afcfc _ZN7CHBListI16CGTextureCornersED1Ev=0x092afba8 _Z16hbListLowerBoundI14CGTextureEntry16CGTextureCompareEiPKT_iRS3_T0_=0x092b004c __fpscr_values=0x09a61230 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN16CGTextureCornersC1Ev=0x092afcc8 _ZN16CGTextureCornersC1Etttt=0x092b00e8 _Z10hbListCopyI16CGTextureCornersEvPT_PKS1_i=0x092b010c _ZN7CHBListI16CGTextureCornersE6insertEiiPKS0_=0x092b0b0c _ZN7CHBListI16CGTextureCornersE6removeEii=0x092b0c54 _ZN7CHBListI16CGTextureCornersEixEi=0x092afea4 _ZN9CHBStringD1Ev=0x08077774 printf=0x08048fc4 */
 #include "CGTextureCorners.h"
+#include "CHBString.h"
 
+void hbErrorLog(int code, int level, const char *format, ...) __asm__("FUN_08082e60");
+extern "C" int printf(const char *format, ...);
+
+extern const char edgeCollapseError[] __asm__("s_09a02858");
+extern const char errorReturned[] __asm__("s_09a02880");
+extern const char textLine[] __asm__("s_09a028a4");
 extern const unsigned short largestWaste __asm__("d_098336ec");
 
 template <class T> void hbListCopy(T *to, const T *from, int count)
@@ -108,6 +115,78 @@ void CGTextureCorners::add(const SGTextureCorner &corner)
 
 template void CHBList<CGTextureCorners>::insert(int index, int count, const CGTextureCorners *values);
 template void CHBList<CGTextureCorners>::remove(int first, int last);
+
+static inline void hbCheckPrint(CHBString &text)
+{
+    hbErrorLog(0, 1, text.c_str());
+    printf(textLine, text.c_str());
+}
+
+static inline void replaceAreas(CGTextureAreaList &areas, int i, int j, const SGTextureCorner &from, const SGTextureCorner &to)
+{
+    CGTextureCorners united(from, to);
+    areas.remove(i, i);
+    if (i < j)
+        areas.remove(j - 1, j - 1);
+    if (i > j)
+        areas.remove(j, j);
+    areas.insert(areas.count(), 1, &united);
+}
+
+int CGTextureAreaList::mergeNeighbours()
+{
+    bool isDone;
+    do {
+        isDone = true;
+        for (int i = 0; i < m_count; i++) {
+            bool isMerged = false;
+            for (int j = 0; j < m_count; j++) {
+                if (i == j)
+                    continue;
+                const CGTextureCorners &other = (*this)[j];
+                int side = CGTextureCorners::commonSide(this, (*this)[i], other);
+                if (side) {
+                    switch (side) {
+                    case 1:
+                        replaceAreas(*this, i, j, SGTextureCorner((*this)[j].left(), (*this)[j].top()),
+                                     SGTextureCorner((*this)[i].right(), (*this)[i].bottom()));
+                        isMerged = true;
+                        isDone = false;
+                        break;
+                    case 3:
+                        replaceAreas(*this, i, j, SGTextureCorner((*this)[i].left(), (*this)[i].top()),
+                                     SGTextureCorner((*this)[j].right(), (*this)[j].bottom()));
+                        isMerged = true;
+                        isDone = false;
+                        break;
+                    case 2:
+                        replaceAreas(*this, i, j, SGTextureCorner((*this)[i].left(), (*this)[i].top()),
+                                     SGTextureCorner((*this)[j].right(), (*this)[j].bottom()));
+                        isMerged = true;
+                        isDone = false;
+                        break;
+                    case 4:
+                        replaceAreas(*this, i, j, SGTextureCorner((*this)[j].left(), (*this)[j].top()),
+                                     SGTextureCorner((*this)[i].right(), (*this)[i].bottom()));
+                        isMerged = true;
+                        isDone = false;
+                        break;
+                    default: {
+                        CHBString text;
+                        text.format(errorReturned, textureManagerFile, 729, edgeCollapseError);
+                        hbCheckPrint(text);
+                    }
+                    }
+                }
+                if (isMerged)
+                    break;
+            }
+            if (isMerged)
+                break;
+        }
+    } while (!isDone);
+    return 0;
+}
 
 void CGTextureAreaList::add(const CGTextureCorners &area)
 {

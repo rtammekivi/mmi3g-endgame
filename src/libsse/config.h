@@ -17,8 +17,8 @@ typedef struct {
     unsigned short rate;
     unsigned short shift;
     unsigned short highBand;
-    char pad26[2];
-    short f28;
+    unsigned short f26;
+    unsigned short f28;
     char pad30[2];
     int mode;
     int recvLimiter;
@@ -63,18 +63,32 @@ typedef struct {
     Filter *refFilter;
     void *inFilterData;
     void *outFilterData;
-    char pad204[16];
+    void *pool;
+    float binRate;
+    float frameTime;
+    unsigned short outRate;
+    unsigned short outShift;
     unsigned short reduced;
     unsigned short fft;
-    char pad224[8];
+    unsigned short bins;
+    unsigned short highBins;
+    unsigned short refs;
+    unsigned short outputs;
     unsigned short recvCount;
-    char pad234[10];
+    unsigned short analyses;
+    unsigned short estimates;
+    unsigned short beams;
+    unsigned short gains;
+    unsigned short filterLen;
     unsigned short f244;
     unsigned short f246;
-    char pad248[12];
+    int jointBf;
+    int adaptBf0;
+    int adaptBf1;
     unsigned short refRate;
     unsigned short recvRate;
-    char pad264[4];
+    unsigned short refShift;
+    unsigned short recvShift;
 } Config;
 
 #endif
