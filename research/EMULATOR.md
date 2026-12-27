@@ -140,8 +140,11 @@ clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WA
   -profile:v baseline -level 3.1 -b:v 600k -maxrate 800k -bufsize 400k -x264-params slices=1:keyint=600:ref=1
   -bsf:v filter_units=remove_types=6 -f h264 CLIP.264`. The pictures have to follow the first one at once: a gap of
   4 s there starves io-media's probe and `iom play` never comes (placeholder stays, 2026-12-22).
-- Open: `aad` stayed blocked on io-media's stop after aa-phone was killed 5 s into a second session (2026-12-22); a
-  restart of the unit clears it. Not seen with a real phone.
+- `aad` blocked on io-media's stop (`end: stop_graph`) after aa-phone is killed: one cause is fixed (2026-12-27), the
+  DSP model never answered a codec's end when the stream stopped inside a record; an empty ring now ends it too.
+  Open: devg-NVTS deadlocks now and then, in 2 of 30 restarts on 2026-12-27, with PCI pictures on and off. Its thread 1 holds a mutex while it waits
+  for the reply to a ring close (0x309e, unread in the event queue), and its interrupt thread wants that mutex first.
+  A restart of the unit clears both. Not seen with a real phone.
 - The probes of ANDROID-AUTO.md ("Probe tool") run the same way after `slay aad`, without aa-phone; `MIC.raw`
   with tones on voices 5 and 6 (1-based) is what `aaudio rec` and `aad`'s mic (channel index 5) hear.
 

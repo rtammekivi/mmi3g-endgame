@@ -505,6 +505,13 @@ static bool ring_consume(DM642Media *m, Slot *c)
     return true;
 }
 
+static bool ring_empty(DM642Media *m, Slot *c)
+{
+    Ring *r = &c->ring;
+
+    return r->valid && dsp_ld(m, r->rd_at) == dsp_ld(m, r->wr_at);
+}
+
 static int64_t codec_pts(Slot *c)
 {
     const Mark *mk = NULL;
@@ -574,7 +581,8 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
     while (c->decoded_ns - c->played_ns < DECODE_AHEAD_NS &&
            ring_consume(m, c)) {
     }
-    if (c->end_pending && c->data_bytes >= c->end_bytes && !c->left) {
+    if (c->end_pending && ((c->data_bytes >= c->end_bytes && !c->left) ||
+                           ring_empty(m, c))) {
         stream_end(c);
     }
     if (c->end_pending && c->decoded_ns == c->played_ns &&

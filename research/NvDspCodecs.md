@@ -339,4 +339,5 @@ every two seconds, 2 swaps U and V, and without a file it is off. With an image 
 
 Emulator, 2026-12-27, with a stand-in for the DSP (it sends the decoder's picture every frame and pauses for about 4 s now and
 then): right colours, 150 of 150 pictures per 5 s, the video port during the pauses, off again within
-two seconds, a session restart. The times mean nothing there. Not run on the car.
+two seconds. Android Auto restarts: 1 of 13 with the display on and 1 of 17 with it off hung in devg-NVTS
+(EMULATOR.md), the others worked. The times mean nothing there. Not run on the car.
