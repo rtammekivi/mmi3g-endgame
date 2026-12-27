@@ -217,13 +217,11 @@ the bus runs at 33 MHz. 30 pictures a second are 17 MB/s, about a fifth of what 
 
 Not settled:
 
-- Whether 0x8001be00-0x80020000, where the added code sits, is unused on the car. In the image it lies between the
-  last load record there and a heap of 0x8000 bytes at 0x80020000 (0x808903a0), and no aligned data word or code
-  constant points into it. On the car (2026-12-27, build 67a5b84, after Android Auto) it is not blank: all 4224 words
-  are not zero, sum 061a3668, unchanged within a second. That sum excludes one repeated value and patterns that repeat
-  within 32 words (they give 0), so it may be what the memory held at power-on. `pciprobe -o` saves it: noise and the
-  same sum after Android Auto, Bluetooth and media mean it is unused; structure or a changed sum mean another place.
-  Do not install an image with pcipic before that.
+- 0x8001be00-0x80020000, where the added code sits, is unused as far as tested. In the image it lies between the last
+  load record there and a heap of 0x8000 bytes at 0x80020000 (0x808903a0), and nothing points into it. On the car
+  (2026-12-27, `pciprobe -o`) it holds what the memory had at power-on: it repeats every 8 KB with 1.5% of the bits
+  flipped, in every 64-byte block. The sum stayed 5676374f within one power cycle through Android Auto and Bluetooth
+  audio; it differs between power cycles (061a3668 before). Disk, card and DVD playback are not tested.
 - 0x809eac00-0x80f00000 has no load record and no constant address, but it is not blank on the car after an Android
   Auto session: long runs of values that look like picture samples. Who writes there, and whether still, is open.
 - Audio while pictures are being sent.
