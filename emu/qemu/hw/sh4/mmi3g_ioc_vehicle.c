@@ -35,6 +35,7 @@ enum {
 
 enum {
     TERMINAL_S_OFF = 1,
+    TERMINAL_S_ON = 2,
     TERMINAL_15_OFF = 3,
     TERMINAL_15_ON = 4,
 };
@@ -85,6 +86,7 @@ struct MMI3GIOCVehicle {
     bool reverse;
     bool ignition;
     bool key;
+    bool ignition_seen;
     double temp_c;
     double yaw_dps;
     double voltage;
@@ -223,9 +225,14 @@ void mmi3g_ioc_vehicle_open(MMI3GIOCVehicle *v, bool open)
 uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v)
 {
     if (!v->key) {
+        v->ignition_seen = false;
         return TERMINAL_S_OFF;
     }
-    return v->ignition ? TERMINAL_15_ON : TERMINAL_15_OFF;
+    if (v->ignition) {
+        v->ignition_seen = true;
+        return TERMINAL_15_ON;
+    }
+    return v->ignition_seen ? TERMINAL_15_OFF : TERMINAL_S_ON;
 }
 
 static void put_version(uint8_t *r, unsigned *n, const IOCVersion *ver)
