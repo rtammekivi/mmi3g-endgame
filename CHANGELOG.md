@@ -2,6 +2,8 @@
 
 ## 2006
 
+- Android Auto lists YouTube, other video apps and GameSnacks while parked (video apps need Android 17); the knob opens them but cannot control YouTube yet
+
 ## 2005
 
 - Android Auto detects left- or right-hand drive automatically

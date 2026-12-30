@@ -1413,9 +1413,11 @@ int aa_start(struct aa_session *s)
 {
 	uint8_t v[4] = { 0, 1, 0, 1 };
 
-	if (s->cfg.version_minor > 0)
+	if (s->cfg.version_major > 0) {
+		v[1] = (uint8_t)s->cfg.version_major;
 		v[3] = (uint8_t)s->cfg.version_minor;
+	}
 	s->state = ST_VERSION;
-	aalog(s, "sending version request 1.%u", v[3]);
+	aalog(s, "sending version request %u.%u", v[1], v[3]);
 	return send_msg(s, AA_CH_CONTROL, 0, 0, MSG_VERSION_REQUEST, v, sizeof(v));
 }

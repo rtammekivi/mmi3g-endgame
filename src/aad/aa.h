@@ -189,6 +189,7 @@ struct aa_config {
 	int touch_h;
 	int right_hand_drive;
 	unsigned sensors;
+	int version_major;
 	int version_minor;
 	int tls_chacha;
 	int hold_video;
