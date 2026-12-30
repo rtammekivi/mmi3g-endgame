@@ -127,7 +127,7 @@ clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WA
       voice:1 mic:4 guide:3:700 wait:8 voice:0 stop:media focus:4 wait:4 quit
 
 - With the radio playing, on the console: `touch /tmp/aad.hold`, `slay aad`, then
-  `sh -c "/mnt/efs-system/bin/aad -v -C 2 -W 0 -n 6.2 -c 10.0.0.20:5277 > /tmp/aad.log 2>&1" &` (fesh takes no
+  `sh -c "/mnt/efs-system/bin/aad -v -C 2 -W 0 -n 6.2 -S -c 10.0.0.20:5277 > /tmp/aad.log 2>&1" &` (fesh takes no
   `2>&1`). The session is up about 10 guest seconds later; `cat /tmp/aad.log` and `cat /tmp/aa-hmi.log`.
 - Steps run in guest seconds: `guide:S[:HZ]` and `system:S[:HZ]` stream S seconds (default 880 Hz),
   `media:S[:HZ]` asks for audio focus and streams (0: until `stop:media`), `voice:1|0` the voice session,

@@ -138,6 +138,7 @@ static struct {
 	int gps_open;
 	uint64_t gps_fix_us;
 	unsigned car_have;
+	int touch;
 	int version_major;
 	int version_minor;
 	int alt_m;
@@ -1979,6 +1980,8 @@ static void run_session(void)
 	cfg.sensors = car_sensors();
 	cfg.video_fps_code = g.fps_code;
 	cfg.tls_chacha = g.tls_chacha;
+	if (g.touch)
+		cfg.features |= AA_FEAT_TOUCH;
 	cfg.version_major = g.version_major;
 	cfg.version_minor = g.version_minor;
 	g.vr_start_us = 0;
@@ -2343,6 +2346,8 @@ int main(int argc, char **argv)
 			g.vlog = 1;
 		else if (!strcmp(argv[i], "-r"))
 			g.key_hold = 1;
+		else if (!strcmp(argv[i], "-S"))
+			g.touch = 1;
 		else if (!strcmp(argv[i], "-n") && i + 1 < argc)
 			sscanf(argv[++i], "%d.%d", &g.version_major, &g.version_minor);
 		else if (!strcmp(argv[i], "-m") && i + 1 < argc)

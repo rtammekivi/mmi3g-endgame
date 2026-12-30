@@ -46,7 +46,7 @@ if test -x /mnt/efs-system/bin/aad ; then
         cd /tmp
         while true ; do
             if ! test -a /tmp/aad.hold && ! test -a /HBpersistence/aa_off ; then
-                /mnt/efs-system/bin/aad -v -C 2 -W 0 -n 6.2 > /tmp/aad.log 2>&1
+                /mnt/efs-system/bin/aad -v -C 2 -W 0 -n 6.2 -S > /tmp/aad.log 2>&1
                 echo "aad exited: $?" >> /tmp/aad.log
             fi
             sleep 5
