@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -n 6.2 -S` (USB accessory mode, switched by `aad` as soon as it is there; protocol 6.2 and a touch screen for the parked apps, see "Parked apps"; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -n 6.2` (USB accessory mode, switched by `aad` as soon as it is there; protocol 6.2, see "Parked apps"; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops sends
@@ -38,7 +38,7 @@ file is removed and the loop starts `aad` within 5 s.
 `-A` (no audio),
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-i <device>` (IOC channel 5, default
-`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-n <major>.<minor>` (protocol version in the version request, default 1.1), `-S` (announce an 800x480 touch screen),
+`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-n <major>.<minor>` (protocol version in the version request, default 1.1),
 `-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
@@ -2464,9 +2464,10 @@ unit announces, not by the park state:
 - GameSnacks needs only the touch screen.
 - The phone answers a request for 1.x with 1.7 and for 6.x with 6.2, and accepts any version.
 - Driving status 31 greys YouTube out, 0 brings it back.
-- YouTube opens with the knob and BACK leaves it, but turning and pressing the knob do nothing inside it: it wants touch
-  events, which `aad` does not send.
-- With a touch screen announced, the launcher shows no focus until the first turn of the knob.
+- The MMI has no touch screen, so `aad` announces none and these apps stay out of the launcher: with the Pixel's apps the
+  list is the same on 1.6 and 6.2.
+- With one announced (test only), YouTube opens with the knob and BACK leaves it, but turning and pressing the knob do nothing inside it: it wants touch
+  events. The launcher then shows no focus until the first turn of the knob.
 
 Park and parking brake (for Android Auto's parked apps: driving status 0, gear PARK 101 and, on some phone
 versions, parking brake sensor 7 true) come from the car menu's speed threshold (`MOVING`), as the stock seat
