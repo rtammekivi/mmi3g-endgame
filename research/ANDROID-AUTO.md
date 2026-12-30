@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` as soon as it is there; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -n 6.2 -S` (USB accessory mode, switched by `aad` as soon as it is there; protocol 6.2 and a touch screen for the parked apps, see "Parked apps"; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops sends
@@ -38,7 +38,7 @@ file is removed and the loop starts `aad` within 5 s.
 `-A` (no audio),
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-i <device>` (IOC channel 5, default
-`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-n <minor>` (protocol version 1.minor in the version request, default 1),
+`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-n <major>.<minor>` (protocol version in the version request, default 1.1), `-S` (announce an 800x480 touch screen),
 `-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
@@ -2455,6 +2455,19 @@ new session. Service discovery advertises driving status and night always, and l
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
   `velocity = %d`, the unit is not confirmed.
 
+Parked apps (Android Auto 18.2.664664, Pixel 9a with Android 17, 2026-12-30). The phone lists them by what the head
+unit announces, not by the park state:
+
+- Video apps (YouTube) need Android 17, a requested protocol major of 6 or more (`nai.d`, `CarInfo.e`) and a touch
+  screen. With 1.6 or 1.7 `CAR.VALIDATOR` logs `Package DENIED; Not allowed native app 2`. The Desktop Head Unit gets
+  them on 1.7 by its name.
+- GameSnacks needs only the touch screen.
+- The phone answers a request for 1.x with 1.7 and for 6.x with 6.2, and accepts any version.
+- Driving status 31 greys YouTube out, 0 brings it back.
+- YouTube opens with the knob and BACK leaves it, but turning and pressing the knob do nothing inside it: it wants touch
+  events, which `aad` does not send.
+- With a touch screen announced, the launcher shows no focus until the first turn of the knob.
+
 Park and parking brake (for Android Auto's parked apps: driving status 0, gear PARK 101 and, on some phone
 versions, parking brake sensor 7 true) come from the car menu's speed threshold (`MOVING`), as the stock seat
 adjustment does: stopped at a red light counts as parked, and the screen does not change when the car stops. No
@@ -2530,7 +2543,7 @@ protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
 | 0x8006 | `NavigationState`: first step's maneuver (type 0-50, roundabout exit and angle) and road; the whole message is logged as hex (`nav state`) for its lanes and further steps | `NAVTURN <rgi> <road>` |
 | 0x8007 | `NavigationCurrentPosition`: step distance, first destination's distance and time, current road | `NAVDIST`, `NAVDEST <m> <s>`, `NAVROAD <road>` |
 
-The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 6`); with 1.1 expect 0x8004/0x8005
+The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 1.6`); with 1.1 expect 0x8004/0x8005
 (no destination distance, ETA or current road). Lines go to the HMI only when they change; road names are UTF-8.
 A changed `NAVSTATUS` forgets the other lines, so guidance that starts again sends its turn even when it is the same
 one: `ClusterService` drops the arrow when guidance ends and switches the cluster to navigation only once it has
@@ -2566,7 +2579,7 @@ What the apps send with 1.6 (laptop as head unit, 21 km of roundabouts and a mot
 Exit number and angle are only valid for 32-35: both apps leave the previous roundabout's values in later steps.
 Lane shapes seen: 1 straight, 2 slight left, 3 slight right, 5 right (the Car App Library's `LaneDirection`).
 
-To repeat it: `aa-host -c 127.0.0.1:5277 -n 6`, the app open on the car screen (it ignores the head unit's position,
+To repeat it: `aa-host -c 127.0.0.1:5277 -n 1.6`, the app open on the car screen (it ignores the head unit's position,
 `-g`/`-r`), and Android's test GPS: `appops set com.android.shell android:mock_location allow`, then
 `cmd location providers add-test-provider gps`, `set-test-provider-enabled gps true` and
 `set-test-provider-location gps --location <lat>,<lon> --accuracy 4` once a second; the same for `network`.
@@ -2608,7 +2621,7 @@ arms and in all 16 directions. [`CLUSTER-ARROWS.md`](CLUSTER-ARROWS.md) has a pi
 Android Auto does not use. The street line fits about 20 characters, then ends in "...".
 
 On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
-`-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
+`-n 1.1` and `-n 1.6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
 distance; the arrows against the maneuvers Maps shows (roundabout exit direction and count, ramps, forks); that the
 cluster returns to normal when guidance or the session ends; that stopping and starting guidance without moving
 brings the navigation page back (`/tmp/aa-hmi.log`: `NAVSTATUS 1`, a `NAVTURN` line, then `cluster screen 190019`,

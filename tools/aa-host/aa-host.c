@@ -437,14 +437,14 @@ static int keys(struct host *h, int *night)
 
 static void usage(void)
 {
-	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t] [-n minor] [-g lat,lon | -r route]\n"
+	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t] [-n major.minor] [-g lat,lon | -r route]\n"
 			"  -c  connect to a head unit server (adb forward tcp:5277 tcp:5277) instead of USB\n"
 			"  -o  write H.264 (Annex B) here, '-' for stdout (pipe into ffplay -f h264 -)\n"
 			"  -a  write PCM to media.pcm/speech.pcm/system.pcm\n"
 			"  -t  advertise an 800x480 touch screen\n"
 			"  -g  fake car: location (driving north from lat,lon), speed, rpm, headlights, low fuel, gear\n"
 			"  -r  the same along a file of lat,lon lines, at 50 km/h (+/- change it)\n"
-			"  -n  protocol 1.<minor> (6 for navigation states)\n"
+			"  -n  protocol version (1.6 for navigation states, 6.2 for parked video apps)\n"
 			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night,\n"
 			"      d = driving status, l = headlights, f = low fuel, r = reverse, +/- = speed, q = quit,\n"
 			"      g/G = ask the media browser for path \"\" or \"/\"\n"
@@ -482,7 +482,7 @@ int main(int argc, char **argv)
 		} else if (!strcmp(argv[i], "-t")) {
 			cfg.features |= AA_FEAT_TOUCH;
 		} else if (!strcmp(argv[i], "-n") && i + 1 < argc) {
-			cfg.version_minor = atoi(argv[++i]);
+			sscanf(argv[++i], "%d.%d", &cfg.version_major, &cfg.version_minor);
 		} else if (i + 1 < argc && ((!strcmp(argv[i], "-g") && sscanf(argv[i + 1], "%lf,%lf", &h.lat, &h.lon) == 2) ||
 					    (!strcmp(argv[i], "-r") && open_route(&h, argv[i + 1])))) {
 			i++;
