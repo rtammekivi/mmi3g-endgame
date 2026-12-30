@@ -659,7 +659,9 @@ static void message(int ch, const uint8_t *m, size_t n)
 				continue;
 			pbr_init(&hr, f.data, f.len);
 			while (pbr_next(&hr, &hf) > 0)
-				if (hf.field == 1 || hf.field == 2)
+				if (hf.field == 4)
+					say("vehicle id %.*s", (int)hf.len, (const char *)hf.data);
+				else if (hf.field == 1 || hf.field == 2)
 					say("car %s %.*s", hf.field == 1 ? "make" : "model", (int)hf.len, (const char *)hf.data);
 		}
 		pb_find_uint(m, n, 6, &v);

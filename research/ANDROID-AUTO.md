@@ -2420,6 +2420,12 @@ first thing when `aad` connects. The model is empty, which gives `MMI 3G`, for a
 B8 with another body. The stock car screens have pictures for D3, C6, Q7, B8 and Q5 only. An unset platform
 reads 0 as well, so such a unit says `A8`. The head unit model is `MMI 3G High`.
 
+The vehicle id (field 5 and `headunit_info` 4) tells the phone one car from another. `unitid.c` makes it from the
+unit's factory data block (Bluetooth and Wi-Fi addresses, Gracenote key): the first 16 bytes of a salted SHA-256, in
+hex, so it is the same after every restart and update and does not give the addresses away. The block's place comes from
+`/dev/adjmanager` (`GetInfo`, devctl 1 with 16 bytes) and is read from `/dev/fs0`. `GetFile` is not used: it marks the
+block as copied in flash. Without the block the id is `0001`, as it was for every car up to 2004.
+
 Field 6 of service discovery is the driver's position (0 left, 1 right, 2 centre, 3 unknown), not the "left-hand
 drive" bool of older aasdk definitions; the phone puts its sidebar on that side.
 

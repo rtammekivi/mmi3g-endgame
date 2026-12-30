@@ -52,7 +52,7 @@ struct phone {
 	mbedtls_x509_crt cert;
 	mbedtls_pk_context key;
 	int encrypted;
-	int driver_right, display_name, car_model, got_version, got_auth, got_discovery, got_open, got_setup, acks;
+	int driver_right, display_name, car_model, vehicle_id, got_version, got_auth, got_discovery, got_open, got_setup, acks;
 	int video_channel_seen;
 	int nav_channel_seen, media_status_seen;
 	unsigned sensors;
@@ -292,9 +292,12 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 				pbf hf;
 
 				pbr_init(&hr, f.data, f.len);
-				while (pbr_next(&hr, &hf) > 0)
+				while (pbr_next(&hr, &hf) > 0) {
 					if (hf.field == 2)
 						phone.car_model = hf.len == 4 && !memcmp(hf.data, "test", 4);
+					if (hf.field == 4)
+						phone.vehicle_id = hf.len == 7 && !memcmp(hf.data, "unit-id", 7);
+				}
 			}
 			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == 3)
 				phone.video_channel_seen = 1;
@@ -1045,6 +1048,7 @@ int main(int argc, char **argv)
 
 	cfg.tls_chacha = argc > 1 ? atoi(argv[1]) : 0;
 	cfg.hold_video = argc > 2 && !strcmp(argv[2], "hold");
+	cfg.vehicle_id = "unit-id";
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
 	mbedtls_ctr_drbg_init(&phone.drbg);
@@ -1102,7 +1106,7 @@ int main(int argc, char **argv)
 	audio_ok = audio_test() && video_focus_test();
 	focus_ok = focus_test() && resample_test() && media_test();
 	rc = hold_ok && audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.driver_right && phone.display_name &&
-	     phone.car_model && phone.video_channel_seen &&
+	     phone.car_model && phone.vehicle_id && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
 	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL |
