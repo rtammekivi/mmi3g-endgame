@@ -524,6 +524,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   (`avctp_chanEvent` type 3) clears `link.acl`, and the answer then read `acl->dev`. btphone doing that gives the same
   fault at the same address. The answer is now ignored once the connect is closed, and the HMI's repeat connects
   AVRCP. Not yet on the car.
+- Not yet on the car: SBC heard again at once after a skip, a seek, a pause and radio to media (it was silent for 10 to 40 s;
+  "SBC decoder" in `NvDspCodecs.md`).
+- The unit's clock runs about 7 % slow: rates worked out from the traces' times are that much too high.
 - Not yet on the car: SBC as loud as AAC and SD, without the faint tones, with the DSP's fixed SBC decoder. Compare the same
   track over SBC, AAC and SD.
 - Not yet on the car: the slot following the A2DP link (Source) and the position clock (Track progress); the

@@ -60,6 +60,14 @@ Found by comparing with the 3G+ image (K0942), whose SBC decoder is a newer one,
   The 3G+ decoder scales both to full level. Why AAC is only 6 dB louder than stock SBC in the car, not 18, is not known.
 - The window has 10 rows, not 11, and the file is built with `-o2`: 47 MHz instead of 134 in the same test.
 
+Fixed in `wrappers/sbcdec_wrapper.c`:
+
+- The decoder goes on at the next frame (a syncword followed by another frame). Stock drops all it holds when the data does not
+  start with a frame. io-media passes SBC on in blocks of 8192 bytes, so after any flush (skip, seek, pause, change of
+  source) the data started inside a frame, and it stayed silent until a block happened to start with one: up to 24 s with 119-byte frames.
+- 48 kHz is converted to the mixer's 44.1 kHz. Stock never sets `first` for SBC and plays it 8 % too slowly.
+- `run.py BUILD sbc_sync` (not in the list of all tests, stock fails it) tests both.
+
 The other 3G+ changes are not taken: its audio DMA link has the stock race, and its H.264 Baseline decoder (1.41.2.19) adds a
 mode for IDR pictures only, a check that a complete picture starts a new one, and a limit of the output delay to the
 number of buffers; no fault here needs them. Its image cannot replace ours as a file: API revision 3022 against 1005.
