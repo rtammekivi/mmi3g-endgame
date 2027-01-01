@@ -192,6 +192,7 @@ struct aa_config {
 	int version_minor;
 	int tls_chacha;
 	int hold_video;
+	const char *vehicle_id;
 };
 
 struct aa_io {

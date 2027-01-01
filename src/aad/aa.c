@@ -377,6 +377,7 @@ static int send_service_discovery(struct aa_session *s)
 		AA_KEY_PLAY, AA_KEY_PAUSE,
 		AA_KEY_MIC, AA_KEY_MENU, AA_KEY_MEDIA, AA_KEY_NAV, AA_KEY_RADIO, AA_KEY_TEL,
 	};
+	const char *vehicle_id = s->cfg.vehicle_id ? s->cfg.vehicle_id : "0001";
 	unsigned sensors = s->cfg.sensors | 1u << AA_SENSOR_DRIVING_STATUS | 1u << AA_SENSOR_NIGHT;
 	uint8_t out[2048], db[256], cb[256], sb[64];
 	char display[96];
@@ -493,7 +494,7 @@ static int send_service_discovery(struct aa_session *s)
 	pbw_str(&w, 2, s->cfg.name);
 	pbw_str(&w, 3, s->cfg.model);
 	pbw_str(&w, 4, "2009");
-	pbw_str(&w, 5, "0001");
+	pbw_str(&w, 5, vehicle_id);
 	pbw_uint(&w, 6, s->cfg.right_hand_drive ? AA_DRIVER_RIGHT : AA_DRIVER_LEFT);
 	pbw_str(&w, 7, "mmi3g-aa");
 	pbw_str(&w, 8, "MMI 3G High");
@@ -506,7 +507,7 @@ static int send_service_discovery(struct aa_session *s)
 	pbw_str(&sub, 1, s->cfg.name);
 	pbw_str(&sub, 2, s->cfg.model);
 	pbw_str(&sub, 3, "2009");
-	pbw_str(&sub, 4, "0001");
+	pbw_str(&sub, 4, vehicle_id);
 	pbw_str(&sub, 5, "mmi3g-aa");
 	pbw_str(&sub, 6, "MMI 3G High");
 	pbw_str(&sub, 7, "1");

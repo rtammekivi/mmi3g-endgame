@@ -29,6 +29,7 @@
 #include "player.h"
 #include "stall.h"
 #include "starter.h"
+#include "unitid.h"
 #include "usb.h"
 
 extern const char aa_hu_cert[];
@@ -1917,7 +1918,14 @@ static void meter(void)
 static void car_config(struct aa_config *cfg)
 {
 	static char model[sizeof(car.model)];
+	static char id[UNIT_ID_LEN + 1];
 
+	if (!id[0]) {
+		if (unit_id(id) < 0)
+			id[0] = 0;
+		logmsg("car: vehicle id %s", id[0] ? "from the unit's factory data" : "unknown, 0001 sent");
+	}
+	cfg->vehicle_id = id[0] ? id : NULL;
 	pthread_mutex_lock(&car.lock);
 	strcpy(model, car.model);
 	cfg->right_hand_drive = car.rhd;
