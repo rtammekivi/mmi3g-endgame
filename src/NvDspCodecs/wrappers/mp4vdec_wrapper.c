@@ -102,7 +102,7 @@ int mp4vdec_create(Codec *codec)
     handle->fxns->algInit(handle, memtab, 0, params);
     nv_mem_free(heap_video, memtab, records * sizeof(IALG_MemRec));
     {
-        IVIDDEC_DynamicParams dynamic_params = { sizeof(IVIDDEC_DynamicParams), 0, 0, 720 };
+        IVIDDEC_DynamicParams dynamic_params = { sizeof(IVIDDEC_DynamicParams), 0, 0, VIDEO_PITCH };
 
         handle->fxns->control(handle, XDM_SETPARAMS, &dynamic_params, 0);
         {
@@ -179,6 +179,22 @@ int mp4vdec_delete(Codec *codec)
     return 0;
 }
 
+#ifdef IMPROVED
+static unsigned visual_object_header(Codec *codec)
+{
+    unsigned char *data = codec->read_pointer;
+    unsigned i;
+
+    if (data[0] || data[1] || data[2] != 1 || (data[3] != 0xb0 && data[3] != 0xb5))
+        return 0;
+    for (i = 4; i + 4 < codec->inBufRemaining; i++) {
+        if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1)
+            return i;
+    }
+    return 0;
+}
+#endif
+
 int mp4vdec_process(Codec *codec, unsigned *consumed)
 {
     Mpeg4Decoder *decoder = (Mpeg4Decoder *)codec;
@@ -196,6 +212,12 @@ int mp4vdec_process(Codec *codec, unsigned *consumed)
     int offset;
 
     if (codec->flush == 0) {
+#ifdef IMPROVED
+        if (decoder->flushed && (offset = visual_object_header(codec)) != 0) {
+            *consumed = offset;
+            return 0;
+        }
+#endif
         in = &decoder->in;
         in->bufs[0] = codec->read_pointer;
         in->numBufs = 1;
@@ -243,13 +265,22 @@ int mp4vdec_process(Codec *codec, unsigned *consumed)
         mp4vdec_frame->unknown_8 = 0;
         mp4vdec_frame->scan = SCAN_BY_FIELD_ORDER;
         mp4vdec_frame->pts = out_args.outputID;
+#ifdef IMPROVED
+        if (decoder->flushed)
+            mp4vdec_frame->pts = 0;
+        decoder->flushed = 0;
+#endif
         mp4vdec_frame->pts_valid = mp4vdec_frame->pts != 0 ? 1 : 0;
-        mp4vdec_frame->field_order = out_args.field_order;
+        mp4vdec_frame->field_order = TOP_FIELD_FIRST(out_args.field_order);
         mp4vdec_frame->repeat = out_args.repeat;
         video_display_queue_picture(codec, mp4vdec_frame);
         decoder->need_frame = 1;
     } else {
         handle->fxns->control(handle, XDM_FLUSH, 0, &status);
+#ifdef IMPROVED
+        flags = 32;
+        in_args.flags = &flags;
+#endif
         for (;;) {
             if (decoder->need_frame) {
                 video_display_get_frame(codec, &mp4vdec_frame);
@@ -269,12 +300,15 @@ int mp4vdec_process(Codec *codec, unsigned *consumed)
             mp4vdec_frame->scan = SCAN_BY_FIELD_ORDER;
             mp4vdec_frame->pts = out_args.outputID;
             mp4vdec_frame->pts_valid = mp4vdec_frame->pts ? 1 : 0;
-            mp4vdec_frame->field_order = out_args.field_order;
+            mp4vdec_frame->field_order = TOP_FIELD_FIRST(out_args.field_order);
             mp4vdec_frame->repeat = out_args.repeat;
             video_display_queue_picture(codec, mp4vdec_frame);
             decoder->need_frame = 1;
         }
         codec->flush = 0;
+#ifdef IMPROVED
+        decoder->flushed = 1;
+#endif
     }
     return 0;
 }

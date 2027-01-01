@@ -155,7 +155,8 @@ unsigned vec_size(struct vec *v) __asm__("FUN_08062d28");
 unsigned *vec_at(struct vec *v, unsigned i) __asm__("FUN_08062d6c");
 
 int nv_track_prepare(struct nv_track *t, int x) __asm__("FUN_0805eaf8");
-extern "C" int nv_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
+extern "C" int nv_raw_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
+extern "C" int nv_video_prepare(void *graph, const char *url, int fmt, void *conf, unsigned long long *dur);
 
 int nv_track_prepare(struct nv_track *t, int x)
 {
@@ -224,13 +225,13 @@ int nv_track_prepare(struct nv_track *t, int x)
             return 0x40002;
         dur = t->a.track < vec_size(&t->graph->tracks) ? (unsigned long long)*vec_at(&t->graph->tracks, t->a.track) : 0;
     } else {
-        if (!url && (fmt == 38 || fmt == 27)) {
-            hr = nv_video_prepare(t->graph, t->a.next_path, fmt, &dur);
-            if (hr == 0)
-                goto done;
-            if (fmt == 38)
+        if (!url && fmt == 38) {
+            if (nv_raw_video_prepare(t->graph, t->a.next_path, fmt, &dur) != 0)
                 return 0x10004;
+            goto done;
         }
+        if (!url && hr == 0 && nv_video_prepare(t->graph, t->a.next_path, fmt, &conf, &dur) == 0)
+            goto done;
         hr = nv_file_create(&t->graph->audio);
         if (nv_failed(hr))
             return 0x80002;

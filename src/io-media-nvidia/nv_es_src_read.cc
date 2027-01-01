@@ -111,7 +111,8 @@ struct NvEsPkt {
     unsigned char *data;
     unsigned cap;
     unsigned long len;
-    int x10[6];
+    long long pts;
+    int x18[4];
     NvEsPkt();
 };
 
@@ -202,7 +203,7 @@ bool nv_es_src_read(NvEs *s)
         s->st.ptr->x4 = s->st.ptr->data = pkt.data;
         s->st.ptr->x8 = pkt.cap;
         s->st.ptr->len = pkt.len;
-        s->st.ptr->t0 = s->pos * 9 / 100;
+        s->st.ptr->t0 = (s->st.has_video ? pkt.pts : s->pos) * 9 / 100;
         if (audio) {
             if (pkt.cap > s->st.abuf) {
                 unsigned n = pkt.cap * 125 / 100 & ~1;

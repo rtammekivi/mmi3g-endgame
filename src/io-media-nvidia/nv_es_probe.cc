@@ -146,6 +146,7 @@ int nv_es_probe(NvEsDmx *d)
     r = mp4_new_handle(0, &h);
     if (r)
         goto fail;
+    otype = 0;
     n = d->ntracks;
     for (i = 0; i < d->ntracks; i++) {
         r = mp4_get_track(d->file, d->ids[i], &trk);
@@ -201,6 +202,8 @@ int nv_es_probe(NvEsDmx *d)
         u32 *otp = &otype;
         d->rate[slot] = (float)(scale * nsamp) / (float)(dts + dur);
         mp4_media_decoder_info(media, 1, otp, &stype, bufp, 0, &d->max_bitrate, &d->avg_bitrate, 0);
+        if (slot == 1 && d->type[1] == 4 && (otype == 0x69 || otype == 0x6b))
+            d->type[1] = 6;
     }
     d->ntracks = n;
     if (__builtin_expect(d->ntracks == 0, 0))

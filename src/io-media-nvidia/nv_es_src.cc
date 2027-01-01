@@ -181,8 +181,9 @@ int nv_es_src_get_ainfo(NvEs *s, NvEsAInfo *a) __asm__("FUN_080edb60");
 int nv_es_src_get_ainfo(NvEs *s, NvEsAInfo *a)
 {
     switch (s->atype) {
+    case 6:
     case 4:
-        a->type = 32;
+        a->type = s->atype == 6 ? 1 : 32;
         a->x8 = s->a248;
         a->x20 = s->a244;
         a->x12 = s->a23c;

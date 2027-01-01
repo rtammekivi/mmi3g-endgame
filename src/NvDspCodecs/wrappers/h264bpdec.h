@@ -24,6 +24,7 @@ typedef struct {
 #ifdef IMPROVED
     struct AvcHigh *high;
     unsigned high_state;
+    long long pts;
 #endif
 } H264BpDecoder;
 

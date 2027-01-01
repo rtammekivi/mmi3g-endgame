@@ -65,11 +65,8 @@
 80841010 1150 src/NvDspCodecs/divx3/divx3_ac_vlc_intra_185.c
 80842160 7d8 src/NvDspCodecs/divx3/divx3_ac_vlc_intra_132.c
 80842938 36 src/NvDspCodecs/divx3/divx3_lmax_intra_132.c
-80842970 22 src/NvDspCodecs/divx3/divx3_rmax_intra_132.c
 80842998 4c src/NvDspCodecs/divx3/divx3_lmax_intra_185.c
-808429e8 28 src/NvDspCodecs/divx3/divx3_rmax_intra_185.c
 80842a10 2a src/NvDspCodecs/divx3/divx3_lmax_intra_102.c
-80842a40 38 src/NvDspCodecs/divx3/divx3_rmax_intra_102.c
 80842a78 724 src/NvDspCodecs/divx3/divx3_dc_chroma_vlc_1.c
 808431a0 738 src/NvDspCodecs/divx3/divx3_dc_luma_vlc_1.c
 808438d8 6ec src/NvDspCodecs/divx3/divx3_dc_chroma_vlc_0.c

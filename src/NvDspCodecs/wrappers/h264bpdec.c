@@ -8,10 +8,16 @@
 #ifdef IMPROVED
 #include "../c64avc/avchigh.h"
 #define MAX_WIDTH 800
+#define MAX_HEIGHT(height) ((height) > 480 ? 576 : 480)
+#define NEXT_PICTURE 4
+#define PICTURE_PTS decoder->pts
 #define FIELD_ORDER 1
 #define QUEUE_PICTURE pcipic_queue_picture
 #else
 #define MAX_WIDTH 720
+#define MAX_HEIGHT(height) 480
+#define NEXT_PICTURE 0
+#define PICTURE_PTS out_args.outputID
 #define FIELD_ORDER 0
 #define QUEUE_PICTURE video_display_queue_picture
 #endif
@@ -104,7 +110,7 @@ int h264bpdec_create(Codec *codec)
     params = &decoder->params;
     params->codec_id = VIDEO_CODEC_ID_H264BP;
     params->forceChromaFormat = 2;
-    params->maxHeight = 480;
+    params->maxHeight = MAX_HEIGHT(format->height);
     params->maxWidth = MAX_WIDTH;
     params->unknown_28 = 5;
     params->unknown_245 = 1;
@@ -233,7 +239,11 @@ int h264bpdec_process(Codec *codec, unsigned *consumed)
         return result;
 #endif
     if (!codec->flush) {
-        av_stream_get_pts(codec, 0, &pts_valid, &pts);
+        av_stream_get_pts(codec, NEXT_PICTURE, &pts_valid, &pts);
+#ifdef IMPROVED
+        if (pts_valid)
+            decoder->pts = pts;
+#endif
         if (decoder->frame_needed) {
             video_display_get_frame(codec, &h264bpdec_frame);
             decoder->frame_needed = 0;
@@ -273,7 +283,7 @@ int h264bpdec_process(Codec *codec, unsigned *consumed)
         while (out_args.display_count) {
             h264bpdec_frame->unknown_8 = 0;
             h264bpdec_frame->scan = 3;
-            h264bpdec_frame->pts = out_args.outputID;
+            h264bpdec_frame->pts = PICTURE_PTS;
             h264bpdec_frame->pts_valid = h264bpdec_frame->pts ? 1 : 0;
             h264bpdec_frame->field_order = FIELD_ORDER;
             h264bpdec_frame->unknown_14 = 0;
@@ -296,6 +306,10 @@ int h264bpdec_process(Codec *codec, unsigned *consumed)
         return 0;
     } else {
         handle->functions->control(handle, XDM_FLUSH, 0, &status);
+#ifdef IMPROVED
+        flags = 32;
+        in_args.flags = &flags;
+#endif
         while (1) {
             if (decoder->frame_needed) {
                 video_display_get_frame(codec, &h264bpdec_frame);
@@ -314,7 +328,7 @@ int h264bpdec_process(Codec *codec, unsigned *consumed)
             }
             h264bpdec_frame->unknown_8 = 0;
             h264bpdec_frame->scan = 3;
-            h264bpdec_frame->pts = out_args.outputID;
+            h264bpdec_frame->pts = PICTURE_PTS;
             h264bpdec_frame->pts_valid = h264bpdec_frame->pts ? 1 : 0;
             h264bpdec_frame->field_order = FIELD_ORDER;
             h264bpdec_frame->unknown_14 = 0;
@@ -322,6 +336,9 @@ int h264bpdec_process(Codec *codec, unsigned *consumed)
             decoder->frame_needed = 1;
         }
         codec->flush = 0;
+#ifdef IMPROVED
+        decoder->pts = 0;
+#endif
         return 0;
     }
 }

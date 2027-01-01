@@ -59,7 +59,7 @@ int nv_dmx_src_set_speed(NvDmx *s, float sp)
     if (*(volatile int *)&s->fourcc) {
         *(volatile int *)&s->trick = sp < 0.0 || sp > 8.0;
         float f = s->speed;
-        s->step = (long long)(__builtin_expect(f < 0.0, 0) ? -f * 90000.0f : f * 90000.0f);
+        s->step = (long long)(__builtin_expect(f < 0.0, 0) ? -f * 3000.0f : f * 3000.0f);
     } else {
         if (!s->fmt)
             return 0x8000000a;

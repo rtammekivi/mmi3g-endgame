@@ -11,7 +11,7 @@ out = "NvDspCodecs.elf"
 outs = "stock/identical.ok improved/patches.ok" * TI
 orig = "efs-system_41/etc/NvDspCodecs.elf"
 fw = "hnav-eu hnav-us hnav-cn"
-differs = ("the improved image: H.264 Baseline up to 800 wide and High, an 800-wide NTSC video port, pictures over PCI, "
+differs = ("the improved image: H.264 Baseline up to 800 wide and High, an 800-wide video port, picture times, pictures over PCI, "
            "research/NvDspCodecs.md")
 STOCK = "stock/NvDspCodecs.elf"
 

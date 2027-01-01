@@ -15,7 +15,7 @@ firmware's own function executed in an instruction emulator, **[calls]** which c
   (+240): 1 is Baseline, 2 is **Main Profile** (`IS_H264_MP_Dec_C64x` 1.9.4.34). The Main Profile wrapper `h264mpdec_*` is
   complete except `h264mpdec_create`, which only returns 1 (failure). [code]
 - Heap 1 (internal memory) is 92416 bytes and the Main Profile core asks for 92160 of it, so it fits with 256 bytes to
-  spare. AC-3 and DTS need heap 1 too and cannot run next to it; the other audio codecs keep everything in SDRAM. Its 12.5 MB
+  spare. AC-3 and DTS need heap 1 too and cannot run next to it (the improved image puts them in SDRAM); the other audio codecs keep everything in SDRAM. Its 12.5 MB
   of SDRAM fit heap 6 (15.7 MB). [run]
 - The Main Profile core has not been run on a DSP. Its SPS parser (0x808f6c00) compares `profile_idc` with 66 and 77, but
   tests for both at once, so the comparison never rejects a stream. It holds no comparison with 100, so the extra SPS
@@ -199,7 +199,7 @@ The segment table is initialized at 0x809d8c2c [code]:
 |---|---|---|---|
 | 0 | 80400000 | 0x80000 | task stacks, DSP/BIOS objects |
 | 1 | 00008080 | 0x16900 (92416) | internal records of the video codecs, AC-3 and DTS (`memtab_alloc`) |
-| 2 | 00000080 | 0x8000 | 16384 bytes for the audio mixer (8079a780), nothing else found |
+| 2 | 00000080 | 0x8000 | two blocks of 16384 bytes for the audio mixer (8079a780): full |
 | 3 | 80500000 | 0x1ffc00 | transfer scheduler stream rings |
 | 4 | 80a00000 | 0x4ffc00 | display frames |
 | 5 | 80f00000 | 0x1ffc00 | audio codecs, mixer, sample rate converter |
@@ -239,7 +239,7 @@ Rounded to 128 bytes, write-once tables with a preset address left out [run]:
 | Addresses | Use |
 |---|---|
 | 00000000-0000001f | reset stub, jumps to `c_int00` |
-| 00000080-0000807f | heap 2, 16384 bytes free |
+| 00000080-0000807f | heap 2, full |
 | 00008080-0001e97f | heap 1 |
 | 0001e980-0001eb7f | initialized data |
 | 0001ec00-0001edff | interrupt vectors |
@@ -267,8 +267,8 @@ The host can write DSP memory over PCI. Whether it uses any of these cannot be s
 
 - With the Baseline decoder gone, heap 6 is free apart from a few KB for the codec object: 15.7 MB.
 - Heap 4 holds 6 frames, 3.1 MB at 720x480 and 3.7 MB at 720x576, which leaves 2.1 or 1.5 MB.
-- Internal memory: all 92416 bytes of heap 1, less 12160 with AC-3 or 42496 with DTS playing. Another 16384 are free in heap 2, but
-  `memtab_alloc` never uses heap 2.
+- Internal memory: all 92416 bytes of heap 1, less 12160 with AC-3 or 42496 with DTS playing in the stock image. Nothing is free in
+  heap 2.
 
 ## Tasks
 

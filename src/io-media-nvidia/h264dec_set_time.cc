@@ -33,6 +33,7 @@ struct NvTimeReq {
 };
 
 extern const long long nv_time_invalid __asm__("nv_time_invalid");
+extern volatile int nv_raw_video_open;
 
 static inline bool NV_FAILED(int r) { return r < 0; }
 
@@ -50,7 +51,7 @@ int h264dec_set_time(NvMedia *m, NvTimeReq *r)
     int t = 0;
     int valid = 0;
     if (r->time != nv_time_invalid) {
-        t = (int)r->time;
+        t = nv_raw_video_open ? 0 : (int)r->time;
         valid = 1;
     }
     if (p->sink)

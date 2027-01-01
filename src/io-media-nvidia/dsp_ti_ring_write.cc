@@ -192,6 +192,7 @@ extern "C" void iom_dbg_line(const char *line, int len)
 
 extern "C" int a2dp_queued(void);
 static long fill_t;
+extern volatile int nv_film_leaving;
 
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len)
@@ -236,6 +237,10 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
                                            c->type, total, len, size, s->x94));
             }
             *s->wrp = p;
+            if (nv_film_leaving && c->ci->kind == 2) {
+                *pos = p;
+                return 0;
+            }
             dsp_wait_init(&t, 0, c->ci->x24);
             if (dsp_msg_wait(w, c->id, c->ring.x32, &t) < 0)
                 return 0;

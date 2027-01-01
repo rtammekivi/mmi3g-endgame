@@ -35,7 +35,8 @@ def main():
             if at in fixes:
                 fix = fixes.pop(at)
                 if fix.section == ".text" and anchor:
-                    fix = fix._replace(section=anchor, addend=fix.addend - sections[anchor].start)
+                    home = next((n for n in listed if n.startswith(".text=") and 0 <= fix.addend - sections[n].start < len(sections[n].data)), anchor)
+                    fix = fix._replace(section=home, addend=fix.addend - sections[home].start)
                 if fix.section and fix.section not in listed and not fix.section.startswith(".text:"):
                     raise SystemExit("%s: %s uses %s, which has no address in %s" % (source, name, fix.section, layout))
                 target = ticoff.unit_name(source, fix.section) if fix.section else fix.symbol[1:]

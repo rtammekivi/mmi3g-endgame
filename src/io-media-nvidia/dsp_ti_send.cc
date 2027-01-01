@@ -155,12 +155,21 @@ int dsp_msg_wait(DspWatch *w, int id, int ctx, DspWait *t) __asm__("FUN_08159640
 void dsp_sum(const void *p, unsigned int n, char *sum) __asm__("FUN_08159ba0");
 
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
+extern volatile int nv_film_leaving;
+
+static int is_video(unsigned type)
+{
+    return type == 0x500 || type == 0x600 || (type >= 0xe00 && type <= 0x1100);
+}
+
 int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, bool valid, int ts) __asm__("FUN_08146320");
 int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, bool valid, int ts)
 {
     int rc = 0;
     unsigned int pos = *c->s.wrp;
     int hdr[2];
+    if (nv_film_leaving && is_video(c->type))
+        return 0;
     if (c->type == 0x1300 || c->type == 0x1600 || c->type == 0x100)
         a2dp_count_tx(len);
     if ((unsigned int)c->s.x94 < 0x2000) {

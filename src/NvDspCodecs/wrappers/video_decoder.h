@@ -170,6 +170,9 @@ typedef struct {
     int unknown_840[3];
     int first;
     int need_frame;
+#ifdef IMPROVED
+    int flushed;
+#endif
 } Mpeg4Decoder;
 
 #define CODEC_SET_DMA_FUNCTIONS 1026

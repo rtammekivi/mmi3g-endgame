@@ -682,6 +682,9 @@
 8081d130 28 src/NvDspCodecs/mixer/NvMixer_AudioUtils.c .far --symdebug:none -o3
 8081d288 8 src/NvDspCodecs/monitor/NvUtils_Scom.c .far
 8081d2b4 8 src/NvDspCodecs/wrappers/mpeg2dec.c .far
+80842970 22 src/NvDspCodecs/divx3/divx3_rmax_intra_132.c .const
+808429e8 28 src/NvDspCodecs/divx3/divx3_rmax_intra_185.c .const
+80842a40 38 src/NvDspCodecs/divx3/divx3_rmax_intra_102.c .const
 808519e8 64 src/NvDspCodecs/wma/wma.c .const 4.32 -o2 -ml3 -mt
 808590e8 64 src/NvDspCodecs/ac3/ac3dec_alg.c .const 4.32 -o2 -ml3
 80859160 100 src/NvDspCodecs/dtcp/bn/dtcp_library.c .const -o2 --symdebug:none

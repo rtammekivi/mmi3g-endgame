@@ -155,7 +155,7 @@ int mpeg2dec_setup(Codec *codec)
     handle->functions->algInit(handle, records, 0, params);
     nv_mem_free(heap_video, records, record_count * sizeof(IALG_MemRec));
     {
-        VideoDynamicParams dynamic_params = { sizeof(VideoDynamicParams), 0, 0, 720, 0, 0 };
+        VideoDynamicParams dynamic_params = { sizeof(VideoDynamicParams), 0, 0, VIDEO_PITCH, 0, 0 };
 
         handle->functions->control(handle, XDM_SETPARAMS, &dynamic_params, 0);
         {
@@ -401,6 +401,10 @@ int mpeg2dec_process(Codec *codec, unsigned *consumed)
         decoder->frame_needed = 1;
     } else {
         handle->functions->control(handle, XDM_FLUSH, 0, &status);
+#ifdef IMPROVED
+        flags = 32;
+        in_args.flags = &flags;
+#endif
         while (1) {
             if (decoder->frame_needed) {
                 video_display_get_frame(codec, &mpeg2dec_frame);

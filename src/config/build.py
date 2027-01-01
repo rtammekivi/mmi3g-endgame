@@ -11,6 +11,13 @@ BASIC_A2DP = " ".join((
 LSD_ADDED = "src/config/lsd_endgame.sh"
 LSD = (r"""-e '/-DSLOG=Ext\.Benchmark=3"$$/{r %s' -e 'd;}' -e '/-Dmedia\.config\.bt=notinstalled"$$/d'""" % LSD_ADDED)
 BASIC_MEMORY = r" -e 's/-Xmo16384k \(.*\) -Xmx18432k/-Xmo6144k \1 -Xmx8192k/'"
+VIDEO = "m4v", "mp4", "mpeg4", "mpg", "avi", "mpeg", "mov", "wmv", "xvid", "divx", "asf"
+VIDEO_LINES = "".join(r'\n\t\t\t\t    <extension value="%s" ftype="video"/>' % name for name in VIDEO)
+MEDIA = " ".join((
+    r"""-e '/^ *<extension value="mp4"  *ftype="audio"\/>/d'""",
+    r"""-e 's/^<!--\( *<extension value="m4b"  *ftype="audio"\/>\) -->/\1/'""",
+    r"""-e '/^<!--.*ftype="video"\/> -->/d'""",
+    "-e '/<!-- Video types -->/s|$$|%s|'" % VIDEO_LINES))
 MONITOR = " ".join((
     r"-e 's/^MonitorService.LogFileSize = -1$$/MonitorService.LogFileSize = 600000\nMonitorService.LogFileCount = 5/'",
     "-e 's|^MonitorService.LogFileName = /hbsystem/multicore/temic/0$$|MonitorService.LogFileName = /tmp/psslog|'",
@@ -31,6 +38,7 @@ def files(fw):
     }
     if fw != "bnav-eu":
         packed |= {
+            "efs:etc/mme.conf": "mme.conf",
             "efs+:etc/pss_aac.cfg": "pss_aac.cfg",
             "efs+:etc/pss_aac_mon.cfg": "pss_aac_mon.cfg",
         }
@@ -66,6 +74,8 @@ def build(b):
         edited(b, "pss_aac.cfg", b.source("pss.cfg"),
                "'s/^BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*$$/&, 2, 0x80018C83E800/'",
                "BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*, 2, 0x80018C83E800")
+        edited(b, "mme.conf", b.firmware("efs-system_41/etc/mme.conf"), MEDIA, ' *<extension value="m4b" *ftype="audio"/>.*',
+               *(r'\s*<extension value="%s" ftype="video"/>' % name for name in VIDEO))
         settings = "pss", "pss_aac"
     else:
         slot = r"INSERT INTO slots.*VALUES('\''/dev/wms/player1'\''"

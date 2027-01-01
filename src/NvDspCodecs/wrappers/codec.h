@@ -1,6 +1,14 @@
 #ifndef CODEC_H
 #define CODEC_H
 
+#ifdef IMPROVED
+#define VIDEO_PITCH 800
+#define TOP_FIELD_FIRST(order) 1
+#else
+#define VIDEO_PITCH 720
+#define TOP_FIELD_FIRST(order) (order)
+#endif
+
 typedef struct QUE_Elem {
     struct QUE_Elem *next;
     struct QUE_Elem *prev;

@@ -7,8 +7,10 @@
 #define DISPLAY_625_50 2
 #ifdef IMPROVED
 #define DISPLAY_WIDTH 800
+#define DISPLAY_BUFFERS_625 5
 #else
 #define DISPLAY_WIDTH 720
+#define DISPLAY_BUFFERS_625 DISPLAY_BUFFERS
 #endif
 #define DISPLAY_BUFFERS 6
 #define TICKS_PER_SECOND 90000.0f
@@ -60,18 +62,18 @@ VideoDisplayParams params_525 = {
 VideoDisplayParams params_625 = {
     0, 4, 0, 0, 1, 0, 0, 0, 1, 0,
     864, 625,
-    0, 0, 720, 288,
-    0, 0, 720, 288,
-    720, 862,
-    720, 624, 720, 23,
+    0, 0, DISPLAY_WIDTH, 288,
+    0, 0, DISPLAY_WIDTH, 288,
+    DISPLAY_WIDTH, 862,
+    DISPLAY_WIDTH, 624, DISPLAY_WIDTH, 23,
     360, 311, 360, 336,
-    720, 1, 360, 313,
+    DISPLAY_WIDTH, 1, 360, 313,
     752, 782,
     752, 1, 752, 3,
     320, 313, 320, 316,
     16, 235, 16, 240,
     16, 128, 128,
-    0, 0, 90, 6, 128, 1, 0, 1, 8
+    0, 0, DISPLAY_WIDTH / 8, DISPLAY_BUFFERS_625, 128, 1, 0, 1, 8
 };
 static struct {
     int unknown_0;

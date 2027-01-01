@@ -754,6 +754,10 @@ void video_decoder_task(Codec *codec)
             CODEC_STEP(codec, STEP_PROCESS);
             codec->process(codec, &consumed);
             CODEC_STEP(codec, STEP_PROCESSED);
+#ifdef IMPROVED
+            if (consumed > codec->bytes_left)
+                consumed = codec->bytes_left;
+#endif
             frames++;
             codec->read += consumed;
             if (codec->read > codec->buffer + codec->buffer_size) {

@@ -197,6 +197,12 @@ int av_mixer_message_handler(MesgHandler *mesgHandler, HostMessage *message)
         codec_command_post((AvMixer *)mesgHandler, 25, message->value, 0);
         return 0;
     case MESSAGE_FLUSH:
+#ifdef IMPROVED
+        if (mixer->streams == 0) {
+            av_mixer_send_reply((AvMixer *)mesgHandler, 0x87, 0, 0);
+            return 0;
+        }
+#endif
         mixer->flushRequested = 1;
         if (mixer->audio) {
             fn_8079f6e4(mixer->audio);
@@ -208,6 +214,9 @@ int av_mixer_message_handler(MesgHandler *mesgHandler, HostMessage *message)
         }
         return 0;
     case MESSAGE_DETACH:
+#ifdef IMPROVED
+        if (message->unknown_12 != VIDEO || mixer->audio == 0)
+#endif
         mixer->rate = 0.0f;
         if (codec_slot_lookup(pNVTIMon, message->value, &codec))
             return 1;
@@ -215,6 +224,9 @@ int av_mixer_message_handler(MesgHandler *mesgHandler, HostMessage *message)
             mixer->audio = 0;
             mixer->streams ^= AUDIO_STREAM;
         } else if (message->unknown_12 == VIDEO) {
+#ifdef IMPROVED
+            if (mixer->audio == 0)
+#endif
             av_clock_set(mixer, 0);
             video_display_resume();
             mixer->video = 0;

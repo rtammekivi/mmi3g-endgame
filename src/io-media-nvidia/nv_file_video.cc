@@ -26,113 +26,14 @@ int read(int fd, void *buf, unsigned n);
 int close(int fd);
 int atoi(const char *s);
 void iom_dbg_line(const char *line, int len);
-int nv_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
+int nv_raw_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
 void aa_lat_reset(void);
 void aa_lat_push(unsigned k, unsigned len);
 }
 
 inline void *operator new(unsigned, void *p) { return p; }
 
-struct NvClock {
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual long long Time();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual int Stop();
-    virtual int Start(long long t, long long preroll);
-    virtual int SetRate(float rate);
-    virtual int GetRate(float *rate);
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual int Attach(void *cb);
-    virtual int Detach(void *cb);
-};
-
-struct NvOwner {
-    virtual void d1();
-    virtual void d0();
-    virtual void OnPtm(long long t);
-    virtual void OnError(int err);
-    virtual void Stop();
-    virtual void OnEnd();
-    virtual void Nop();
-};
-
-struct NvDemux {
-    int cb;
-    int type;
-    void *dev;
-};
-
-struct NvHolder {
-    void *cb;
-    void *clock;
-    int c;
-    int type;
-    void *obj;
-    int mode[2];
-};
-
-struct NvVReq {
-    char pad0[0x428];
-    unsigned char profile;
-    char pad429[0x43c - 0x429];
-    signed char level;
-    char pad43d[3];
-    int fourcc;
-    int x444;
-    int width;
-    int height;
-    float aspect;
-    float rate;
-    char pad458[0x468 - 0x458];
-};
-
-struct NvInfo {
-    long long duration;
-    int seekable;
-    int x12;
-};
-
-struct NvGraph {
-    char pad0[24];
-    void *video;
-    char pad28[64 - 28];
-    unsigned long long duration;
-    int width;
-    int height;
-    float aspect;
-};
-
-int nv_avsync_create(NvClock **c) __asm__("FUN_08179f40");
-void nv_demux_init(NvDemux *d) __asm__("FUN_08105880");
-void nv_demux_free(NvDemux *d) __asm__("FUN_081058e0");
-int nv_demux_attach(NvDemux *d, void *cb) __asm__("FUN_08105920");
-int nv_demux_detach(NvDemux *d) __asm__("FUN_08105940");
-int nv_demux_open(NvDemux *d, const char *url, int type) __asm__("FUN_08105980");
-int nv_demux_info(NvDemux *d, NvInfo *i) __asm__("FUN_081059e0");
-int nv_demux_start(NvDemux *d) __asm__("FUN_08105a20");
-int nv_demux_stop(NvDemux *d) __asm__("FUN_08105aa0");
-int nv_demux_kick(NvDemux *d) __asm__("FUN_08105b20");
-int nv_demux_vinfo(NvDemux *d, NvVReq *r) __asm__("FUN_08105be0");
-int nv_demux_ainfo(NvDemux *d, void *conf) __asm__("FUN_08105c20");
-void nv_vreq_init(NvVReq *r) __asm__("FUN_080de5a0");
-void nv_holder_init(NvHolder *h) __asm__("FUN_080de7a0");
-void nv_holder_free(NvHolder *h) __asm__("FUN_080de800");
-int nv_holder_set(NvHolder *h, void *cb, void *clock) __asm__("FUN_080de840");
-int nv_holder_close(NvHolder *h) __asm__("FUN_080de880");
-int nv_holder_eos(NvHolder *h) __asm__("FUN_080de940");
-int nv_holder_push(NvHolder *h, void *buf) __asm__("FUN_080de980");
-int nv_holder_configure(NvHolder *h, NvVReq *r) __asm__("FUN_080dea00");
+#include "nv_file_video.h"
 
 struct VidBuf {
     virtual int AddRef();
@@ -171,6 +72,31 @@ int VidBuf::Release()
         free(this);
     }
     return n;
+}
+
+static VidBuf *new_buf(const unsigned char *data, unsigned n, unsigned size)
+{
+    VidBuf *b = (VidBuf *)malloc(sizeof(VidBuf) + size);
+    if (!b)
+        return 0;
+    memset(b, 0, sizeof(VidBuf));
+    new (b) VidBuf;
+    pthread_mutex_init(b->mutex, 0);
+    b->refs = 1;
+    b->data = (unsigned char *)(b + 1);
+    b->pos = b->data;
+    b->size = size;
+    b->len = size;
+    memcpy(b->data, data, n);
+    return b;
+}
+
+void *nv_untimed_buf(const unsigned char *data, unsigned n)
+{
+    VidBuf *b = new_buf(data, n, n);
+    if (b)
+        b->thi = (int)0x80000000;
+    return b;
 }
 
 struct CFileVideo;
@@ -322,7 +248,6 @@ struct CFileVideo {
     long long skip_ms;
     long long t0_ms;
     int stopping;
-    int raw;
     unsigned lat_k;
     unsigned put_ms;
     unsigned stat_full;
@@ -526,18 +451,9 @@ void CFileVideo::Emit(unsigned n)
 {
     if (n == 0)
         return;
-    unsigned tail_n = cfg_aud && raw ? 5 : 0;
-    VidBuf *b = (VidBuf *)malloc(sizeof(VidBuf) + n + tail_n);
+    unsigned tail_n = cfg_aud ? 5 : 0;
+    VidBuf *b = new_buf(au, n, n + tail_n);
     if (b) {
-        memset(b, 0, sizeof(VidBuf));
-        new (b) VidBuf;
-        pthread_mutex_init(b->mutex, 0);
-        b->refs = 1;
-        b->data = (unsigned char *)(b + 1);
-        b->pos = b->data;
-        b->size = n + tail_n;
-        b->len = n + tail_n;
-        memcpy(b->data, au, n);
         if (tail_n)
             memcpy(b->data + n, "\0\0\1\x09\xf0", 5);
         int drop = 0;
@@ -675,7 +591,7 @@ void CFileVideo::End()
 int CFileVideo::Flush()
 {
     while (head) {
-        if (raw && cfg_buf && running && AvNow() >= 0) {
+        if (cfg_buf && running && AvNow() >= 0) {
             int waited = 0;
             while (!stopping && waited < 2000 && av->in_buf > (unsigned)cfg_buf) {
                 delay(5);
@@ -684,7 +600,7 @@ int CFileVideo::Flush()
             if (waited)
                 buf_waits++;
         }
-        if (raw && cfg_queue && running && AvNow() >= 0 && av->last_video_pts) {
+        if (cfg_queue && running && AvNow() >= 0 && av->last_video_pts) {
             long long pts = ((long long)head->thi << 32) | head->tlo;
             int waited = 0;
             while (!stopping && waited < 500 && pts - av->last_video_pts > cfg_queue * 90LL) {
@@ -700,7 +616,7 @@ int CFileVideo::Flush()
             return r;
         if (r < 0)
             Log("vid push au failed %x\n", r);
-        else if (raw)
+        else
             aa_lat_push(lat_k++, len);
         VidBuf *b = head;
         head = b->next;
@@ -778,6 +694,8 @@ int CFileVideo::Open(NvOwner *o)
     nv_holder_set(&holder, &mcb, clock);
     owner = o;
     opened = 1;
+    nv_raw_video_open++;
+    nv_film_give_way();
     running = 0;
     return 0;
 }
@@ -790,6 +708,8 @@ int CFileVideo::Close()
     nv_demux_detach(&demux);
     nv_holder_close(&holder);
     clock->Detach(&ccb);
+    nv_raw_video_open--;
+    nv_film_return();
     opened = 0;
     owner = 0;
     Drop();
@@ -841,20 +761,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
         Log("vid no video track (%d, %x)\n", fmt, ret);
         return ret < 0 ? ret : 0x80000018;
     }
-    if (fmt != 38) {
-        char conf[256];
-        memset(conf, 0, sizeof(conf));
-        if (nv_demux_ainfo(&demux, conf) == 0) {
-            Log("vid has audio, leave it to the audio player\n");
-            return 1;
-        }
-    }
     Log("vid %.4s %dx%d profile %d level %d rate %d\n", (int)&r->fourcc, r->width, r->height, r->profile, r->level,
         (int)(r->rate * 100));
-    if (fmt != 38 && r->width > 720) {
-        Log("vid wider than 720 only as a cropped .264 stream\n");
-        return 0x8000000a;
-    }
     ret = nv_holder_configure(&holder, r);
     if (ret < 0) {
         Log("vid decoder configure failed %x\n", ret);
@@ -880,7 +788,6 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     rate100 = (int)(r->rate * 100);
     if (rate100 < 100 || rate100 > 12000)
         rate100 = 3000;
-    raw = fmt == 38;
     speed = 0.0f;
     clock->SetRate(0.0f);
     Log("vid configured, clock scale %d/1000 latency %d ms rate %d\n", scale_pm, lat / 90, rate100);
@@ -944,14 +851,6 @@ void VidDemuxCb::d0()
 
 int VidDemuxCb::Put(void *buf)
 {
-    if (!v->raw) {
-        int r = nv_holder_push(&v->holder, buf);
-        if (r == (int)0x80000012)
-            v->full++;
-        else if (v->puts++ == 0)
-            v->Log("vid first data %x\n", r);
-        return r;
-    }
     unsigned t = (unsigned)mono_ms();
     if (v->Flush() == (int)0x80000012) {
         v->full++;
@@ -981,8 +880,7 @@ int VidDemuxCb::Started()
 int VidDemuxCb::Closed()
 {
     v->Log("vid end of input after %u\n", v->puts);
-    if (v->raw)
-        v->End();
+    v->End();
     long long end = mono_ms() + 10000;
     for (;;) {
         pthread_mutex_lock(v->drain_lock);
@@ -1052,7 +950,7 @@ int VidMediaCb::Eos()
 {
     v->Log("vid decoder end\n");
     if (v->owner)
-        v->owner->OnEnd();
+        v->owner->OnDemuxEnd();
     return 0;
 }
 
@@ -1083,7 +981,7 @@ int VidClockCb::OnPtm(long long t)
     return 0;
 }
 
-int nv_video_prepare(void *g, const char *url, int fmt, unsigned long long *dur)
+int nv_raw_video_prepare(void *g, const char *url, int fmt, unsigned long long *dur)
 {
     NvGraph *graph = (NvGraph *)g;
     CFileVideo *v = (CFileVideo *)malloc(sizeof(CFileVideo));

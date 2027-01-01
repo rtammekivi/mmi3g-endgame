@@ -75,8 +75,19 @@ def read(path):
             index += 1 + extra
         for start, end in zip(sorted(starts), sorted(starts)[1:] + [whole.size]):
             fixes = [r._replace(offset=r.offset - start) for r in whole.relocs if start <= r.offset < end]
+            fixes += calls(whole, start, end, {r.offset for r in whole.relocs})
             found.append(Section(".text=" + starts[start], end - start, whole.data[start:end], fixes, start))
     return found
+
+
+def calls(whole, start, end, relocated):
+    """the branches from start..end to other functions of the section, which the assembler resolves without a relocation"""
+    for at in range(start, end & ~3, 4):
+        word, = struct.unpack_from("<I", whole.data, at)
+        if at not in relocated and any(bits == 21 and word & mask == code for mask, code, _, bits in BRANCHES):
+            target = field("pcr21", word, at)
+            if not start <= target < end:
+                yield Reloc(at - start, "pcr21", "_", ".text", target)
 
 
 def unit_name(source, section):
@@ -90,8 +101,8 @@ def moved(section, size, address):
     found, relocated = list(struct.unpack_from("<%dI" % (size // 4), section.data)), {r.offset for r in section.relocs}
     for i, word in enumerate(found):
         for mask, code, shift, bits in BRANCHES:
-            if word & mask == code and 4 * i not in relocated and section.name.startswith(".text") and "=" not in section.name:
-                was, now = 4 * i & ~31, (address + 4 * i & ~31) - address
+            if word & mask == code and 4 * i not in relocated and section.name.startswith(".text"):
+                was, now = (section.start + 4 * i & ~31) - section.start, (address + 4 * i & ~31) - address
                 reach = signed(word >> shift & (1 << bits) - 1, bits) + (was - now) // 4
                 if not -(1 << bits - 1) <= reach < 1 << bits - 1:
                     raise SystemExit("%s+%x: the branch does not reach" % (section.name, 4 * i))

@@ -78,6 +78,9 @@ extern int heap_system;
 extern int heap_internal;
 extern int heap_shared;
 extern int heap_bitstream;
+#ifdef IMPROVED
+extern int heap_audio;
+#endif
 extern HostQueue var_80819870[4];
 extern NVTS var_80817788;
 extern NVTS_CHANNEL *var_8081c9b8[];
@@ -388,6 +391,37 @@ void nv_memset(void *to, int value, unsigned size)
     memset(to, value, size);
 }
 
+#ifdef IMPROVED
+int memtab_alloc(IALG_MemRec *memTab, unsigned short count, unsigned segment)
+{
+    IALG_MemRec *record = memTab;
+    IALG_MemRec *end = memTab + count;
+    unsigned heap;
+
+    for (; record < end; record++) {
+        if (!record->size || (record->attrs == IALG_WRITEONCE && record->base))
+            continue;
+        heap = record->space != IALG_EXTERNAL && segment != heap_audio ? heap_internal : segment;
+        record->base = nv_mem_calloc(heap, record->size, record->alignment);
+    }
+    return count == 0;
+}
+
+int memtab_free(IALG_MemRec *memTab, unsigned short count, unsigned segment)
+{
+    IALG_MemRec *record = memTab;
+    IALG_MemRec *end = memTab + count;
+    unsigned heap;
+
+    for (; record < end; record++) {
+        if (!record->size || record->attrs == IALG_WRITEONCE)
+            continue;
+        heap = record->space != IALG_EXTERNAL && segment != heap_audio ? heap_internal : segment;
+        nv_mem_free(heap, record->base, record->size);
+    }
+    return count == 0;
+}
+#else
 int memtab_alloc(IALG_MemRec *memTab, unsigned short count, unsigned segment)
 {
     unsigned short i = 0;
@@ -451,6 +485,7 @@ int memtab_free(IALG_MemRec *memTab, unsigned short count, unsigned segment)
     }
     return 0;
 }
+#endif
 
 #line 580
 int codec_slot_find_free(NVTIMon *pNVTIMon, unsigned short *index)

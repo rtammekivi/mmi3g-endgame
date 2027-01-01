@@ -205,7 +205,8 @@ struct Nedl : nedl_i0, nedl_i1, nedl_i2, nedl_i3, nedl_ev_thread, nedl_i4 {
     nedl_pair m2c0[4];
     int m2e0;
     int m2e4;
-    int pad2e8[8];
+    int m2e8[4];
+    int m2f8[4];
     float m308;
     long m30c;
     hc_Queue<nedl_qcmd *> m310;
@@ -290,6 +291,11 @@ Nedl::Nedl()
     m218 = 480;
     m3b0 = 0; m3b8 = 0; m3c0 = 0; m3c8 = 0; m3d0 = 0; m3d8 = 0; m3e0 = 0;
     m3e8 = 0;
+    m2e8[0] = m2e8[1] = m2f8[0] = m2f8[1] = 0;
+    m2e8[2] = m498;
+    m2e8[3] = m49c;
+    m2f8[2] = m2e0;
+    m2f8[3] = m2e4;
     m3f4[0].Init(0, 0, m2e0, m2e4);
     m3f4[1].Init(1, 0, m2e0, m2e4);
     m494 = &m3f4[0];

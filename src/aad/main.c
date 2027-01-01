@@ -45,6 +45,7 @@ extern const char aa_hu_key[];
 #define CROP_FILE "/fs/tmpfs/aa_vcrop"
 #define PAD_FILE "/fs/tmpfs/aa_vpad"
 #define RESTART_FILE "/fs/tmpfs/aa_restart"
+#define FILM_FILE "/fs/tmpfs/film_video"
 #define ACK_MAX_MS 1000
 #define ACK_PACE_MS 150
 #define ACK_POLL_MS 5
@@ -159,6 +160,7 @@ static struct {
 	pthread_mutex_t graph_lock;
 	pthread_cond_t graph_cond;
 	int graph_want;
+	int graph_lent;
 	int graph_busy;
 	int video_started;
 	int quiet;
@@ -1970,6 +1972,7 @@ static void run_session(void)
 	unlink(IOM_WANT_IDR);
 	unlink(IOM_PICTURE);
 	g.video_started = 0;
+	g.graph_lent = 0;
 	g.pictured = 0;
 	pthread_mutex_lock(&g.aa_lock);
 	g.linked = 0;
@@ -2060,6 +2063,18 @@ static void run_session(void)
 			feedrm_take_lost();
 			request_graph();
 		}
+		if (g.graph_lent && (g.shown || access(FILM_FILE, F_OK))) {
+			g.graph_lent = 0;
+			logmsg("video: the film is done with the decoder");
+			feedrm_take_lost();
+			request_graph();
+		} else if (g.hmi_fd >= 0 && !g.shown && g.video_started == 2 && g.graph_fd >= 0 &&
+			   !access(FILM_FILE, F_OK)) {
+			g.graph_lent = 1;
+			logmsg("video: a film takes the decoder");
+			stop_graph();
+			feedrm_take_lost();
+		}
 		if (g.warm_s && !g.warm_armed && g.video_started == 2 && g.graph_fd >= 0) {
 			g.warm_armed = 1;
 			g.warm_at_us = now_us(NULL) + (uint64_t)g.warm_s * 1000000;
@@ -2082,6 +2097,7 @@ static void run_session(void)
 	g.src_drop_us = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
+	g.graph_lent = 0;
 	g.media_flow = 0;
 	stall_step(STALL_MAIN, "end: play_take", 1);
 	play_take(0);

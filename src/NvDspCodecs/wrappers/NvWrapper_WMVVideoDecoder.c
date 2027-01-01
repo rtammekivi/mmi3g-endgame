@@ -283,7 +283,7 @@ int wmvdec_process(Codec *pCodec, unsigned *consumed)
             if (!result) {
                 dynamic_params.decodeHeader = 0;
                 dynamic_params.unknown_8 = 0;
-                dynamic_params.displayWidth = 720;
+                dynamic_params.displayWidth = VIDEO_PITCH;
                 dynamic_params.unknown_16 = 0;
                 handle->functions->control(handle, XDM_SETPARAMS, &dynamic_params, &status);
             }
@@ -338,7 +338,7 @@ int wmvdec_process(Codec *pCodec, unsigned *consumed)
         wmvdec_frame->scan = 3;
         wmvdec_frame->pts = out_args.outputID;
         wmvdec_frame->pts_valid = wmvdec_frame->pts ? 1 : 0;
-        wmvdec_frame->field_order = 0;
+        wmvdec_frame->field_order = TOP_FIELD_FIRST(0);
         wmvdec_frame->unknown_14 = 0;
         video_display_queue_picture(pCodec, wmvdec_frame);
         wmvdec->frame_needed = 1;
@@ -367,7 +367,7 @@ int wmvdec_process(Codec *pCodec, unsigned *consumed)
             if (wmvdec_frame->pts) {
                 wmvdec_frame->pts_valid = 1;
             }
-            wmvdec_frame->field_order = 0;
+            wmvdec_frame->field_order = TOP_FIELD_FIRST(0);
             wmvdec_frame->unknown_14 = 0;
             video_display_queue_picture(pCodec, wmvdec_frame);
             wmvdec->frame_needed = 1;

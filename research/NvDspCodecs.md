@@ -66,6 +66,41 @@ second):
 - From its send to the port: High 51 ms, or 85 ms with a picture waiting; Baseline 85 or 118 ms, because the
   Baseline decoder gives a picture out when the next one's data arrives (`displayDelay` 1).
 
+## Films in the improved image
+
+What `-DIMPROVED` changes for video files (`VIDEO-FILES.md`) beside the stock path:
+
+- Picture times: the stock H264BP wrapper reads a picture's time from `outputID`, which its decoder leaves 0, so a film ran
+  at the decoder's pace. The improved wrapper asks for the time record of the picture that starts 4 bytes on
+  (`NEXT_PICTURE`), because io-media writes the position after the access unit's last byte, and keeps the last time
+  found. io-media sends Android Auto's pictures with time 0, which the DSP treats as no time.
+- After a flush the first MPEG-4 picture and H264BP's kept time still belonged to the place before it, and the first
+  timed picture sets the clock. Both are cleared.
+- After a flush the stock MPEG-4 decoder skips the visual object headers (`00 00 01 b0`/`b5`) in front of the picture
+  without counting them as consumed. Every later picture was then handed over 11 bytes short with the files tried, and
+  its bottom rows kept old content. The stock image does the same. `visual_object_header` steps over them first.
+- 800 columns: the frame pool is shared, so the PAL port and the MPEG-2, MPEG-4, DivX 3 and WMV wrappers use the 800
+  pitch too. Six 800x576 buffers do not fit the video heap (0x4ffc00 bytes at 0x80a00000) and the DSP hung on 25 fps
+  files; PAL has five.
+- Field order: MPEG-4, DivX 3 and WMV pictures are queued top field first like H.264. MPEG-2 keeps the stream's order.
+- H264BP's memory fits 576 lines when the picture has more than 480.
+- DivX 3, second escape in intra luma blocks: the decoder adds the run limit plus 1, and the stock tables
+  (`divx3_rmax_intra_*`) allow for that in their first rows only. A coefficient then lands past the block's end, the
+  wrapper drops the whole buffer, and without start codes the decoder never finds its place again. ffmpeg's encoder uses
+  this escape; the Microsoft files tried play on both images. All rows are one less now. The 3G+ has the stock tables.
+- A flush calls the decoder with `in_args` unset, and `cal_process` reads through its `flags` pointer: a seek followed
+  whatever was on the stack. The emulator stopped there (pc 0x80938378) in two of two runs of scans in DivX 3; with a bad
+  address planted on the stack the stock image does the same in DivX 3, MPEG-4, MPEG-2 and H264BP. What the chip does on
+  such a read is not known. The four wrappers set `flags` first.
+- A damaged file can make a decoder report more bytes consumed than there were. `bytes_left` went below zero and the next
+  call cleared memory out of bounds. `video_decoder_task` limits it.
+- Detaching the video from a mixer stopped its clock and set its rate to 0, so the sound of a film stopped with it. With a
+  sound stream attached both are kept: a film hands its video stream to Android Auto and plays on.
+- A mixer with no stream attached never answered a flush, and io-media waited for good: a film without sound whose
+  video is with Android Auto. It answers at once now.
+- Not changed: from quantizer 25 up the DSP scales DivX 3's luma DC as MPEG-4 does (34 at 25), ffmpeg by an older table
+  (33), so such a file from ffmpeg may come out slightly off in brightness. Which one is right is open.
+
 ## Picture over PCI instead of the video port
 
 The host side is not on this branch: io-media's display of these pictures (`aa_pci.c`, switch `/fs/tmpfs/aa_vpci`) and the

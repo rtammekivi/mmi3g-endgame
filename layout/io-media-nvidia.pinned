@@ -58,6 +58,14 @@
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 #: patch FUN_080d3ba0
 00000000 src/io-media-nvidia/nv_file_video.cc
+00000000 src/io-media-nvidia/nv_file_av.cc
+00000000 src/io-media-nvidia/nv_dvd_video.cc
+#: patch FUN_080dec20
+#: patch FUN_080dea00
+#: patch FUN_080de980
+#: patch FUN_080de940
+#: patch FUN_080de8c0
+#: patch FUN_080de880
 0809d4c0 src/io-media-nvidia/nv_frame_done.cc
 #: patch FUN_0809d4c0
 00000000 src/io-media-nvidia/aa_weave.c
@@ -71,6 +79,32 @@
 081561a0 src/io-media-nvidia/nvma_vip_create.cc
 #: patch FUN_081561a0
 00000000 src/io-media-nvidia/aa_vip_width.c
+0812ec60 src/io-media-nvidia/mp4_reader.cc
+#: patch FUN_0812ee20
+080f8ba0 src/io-media-nvidia/nv_dmx_src_set_speed.cc
+#: patch FUN_080f8ba0
+081212c0 src/io-media-nvidia/nv_es_probe.cc
+#: patch FUN_081212c0
+#: sym __floatdisf 08295080
+080ed920 src/io-media-nvidia/nv_es_src.cc
+#: patch FUN_080edb60
+080edde0 src/io-media-nvidia/nv_es_src_read.cc
+#: patch FUN_080edde0
+#: sym _ZN7NvEsPktC1Ev 08120bc0
+#: sym nv_trace_guard 0838079c
+#: sym nv_trace_obj 083807ac
+080d5500 src/io-media-nvidia/h264dec_set_time.cc
+#: patch FUN_080d5500
+#: sym nv_time_invalid 082a6a18
+08096800 src/io-media-nvidia/nedl_ctor.cc
+#: patch FUN_08096800
+#: patch FUN_080970a0
+#: sym _ZTV8INvVideo 082a5d00
+#: sym _ZTV9INvRender 082a5c40
+#: sym _ZTV15INvLayerControl 082a5c18
+#: sym _ZTV20INvVipCaptureControl 082a5bec
+#: sym _ZTV18INvDvdMenuNotifier 082a5bd4
+#: sym _ZTV15CNvWorkerThreadI12NvRenderTaskLj32EE 082a5b4c
 0809c0e0 src/io-media-nvidia/nedl_video_mode.c
 #: patch FUN_0809c0e0
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc

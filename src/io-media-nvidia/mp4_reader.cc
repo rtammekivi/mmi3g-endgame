@@ -177,6 +177,8 @@ int mp4_rd_seek(Mp4Rd *r, u64 t)
     u64 a;
     u64 b;
     u32 c;
+    if (r->smp && r->idx > r->count)
+        r->idx = r->count;
     return mp4_media_find(r->media, t, &r->cur, &b, &a, &c);
 }
 

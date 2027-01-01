@@ -103,7 +103,7 @@ int divxvdec_create(Codec *codec)
     handle->fxns->algInit(handle, memtab, 0, params);
     nv_mem_free(heap_video, memtab, records * sizeof(IALG_MemRec));
     {
-        IVIDDEC_DynamicParams dynamic_params = { sizeof(IVIDDEC_DynamicParams), 0, 0, 720 };
+        IVIDDEC_DynamicParams dynamic_params = { sizeof(IVIDDEC_DynamicParams), 0, 0, VIDEO_PITCH };
 
         handle->fxns->control(handle, XDM_SETPARAMS, &dynamic_params, 0);
         {
@@ -231,12 +231,16 @@ int divxvdec_process(Codec *codec, unsigned *consumed)
         divxvdec_frame->scan = SCAN_BY_FIELD_ORDER;
         divxvdec_frame->pts = out_args.outputID;
         divxvdec_frame->pts_valid = divxvdec_frame->pts != 0 ? 1 : 0;
-        divxvdec_frame->field_order = out_args.field_order;
+        divxvdec_frame->field_order = TOP_FIELD_FIRST(out_args.field_order);
         divxvdec_frame->repeat = out_args.repeat;
         video_display_queue_picture(codec, divxvdec_frame);
         decoder->need_frame = 1;
     } else {
         handle->fxns->control(handle, XDM_FLUSH, 0, &status);
+#ifdef IMPROVED
+        flags = 32;
+        in_args.flags = &flags;
+#endif
         for (;;) {
             if (decoder->need_frame) {
                 video_display_get_frame(codec, &divxvdec_frame);
@@ -256,7 +260,7 @@ int divxvdec_process(Codec *codec, unsigned *consumed)
             divxvdec_frame->scan = SCAN_BY_FIELD_ORDER;
             divxvdec_frame->pts = out_args.outputID;
             divxvdec_frame->pts_valid = divxvdec_frame->pts ? 1 : 0;
-            divxvdec_frame->field_order = out_args.field_order;
+            divxvdec_frame->field_order = TOP_FIELD_FIRST(out_args.field_order);
             divxvdec_frame->repeat = out_args.repeat;
             video_display_queue_picture(codec, divxvdec_frame);
             decoder->need_frame = 1;
