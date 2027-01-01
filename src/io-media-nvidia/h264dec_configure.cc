@@ -120,8 +120,8 @@ int h264dec_configure(NvMedia *m, NvFmtReq *r)
     if (p->sink != 0) {
         {
             unsigned char profile = r->profile;
-            if (profile == 66 || r->cs0) {
-                if (r->cs3 ? r->size.level != 11 : (unsigned)r->size.level > 39) {
+            if (profile == 66 || profile == 100 || r->cs0) {
+                if (profile == 100 ? 0 : r->cs3 ? r->size.level != 11 : (unsigned)r->size.level > 39) {
                     nv_trace_print(nv_trace_get(), 1, "Baseline profile H.264 bitstreams exceeding level 3 are not supported\n");
                     return 0x80000018;
                 }

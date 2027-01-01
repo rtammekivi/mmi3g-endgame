@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 src=${1:-out/build-hnav-eu/fw/card}
 img=${2:-out/emu-hnav-eu/sd-card.img}
 mb=${SD_MB:-256}
-[ -f "$src/metainfo2.txt" ] || { echo "mksd: no metainfo2.txt in $src" >&2; exit 1; }
+[ -f "$src/metainfo2.txt" ] || [ -f "$src/copie_scr.sh" ] || { echo "mksd: no metainfo2.txt or copie_scr.sh in $src" >&2; exit 1; }
 mkdir -p "$(dirname "$img")"
 img=$(realpath "$img")
 part=$(mktemp)

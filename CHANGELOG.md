@@ -2,6 +2,7 @@
 
 ## 2006
 
+- CarPlay with an iPhone on the cable, unfinished; needs your own identity files (3G High)
 - US 3G High firmware (HNav_US_K0133_3_D1), with everything the EU 3G High has; only run in the emulator so far
 - Chinese 3G High firmware (HNav_CN_K0377), only run in the emulator so far
 - Bluetooth audio connects more reliably, stutters less and pauses without lag

@@ -18,6 +18,10 @@ struct player_ocb;
 
 #include "player.h"
 
+#ifndef ATTACH_FLAGS
+#define ATTACH_FLAGS 0
+#endif
+
 void logmsg(const char *fmt, ...);
 
 #define TEXT 256
@@ -581,7 +585,7 @@ int player_start(const char *path, int rate, int voices, const struct player_io 
 	p.mount.funcs = &p.funcs;
 	iofunc_attr_init(&p.attr, S_IFNAM | 0666, NULL, NULL);
 	p.attr.mount = &p.mount;
-	p.rid = resmgr_attach(p.dpp, &rattr, path, _FTYPE_ANY, 0, &p.cf, &p.iof, &p.attr);
+	p.rid = resmgr_attach(p.dpp, &rattr, path, _FTYPE_ANY, ATTACH_FLAGS, &p.cf, &p.iof, &p.attr);
 	if (p.rid == -1) {
 		logmsg("player: resmgr_attach %s: %s", path, strerror(errno));
 		return -1;

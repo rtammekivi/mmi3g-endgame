@@ -23,7 +23,7 @@
 #include "media.h"
 #include "ch5.h"
 #include "wheel.h"
-#include "rgi.h"
+#include "nav.h"
 #include "gps.h"
 #include "iom.h"
 #include "player.h"
@@ -702,31 +702,6 @@ static int phone_wait_ms(void)
 	return (int)((g.phone_wait_us - now) / 1000) + 1;
 }
 
-static void nav_text(char *dst, size_t cap, const char *src)
-{
-	size_t i;
-
-	for (i = 0; i + 1 < cap && src[i]; i++)
-		dst[i] = (unsigned char)src[i] < 0x20 ? ' ' : src[i];
-	dst[i] = 0;
-}
-
-static void nav_line(int kind, const char *line)
-{
-	static char last[5][300];
-
-	if (kind < 0) {
-		memset(last, 0, sizeof(last));
-		return;
-	}
-	if (!strcmp(last[kind], line))
-		return;
-	if (kind == 0)
-		memset(last, 0, sizeof(last));
-	snprintf(last[kind], sizeof(last[kind]), "%s", line);
-	hmi_send(line);
-}
-
 static const char *tab_field(char **p)
 {
 	char *s = *p, *e = strchr(s, '\t');
@@ -794,58 +769,10 @@ static void media_request(const char *line)
 		hmi_send("AAB NONE\n");
 }
 
-static void nav_turn(const uint8_t *rgi, int n, const char *road)
-{
-	char line[300], text[100];
-	int i, len = snprintf(line, sizeof(line), "NAVTURN ");
-
-	for (i = 0; i < n; i++)
-		len += snprintf(line + len, sizeof(line) - len, i ? ",%u" : "%u", rgi[i]);
-	nav_text(text, sizeof(text), road);
-	snprintf(line + len, sizeof(line) - len, " %s\n", text);
-	nav_line(1, line);
-}
-
 static void nav_cb(void *ctx, const struct aa_nav *nav)
 {
-	static struct aa_nav turn;
-	static int rht = 1, dist = -1;
-	char line[160], text[120];
-	uint8_t rgi[RGI_MAX];
-
 	(void)ctx;
-	if (nav->has & AA_NAV_STATUS) {
-		snprintf(line, sizeof(line), "NAVSTATUS %d\n", nav->status);
-		nav_line(0, line);
-		if (nav->status == AA_NAV_REROUTING)
-			nav_turn(rgi, rgi_recalc(rgi), "");
-		if (nav->status != AA_NAV_ACTIVE)
-			memset(&turn, 0, sizeof(turn));
-	}
-	if (nav->has & AA_NAV_TURN) {
-		if (nav->maneuver != turn.maneuver || strcmp(nav->road, turn.road))
-			dist = -1;
-		turn = *nav;
-	}
-	if (nav->has & AA_NAV_DIST)
-		dist = nav->dist_m;
-	if ((nav->has & AA_NAV_TURN) || ((nav->has & AA_NAV_DIST) && rgi_is_destination(turn.maneuver))) {
-		rgi_road(turn.maneuver, turn.exit, turn.angle, turn.road, text, sizeof(text));
-		nav_turn(rgi, rgi_maneuver(turn.maneuver, turn.exit, turn.angle, dist, &rht, rgi), text);
-	}
-	if (nav->has & AA_NAV_DIST) {
-		snprintf(line, sizeof(line), "NAVDIST %d\n", nav->dist_m);
-		nav_line(2, line);
-	}
-	if (nav->has & AA_NAV_DEST) {
-		snprintf(line, sizeof(line), "NAVDEST %d %d\n", nav->dest_m, nav->dest_s);
-		nav_line(3, line);
-	}
-	if (nav->has & AA_NAV_ROAD) {
-		nav_text(text, sizeof(text), nav->cur_road);
-		snprintf(line, sizeof(line), "NAVROAD %s\n", text);
-		nav_line(4, line);
-	}
+	nav_lines(nav, hmi_send);
 }
 
 static void shown(int on)
@@ -2516,7 +2443,7 @@ int main(int argc, char **argv)
 			hmi_send("SESSION 0\n");
 		}
 		stall_step(STALL_MAIN, "end: nav_line", 1);
-		nav_line(-1, "");
+		nav_reset();
 		stall_step(STALL_MAIN, "end: stop_graph", 1);
 		stop_graph();
 		stall_step(STALL_MAIN, "end: shown", 1);

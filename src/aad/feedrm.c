@@ -18,6 +18,10 @@ struct feed_ocb;
 #include "feedrm.h"
 #include "usb.h"
 
+#ifndef ATTACH_FLAGS
+#define ATTACH_FLAGS 0
+#endif
+
 #define LOG_OPS 16
 #define LIVE_READS 64
 #define DSP_AU_BYTES 48
@@ -363,7 +367,7 @@ int feedrm_start(const char *path, long long size, unsigned pad_ms)
 	iofunc_attr_init(&rm.attr, S_IFREG | 0444, NULL, NULL);
 	rm.attr.mount = &rm.mount;
 	rm.attr.nbytes = size;
-	rm.rid = resmgr_attach(rm.dpp, &rattr, path, _FTYPE_ANY, 0, &rm.cf, &rm.iof, &rm.attr);
+	rm.rid = resmgr_attach(rm.dpp, &rattr, path, _FTYPE_ANY, ATTACH_FLAGS, &rm.cf, &rm.iof, &rm.attr);
 	if (rm.rid == -1) {
 		logmsg("feed: resmgr_attach %s: %s", path, strerror(errno));
 		return -1;

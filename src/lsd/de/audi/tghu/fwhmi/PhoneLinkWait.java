@@ -15,7 +15,7 @@ import fi.hybrid.hwg.Composite;
 import fi.hybrid.hwg.Font;
 import fi.hybrid.hwg.TextElement;
 
-class AndroidAutoWait extends AbstractWidget implements TimerListener {
+class PhoneLinkWait extends AbstractWidget implements TimerListener {
     static final int W = 800;
     static final int H = 480;
     static final int RED = 0xFFFF0000;
@@ -31,7 +31,8 @@ class AndroidAutoWait extends AbstractWidget implements TimerListener {
     static final int TICK_MS = 80;
     private static SolidPaint red;
     private static SolidPaint dim;
-    private final Timer timer = new Timer("AndroidAutoWait", TICK_MS, false, new TimerSyncer(this));
+    private static volatile String fault;
+    private final Timer timer = new Timer("PhoneLinkWait", TICK_MS, false, new TimerSyncer(this));
     private Bitmap back;
     private Bitmap face;
     private Bitmap arc;
@@ -42,7 +43,7 @@ class AndroidAutoWait extends AbstractWidget implements TimerListener {
     private float angle;
     private boolean spinning;
 
-    AndroidAutoWait() {
+    PhoneLinkWait() {
         this.setBounds(0, 0, W, H);
         this.setDepth(25);
     }
@@ -51,13 +52,17 @@ class AndroidAutoWait extends AbstractWidget implements TimerListener {
         return 1;
     }
 
+    static void fault(String string) {
+        fault = string;
+    }
+
     void show(boolean bl) {
         this.setVisible(bl);
         this.setCompositesDirty(true);
         if (!bl && this.composites[0] != null) {
             this.composites[0].clearDrawables();
         }
-        this.spin(bl);
+        this.spin(bl && fault == null);
     }
 
     void spin(boolean bl) {
@@ -111,7 +116,9 @@ class AndroidAutoWait extends AbstractWidget implements TimerListener {
         }
         composite.addDrawable(this.back, 3);
         composite.addDrawable(this.face, 2);
-        composite.addDrawable(this.arc, 1);
+        if (fault == null) {
+            composite.addDrawable(this.arc, 1);
+        }
         composite.addDrawable(this.line, 0);
         composite.addDrawable(this.hint, 0);
     }
@@ -158,8 +165,10 @@ class AndroidAutoWait extends AbstractWidget implements TimerListener {
         FontLoader fontLoader = this.terminal.getFontLoader();
         Font font = fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 28).getFont();
         Font font2 = fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 22).getFont();
-        this.line = this.text(hWGManager, font, "Connecting to phone...", RED, 270);
-        this.hint = this.text(hWGManager, font2, "Unlock the phone if it asks", GREY, 318);
+        String string = fault == null ? "Connecting to phone...|Unlock the phone if it asks" : fault;
+        int n2 = string.indexOf('|');
+        this.line = this.text(hWGManager, font, n2 < 0 ? string : string.substring(0, n2), RED, 270);
+        this.hint = this.text(hWGManager, font2, n2 < 0 ? " " : string.substring(n2 + 1), GREY, 318);
     }
 
     private TextElement text(HWGManager hWGManager, Font font, String string, int n, int n2) {

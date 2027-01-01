@@ -57,6 +57,11 @@
 00000000 src/io-media-nvidia/nv_file_audio_flush.cc -gcc=q3.3 -O2 -fomit-frame-pointer -fno-exceptions
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 #: patch FUN_080d3ba0
+080d55a0 src/io-media-nvidia/h264dec_configure.cc
+#: patch FUN_080d55a0
+#: sym nv_trace_guard 0838079c
+#: sym nv_trace_obj 083807ac
+#: sym nv_h264_vdsp_ctor_h264_tag 082ab420
 00000000 src/io-media-nvidia/nv_file_video.cc
 00000000 src/io-media-nvidia/nv_file_av.cc
 00000000 src/io-media-nvidia/nv_dvd_video.cc

@@ -3,6 +3,7 @@ package de.audi.tghu.settings.hmi.evolution;
 import de.audi.atip.hmi.model.ChoiceModel;
 import de.audi.atip.hmi.view.HMIView;
 import de.audi.atip.hmi.view.Screen;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.tghu.hmi.view.AbstractWidget;
 import de.audi.tghu.hmi.view.FileImageWidget;
 import de.audi.tghu.hmi.view.LabelWidget;
@@ -18,7 +19,7 @@ import de.audi.tghu.settings.app.EndgameInfo;
 
 public class SettingsScreenEndgame {
     public static Screen endgameMain(SettingsScreenFactory settingsScreenFactory) {
-        TextCheckBoxWidget textCheckBoxWidget = new TextCheckBoxWidget("Android Auto");
+        TextCheckBoxWidget textCheckBoxWidget = new TextCheckBoxWidget(PhoneLink.NAME);
         textCheckBoxWidget.setModelID(110199);
         TextCheckBoxWidget textCheckBoxWidget2 = new TextCheckBoxWidget("Navigation maps");
         textCheckBoxWidget2.setModelID(110200);

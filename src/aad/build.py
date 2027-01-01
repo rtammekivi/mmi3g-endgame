@@ -13,7 +13,7 @@ files = {
 LIBGCC = "_udivsi3_i4", "_sdivsi3_i4", "_movstr_i4", "_udivmoddi4", "_ashldi3", "divdi"
 LIBRARIES = "libusbdi.so.2", "libsocket.so.2", "libasound.so.2", "libc.so.2"
 FLAGS = "-O2 -std=gnu99 -Isrc/aad -I.cache/mbedtls/include -DMBEDTLS_CONFIG_FILE='\"tls_config.h\"' "
-AAD = ("main", "usb", "aa", "pb", "gps", "ch5", "wheel", "rgi", "media", "iom", "feed", "feedrm", "avclock", "tsapi", "audio",
+AAD = ("main", "usb", "aa", "pb", "gps", "ch5", "wheel", "rgi", "nav", "media", "iom", "feed", "feedrm", "avclock", "tsapi", "audio",
        "audiocfg", "focus", "resample", "player", "stall", "starter", "hu_cert")
 
 

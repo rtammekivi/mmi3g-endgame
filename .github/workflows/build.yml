@@ -60,7 +60,10 @@ jobs:
             .cache/src
             .cache/mbedtls
             .cache/aasdk
-          key: sources-${{ matrix.fw }}-${{ hashFiles('src/*/build.sh', 'tools/aa_deps.sh') }}
+            .cache/bmw-cic-mmi
+            .cache/lwip
+            .cache/monocypher
+          key: sources-${{ matrix.fw }}-${{ hashFiles('src/*/build.sh', 'tools/aa_deps.sh', 'tools/cp_deps.sh') }}
           restore-keys: |
             sources-${{ matrix.fw }}-
             sources-
@@ -72,6 +75,17 @@ jobs:
         with:
           name: ${{ steps.name.outputs.name }}
           path: ${{ matrix.out }}/*_endgame_*.zip
+          if-no-files-found: error
+          retention-days: 30
+      - if: matrix.fw == 'hnav-eu'
+        run: |
+          nix develop -c make hnav-eu showScreen
+          nix develop -c tools/identity_card.sh "$RUNNER_TEMP/identity-card" "$RUNNER_TEMP/CarPlay_identity_card.zip"
+      - if: matrix.fw == 'hnav-eu'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CarPlay_identity_card
+          path: ${{ runner.temp }}/CarPlay_identity_card.zip
           if-no-files-found: error
           retention-days: 30
 

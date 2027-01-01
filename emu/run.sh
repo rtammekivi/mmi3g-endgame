@@ -39,7 +39,7 @@ if [ -z "$fwdir" ]; then
   fwdir=$FW_OUT/fw/card
   [ -f "$fwdir/metainfo2.txt" ] || fwdir=$FW_PKG_LINK
 fi
-emu=out/emu-$fw_id
+emu=${EMU_DIR:-out/emu-$fw_id}
 ifs=${1:-$fwdir/$FW_MU/ifs-root/41/default/ifs-root.ifs}
 boot=(${1:+-kernel "$1"})
 if [ "$fwdir" = "$FW_PKG_LINK" ]; then flash=$emu/flash.bin; else flash=$emu/flash-card.bin; fi
@@ -74,6 +74,9 @@ if [ -n "${PHONE:-}" ]; then
   done
   [ -n "$port" ] || { echo "PHONE=$PHONE: no such USB device" >&2; exit 1; }
   phone=(-device "usb-host,id=phone,bus=usb-bus.0,hostbus=${port%%-*},hostport=${port#*-},guest-reset=false")
+fi
+if [ -n "${IPHONE:-}" ]; then
+  phone+=(-chardev "socket,id=iphone,path=$emu/iphone.sock,server=on,wait=off" -device "usb-redir,chardev=iphone,id=iphone,bus=usb-bus.0")
 fi
 display=(-display none)
 if [ -n "${PANEL:-}" ]; then

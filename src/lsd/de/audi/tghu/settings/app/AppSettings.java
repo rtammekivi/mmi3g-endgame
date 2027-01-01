@@ -33,7 +33,7 @@ import de.audi.atip.sysapp.SysApp;
 import de.audi.atip.timer.Timer;
 import de.audi.atip.timer.TimerListener;
 import de.audi.tghu.combi.app.LatinText;
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.tghu.settings.app.Activator;
 import de.audi.tghu.settings.app.CombiProcessor;
 import de.audi.tghu.settings.app.DiagnosisHandler;
@@ -105,7 +105,7 @@ RangeListener {
         this.modelPool.skinList.setListListener(this);
         this.modelPool.loggingActiveChoice.setChoiceListener(this);
         this.modelPool.androidAutoChoice.setChoiceListener(this);
-        this.modelPool.androidAutoChoice.setValue(AndroidAutoLink.enabled() ? 1 : 0);
+        this.modelPool.androidAutoChoice.setValue(PhoneLink.enabled() ? 1 : 0);
         this.modelPool.navMapsChoice.setChoiceListener(this);
         this.modelPool.navMapsChoice.setValue(this.bootNavMapsOff ? 0 : 1);
         this.modelPool.aacChoice.setChoiceListener(this);
@@ -348,7 +348,7 @@ RangeListener {
                 break;
             }
             case 110199: {
-                AndroidAutoLink.setEnabled(n2 == 1);
+                PhoneLink.setEnabled(n2 == 1);
                 this.modelPool.androidAutoChoice.setValue(n2);
                 break;
             }

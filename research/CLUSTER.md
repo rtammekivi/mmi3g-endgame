@@ -75,7 +75,7 @@ sign, text colour and font, still predefined elements). 0x390 and 0x394 are regi
 ## Test on the car: own text and arrow
 
 RAM only; a restart of the unit undoes all of it. It uses the route Android Auto's turn-by-turn takes: the HMI's
-socket on 127.0.0.1:37001 (`AndroidAutoLink`), `ClusterService`, the stock navigation page. `aaudio hmi` plays
+socket on 127.0.0.1:37001 (`PhoneLink`), `ClusterService`, the stock navigation page. `aaudio hmi` plays
 `aad`'s part, so `aad` is held meanwhile (no Android Auto during the test). The stock route guidance must be off:
 while it runs, the lines are ignored.
 

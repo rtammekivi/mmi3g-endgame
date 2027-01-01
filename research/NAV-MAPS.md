@@ -31,7 +31,7 @@ Nothing else of the navigation can be skipped from outside:
 
 - The engine (SPHNavigation, SPHMapViewer) runs inside MMI3GApplication and is started by the Java navigation app
   over DSI. The starter's NAVI package is empty.
-- Android Auto needs the Java navigation app. NAV switches to it before `AndroidAutoLink` shows Android Auto over it,
+- Android Auto needs the Java navigation app. NAV switches to it before `PhoneLink` shows Android Auto over it,
   and the cluster turn arrows go through its `ClusterService` external guidance (`DSIResponseContainer.isRgActive`).
 - `ndr` and `vdev-flexgps` stay: `aad` takes the car GPS from `/dev/flexgps`. `ndr` runs with `-e=lvm` and finds
   no `/dev/lvm` with the maps off.

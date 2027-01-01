@@ -20,7 +20,7 @@ import de.audi.atip.sysapp.FSCHandler;
 import de.audi.atip.sysapp.NaviProgressMap;
 import de.audi.atip.sysapp.ProgressMonitor;
 import de.audi.atip.sysapp.SpeedThresholdListener;
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.atip.sysapp.SysConst;
 import de.audi.atip.sysapp.SysConstManager;
 import de.audi.atip.sysapp.SystemModelBank;
@@ -644,7 +644,7 @@ HMIApplication {
 
     public void updateFuelWarning(boolean bl, int n) {
         if (n == 1) {
-            AndroidAutoLink.fuelWarning(bl);
+            PhoneLink.fuelWarning(bl);
         }
     }
 
@@ -662,7 +662,7 @@ HMIApplication {
         this.logSysAppMain.log(1000000, "ServiceProcessor.updateVelocity: %1, validFlag = %2", (long)n, (long)n2);
         if (n2 == 1) {
             SpeedHandler.updateSpeed(n);
-            AndroidAutoLink.velocity(n);
+            PhoneLink.velocity(n);
         }
     }
 
@@ -686,7 +686,7 @@ HMIApplication {
     public void updateTVVelocityThreshold(boolean bl, int n) {
         this.logSysAppMain.log(10000000, 2031896, bl, (long)n);
         if (n == 1) {
-            AndroidAutoLink.driving(bl);
+            PhoneLink.driving(bl);
             SpeedHandler.tvExceeded = bl;
             if (bl) {
                 for (int i = 0; i < SpeedHandler.tv.size(); ++i) {
@@ -703,7 +703,7 @@ HMIApplication {
     public void updateCarVelocityThreshold(final boolean b, final int n) {
         this.logSysAppMain.log(10000000, "SysApp.updateTVVelocityThreshold(%1, %2)", b, n);
         if (n == 1) {
-            AndroidAutoLink.moving(b);
+            PhoneLink.moving(b);
             SpeedHandler.carExceeded = b;
             if (b) {
                 for (int i = 0; i < SpeedHandler.car.size(); ++i) {
@@ -720,7 +720,7 @@ HMIApplication {
 
     public void updateExternLightActive(boolean bl, int n) {
         if (n == 1) {
-            AndroidAutoLink.lights(bl);
+            PhoneLink.lights(bl);
         }
     }
 

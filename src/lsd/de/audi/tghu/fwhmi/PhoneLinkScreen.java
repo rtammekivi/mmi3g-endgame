@@ -13,14 +13,14 @@ import de.audi.atip.timer.TimerListener;
 import de.audi.tghu.hmi.view.DisplayControllerWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 
-public class AndroidAutoScreen extends ScreenWidget implements TimerListener {
+public class PhoneLinkScreen extends ScreenWidget implements TimerListener {
     public static final int ID = 37;
     private static volatile boolean pictured;
-    private static AndroidAutoScreen shown;
-    private final AndroidAutoWait waiting = new AndroidAutoWait();
-    private final Timer fadeTimer = new Timer("AndroidAutoFade", 460L, true, new TimerSyncer(this));
+    private static PhoneLinkScreen shown;
+    private final PhoneLinkWait waiting = new PhoneLinkWait();
+    private final Timer fadeTimer = new Timer("PhoneLinkFade", 460L, true, new TimerSyncer(this));
 
-    public AndroidAutoScreen(AbstractScreenFactory abstractScreenFactory) {
+    public PhoneLinkScreen(AbstractScreenFactory abstractScreenFactory) {
         super(ID);
         this.setScreenFactory(abstractScreenFactory);
         this.setScreenType(6);
@@ -53,7 +53,7 @@ public class AndroidAutoScreen extends ScreenWidget implements TimerListener {
                 this.fadeTimer.start();
             }
         }
-        AndroidAutoLink.screenShown(true);
+        PhoneLink.screenShown(true);
     }
 
     public void fireTimer(Timer timer) {
@@ -74,7 +74,7 @@ public class AndroidAutoScreen extends ScreenWidget implements TimerListener {
             shown = null;
         }
         this.waiting.spin(false);
-        AndroidAutoLink.screenShown(false);
+        PhoneLink.screenShown(false);
         super.disconnecting();
     }
 
@@ -84,7 +84,7 @@ public class AndroidAutoScreen extends ScreenWidget implements TimerListener {
 
     static void pictured(boolean bl) {
         pictured = bl;
-        AndroidAutoScreen screen = shown;
+        PhoneLinkScreen screen = shown;
         if (screen != null) {
             screen.waiting.show(!bl);
             screen.getDisplayController().switchToModelContext();
@@ -96,39 +96,39 @@ public class AndroidAutoScreen extends ScreenWidget implements TimerListener {
     }
 
     public void keyTurned(WheelButtonEvent wheelButtonEvent) {
-        AndroidAutoLink.screenKey("K T " + wheelButtonEvent.getKeyCode() + " " + wheelButtonEvent.getDirection() + " " + wheelButtonEvent.getClickCount() + AndroidAutoScreen.posted(wheelButtonEvent));
+        PhoneLink.screenKey("K T " + wheelButtonEvent.getKeyCode() + " " + wheelButtonEvent.getDirection() + " " + wheelButtonEvent.getClickCount() + PhoneLinkScreen.posted(wheelButtonEvent));
         wheelButtonEvent.consume();
     }
 
     public void keyPressed(KeyEvent keyEvent) {
-        if (!keyEvent.isConsumed() && AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
-            if (!AndroidAutoLink.soundKey(keyEvent.getKeyCode(), true)) {
-                AndroidAutoLink.screenKey("K P " + keyEvent.getKeyCode() + " 0 0" + AndroidAutoScreen.posted(keyEvent));
+        if (!keyEvent.isConsumed() && PhoneLinkScreen.takes(keyEvent.getKeyCode())) {
+            if (!PhoneLink.soundKey(keyEvent.getKeyCode(), true)) {
+                PhoneLink.screenKey("K P " + keyEvent.getKeyCode() + " 0 0" + PhoneLinkScreen.posted(keyEvent));
             }
-            if (keyEvent.getKeyCode() == AndroidAutoLink.HOME_KEY) {
-                AndroidAutoLink.homeKey();
+            if (keyEvent.getKeyCode() == PhoneLink.HOME_KEY) {
+                PhoneLink.homeKey();
             }
             keyEvent.consume();
         }
     }
 
     public void keyReleased(KeyEvent keyEvent) {
-        if (!keyEvent.isConsumed() && AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
-            if (!AndroidAutoLink.soundKey(keyEvent.getKeyCode(), false)) {
-                AndroidAutoLink.screenKey("K R " + keyEvent.getKeyCode());
+        if (!keyEvent.isConsumed() && PhoneLinkScreen.takes(keyEvent.getKeyCode())) {
+            if (!PhoneLink.soundKey(keyEvent.getKeyCode(), false)) {
+                PhoneLink.screenKey("K R " + keyEvent.getKeyCode());
             }
             keyEvent.consume();
         }
     }
 
     public void keyMoved(JoystickEvent joystickEvent) {
-        AndroidAutoLink.screenKey("K M " + joystickEvent.getKeyCode() + " " + joystickEvent.getDirection() + " 0" + AndroidAutoScreen.posted(joystickEvent));
+        PhoneLink.screenKey("K M " + joystickEvent.getKeyCode() + " " + joystickEvent.getDirection() + " 0" + PhoneLinkScreen.posted(joystickEvent));
         joystickEvent.consume();
     }
 
     static void popinsChanged(Screen screen) {
-        if (screen instanceof AndroidAutoScreen) {
-            ((AndroidAutoScreen)screen).getDisplayController().switchToModelContext();
+        if (screen instanceof PhoneLinkScreen) {
+            ((PhoneLinkScreen)screen).getDisplayController().switchToModelContext();
         }
     }
 

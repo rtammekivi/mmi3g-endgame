@@ -41,6 +41,21 @@ if test -x /mnt/efs-system/bin/adblink ; then
     ) &
 fi
 
+if test -x /mnt/efs-system/bin/cpd ; then
+    (
+        cd /tmp
+        waitfor /dev/io-usb/io-usb 120
+        while true ; do
+            if ! test -a /tmp/cpd.hold && ! test -a /HBpersistence/aa_off ; then
+                /mnt/efs-system/bin/cpd > /tmp/cpd.log 2>&1
+                echo "cpd exited: $?" >> /tmp/cpd.log
+                cp /tmp/cpd.log /tmp/cpd.last.log
+            fi
+            sleep 2
+        done
+    ) &
+fi
+
 if test -x /mnt/efs-system/bin/aad ; then
     (
         cd /tmp

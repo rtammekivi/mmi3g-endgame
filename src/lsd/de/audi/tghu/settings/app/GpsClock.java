@@ -2,7 +2,7 @@ package de.audi.tghu.settings.app;
 
 import de.audi.atip.base.Framework;
 import de.audi.atip.sysapp.SysApp;
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -141,7 +141,7 @@ implements Runnable {
     }
 
     private void post(final long l) {
-        AndroidAutoLink.later(new Runnable(){
+        PhoneLink.later(new Runnable(){
 
             public void run() {
                 GpsClock.this.check(l);

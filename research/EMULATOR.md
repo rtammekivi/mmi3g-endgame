@@ -106,6 +106,21 @@ gvfs-mtp holding the phone blocks QEMU's claim), boot with `PHONE=`, and on the 
 and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay" with the flashed daemons:
 adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
 `aad.log`, the session and the projection on the screen.
+A simulated iPhone for CarPlay (`emu/iphone/`): boot with `IPHONE=1`, install an identity from the SD card (CARPLAY.md;
+a throwaway one will do, the phone takes any whose key fits), then
+
+    IPHONE=1 emu/run.sh hnav-eu '' -global mmi3g-dm642.real=on
+    nix run .#emu-iphone -- out/emu-hnav-eu/iphone.sock
+
+plugs it in and Ctrl-C pulls it out. It goes through the mode switch, "Trust This Computer?", iAP2 and AirPlay as the
+phone, sends test pictures and a tone, and prints what the car does, each key included. `--scenes` sets the pictures:
+`moving@30x10 moving@0x5 large@6x6` is 10 s at 30 a second, 5 s without any, 6 s of large ones at 6 a second. Key frames
+come only at a clip's start and when the car asks. `--steps` is what the phone does once the session runs, `--under-way`
+what it did before: `--steps "wait:10 next seek:100 turn:1:350:Main_street siri:4"`; `--help` lists them. What the car's
+microphone sends in Siri and calls is in `out/emu-iphone/microphone.wav`. Not in it: Apple's check of the identity,
+CarPlay's own screens. It talks to QEMU's `usb-redir` and needs unprivileged user namespaces for its network. It
+was written from `cpl`'s side of the protocol and is under the GPL-3.0 like it, so it stays off `source`.
+
 With a wireless adapter (2026-12-21, `PHONE=1-1`, plugged in after `hold: the unit has started`): `aad`
 switched it (`aoa: devno 1 is held by adblink, asking it to switch` while adblink looked for an adb interface, then
 its own attach), `18d1:2d00` came back 0.6 guest seconds later and the session ran: version 1.7, TLS, service

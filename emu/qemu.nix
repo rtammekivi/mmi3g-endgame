@@ -5,6 +5,7 @@
   enableDocs = false;
   enableTools = false;
   spiceSupport = false;
+  usbredirSupport = true;
   smartcardSupport = false;
   libiscsiSupport = false;
   tpmSupport = false;

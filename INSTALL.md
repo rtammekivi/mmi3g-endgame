@@ -65,6 +65,23 @@ Keep the ignition on for the whole update, with a battery charger connected if y
 9. On "Start Diagnosis Tester: Main Unit/ Version Update", press Abort documentation. The unit restarts into the MMI.
 10. Remove the SD card.
 
+## 3. CarPlay identity (optional)
+
+3G High only, and [unfinished](README.md#carplay).
+
+**Required:** your own `certificate.p7b` and `identity.pk8` files. They are not included.
+
+1. Extract `CarPlay_identity_card.zip` from the release to the root of an empty FAT32 SD card.
+2. Copy `certificate.p7b` and `identity.pk8` next to `copie_scr.sh`.
+3. Start the MMI and wait two minutes, then insert the card.
+4. Wait for "Installed".
+5. Remove the card and delete the two files from it.
+6. Plug in the iPhone, or replug it if it was connected. The MMI needs no restart.
+
+<img src="docs/images/carplay-identity-installed.png" width="50%" alt="CarPlay identity: Installed">
+
+The other messages are explained in the card's [`README.txt`](tools/carplay_identity.txt).
+
 ## Updating to a newer release
 
 Extract the new release to an empty FAT32 SD card and flash it the same way. Releases from 2003 on also install over a

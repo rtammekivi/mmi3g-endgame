@@ -35,7 +35,7 @@ import de.audi.tghu.media.app.MediaChanger;
 import de.audi.tghu.media.app.MediaController;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSlot;
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.tuner.app.TunerStatus;
 
@@ -123,9 +123,9 @@ public class SourceController
         SourceController sourceController = instance;
         if (sourceController == null) {
             phoneWant = bl ? 1 : 0;
-            AndroidAutoLink.note("source: the phone " + (bl ? "plays" : "released the media focus") + ", the media application is not started yet");
+            PhoneLink.note("source: the phone " + (bl ? "plays" : "released the media focus") + ", the media application is not started yet");
             if (bl) {
-                AndroidAutoLink.tell("SRC LOADING");
+                PhoneLink.tell("SRC LOADING");
             }
             return;
         }
@@ -159,7 +159,7 @@ public class SourceController
 
     private void note(String string) {
         this.logger.main.log(1000000, "[SourceController] " + string);
-        AndroidAutoLink.note("source: " + string);
+        PhoneLink.note("source: " + string);
     }
 
     private void lastSource() {
@@ -173,25 +173,25 @@ public class SourceController
         if (!this.isSourceSelectable(12)) {
             this.phoneWaits = true;
             this.note("the phone plays, Android Auto source not loaded yet");
-            AndroidAutoLink.tell("SRC LOADING");
+            PhoneLink.tell("SRC LOADING");
             return;
         }
         this.phoneWaits = false;
         if (this.byKey && this.waits() && this.activeSource == 12) {
             this.note("the phone plays, MED selected Android Auto already");
-            AndroidAutoLink.tell("SRC OK");
+            PhoneLink.tell("SRC OK");
             return;
         }
         if (this.mediaPlayer.audioMgr.hasAudioFocus() && this.activeSource == 12) {
             this.note("the phone plays, Android Auto is the source already");
-            AndroidAutoLink.tell("SRC SELECTED");
+            PhoneLink.tell("SRC SELECTED");
             MediaContent mediaContent = this.mediaPlayer.contentMgr.getActiveContent();
             if (mediaContent instanceof AbstractMultiMediaContent) {
                 ((AbstractMultiMediaContent)mediaContent).play();
             }
             return;
         }
-        AndroidAutoLink.tell(this.select(true, false) ? "SRC OK" : "SRC FAIL");
+        PhoneLink.tell(this.select(true, false) ? "SRC OK" : "SRC FAIL");
     }
 
     private void keyPlays() {
@@ -348,14 +348,14 @@ public class SourceController
             sourceController.audioAfterWait("plays");
         } else if (sourceController.activeSource == 12 && sourceController.audible()) {
             sourceController.note("the player plays and source 12 has its audio connection");
-            AndroidAutoLink.tell("SRC AUDIO");
+            PhoneLink.tell("SRC AUDIO");
         } else {
             sourceController.note("the player plays, source " + sourceController.activeSource + " has no audio connection, handover " + n);
         }
     }
 
     public static void audioUp() {
-        AndroidAutoLink.later(new Runnable(){
+        PhoneLink.later(new Runnable(){
 
             public void run() {
                 SourceController sourceController = instance;
@@ -425,7 +425,7 @@ public class SourceController
     }
 
     void sourceFilled(final int n) {
-        AndroidAutoLink.later(new Runnable(){
+        PhoneLink.later(new Runnable(){
 
             public void run() {
                 SourceController.this.mediaFilled(n);
@@ -474,7 +474,7 @@ public class SourceController
             }
         }
         if (phoneWant != -1) {
-            AndroidAutoLink.later(new Runnable(){
+            PhoneLink.later(new Runnable(){
 
                 public void run() {
                     int n = phoneWant;
@@ -641,7 +641,7 @@ public class SourceController
                 break;
             }
             case 12: {
-                this.mediaPlayer.modelBank.sourceLabel.setText("Android Auto");
+                this.mediaPlayer.modelBank.sourceLabel.setText(PhoneLink.name());
                 break;
             }
             default: {
@@ -927,7 +927,7 @@ public class SourceController
                 break;
             }
             case 12: {
-                this.mediaPlayer.modelBank.sourceLabel.setText("Android Auto");
+                this.mediaPlayer.modelBank.sourceLabel.setText(PhoneLink.name());
                 break;
             }
             default:
@@ -1454,7 +1454,7 @@ public class SourceController
                     this.mediaCtrl.addChanger(externalSource3);
                     break;
                 case 12:
-                    final ExternalSource externalSource4 = new ExternalSource(this.mediaPlayer, n, "Android Auto", 9);
+                    final ExternalSource externalSource4 = new ExternalSource(this.mediaPlayer, n, PhoneLink.NAME, 9);
                     mediaSource = externalSource4;
                     this.sourceList[n] = externalSource4;
                     this.mediaCtrl.addChanger(externalSource4);
@@ -1468,7 +1468,7 @@ public class SourceController
     }
     
     void sourceEmptied(final int n) {
-        AndroidAutoLink.later(new Runnable(){
+        PhoneLink.later(new Runnable(){
 
             public void run() {
                 SourceController.this.mediaEmptied(n);

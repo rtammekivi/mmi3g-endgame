@@ -22,7 +22,7 @@ no code.
 
 | Project | Licence | Unit | Useful for |
 |---|---|---|---|
-| [bmw-cic-mmi](https://github.com/wdijahah/bmw-cic-mmi) | per directory: `cpl` and `com/c64avc` GPL-3.0, `aa` and `cpl/src/dsp` PolyForm Noncommercial | BMW CIC: QNX 6.3.2, SH4, DM642 | CarPlay and Android Auto. `com/c64avc`: an H.264 High decoder for the DM642, and pictures sent from the DSP over PCI (`shim/pcim.c`, `shim/rgbout.c`). The graphics chip is a Fujitsu Carmine, not an NV18 |
+| [bmw-cic-mmi](https://github.com/wdijahah/bmw-cic-mmi) | per directory: `cpl` and `com/c64avc` GPL-3.0, `aa` and `cpl/src/dsp` PolyForm Noncommercial | BMW CIC: QNX 6.3.2, SH4, DM642 | CarPlay and Android Auto. `com/c64avc`: an H.264 High decoder for the DM642, and pictures sent from the DSP over PCI (`shim/pcim.c`, `shim/rgbout.c`). The graphics chip is a Fujitsu Carmine, not an NV18. `cpl`'s protocol code runs in `src/cpd` (`CARPLAY.md`) |
 | [bmw-cic-androidauto](https://github.com/josemalm32/bmw-cic-androidauto) | see repository | BMW CIC | What bmw-cic-mmi was forked from. Pull request 20: CarPlay through a Carlinkit dongle, black screen because the DSP's Main decoder rejects the High stream |
 
 ## Phone protocols

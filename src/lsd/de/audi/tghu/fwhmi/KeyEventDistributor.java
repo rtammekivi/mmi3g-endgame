@@ -26,7 +26,7 @@ implements KeyListener {
     public KeyEventDistributor(Vector vector, IRootWindowImpl iRootWindowImpl) {
         this.hardkeyListeners = vector;
         this.rootWindow = iRootWindowImpl;
-        AndroidAutoLink.start();
+        PhoneLink.start();
         instance = this;
     }
 
@@ -79,7 +79,7 @@ implements KeyListener {
     }
 
     private void dispatchPressed(KeyEvent keyEvent) {
-        if (AndroidAutoLink.pressed(keyEvent)) {
+        if (PhoneLink.pressed(keyEvent)) {
             return;
         }
         this.pressed(keyEvent);
@@ -152,7 +152,7 @@ implements KeyListener {
         if (keyEvent2 != keyEvent) {
             this.dispatchPressed(keyEvent2);
         }
-        if (AndroidAutoLink.released(keyEvent)) {
+        if (PhoneLink.released(keyEvent)) {
             return;
         }
         int n = keyEvent.getKeyCode();

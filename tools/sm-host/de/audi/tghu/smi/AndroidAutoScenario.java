@@ -1,6 +1,6 @@
 package de.audi.tghu.smi;
 
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 
@@ -18,21 +18,21 @@ class AndroidAutoScenario {
     }
 
     static void session(boolean on) throws Exception {
-        Field f = AndroidAutoLink.class.getDeclaredField("instance");
+        Field f = PhoneLink.class.getDeclaredField("instance");
         f.setAccessible(true);
         if (link == null) {
-            Constructor c = AndroidAutoLink.class.getDeclaredConstructor(new Class[0]);
+            Constructor c = PhoneLink.class.getDeclaredConstructor(new Class[0]);
             c.setAccessible(true);
             link = c.newInstance(new Object[0]);
         }
         f.set(null, link);
-        Field s = AndroidAutoLink.class.getDeclaredField("session");
+        Field s = PhoneLink.class.getDeclaredField("session");
         s.setAccessible(true);
         s.setBoolean(link, on);
     }
 
     static void lit(int key) throws Exception {
-        Field f = AndroidAutoLink.class.getDeclaredField("litKey");
+        Field f = PhoneLink.class.getDeclaredField("litKey");
         f.setAccessible(true);
         f.setInt(link, key);
     }

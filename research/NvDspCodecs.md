@@ -248,7 +248,13 @@ decoder for the DM642 with hand-written C64x kernels. It decodes CABAC streams w
 Tested in a C64x interpreter outside the repo, from the built image with the framework calls replaced: probe, switch,
 whole and split packets, delete; 800x480 High streams come out bit for bit as ffmpeg decodes them. A picture took 6.4 to
 6.8 million cycles for a quiet stream and 13 to 15 million at 4 Mbit/s, without cache misses and with QDMA at no cost, so
-the car will be slower. Not run on the car or in the emulator. The host side for CarPlay does not exist.
+the car will be slower. Not run on the car.
+
+io-media refused High before the DSP saw it (`iom play: -1 Input/output error`); `h264dec_configure.cc` on `main` lets
+profile 100 through to the same codec. In the emulator with `real=on` (2027-01-01, HNav EU) an 800x480 High clip at 30
+pictures a second went from `aad`'s feed through io-media to the video port: 34 pictures taken there, one every 60
+frames, equal ffmpeg's in rows 8-471, colour included. The guest's screen kept the "Connecting to phone..."
+placeholder, with Baseline as well: io-media's capture gets no fields from the real DSP's port in the machine.
 
 ## C units
 

@@ -8,6 +8,7 @@ import de.audi.atip.hmi.model.ListCell;
 import de.audi.atip.hmi.model.ListListener;
 import de.audi.atip.hmi.model.TextListCell;
 import de.audi.atip.hmi.modelaccess.ListModelApp;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.tghu.media.app.Logger;
 import de.audi.tghu.media.app.MediaChanger;
 import de.audi.tghu.media.app.MediaChangerListener;
@@ -133,11 +134,12 @@ implements MediaChangerListener {
                 int n12 = mediaSlot.getState();
                 int n13 = mediaSlot.getMediaType();
                 int n14 = mediaSlot.getContentType();
-                String string = mediaSlot.getMediaName();
+                boolean aa = n == 9 && n12 <= 2;
+                String string = aa ? (n12 == 2 ? PhoneLink.phone() : PhoneLink.NAME) : mediaSlot.getMediaName();
                 boolean bl = false;
                 if (n12 == 0) continue;
                 int n15;
-                if (n12 != 2) {
+                if (n12 != 2 && !aa) {
                     n15 = 0;
                 } else if (string == null || string.length() == 0) {
                     n15 = 1;
@@ -220,19 +222,19 @@ implements MediaChangerListener {
             if (n8 == 0 && n3 > 0) {
                 if (n8 < n7) {
                     listModelApp.getRow(n8, listCellArray);
-                    ((IntegerListCell)listCellArray[4]).setValue(0);
+                    ((IntegerListCell)listCellArray[4]).setValue(n == 9 ? 2 : 0);
                     ((IntegerListCell)listCellArray[6]).setValue(0);
                     ((IntegerListCell)listCellArray[0]).setValue(0);
-                    ((TextListCell)listCellArray[1]).setText("");
+                    ((TextListCell)listCellArray[1]).setText(n == 9 ? PhoneLink.NAME : "");
                     ((IntegerListCell)listCellArray[2]).setValue(-1);
                     ((IntegerListCell)listCellArray[3]).setValue(0);
                     ((IntegerListCell)listCellArray[5]).setValue(0);
                     ((IntegerListCell)listCellArray[7]).setValue(0);
                 } else {
-                    listCellArray[4] = new IntegerListCell(0);
+                    listCellArray[4] = new IntegerListCell(n == 9 ? 2 : 0);
                     listCellArray[6] = new IntegerListCell(0);
                     listCellArray[0] = new IntegerListCell(0);
-                    listCellArray[1] = new TextListCell("");
+                    listCellArray[1] = new TextListCell(n == 9 ? PhoneLink.NAME : "");
                     listCellArray[2] = new IntegerListCell(-1);
                     listCellArray[3] = new IntegerListCell(0);
                     listCellArray[5] = new IntegerListCell(0);

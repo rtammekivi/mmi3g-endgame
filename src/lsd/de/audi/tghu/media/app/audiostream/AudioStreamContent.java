@@ -4,6 +4,7 @@
 
 package de.audi.tghu.media.app.audiostream;
 
+import de.audi.tghu.fwhmi.PhoneLink;
 import org.dsi.ifc.base.DSIFatalException;
 import org.dsi.ifc.base.DSINonFatalException;
 import org.dsi.ifc.media.DSIMedia;
@@ -137,7 +138,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
             super.modelBank.ipodTitleLabel.setText("");
         }
         final boolean aa = super.source == ANDROID_AUTO;
-        super.modelBank.trackNameLabel.setText(this.isPlayer() ? (aa && title.length() == 0 ? "Android Auto" : title) : "");
+        super.modelBank.trackNameLabel.setText(this.isPlayer() ? (aa && title.length() == 0 ? PhoneLink.name() : title) : "");
         this.showArtist(aa && title.length() > 0 && artist != null ? artist : "");
         if (super.mediaPlayer.combiHandler != null) {
             super.mediaPlayer.combiHandler.updateTitleLines();

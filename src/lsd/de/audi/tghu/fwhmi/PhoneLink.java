@@ -27,7 +27,10 @@ import org.dsi.ifc.base.DSIListener;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
 
-public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, TimerListener {
+public class PhoneLink implements Runnable, DSIAudioManagementListener, TimerListener {
+    public static final String NAME = "Android Auto / CarPlay";
+    private static final String ANDROID_AUTO = "Android Auto";
+    private static volatile String phone = ANDROID_AUTO;
     static final int PORT = 37001;
     static final int TERMINAL = 0;
     static final int MEDIA = 2;
@@ -41,7 +44,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     static final int SOUND_KEY = 12;
     static final int HOME_KEY = 9;
     static final String OFF_FILE = "/HBpersistence/aa_off";
-    private static AndroidAutoLink instance;
+    private static PhoneLink instance;
     private boolean skipShown;
     private static volatile boolean off = new File(OFF_FILE).exists();
     private static int lat;
@@ -60,12 +63,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private volatile Socket client;
     private final Vector parked = new Vector();
     private volatile boolean session;
+    private volatile boolean fault;
     private volatile boolean browse = true;
     private volatile boolean listWanted;
     private boolean entered;
     private int litKey;
     private KeyEvent pending;
-    private final Timer keyTimer = new Timer("AndroidAutoKey", KEY_LONG_MS, true, new TimerSyncer(this));
+    private final Timer keyTimer = new Timer("PhoneLinkKey", KEY_LONG_MS, true, new TimerSyncer(this));
     private OutputStream log;
     private static final String TRAIL_SWITCH = "/HBpersistence/aa_trail";
     private static final String TRAIL_FILE = "/HBpersistence/aa-hmi_trail.log";
@@ -85,8 +89,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         if (instance != null) {
             return;
         }
-        instance = new AndroidAutoLink();
-        Thread thread = new Thread(instance, "AndroidAutoLink");
+        instance = new PhoneLink();
+        Thread thread = new Thread(instance, "PhoneLink");
         thread.setDaemon(true);
         thread.start();
     }
@@ -107,7 +111,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
         catch (Throwable throwable) {
         }
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.log("android auto " + (bl ? "on" : "off"));
             if (!bl) {
@@ -117,14 +121,14 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     public static void note(String string) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.log(string);
         }
     }
 
     public static void tell(String string) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.send(string);
         }
@@ -138,19 +142,19 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
                     runnable.run();
                 }
                 catch (Throwable throwable) {
-                    AndroidAutoLink.note("on the event thread: " + throwable);
+                    PhoneLink.note("on the event thread: " + throwable);
                 }
             }
         });
     }
 
     public static boolean inSession() {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         return link != null && link.session;
     }
 
     public static void entered(boolean bl) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.entered = bl;
             link.log("state machine: Android Auto " + (bl ? "entered" : "left"));
@@ -158,12 +162,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     public static int litKey() {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         return link != null ? link.litKey : 0;
     }
 
     static void homeKey() {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null && link.session && link.litKey != 0) {
             link.litKey = 0;
             link.fire(SMEvent.ANDROID_AUTO_SHOW);
@@ -171,7 +175,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     static boolean pressed(KeyEvent keyEvent) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link == null || !link.session) {
             return false;
         }
@@ -199,7 +203,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     static boolean released(KeyEvent keyEvent) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link == null) {
             return false;
         }
@@ -250,7 +254,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         this.litKey = n;
         if (!this.entered) {
             this.send("SHOWN 1");
-            AndroidAutoScreen.prewarm();
+            PhoneLinkScreen.prewarm();
         }
         this.fire(SMEvent.ANDROID_AUTO_SHOW);
         this.send("K P " + n);
@@ -267,18 +271,18 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     private void fire(int n) {
-        HMIService hMIService = AndroidAutoLink.hmiService();
+        HMIService hMIService = PhoneLink.hmiService();
         if (hMIService != null) {
             hMIService.fireSMEvent(TERMINAL, n);
         }
     }
 
     static void clusterList() {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null && SourceController.currentSourceType() == ANDROID_AUTO_SOURCE && link.session && link.browse) {
             if (link.skipShown) {
                 link.skipShown = false;
-                AndroidAutoClusterScreen.reset();
+                PhoneLinkClusterScreen.reset();
             }
             link.listContent();
             link.log("cluster list: media browser");
@@ -287,16 +291,16 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
                 link.skipShown = true;
                 link.log("cluster list: skip list");
             }
-            AndroidAutoClusterScreen.skipList();
+            PhoneLinkClusterScreen.skipList();
         }
     }
 
     private void listContent() {
-        if (AndroidAutoClusterScreen.hasItems()) {
+        if (PhoneLinkClusterScreen.hasItems()) {
             return;
         }
         if (!this.browse) {
-            AndroidAutoClusterScreen.skipList();
+            PhoneLinkClusterScreen.skipList();
         } else if (!this.listWanted) {
             this.listWanted = true;
             this.send("B G 0 ");
@@ -307,11 +311,11 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         this.browse = false;
         this.listWanted = false;
         this.log("media browser not offered by the phone");
-        AndroidAutoClusterScreen.refresh();
+        PhoneLinkClusterScreen.refresh();
     }
 
     static void skip(boolean bl) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.log("cluster list: " + (bl ? "next" : "previous") + " track");
             SourceController.skip(bl);
@@ -319,20 +323,20 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     private synchronized void browserReady() {
-        if (AndroidAutoClusterScreen.hasItems()) {
+        if (PhoneLinkClusterScreen.hasItems()) {
             this.listWanted = false;
         }
     }
 
     static void clusterShown(boolean bl) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.log("cluster media list " + (bl ? "shown" : "gone"));
         }
     }
 
     static void clusterKey(String string) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.log("cluster " + string);
         }
@@ -340,7 +344,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
 
     private void mediaCommand(String string) {
         this.log(string);
-        String[] stringArray = AndroidAutoLink.split(string);
+        String[] stringArray = PhoneLink.split(string);
         String string2 = stringArray[0];
         if (string2.startsWith("AAB I ") && stringArray.length >= 3) {
             String string3 = stringArray[2];
@@ -354,23 +358,23 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
                 catch (Throwable throwable) {
                 }
             }
-            AndroidAutoClusterScreen.item(string2.substring(6), stringArray[1], string3, n4);
+            PhoneLinkClusterScreen.item(string2.substring(6), stringArray[1], string3, n4);
         } else if (string2.equals("AAB NONE")) {
             this.browserNone();
         } else if (string2.equals("AAB END")) {
-            AndroidAutoClusterScreen.end();
+            PhoneLinkClusterScreen.end();
             this.browserReady();
         } else if (string2.startsWith("AAB ROOT") || string2.startsWith("AAB SOURCE") || string2.startsWith("AAB LIST")) {
             int n = 0;
             int n2 = -1;
             try {
-                String[] stringArray2 = AndroidAutoLink.words(string2);
+                String[] stringArray2 = PhoneLink.words(string2);
                 n = Integer.parseInt(stringArray2[2]);
                 n2 = Integer.parseInt(stringArray2[3]);
             }
             catch (Throwable throwable) {
             }
-            AndroidAutoClusterScreen.node(stringArray.length > 1 ? stringArray[1] : "", stringArray.length > 2 ? stringArray[2] : "", n, n2);
+            PhoneLinkClusterScreen.node(stringArray.length > 1 ? stringArray[1] : "", stringArray.length > 2 ? stringArray[2] : "", n, n2);
         }
     }
 
@@ -403,14 +407,16 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     static void screenKey(String string) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null && link.session) {
             link.send(string);
+        } else if (link != null && link.fault && string.startsWith("K P ")) {
+            link.hide();
         }
     }
 
     static boolean soundKey(int n, boolean bl) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link == null || n != SOUND_KEY) {
             return false;
         }
@@ -426,10 +432,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     static void screenShown(boolean bl) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.send("SHOWN " + (bl ? 1 : 0));
-            if (bl && !link.session) {
+            if (bl && !link.session && !link.fault) {
                 link.log("Android Auto's screen without a session, leaving it (SM event " + SMEvent.ANDROID_AUTO_END + ")");
                 link.fire(SMEvent.ANDROID_AUTO_END);
             }
@@ -446,44 +452,44 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         posSpeed = n4;
         reliability = n5;
         hasPos = true;
-        AndroidAutoLink.post("POS " + n + " " + n2 + " " + n3 + " " + n4 + " " + n5);
+        PhoneLink.post("POS " + n + " " + n2 + " " + n3 + " " + n4 + " " + n5);
     }
 
     public static void height(int n) {
         height = n;
         hasHeight = true;
-        AndroidAutoLink.post("ALT " + n);
+        PhoneLink.post("ALT " + n);
     }
 
     public static void lights(boolean bl) {
         lights = bl ? 1 : 0;
-        AndroidAutoLink.post("LIGHT " + lights);
+        PhoneLink.post("LIGHT " + lights);
     }
 
     public static void fuelWarning(boolean bl) {
         lowFuel = bl ? 1 : 0;
-        AndroidAutoLink.post("FUEL " + lowFuel);
+        PhoneLink.post("FUEL " + lowFuel);
     }
 
     public static void driving(boolean bl) {
         driving = bl;
-        AndroidAutoLink.post("DRIVE " + (bl ? 1 : 0));
+        PhoneLink.post("DRIVE " + (bl ? 1 : 0));
     }
 
     public static void moving(boolean bl) {
         moving = bl ? 1 : 0;
-        AndroidAutoLink.post("MOVING " + moving);
+        PhoneLink.post("MOVING " + moving);
     }
 
     public static void velocity(int n) {
         if (n != speed) {
             speed = n;
-            AndroidAutoLink.post("SPEED " + n);
+            PhoneLink.post("SPEED " + n);
         }
     }
 
     static void post(String string) {
-        AndroidAutoLink link = instance;
+        PhoneLink link = instance;
         if (link != null) {
             link.send(string);
         }
@@ -587,7 +593,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     private void sendCar() {
-        String string = AndroidAutoLink.carModel();
+        String string = PhoneLink.carModel();
         this.send("CAR " + (SysConst.getSysConst(54) == 1 ? 1 : 0) + " " + (string == null ? "" : string));
     }
 
@@ -604,10 +610,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         while (true) {
             try {
                 final Socket socket = serverSocket.accept();
-                Thread thread = new Thread("AndroidAutoClient"){
+                Thread thread = new Thread("PhoneLinkClient"){
 
                     public void run() {
-                        AndroidAutoLink.this.serve(socket);
+                        PhoneLink.this.serve(socket);
                     }
                 };
                 thread.setDaemon(true);
@@ -615,7 +621,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             }
             catch (Throwable throwable) {
                 this.log("accept failed: " + throwable);
-                AndroidAutoLink.sleep(1000L);
+                PhoneLink.sleep(1000L);
             }
         }
     }
@@ -690,11 +696,25 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         this.log("aad disconnected");
     }
 
+    public static String phone() {
+        return phone;
+    }
+
+    public static String name() {
+        PhoneLink link = instance;
+        return link != null && link.session ? phone : NAME;
+    }
+
+    static boolean isName(String string) {
+        return string.equals(NAME) || string.equals(ANDROID_AUTO) || string.equals(phone);
+    }
+
     private void clientEnd() {
-        AndroidAutoLink.later(new Runnable(){
+        PhoneLink.later(new Runnable(){
 
             public void run() {
-                AndroidAutoLink.this.sessionEnd();
+                PhoneLink.this.sessionEnd();
+                phone = ANDROID_AUTO;
             }
         });
         this.amReleaseAll();
@@ -703,13 +723,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private void command(String string) {
         if (string.startsWith("NAV") || string.startsWith("AAB ")) {
             final String string3 = string;
-            AndroidAutoLink.later(new Runnable(){
+            PhoneLink.later(new Runnable(){
 
                 public void run() {
                     if (string3.startsWith("NAV")) {
-                        AndroidAutoLink.this.navCommand(string3);
+                        PhoneLink.this.navCommand(string3);
                     } else {
-                        AndroidAutoLink.this.mediaCommand(string3);
+                        PhoneLink.this.mediaCommand(string3);
                     }
                 }
             });
@@ -721,10 +741,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             return;
         }
         final String string2 = string;
-        AndroidAutoLink.later(new Runnable(){
+        PhoneLink.later(new Runnable(){
 
             public void run() {
-                AndroidAutoLink.this.handle(string2);
+                PhoneLink.this.handle(string2);
             }
         });
     }
@@ -740,10 +760,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
         if (string.equals("SESSION 1")) {
             this.session = true;
+            this.fault = false;
+            PhoneLinkWait.fault(null);
             this.browse = true;
             this.listWanted = false;
         } else if (string.equals("VIDEO 1")) {
-            AndroidAutoScreen.pictured(true);
+            PhoneLinkScreen.pictured(true);
         } else if (string.equals("SESSION 0")) {
             this.sessionEnd();
         } else if (string.equals("WAIT 1") || string.equals("WAIT 0")) {
@@ -758,6 +780,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             this.show();
         } else if (string.equals("HIDE")) {
             this.hide();
+        } else if (string.startsWith("PHONE ")) {
+            phone = string.substring(6);
+        } else if (string.startsWith("FAULT ")) {
+            this.fault = true;
+            PhoneLinkWait.fault(string.substring(6));
+            this.show();
         }
     }
 
@@ -984,12 +1012,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     private void show() {
-        if (!this.session || this.entered) {
+        if (!this.session && !this.fault || this.entered) {
             return;
         }
         this.log("showing Android Auto (SM event " + SMEvent.ANDROID_AUTO_SHOW + ")");
         this.send("SHOWN 1");
-        AndroidAutoScreen.prewarm();
+        PhoneLinkScreen.prewarm();
         this.fire(SMEvent.ANDROID_AUTO_SHOW);
     }
 
@@ -1005,16 +1033,18 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         SourceController.phoneAwaited(false);
         boolean bl = this.session;
         this.session = false;
+        this.fault = false;
         this.litKey = 0;
-        AndroidAutoScreen.ended();
+        PhoneLinkScreen.ended();
         this.browse = true;
         this.listWanted = false;
         this.pending = null;
         this.keyTimer.cancel();
         this.pttDown = false;
-        AndroidAutoClusterScreen.reset();
+        PhoneLinkClusterScreen.reset();
         this.navEnd();
-        AndroidAutoClusterScreen.refresh();
+        PhoneLinkClusterScreen.refresh();
+        PhoneLinkWait.fault(null);
         if (bl || this.entered) {
             this.log("session over" + (this.entered ? ", leaving Android Auto (SM event " + SMEvent.ANDROID_AUTO_END + ")" : ""));
         }

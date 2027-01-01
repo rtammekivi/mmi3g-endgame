@@ -4,7 +4,7 @@
 
 package de.audi.tghu.navi.app.dsi;
 
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.atip.timer.Timer;
 import de.audi.atip.interapp.icon.RenderingInfoProvider;
 import org.dsi.ifc.navigation.RgRouteCostChangeInformation;
@@ -1402,7 +1402,7 @@ public class NavigationDSIListener implements DSINavigationListener, NonDSIFunct
     public void updateSoHeight(final int n, final int n2) {
         Navigation.getDSILogChannel().log(10000000, 262853);
         if (n2 == 1) {
-            AndroidAutoLink.height(n);
+            PhoneLink.height(n);
             final CommandList peekActiveCommandList = this.queue.peekActiveCommandList();
             if (peekActiveCommandList != null) {
                 synchronized (peekActiveCommandList) {
@@ -1421,7 +1421,7 @@ public class NavigationDSIListener implements DSINavigationListener, NonDSIFunct
     public void updateSoPosPosition(final PosPosition posPosition, final int n) {
         Navigation.getDSILogChannel().log(10000000, 262855);
         if (n == 1) {
-            AndroidAutoLink.position(posPosition.latitude, posPosition.longitude, posPosition.heading, posPosition.speed, posPosition.reliability);
+            PhoneLink.position(posPosition.latitude, posPosition.longitude, posPosition.heading, posPosition.speed, posPosition.reliability);
             final CommandList peekActiveCommandList = this.queue.peekActiveCommandList();
             if (peekActiveCommandList != null) {
                 synchronized (peekActiveCommandList) {

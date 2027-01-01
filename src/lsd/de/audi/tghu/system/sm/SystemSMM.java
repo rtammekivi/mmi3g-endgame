@@ -14,7 +14,7 @@ import de.audi.atip.statemachine.ap.NavAsiaActionProxy;
 import de.audi.atip.statemachine.ap.SettingsActionProxy;
 import de.audi.atip.statemachine.ap.TunerActionProxy;
 import de.audi.atip.sysapp.SysConst;
-import de.audi.tghu.fwhmi.AndroidAutoLink;
+import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.tghu.statemachine.AbstractSysSMM;
 import de.audi.tghu.statemachine.mediator.ChangeMediator;
 import de.audi.tghu.statemachine.mediator.WaitSyncMediator;
@@ -124,7 +124,7 @@ extends AbstractSysSMM {
     }
 
     private void androidAutoLight(SMServices sMServices) {
-        int n = AndroidAutoLink.litKey();
+        int n = PhoneLink.litKey();
         if (n == 0) {
             n = this.mediaAudio() ? 2 : ((ChoiceModel)this.getModel(294)).getValue();
         }
@@ -877,7 +877,7 @@ extends AbstractSysSMM {
             return n2 == 0 ? bl && this.under(1) : n2 == 1 ? !bl && this.under(2) : true;
         }
         if (n == this.audioToMedia) {
-            return n2 == 1 || !this.androidAutoActive && this.under(1) && AndroidAutoLink.inSession();
+            return n2 == 1 || !this.androidAutoActive && this.under(1) && PhoneLink.inSession();
         }
         if (n == this.audioToTuner) {
             return n2 == 1 || !this.androidAutoActive && this.under(2);
@@ -1582,7 +1582,7 @@ extends AbstractSysSMM {
         if (n == this.androidAuto) {
             this.androidAutoActive = true;
             this.androidAutoLight(sMServices);
-            AndroidAutoLink.entered(true);
+            PhoneLink.entered(true);
             return;
         }
         switch (n) {
@@ -1692,7 +1692,7 @@ extends AbstractSysSMM {
     public void execExitAction(SMServices sMServices, int n) {
         if (n == this.androidAuto) {
             this.androidAutoActive = false;
-            AndroidAutoLink.entered(false);
+            PhoneLink.entered(false);
             return;
         }
         switch (n) {
