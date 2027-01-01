@@ -996,10 +996,9 @@ block 9.
    stops`; press again: `player: play`, `discard end pause: play` (or `the device plays`), music within half a
    second. Ten times in a row: it always comes back.
 4. Skip. NEXT and PREV on the MMI or wheel with the stock media screen in front: `player: next`, `flush req
-   reason=next ... discard=1`, `flush reason=next dropped=<n> ...`, `discard end skip: the device reports the new
-   track` and a `cushion ... after a flush` line; the old track stops at once and the new one starts from its
-   first note. `discard end skip: backstop, the device reported no new track` means the phone sent no track
-   info within 600 ms; note whether the start was cut or old audio came through. Skip from the Android Auto
+   reason=next ... discard=1`, `flush reason=next dropped=<n> ...`, `skip signal: ...`, `discard end skip: silence between the
+   tracks` and a `cushion ... after a flush` line; the old track stops at once and the new one starts from its
+   first note. `discard end skip: backstop, ...` means the phone sent no silence within 600 ms; note whether the start was cut or old audio came through. Skip from the Android Auto
    picture and on the phone: `flush req reason=device`. Skip five times quickly, skip while paused: no stuck
    silence.
 5. State machine. From the radio a short MED: Android Auto comes to the front (`key 2: Android Auto's key,
@@ -2181,7 +2180,7 @@ The pieces:
   adds nothing. The reader waits 250 ms before it passes on the first block after a flush or after the phone sent
   nothing for a quarter second, so the DSP has a cushion; a skip from the car (`0x50e`, `0x50f`) or a screen key mapped to
   next or previous with `-k` (the player's event 256) flushes what is buffered and discards the phone's audio
-  until the player reports the new track (event 16 from `AAM META`), at most 600 ms; MME's pause discards until
+  until the silence between the tracks, at most 600 ms; MME's pause discards until
   its play. `iom_dbg.txt`: `cushion ...`, `flush req reason=...`, `flush reason=...`, `discard end ...`. A skip
   made on the phone's own screen is not known to anyone: the old track plays out of the cushion.
 

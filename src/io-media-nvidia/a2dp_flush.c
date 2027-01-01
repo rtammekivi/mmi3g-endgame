@@ -25,9 +25,11 @@ struct a2dp {
 
 enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PHONE, PAUSE, TRACK };
 enum { SKIPPING = 1, PAUSED };
-enum { CUSHION_MS = 120, SKIP_MS = 600, SEEK_MS = 250, QUIET_RUN = 3 };
+enum { PCM = 31, AAC };
+enum { CUSHION_MS = 120, SKIP_MS = 600, SEEK_MS = 250, QUIET_RUN = 3, SILENT_FRAMES = 480 };
 
 int sprintf(char *s, const char *fmt, ...);
+void *memset(void *d, int c, unsigned n);
 int clock_gettime(int clock, struct timespec *ts);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
@@ -175,31 +177,52 @@ static void wake(struct a2dp *c)
 
 void a2dp_flush_request(struct a2dp *c, int reason);
 
+static int pcm_silence(const short *pcm, unsigned frames)
+{
+    unsigned i, from = 0;
+
+    for (i = 0; i < frames; i++) {
+        if (pcm[2 * i] || pcm[2 * i + 1])
+            from = i + 1;
+        else if (i + 1 - from == SILENT_FRAMES)
+            return from;
+    }
+    return -1;
+}
+
 void a2dp_read_begin(void)
 {
     fl.begin_ms = now_ms();
 }
 
-int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
+int a2dp_count_rd(unsigned char *data, unsigned len, int codec)
 {
     char line[96];
     long t = now_ms();
     long wait = t - fl.begin_ms;
     long held = fl.rd_ms ? fl.begin_ms - fl.rd_ms : 0;
     int dry = fl.primed && wait > 500;
-    int silent = codec == 32 ? nv_bt_aac_silent(data, len) : -1;
+    int silent = codec == AAC ? nv_bt_aac_silent(data, len) : -1;
+    int quiet_at = -1;
 
     if (wait < 1000)
         fl.iv = (3 * fl.iv + wait) / 4;
     if (held > 200)
         iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
-    fl.detect = silent >= 0;
+    if (codec == PCM && fl.discard == SKIPPING) {
+        quiet_at = pcm_silence((const short *)data, len / 4);
+        silent = quiet_at >= 0;
+    }
+    fl.detect = codec == AAC ? silent >= 0 : codec == PCM;
     if (!fl.discard_bytes)
         fl.first_ms = t;
     if (fl.discard == SKIPPING && silent == 0)
         fl.heard = 1;
-    if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard))
+    if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard)) {
+        if (quiet_at > 0)
+            memset(data, 0, quiet_at * 4);
         discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
+    }
     if (fl.discard == SKIPPING && t - fl.first_ms >= fl.limit_ms) {
         if (fl.detect)
             small_log();

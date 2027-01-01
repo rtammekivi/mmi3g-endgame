@@ -289,7 +289,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     a silent AU within 600 ms of the first block after the key the backstop ends it (counted from the key, a phone that
     sends nothing for a while at the change used it up, and its old audio then played whole) (`backstop, no silence after the device's signal|no
     silence and no signal`) and logs the smallest block it dropped (`smallest block <len>:<first 24 bytes hex>`) to
-    check the parser against that phone's encoder. SBC and Android Auto's PCM still end at the device's signal.
+    check the parser against that phone's encoder. SBC still ends at the device's signal.
+  - Android Auto's PCM (`codec` 31) ends at the silence too: 10 ms of zero samples in a block, whose part before them is
+    blanked. The phone reports the pause of the old track at position 0 about 80 ms after the key (`AAM STATE 3 0`) and the new
+    track 200-500 ms after that; the discard used to end at the first, and the rest of the old track played (card `ff17724`).
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's
     play (`0x50a`/`0x50d`) or the device reports playing (`discard end pause: play|the device plays`). 1126 saw the
     last 230 ms arrive in one burst 0.28 s after the key.
