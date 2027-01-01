@@ -26,10 +26,10 @@ struct a2dp {
 enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PHONE, PAUSE, TRACK };
 enum { SKIPPING = 1, PAUSED };
 enum { PCM = 31, AAC };
-enum { CUSHION_MS = 120, SKIP_MS = 600, SEEK_MS = 250, QUIET_RUN = 3, SILENT_FRAMES = 480 };
+enum { CUSHION_MS = 120, SKIP_MS = 600, SEEK_MS = 250, IDLE_MS = 1000, QUIET_RUN = 3 };
+enum { AAC_BLOCK_MS = 21, SBC_BYTES_PER_MS = 41 };
 
 int sprintf(char *s, const char *fmt, ...);
-void *memset(void *d, int c, unsigned n);
 int clock_gettime(int clock, struct timespec *ts);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
@@ -49,8 +49,11 @@ static struct {
     long req_ms;
     int discard;
     long discard_ms;
-    long first_ms;
+    int dropped_ms;
     int limit_ms;
+    int codec;
+    long sound_ms;
+    int paused;
     int discard_bytes;
     int detect;
     const char *signal;
@@ -141,17 +144,15 @@ static void skip_signal(const char *why)
 {
     char line[112];
 
-    if (fl.discard != SKIPPING)
-        return;
-    if (!fl.detect) {
+    pthread_mutex_lock(&fl_lock);
+    if (fl.discard == SKIPPING && !fl.detect) {
         discard_end(why);
-        return;
+    } else if (fl.discard == SKIPPING && !fl.signal) {
+        fl.signal = why;
+        iom_dbg_line(line, sprintf(line, "skip signal: %s after %ldms, %d bytes; discarding to the silence\n", why,
+                                   now_ms() - fl.discard_ms, fl.discard_bytes));
     }
-    if (fl.signal)
-        return;
-    fl.signal = why;
-    iom_dbg_line(line, sprintf(line, "skip signal: %s after %ldms, %d bytes; discarding to the silence\n", why,
-                               now_ms() - fl.discard_ms, fl.discard_bytes));
+    pthread_mutex_unlock(&fl_lock);
 }
 
 static void small_log(void)
@@ -177,17 +178,45 @@ static void wake(struct a2dp *c)
 
 void a2dp_flush_request(struct a2dp *c, int reason);
 
-static int pcm_silence(const short *pcm, unsigned frames)
+static int block_ms(unsigned len, int codec)
 {
-    unsigned i, from = 0;
+    return codec == AAC ? AAC_BLOCK_MS : len / SBC_BYTES_PER_MS;
+}
 
-    for (i = 0; i < frames; i++) {
-        if (pcm[2 * i] || pcm[2 * i + 1])
-            from = i + 1;
-        else if (i + 1 - from == SILENT_FRAMES)
-            return from;
+static int discard_block(const unsigned char *data, unsigned len, int codec, int silent, long t)
+{
+    unsigned i;
+
+    fl.codec = codec;
+    fl.detect = silent >= 0;
+    if (silent <= 0)
+        fl.sound_ms = t;
+    if (fl.discard == SKIPPING) {
+        if (codec == PCM)
+            discard_end("the source plays through");
+        else if (silent == 0)
+            fl.heard = 1;
+        else if (silent > 0 && (fl.signal || fl.heard))
+            discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
     }
-    return -1;
+    if (fl.discard == SKIPPING && fl.dropped_ms >= fl.limit_ms) {
+        if (fl.detect)
+            small_log();
+        discard_end(!fl.detect ? "backstop, the device reported no new track"
+                    : fl.signal  ? "backstop, no silence after the device's signal"
+                                 : "backstop, no silence and no signal");
+    }
+    if (!fl.discard)
+        return 0;
+    if (fl.discard == SKIPPING && (!fl.small_len || len < fl.small_len)) {
+        fl.small_len = len;
+        for (i = 0; i < len && i < sizeof fl.small; i++)
+            fl.small[i] = data[i];
+    }
+    fl.discard_bytes += len;
+    fl.dropped_ms += block_ms(len, codec);
+    fl.rd_ms = t;
+    return 1;
 }
 
 void a2dp_read_begin(void)
@@ -195,7 +224,7 @@ void a2dp_read_begin(void)
     fl.begin_ms = now_ms();
 }
 
-int a2dp_count_rd(unsigned char *data, unsigned len, int codec)
+int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
 {
     char line[96];
     long t = now_ms();
@@ -203,45 +232,17 @@ int a2dp_count_rd(unsigned char *data, unsigned len, int codec)
     long held = fl.rd_ms ? fl.begin_ms - fl.rd_ms : 0;
     int dry = fl.primed && wait > 500;
     int silent = codec == AAC ? nv_bt_aac_silent(data, len) : -1;
-    int quiet_at = -1;
+    int discarded;
 
     if (wait < 1000)
         fl.iv = (3 * fl.iv + wait) / 4;
     if (held > 200)
         iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
-    if (codec == PCM && fl.discard == SKIPPING) {
-        quiet_at = pcm_silence((const short *)data, len / 4);
-        silent = quiet_at >= 0;
-    }
-    fl.detect = codec == AAC ? silent >= 0 : codec == PCM;
-    if (!fl.discard_bytes)
-        fl.first_ms = t;
-    if (fl.discard == SKIPPING && silent == 0)
-        fl.heard = 1;
-    if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard)) {
-        if (quiet_at > 0)
-            memset(data, 0, quiet_at * 4);
-        discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
-    }
-    if (fl.discard == SKIPPING && t - fl.first_ms >= fl.limit_ms) {
-        if (fl.detect)
-            small_log();
-        discard_end(!fl.detect ? "backstop, the device reported no new track"
-                    : fl.signal  ? "backstop, no silence after the device's signal"
-                                 : "backstop, no silence and no signal");
-    }
-    if (fl.discard) {
-        if (fl.discard == SKIPPING && (!fl.small_len || len < fl.small_len)) {
-            unsigned i;
-
-            fl.small_len = len;
-            for (i = 0; i < len && i < sizeof fl.small; i++)
-                fl.small[i] = data[i];
-        }
-        fl.discard_bytes += len;
-        fl.rd_ms = t;
+    pthread_mutex_lock(&fl_lock);
+    discarded = discard_block(data, len, codec, silent, t);
+    pthread_mutex_unlock(&fl_lock);
+    if (discarded)
         return 1;
-    }
     if (fl.quiet) {
         fl.quiet_run = silent > 0 ? fl.quiet_run + 1 : 0;
         if (fl.quiet_run >= QUIET_RUN) {
@@ -303,18 +304,19 @@ int a2dp_queued(void)
 void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
-    int seek = fl.detect && fl.discard != PAUSED &&
-               (reason == SEEK || reason == FF || reason == REW || reason == SCANEND);
+    int seek;
 
     if (reason == TRACK) {
         skip_signal("the device reports the new track");
         return;
     }
     pthread_mutex_lock(&fl_lock);
-    if (reason == PHONE && (fl.req || fl.discard)) {
+    if ((reason == PHONE && (fl.req || fl.discard)) || (fl.codec == PCM && reason != PAUSE)) {
         pthread_mutex_unlock(&fl_lock);
         return;
     }
+    seek = fl.codec == AAC && fl.detect && fl.discard != PAUSED &&
+           (reason == SEEK || reason == FF || reason == REW || reason == SCANEND);
     if (reason != DEVICE && reason != SEEK && reason != PHONE) {
         fl.key_ms = now_ms();
         fl.scan = reason == FF || reason == REW;
@@ -323,12 +325,18 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         discard_end("superseded");
         fl.quiet = 0;
         fl.discard_bytes = 0;
+        fl.dropped_ms = 0;
         fl.signal = seek ? reason_name(reason) : 0;
         fl.limit_ms = seek ? SEEK_MS : SKIP_MS;
         fl.heard = 0;
         fl.small_len = 0;
         fl.discard_ms = now_ms();
-        fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
+        if (reason == PAUSE) {
+            fl.paused = 1;
+            fl.discard = PAUSED;
+        } else if (fl.discard_ms - fl.sound_ms < IDLE_MS) {
+            fl.discard = SKIPPING;
+        }
     }
     if (!c)
         c = fl.ctx;
@@ -430,18 +438,23 @@ void a2dp_prepare_log(int rate, long ms, int waits)
 
 void a2dp_play_request(void)
 {
+    pthread_mutex_lock(&fl_lock);
     fl.quiet = 0;
-    if (fl.discard == PAUSED)
+    if (fl.paused)
         discard_end("play");
+    fl.paused = 0;
+    pthread_mutex_unlock(&fl_lock);
 }
 
 void a2dp_phone_plays(void)
 {
+    pthread_mutex_lock(&fl_lock);
     fl.quiet = 0;
-    if (fl.discard == PAUSED)
+    if (fl.paused)
         discard_end("the device plays");
-    else if (fl.discard == SKIPPING)
-        a2dp_flush_request(0, TRACK);
+    fl.paused = 0;
+    pthread_mutex_unlock(&fl_lock);
+    a2dp_flush_request(0, TRACK);
 }
 
 void a2dp_phone_pauses(void)
@@ -530,6 +543,9 @@ void a2dp_flush_end(struct a2dp *c)
         fl.ctx = 0;
         fl.req = 0;
         fl.rd_ms = 0;
+        fl.codec = 0;
+        fl.sound_ms = 0;
+        fl.paused = 0;
         fl.discard = 0;
         fl.quiet = 0;
         fl.cushion = 0;

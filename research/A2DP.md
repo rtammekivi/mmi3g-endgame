@@ -286,13 +286,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     channel's sections use the zero codebook (no spectral data; fill and data elements skipped), as encoders code
     digital silence whatever the bitrate mode; checked against fdk-aac CBR and VBR, mono and stereo (a -60 dB tone is
     not silent). Trace: `discard end skip: silence between the tracks|silence before the device's signal`. Without
-    a silent AU within 600 ms of the first block after the key the backstop ends it (counted from the key, a phone that
-    sends nothing for a while at the change used it up, and its old audio then played whole) (`backstop, no silence after the device's signal|no
+    a silent AU the backstop ends it after 600 ms of dropped audio, however long the phone took to send it (`backstop, no silence after the device's signal|no
     silence and no signal`) and logs the smallest block it dropped (`smallest block <len>:<first 24 bytes hex>`) to
     check the parser against that phone's encoder. SBC still ends at the device's signal.
-  - Android Auto's PCM (`codec` 31) ends at the silence too: 10 ms of zero samples in a block, whose part before them is
-    blanked. The phone reports the pause of the old track at position 0 about 80 ms after the key (`AAM STATE 3 0`) and the new
-    track 200-500 ms after that; the discard used to end at the first, and the rest of the old track played (card `ff17724`).
+  - Nothing is discarded when no sound came in the last second before the skip (paused): no old audio is on its way, and
+    the start of the new track would be lost (`flush req reason=next ... discard=0`).
+  - PCM (`codec` 31: Android Auto and CarPlay) plays through a skip, without flush or discard; only a pause flushes. See
+    "Start, skip and pause" in `research/ANDROID-AUTO.md`.
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's
     play (`0x50a`/`0x50d`) or the device reports playing (`discard end pause: play|the device plays`). 1126 saw the
     last 230 ms arrive in one burst 0.28 s after the key.
@@ -312,7 +312,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     after the phone's pause, <bytes> bytes passed`, then `flush req reason=phone` and `flush reason=phone`. With
     SBC there is no silence check and the buffer plays out as before. A player that reports stopped after its last
     track loses the buffered end of that track the same way.
-  - A skip or seek made on the phone (Bluetooth only; `aad` reports its own flushes): every position the phone reports
+  - A skip or seek made on the phone (Bluetooth only): every position the phone reports
     is compared with where the clock put it (`a2dp_phone_moved`, rule in `src/io-media-generic/phone_move.h`, which the 3G Basic's player uses too). Back to the start with more than 3 s of the track
     left is a skip or a restart and is handled like the device's own skip (event 256: flush, discard to the
     silence). A move of more than 2 s either way is a seek: flush, and with AAC
