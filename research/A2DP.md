@@ -262,7 +262,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     instead of holding stop/unplug (`cushion aborted, <n> bytes dropped`). Trace: `cushion 250ms before <n> bytes,
     the source was dry|after a flush`.
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
-    command and done by the status thread, which the request wakes. Trace: `flush req reason=...`, `flush
+    command and done by the status thread, which the request wakes. The improved DSP image also drops the decoded rest, the
+    resampler's history and the AAC decoder's overlap; the stock flush keeps them and plays 10-40 ms of the old track
+    just before the new one (`emu/c64x/tests/test_skip.py`). Trace: `flush req reason=...`, `flush
     reason=... dropped=<bytes>`.
   - Car NEXT/PREV (`nVAudio_send_command` after `0x50e`/`0x50f`) or the device's own skip (event 256): flush, and
     the reader discards what it reads until the device reports the new track (event 16, which the stack raises for
@@ -284,7 +286,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     channel's sections use the zero codebook (no spectral data; fill and data elements skipped), as encoders code
     digital silence whatever the bitrate mode; checked against fdk-aac CBR and VBR, mono and stereo (a -60 dB tone is
     not silent). Trace: `discard end skip: silence between the tracks|silence before the device's signal`. Without
-    a silent AU within 600 ms of the key the backstop ends it (`backstop, no silence after the device's signal|no
+    a silent AU within 600 ms of the first block after the key the backstop ends it (counted from the key, a phone that
+    sends nothing for a while at the change used it up, and its old audio then played whole) (`backstop, no silence after the device's signal|no
     silence and no signal`) and logs the smallest block it dropped (`smallest block <len>:<first 24 bytes hex>`) to
     check the parser against that phone's encoder. SBC and Android Auto's PCM still end at the device's signal.
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's

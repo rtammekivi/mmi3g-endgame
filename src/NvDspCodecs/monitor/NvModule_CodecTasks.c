@@ -1,6 +1,9 @@
 #line 1 "NvModule_CodecTasks.c"
 #include <assert.h>
 #include "codec.h"
+#ifdef IMPROVED
+#include "mixer/NvUtils_SRCFunctions.h"
+#endif
 
 #define CODEC_COMMAND(codec, number) \
     { \
@@ -327,6 +330,12 @@ void audio_decoder_flush(Codec *codec)
         mixer_clear_all_but_first(codec->outputs, codec->output_count);
     transfer_channel_flush(codec->channel);
     codec_stream_reset(codec);
+#ifdef IMPROVED
+    codec->pcm_write = codec->pcm;
+    codec->pcm_bytes = 0;
+    ((Src *)codec->resampler)->inPos = 0;
+    ((Src *)codec->resampler)->outPos = 0;
+#endif
     av_audio_flush(codec);
 }
 

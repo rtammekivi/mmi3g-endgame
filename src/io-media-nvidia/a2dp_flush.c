@@ -47,6 +47,7 @@ static struct {
     long req_ms;
     int discard;
     long discard_ms;
+    long first_ms;
     int discard_bytes;
     int detect;
     const char *signal;
@@ -192,11 +193,13 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
     if (held > 200)
         iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
     fl.detect = silent >= 0;
+    if (!fl.discard_bytes)
+        fl.first_ms = t;
     if (fl.discard == SKIPPING && silent == 0)
         fl.heard = 1;
     if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard))
         discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
-    if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS) {
+    if (fl.discard == SKIPPING && t - fl.first_ms >= SKIP_MS) {
         if (fl.detect)
             small_log();
         discard_end(!fl.detect ? "backstop, the device reported no new track"

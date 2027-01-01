@@ -5,6 +5,7 @@
 - US 3G High firmware (HNav_US_K0133_3_D1), with everything the EU 3G High has; only run in the emulator so far
 - Chinese 3G High firmware (HNav_CN_K0377), only run in the emulator so far
 - Bluetooth audio connects more reliably, stutters less and pauses without lag
+- No more short piece of the old track after a track change, for Bluetooth audio and Android Auto (3G High)
 - The zips and the update menu name the region, as the stock updates do: `HNav_EU_endgame_<version>`, `BNav_EU_endgame_<version>`
 
 ## 2005

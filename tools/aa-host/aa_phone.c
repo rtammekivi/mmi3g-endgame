@@ -64,6 +64,9 @@ static struct {
 	const char *mic_path;
 	int verbose;
 	int track, resume, told;
+	int old_ms, quiet_ms;
+	uint64_t old_end, quiet_end;
+	double old_hz;
 	double pos;
 	struct {
 		uint8_t *p;
@@ -409,7 +412,11 @@ static void stream_pump(int ch)
 		for (i = 0; i < 8; i++)
 			m[i] = (uint8_t)(ts >> (56 - 8 * i));
 		for (i = 0; i < n; i++) {
-			int16_t x = (int16_t)lrint(AMP * sin(2 * M_PI * s->hz * (double)(s->sent + i) / s->rate));
+			uint64_t at = s->sent + i;
+			double hz = ch == CH_MEDIA && at < P.old_end ? P.old_hz : s->hz;
+			int16_t x = ch == CH_MEDIA && at >= P.old_end && at < P.quiet_end
+					    ? 0
+					    : (int16_t)lrint(AMP * sin(2 * M_PI * hz * (double)at / s->rate));
 
 			for (v = 0; v < (unsigned)s->voices; v++) {
 				m[8 + (i * s->voices + v) * 2] = (uint8_t)x;
@@ -540,8 +547,12 @@ static void skip(int by)
 {
 	P.track = (P.track + by + TRACKS) % TRACKS;
 	P.pos = 0;
+	P.old_hz = P.st[CH_MEDIA].hz;
+	P.st[CH_MEDIA].hz = 600 + 300 * P.track;
 	P.st[CH_MEDIA].start = gt();
 	P.st[CH_MEDIA].sent = 0;
+	P.old_end = (uint64_t)P.old_ms * P.st[CH_MEDIA].rate / 1000;
+	P.quiet_end = P.old_end + (uint64_t)P.quiet_ms * P.st[CH_MEDIA].rate / 1000;
 	send_track();
 }
 
@@ -898,9 +909,12 @@ int main(int argc, char **argv)
 			P.mic_path = argv[++i];
 		else if (!strcmp(argv[i], "-V") && i + 1 < argc)
 			video_load(argv[++i]);
+		else if (!strcmp(argv[i], "-g") && i + 1 < argc)
+			sscanf(argv[++i], "%d:%d", &P.old_ms, &P.quiet_ms);
 		else {
 			fprintf(stderr,
-				"usage: aa-phone [-v] [-p port] [-o mic.wav] [-V clip.264] step...\n"
+				"usage: aa-phone [-v] [-p port] [-o mic.wav] [-V clip.264] [-g OLD:SILENT] step...\n"
+				"-g: ms of the old track and then of silence sent after a skip reports the new track\n"
 				"steps (seconds of the head unit's clock): wait:S, media:S[:HZ], guide:S[:HZ], "
 				"system:S[:HZ] (S 0: until stop:<name>), stop:media|guide|system, focus:N (1 gain, "
 				"2 transient, 3 may duck, 4 release), voice:1|0, mic:S, "

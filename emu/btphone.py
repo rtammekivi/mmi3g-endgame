@@ -738,6 +738,7 @@ class Player:
         self.cache = {}
         self.listeners = []
         self.track_ms = TRACK_MS
+        self.gap = (0, 0)
         self.scan = 0
 
     def position(self):
@@ -843,6 +844,7 @@ class A2dp:
         self.sent = 0
         self.idx = 0
         self.frames = None
+        self.tail = []
         self.suspend_at = None
 
     @property
@@ -1042,6 +1044,13 @@ class A2dp:
         if self.state == "streaming":
             self.suspend_at = guest_now() + 3.0
 
+    def next_frame(self):
+        if self.tail:
+            return self.tail.pop(0)
+        f = self.frames[self.idx]
+        self.idx = (self.idx + 1) % len(self.frames)
+        return f
+
     def pump(self):
         if self.state != "streaming" or not self.media or not self.cfg:
             return
@@ -1058,19 +1067,24 @@ class A2dp:
         if not ch:
             return
         frames = self.player.frames(self.cfg, silent)
-        if frames is not self.frames:
-            self.frames, self.idx = frames, 0
         rate = self.cfg["rate"]
         aac = self.cfg.get("codec") == "aac"
         spf = 1024 if aac else self.cfg["blocks"] * self.cfg["subbands"]
+        if frames is not self.frames:
+            old, quiet = (ms * rate // 1000 // spf for ms in self.player.gap)
+            if self.frames and not silent and old + quiet:
+                hush = self.player.frames(self.cfg, True)
+                self.tail = [self.frames[(self.idx + i) % len(self.frames)] for i in range(old)] + \
+                            [hush[(i + 1) % len(hush)] for i in range(quiet)]
+                log(f"a2dp: {old} frames of the old track, then {quiet} silent ones")
+            self.frames, self.idx = frames, 0
         due = (guest_now() - self.t0 + 0.15) * rate
         if due - self.sent > rate:
             self.sent = int(due - rate * 0.15)
         mtu = ch.get("mtu", 672)
         if aac:
             while self.sent < due:
-                au = frames[self.idx]
-                self.idx = (self.idx + 1) % len(frames)
+                au = self.next_frame()
                 for i in range(0, len(au), mtu - 12):
                     last = i + mtu - 12 >= len(au)
                     hdr = struct.pack(">BBHII", 0x80, 0x60 | (0x80 if last else 0), self.seq & 0xffff,
@@ -1084,8 +1098,7 @@ class A2dp:
         while self.sent < due:
             body = b""
             for _ in range(per):
-                body += frames[self.idx]
-                self.idx = (self.idx + 1) % len(frames)
+                body += self.next_frame()
             hdr = struct.pack(">BBHII", 0x80, 0x60, self.seq & 0xffff, self.ts & 0xffffffff, 1)
             self.ctl.l2_send(self.lk, ch["dcid"], hdr + bytes([per]) + body)
             self.seq += 1
@@ -2477,6 +2490,7 @@ class Module:
         GUEST["pcm"] = self.pcm
         GUEST["speed"] = args.speed
         self.phone.player.track_ms = args.track_ms
+        self.phone.player.gap = tuple(int(x) for x in args.skip_gap.split(":"))
         if args.music:
             self.phone.player.music = read_music(args.music)
             self.phone.player.music_path = args.music
@@ -2686,6 +2700,9 @@ def main():
                     "(default: a sine per track, 440/660/880/1320 Hz)")
     ap.add_argument("--track-ms", type=int, default=TRACK_MS, help="length of each track; the phone plays the next "
                     "one at the end and stops after the last")
+    ap.add_argument("--skip-gap", default="0:0", metavar="OLD:SILENT",
+                    help="ms of the old track and then of silence the phone still sends after it reports a new track "
+                    "(a Pixel 9a: about 200:180)")
     ap.add_argument("--speed", type=float, default=1.0,
                     help="guest seconds per host second for A2DP pacing without --pcm")
     ap.add_argument("-e", "--script", action="append", help="command to run, in order ('wait S' pauses)")
