@@ -1050,7 +1050,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, the direction in tag 3's
     first byte only and the gyro at 50 C as on the car (`01 00 00 00`, 45-54 C), which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
-    ignition=0`; ignition sets OnOff byte 2; `opsrear=` and `opsfront=` set the parking distances). ndr shows them in `/dev/ndr/debug/name/sensor/...`
+    ignition=0`; ignition sets OnOff byte 2 (4 or 3), `key=0` makes it 1 (S off); `opsrear=` and `opsfront=` set the parking distances). ndr shows them in `/dev/ndr/debug/name/sensor/...`
     (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set
     the gateway's 0xDA driving data.
   - Fault memory (`mmi3g_ioc_dtc.c`, after V850app 1590). The IOC keeps the DTCs; the SH4 only reports test results. 279

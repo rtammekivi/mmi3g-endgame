@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZdlPv=0x0807e414 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "COnOffDevCtrl.h"
+#include "keyless.h"
 
 extern const CHBTraceInfo traceTimerEvent __asm__("d_09ce2d64");
 extern const CHBTraceInfo traceFinalShutdown __asm__("d_09ce2d4c");
@@ -584,6 +585,8 @@ void COnOffDevCtrl::processTerminalStatus(const SOnOffIPCData *d)
             m_ipcState.terminalFlags &= ~1;
             trace.info(sTermSOff);
             setSystemState(5);
+        } else if (startWithoutKey()) {
+            setSystemState(EventWokeWithoutKey);
         }
         break;
     case 4:
@@ -677,6 +680,7 @@ void COnOffDevCtrl::processEvent(const SOnOffIPCEvent * const ev)
     CHBTrace trace(&traceProcessEvent);
     const SOnOffIPCData *d = &ev->data;
     setSpecialResult(onOffSpecialResult);
+    onOffLogFrame(&d->interfaceVersion);
     if (trace.isEnabled(8))
         trace.info(sReceivedIPCData, d->interfaceVersion, d->keyboardInput, d->terminalStatus, d->mostLightStatus,
                    d->shutDownRequest, d->specialMode, d->voltageStatus, d->finalShutdownFlag);

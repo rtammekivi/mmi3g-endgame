@@ -34,6 +34,8 @@ enum {
 };
 
 enum {
+    TERMINAL_S_OFF = 1,
+    TERMINAL_S_ON = 2,
     TERMINAL_15_OFF = 3,
     TERMINAL_15_ON = 4,
 };
@@ -83,6 +85,8 @@ struct MMI3GIOCVehicle {
     double speed_kmh;
     bool reverse;
     bool ignition;
+    bool key;
+    bool ignition_seen;
     double temp_c;
     double yaw_dps;
     double voltage;
@@ -220,7 +224,15 @@ void mmi3g_ioc_vehicle_open(MMI3GIOCVehicle *v, bool open)
 
 uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v)
 {
-    return v->ignition ? TERMINAL_15_ON : TERMINAL_15_OFF;
+    if (!v->key) {
+        v->ignition_seen = false;
+        return TERMINAL_S_OFF;
+    }
+    if (v->ignition) {
+        v->ignition_seen = true;
+        return TERMINAL_15_ON;
+    }
+    return v->ignition_seen ? TERMINAL_15_OFF : TERMINAL_S_ON;
 }
 
 static void put_version(uint8_t *r, unsigned *n, const IOCVersion *ver)
@@ -351,6 +363,8 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
         v->reverse = x != 0;
     } else if (!strcmp(text, "ignition")) {
         v->ignition = x != 0;
+    } else if (!strcmp(text, "key")) {
+        v->key = x != 0;
     } else if (!strcmp(text, "temp")) {
         v->temp_c = x;
     } else if (!strcmp(text, "yaw")) {
@@ -398,6 +412,7 @@ MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc)
     v->ioc = ioc;
     v->timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, vehicle_tick, v);
     v->ignition = true;
+    v->key = true;
     v->temp_c = 50;
     v->voltage = 12.6;
     v->rpm = 750;
