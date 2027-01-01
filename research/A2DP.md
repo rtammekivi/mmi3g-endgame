@@ -521,7 +521,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   to the radio and back after 2, 3 and 4 s, ten times each: the music resumes every time. `a2dp_dbg.txt`: every
   `cmd=50a start` has its `end ... status=0` in the same second, and an `avdtp ev=11` is followed by `connev 52`
   at once; `psslog`: no `timeout (60000 ms)` and no `BSS_HFP_Write` timeouts.
-- First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
+- First boot right after a flash: no reconnect and next/pause dead until a manual restart. Card `ff17724` had it with a
+  log: PSSBSSProcess died 3 s after the phone connected (`run fault ... signal 11 code 1 ip 0x8224e42`) and nothing
+  starts it again. The address is `avctp_svcEvent`, the answer to the AVRCP connect's service search, a stock bug: a
+  phone that opens AVCTP itself while the car still searches is refused, the refused channel's close
+  (`avctp_chanEvent` type 3) clears `link.acl`, and the answer then read `acl->dev`. btphone doing that gives the same
+  fault at the same address. The answer is now ignored once the connect is closed, and the HMI's repeat connects
+  AVRCP. Not yet on the car.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
 - Not yet on the car: the slot following the A2DP link (Source) and the position clock (Track progress); the

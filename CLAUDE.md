@@ -49,3 +49,5 @@ and add anything general a function teaches to it. Build mechanics, layouts and 
 - Sources of a component whose firmware builds differ: shared files in `src/<name>/`, the rest in folders named after the
   firmware id (`src/config/hnav-us/`), or after the unit when its regions share them (`src/srv-hddmgr/hnav/`,
   `src/srv-hddmgr/bnav/`), counterparts under the same file name.
+- After changing a class in `src/lsd/` or `src/lsd-harman/`, check for its `.override` in `src/lsd-hnav-cn/` and `src/lsd-hnav-us/`:
+  bring the change over where needed and set the new checksum (`research/SOURCE.md`), or that firmware's build stops.

@@ -31,5 +31,6 @@ no code.
 |---|---|---|
 | [aasdk](https://github.com/f1xpl/aasdk) | see repository | Android Auto messages; pinned in `tools/aa_deps.sh` |
 | [aa-proxy-rs](https://github.com/aa-proxy/aa-proxy-rs) | GPL-2.0 | Newer Android Auto protos, navigation status among them |
+| [DiPlay](https://github.com/shihabal3amri/DiPlay) | GPL-3.0 | CarPlay receiver in Kotlin for Android head units, wired and wireless, based on [xcertplay](https://github.com/shilapi/xcertplay). Only the README was read, on 2027-01-01 |
 | [node-CarPlay](https://github.com/rhysmorgan134/node-CarPlay) | MIT | The Carlinkit dongle's USB protocol |
 | [CPC200-CCPA_resources](https://github.com/lvalen91/CPC200-CCPA_resources) | MIT, parts GPL-3.0 | Documentation of that dongle |

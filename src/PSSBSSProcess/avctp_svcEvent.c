@@ -17,8 +17,15 @@ void avctp_svcEvent(struct avctp_svcEv *e) __asm__("FUN_08222a6c");
 void avctp_svcEvent(struct avctp_svcEv *e)
 {
     struct avctp *c = (struct avctp *)(e->svc - 0x19c);
-    void *dev = c->link.acl->dev;
+    void *dev;
     int r;
+
+    if (c->link.acl == 0) {
+        if (dl_contains(&obex_links, &c->link.dl) != 0)
+            avctp_closed(c, (void *)c->link.f14);
+        return;
+    }
+    dev = c->link.acl->dev;
 
     switch (e->type) {
     case 0x32:
