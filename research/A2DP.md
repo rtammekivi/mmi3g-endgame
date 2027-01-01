@@ -212,8 +212,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `nv_bt_src_latm.c` joins them into AudioMuxElements, reads the StreamMuxConfig and delivers one raw AU per buffer to
   `AACDEC`. `a2dp_addEndpoint` allocates the full caps length. The car's own connect only offers SBC, so AAC needs the
   phone to configure the stream.
-- Loudness: AAC plays at the SD level. SBC is about 6 dB quieter, lost in the DSP `SBCDEC` (plain stereo instead of
-  joint stereo made no difference).
+- Loudness: AAC plays at the SD level. SBC was about 6 dB quieter with the stock `SBCDEC` (plain stereo instead of joint
+  stereo made no difference); the improved DSP image raises 8 subbands by 6 dB ("SBC decoder" in `NvDspCodecs.md`).
 
 ## Transport and flush
 
@@ -524,8 +524,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   (`avctp_chanEvent` type 3) clears `link.acl`, and the answer then read `acl->dev`. btphone doing that gives the same
   fault at the same address. The answer is now ignored once the connect is closed, and the HMI's repeat connects
   AVRCP. Not yet on the car.
-- SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
-  (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
+- Not yet on the car: SBC as loud as AAC and SD, without the faint tones, with the DSP's fixed SBC decoder. Compare the same
+  track over SBC, AAC and SD.
 - Not yet on the car: the slot following the A2DP link (Source) and the position clock (Track progress); the
   tests are in `ANDROID-AUTO.md`: step 4 of "session end, mute, source list rows" and step 7 of "native rework".
 - Not yet on the car: the reply keys (`avrcp_keys.c`). `a2dp_dbg.txt`: `metafetch 0 1 1` after each track change

@@ -6,8 +6,9 @@ is compared with ffmpeg's decoder.
 
 Two things the firmware does, in the image and in its C alike, shape what is checked. With joint stereo the
 encoder measures the joint scale factors on the wrong samples, takes 0 for them and clips the sound away, so
-that stream is only compared with the C. The decoder's samples are ffmpeg's divided by the number of subbands,
-and it runs its window one row too far (test_functions), so it follows ffmpeg's only roughly."""
+that stream is only compared with the C. The stock decoder's samples are ffmpeg's divided by the number of
+subbands, and it gives a subband without bits a constant instead of 0, so it follows ffmpeg's only roughly. The
+improved image's are ffmpeg's divided by 4, and must be them but for the rounding."""
 import ctypes
 import math
 import os
@@ -84,6 +85,11 @@ def follows(ours, theirs, gain):
     return 10 * math.log10(signal / max(noise, 1))
 
 
+def rms_difference(ours, theirs, gain):
+    n = min(len(ours), len(theirs))
+    return math.sqrt(sum((gain * ours[i] - theirs[i]) ** 2 for i in range(n)) / n)
+
+
 def decode(dsp, stream, speed):
     frame, state, pcm = dsp.alloc(4096), dsp.alloc(4096), dsp.alloc(1024)
     at_dsp = dsp.alloc(len(stream), stream)
@@ -110,6 +116,7 @@ def run(build, elf):
         "sbc/sbc_%s.c" % name for name in ("proto_4", "proto_8", "cos_matrix_4", "cos_matrix_8", "offset4", "offset8")], ["sbcenc"])
     encoder, decoder = media.Speed(dsp), media.Speed(dsp)
     audio = 0.0
+    improved = False
     with tempfile.TemporaryDirectory() as work:
         for title, rate, mode, subbands, blocks, bitpool, allocation in CASES:
             channels = 1 if mode == MONO else 2
@@ -143,12 +150,15 @@ def run(build, elf):
             expected, _ = media.snr(pcm, reference, channels)
             if mode != JOINT and quality < expected - 3:
                 problems.append("too far from the input")
-            likeness = follows(ours, theirs, subbands)
-            if mode != JOINT and (len(ours) != len(theirs) or likeness < 12):
+            gain = min((subbands, 4), key=lambda g: -follows(ours, theirs, g))
+            likeness = follows(ours, theirs, gain)
+            improved = improved or gain != subbands
+            close = rms_difference(ours, theirs, gain) < 2 if improved else mode == JOINT or likeness >= 12
+            if len(ours) != len(theirs) or not close:
                 problems.append("the image's decoder does not follow ffmpeg's")
             print("  %s: %d frames of %d bytes from %d bytes, the same as the C on the host; decoded by ffmpeg %.1f dB from "
                   "the input after %d samples (ffmpeg's encoder: %.1f dB); the image's decoder times %d is %.1f dB from "
-                  "ffmpeg's%s" % (title, frames, length, consumed, quality, delay, expected, subbands, likeness,
+                  "ffmpeg's%s" % (title, frames, length, consumed, quality, delay, expected, gain, likeness,
                                   "".join("; FAIL " + p for p in problems)))
             FAILURES.extend("%s: %s" % (title, p) for p in problems)
     for name, speed in (("encoder", encoder), ("decoder", decoder)):

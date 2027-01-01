@@ -49,6 +49,21 @@ and the Ittiam and TI codecs, for the TI DM642 (C64x, little endian). `src/NvDsp
   (TI's list of all versions: https://software-dl.ti.com/codegen/non-esd/downloads/download_archive.htm). The stock image
   needs both; no version TI gives out without a login makes code for the C64x (8.x is for the C64x+ and later, ELF only).
 
+## SBC decoder in the improved image
+
+Found by comparing with the 3G+ image (K0942), whose SBC decoder is a newer one, and fixed in `sbc/sbc.c`:
+
+- A subband without bits is 0. The stock decoder looks up `sbc_level_recip[-1]` for it and gives a constant, heard as faint tones at
+  the subbands' edges: 16 to 25 dB from ffmpeg's decoder on the emulator, 70 dB and more with the fix (`emu/c64x/tests/test_sbc.py`).
+- 8 subbands are as loud as 4. Stock divides the samples by the number of subbands, so 8 (what phones use) came out 6 dB
+  lower. Both are now a quarter of full level (-12 dB), which leaves the headroom, so there is no clipping as in the 3G+.
+  The 3G+ decoder scales both to full level. Why AAC is only 6 dB louder than stock SBC in the car, not 18, is not known.
+- The window has 10 rows, not 11, and the file is built with `-o2`: 47 MHz instead of 134 in the same test.
+
+The other 3G+ changes are not taken: its audio DMA link has the stock race, and its H.264 Baseline decoder (1.41.2.19) adds a
+mode for IDR pictures only, a check that a complete picture starts a new one, and a limit of the output delay to the
+number of buffers; no fault here needs them. Its image cannot replace ours as a file: API revision 3022 against 1005.
+
 ## Pictures without a time in the improved image
 
 A phone's pictures carry no time, and the improved image shows each at the next field 1 instead of holding it back
