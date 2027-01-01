@@ -32,6 +32,7 @@ Commands:
   hangup                     the far end ends the call
   play | pause | stop         the phone's player (AVRCP notifications; a pause suspends the stream after 3 s)
   next | prev | track N      change track
+  seek S                     move to S seconds into the track (its tone goes up or back down by 110 Hz)
   scan seek|playing          what the phone reports while the car holds FF or REW (default seek)
   a2dp [S] | avrcp           the phone opens AVDTP, discovers the car's sinks and leaves SET_CONFIGURATION to the
                              car's own connect; without one within S guest seconds (default 4) it configures the
@@ -736,6 +737,7 @@ class Player:
         self.music = music
         self.music_path = None
         self.cache = {}
+        self.part = 0
         self.listeners = []
         self.track_ms = TRACK_MS
         self.gap = (0, 0)
@@ -755,9 +757,9 @@ class Player:
                 6: "Test", 7: str(self.track_ms)}
 
     def frames(self, cfg, silent=False):
-        key = (None if silent else self.track % len(TRACKS), tuple(sorted(cfg.items())))
+        key = (None if silent else self.track % len(TRACKS), 0 if silent else self.part, tuple(sorted(cfg.items())))
         if key not in self.cache:
-            hz = 0 if silent else TRACKS[key[0]][3]
+            hz = 0 if silent else TRACKS[key[0]][3] + 110 * self.part
             self.cache[key] = self.encode_aac(cfg, hz) if cfg.get("codec") == "aac" else self.encode(cfg, hz)
         return self.cache[key]
 
@@ -808,11 +810,15 @@ class Player:
             f"in {time.monotonic() - t0:.1f}s")
         return out
 
-    def set(self, status=None, track=None, scan=0):
+    def set(self, status=None, track=None, scan=0, seek=None):
         pos = self.position()
+        if seek is not None or self.scan and not scan:
+            self.part = 1 - self.part
+            pos = pos if seek is None else max(0, min(self.track_ms, seek))
         self.scan = scan
         if track is not None:
             self.track = track % len(TRACKS)
+            self.part = 0
             pos = 0
         self.pos_ms = pos
         self.pos_at = guest_now()
@@ -2579,6 +2585,8 @@ class Module:
             ph.scan_status = a[1]
         elif c == "track":
             ph.player.set(track=int(a[1]) - 1)
+        elif c == "seek":
+            ph.player.set(seek=int(float(a[1]) * 1000))
         else:
             return f"unknown command {c}"
         if c in ("signal", "battery", "roam", "service"):

@@ -25,7 +25,7 @@ struct a2dp {
 
 enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PHONE, PAUSE, TRACK };
 enum { SKIPPING = 1, PAUSED };
-enum { CUSHION_MS = 120, SKIP_MS = 600, QUIET_RUN = 3 };
+enum { CUSHION_MS = 120, SKIP_MS = 600, SEEK_MS = 250, QUIET_RUN = 3 };
 
 int sprintf(char *s, const char *fmt, ...);
 int clock_gettime(int clock, struct timespec *ts);
@@ -48,6 +48,7 @@ static struct {
     int discard;
     long discard_ms;
     long first_ms;
+    int limit_ms;
     int discard_bytes;
     int detect;
     const char *signal;
@@ -199,7 +200,7 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
         fl.heard = 1;
     if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard))
         discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
-    if (fl.discard == SKIPPING && t - fl.first_ms >= SKIP_MS) {
+    if (fl.discard == SKIPPING && t - fl.first_ms >= fl.limit_ms) {
         if (fl.detect)
             small_log();
         discard_end(!fl.detect ? "backstop, the device reported no new track"
@@ -279,6 +280,8 @@ int a2dp_queued(void)
 void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
+    int seek = fl.detect && fl.discard != PAUSED &&
+               (reason == SEEK || reason == FF || reason == REW || reason == SCANEND);
 
     if (reason == TRACK) {
         skip_signal("the device reports the new track");
@@ -293,11 +296,12 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         fl.key_ms = now_ms();
         fl.scan = reason == FF || reason == REW;
     }
-    if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
+    if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE || seek) {
         discard_end("superseded");
         fl.quiet = 0;
         fl.discard_bytes = 0;
-        fl.signal = 0;
+        fl.signal = seek ? reason_name(reason) : 0;
+        fl.limit_ms = seek ? SEEK_MS : SKIP_MS;
         fl.heard = 0;
         fl.small_len = 0;
         fl.discard_ms = now_ms();
