@@ -12,11 +12,11 @@ unsigned H264(show_bits)(Bitstream *bits, int count)
     return bits->data[position >> 5] << (position & 31) >> (32 - count) | next;
 #else
     unsigned value = bits->data[position >> 5] << (position & 31);
-    unsigned next = 0;
+    unsigned next = index > bits->size >> 5 ? 0 : ((end & 31) != 0) * (bits->data[index] >> (32 - (end & 31))) * (end >> 5);
 
-    if (index <= bits->size >> 5)
-        next = ((end & 31) != 0) * (bits->data[index] >> (32 - (end & 31))) * (end >> 5);
-    return value >> (32 - count) | next;
+    value = value >> (32 - count);
+    value |= next;
+    return value;
 #endif
 }
 
