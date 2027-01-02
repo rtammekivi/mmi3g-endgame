@@ -12,7 +12,7 @@ INCLUDES = ("src/cpd", "src/aad", "src/dspwatch", CPL, CPL + "common", CPL + "ai
             CPL + "lwip_port", LWIP + "include", MONOCYPHER, MONOCYPHER + "optional", ".cache/mbedtls/include")
 FLAGS = "-O2 -std=gnu99 -D_QNX_SOURCE -DMBEDTLS_USER_CONFIG_FILE='\"mbedtls_user_config.h\"' " + " ".join("-I" + path for path in INCLUDES)
 CPP = "$GCC_3_4_4/gcc/xgcc -B$GCC_3_4_4/gcc/ -E -P -x assembler-with-cpp -m4 -ml -I%sairplay $in > $out" % CPL
-CPD = "main", "avcc", "nmea", "route", "voice", "usb_recover"
+CPD = "main", "avcc", "nmea", "route", "voice", "usb_prio", "usb_recover"
 AAD = "feed", "feedrm", "iom", "avclock", "audio", "audiocfg", "focus", "resample", "player", "gps", "nav", "rgi", "starter"
 
 
@@ -41,7 +41,7 @@ def build(b):
     ours = units("main", ["src/cpd/%s.c" % name for name in CPD], " -Wall -I" + b.out) + \
         units("aad", ["src/aad/%s.c" % name for name in AAD], " -Wall -DATTACH_FLAGS=_RESMGR_FLAG_BEFORE") + \
         units("aad", ["src/dspwatch/tsapi.c"], " -w -I" + b.out)
-    archives = [b.archive("lib%s.a" % folder, *units(folder, sources, " -w"))
+    archives = [b.archive("lib%s.a" % folder, *units(folder, sources, " -w -Dusbd_connect=cpd_usbd_connect"))
                 for folder, sources in (*paths.items(), ("mbedtls", tls))]
     b.link("cpd", *start, *ours, *archives, *archives, libgcc, *[b.stub(name) for name in LIBRARIES], *end,
            options="-z now -z nocombreloc -s")

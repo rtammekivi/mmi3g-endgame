@@ -102,6 +102,8 @@ call or Siri.
 
 - Its USB recovery (`usb_recover_qnx.c`) resets the BMW's EHCI controller through its registers and restarts `io-usb`.
   `src/cpd/usb_recover.c` answers "not known" instead, so a hung link needs the phone replugged.
+- It connects to `io-usb` at the default priority, so the sound broke up whenever the HMI was busy. `src/cpd/usb_prio.c`
+  connects at 16 like the other sound threads.
 - Its DSP, display and audio code, which are for the BMW's hardware.
 - CarPlay over Wi-Fi, screen mirroring's decoder, Opus and AAC: not offered to the phone.
 
