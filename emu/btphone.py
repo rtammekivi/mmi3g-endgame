@@ -33,6 +33,7 @@ Commands:
   play | pause | stop         the phone's player (AVRCP notifications; a pause suspends the stream after 3 s)
   next | prev | track N      change track
   seek S                     move to S seconds into the track (its tone goes up or back down by 110 Hz)
+  gap OLD:SILENT[:NONE]      change --skip-gap
   scan seek|playing          what the phone reports while the car holds FF or REW (default seek)
   a2dp [S] | avrcp           the phone opens AVDTP, discovers the car's sinks and leaves SET_CONFIGURATION to the
                              car's own connect; without one within S guest seconds (default 4) it configures the
@@ -57,6 +58,10 @@ CAR_PIN = None
 
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def parse_gap(s):
+    return tuple((list(map(int, s.split(":"))) + [0, 0])[:3])
 
 
 def hexs(b):
@@ -740,7 +745,7 @@ class Player:
         self.part = 0
         self.listeners = []
         self.track_ms = TRACK_MS
-        self.gap = (0, 0)
+        self.gap = (0, 0, 0)
         self.scan = 0
 
     def position(self):
@@ -1042,9 +1047,6 @@ class A2dp:
         self.suspend_at = None
         if self.state == "open" and self.media:
             self.command(0x07, bytes([self.int_seid << 2]))
-        elif self.state == "streaming":
-            self.t0 = guest_now()
-            self.sent = 0
 
     def pause(self):
         if self.state == "streaming":
@@ -1077,12 +1079,12 @@ class A2dp:
         aac = self.cfg.get("codec") == "aac"
         spf = 1024 if aac else self.cfg["blocks"] * self.cfg["subbands"]
         if frames is not self.frames:
-            old, quiet = (ms * rate // 1000 // spf for ms in self.player.gap)
-            if self.frames and not silent and old + quiet:
+            old, quiet, none = (ms * rate // 1000 // spf for ms in self.player.gap)
+            if self.frames and not silent and old + quiet + none:
                 hush = self.player.frames(self.cfg, True)
                 self.tail = [self.frames[(self.idx + i) % len(self.frames)] for i in range(old)] + \
-                            [hush[(i + 1) % len(hush)] for i in range(quiet)]
-                log(f"a2dp: {old} frames of the old track, then {quiet} silent ones")
+                            [hush[(i + 1) % len(hush)] for i in range(quiet)] + [None] * none
+                log(f"a2dp: {old} frames of the old track, then {quiet} silent ones, then nothing for {none}")
             self.frames, self.idx = frames, 0
         due = (guest_now() - self.t0 + 0.15) * rate
         if due - self.sent > rate:
@@ -1091,7 +1093,7 @@ class A2dp:
         if aac:
             while self.sent < due:
                 au = self.next_frame()
-                for i in range(0, len(au), mtu - 12):
+                for i in range(0, len(au or b""), mtu - 12):
                     last = i + mtu - 12 >= len(au)
                     hdr = struct.pack(">BBHII", 0x80, 0x60 | (0x80 if last else 0), self.seq & 0xffff,
                                       self.ts & 0xffffffff, 1)
@@ -1102,12 +1104,11 @@ class A2dp:
             return
         per = max(1, min(15, (mtu - 13) // len(frames[0])))
         while self.sent < due:
-            body = b""
-            for _ in range(per):
-                body += self.next_frame()
-            hdr = struct.pack(">BBHII", 0x80, 0x60, self.seq & 0xffff, self.ts & 0xffffffff, 1)
-            self.ctl.l2_send(self.lk, ch["dcid"], hdr + bytes([per]) + body)
-            self.seq += 1
+            group = [f for f in (self.next_frame() for _ in range(per)) if f]
+            if group:
+                hdr = struct.pack(">BBHII", 0x80, 0x60, self.seq & 0xffff, self.ts & 0xffffffff, 1)
+                self.ctl.l2_send(self.lk, ch["dcid"], hdr + bytes([len(group)]) + b"".join(group))
+                self.seq += 1
             self.ts += per * spf
             self.sent += per * spf
 
@@ -1316,9 +1317,6 @@ class Phone:
     def player_changed(self, track, status):
         if self.link:
             self.link.avrcp.changed(track, status)
-            if track and self.link.a2dp.state == "streaming":
-                self.link.a2dp.t0 = guest_now()
-                self.link.a2dp.sent = 0
         log(f"player: track {self.player.track + 1} {self.player.meta()[1]!r} "
             f"{['stopped', 'playing', 'paused', 'seeks forward', 'seeks back'][self.player.status]} "
             f"at {self.player.position() / 1000:.1f} s")
@@ -2496,7 +2494,7 @@ class Module:
         GUEST["pcm"] = self.pcm
         GUEST["speed"] = args.speed
         self.phone.player.track_ms = args.track_ms
-        self.phone.player.gap = tuple(int(x) for x in args.skip_gap.split(":"))
+        self.phone.player.gap = parse_gap(args.skip_gap)
         if args.music:
             self.phone.player.music = read_music(args.music)
             self.phone.player.music_path = args.music
@@ -2587,6 +2585,8 @@ class Module:
             ph.player.set(track=int(a[1]) - 1)
         elif c == "seek":
             ph.player.set(seek=int(float(a[1]) * 1000))
+        elif c == "gap":
+            ph.player.gap = parse_gap(a[1])
         else:
             return f"unknown command {c}"
         if c in ("signal", "battery", "roam", "service"):
@@ -2708,8 +2708,8 @@ def main():
                     "(default: a sine per track, 440/660/880/1320 Hz)")
     ap.add_argument("--track-ms", type=int, default=TRACK_MS, help="length of each track; the phone plays the next "
                     "one at the end and stops after the last")
-    ap.add_argument("--skip-gap", default="0:0", metavar="OLD:SILENT",
-                    help="ms of the old track and then of silence the phone still sends after it reports a new track "
+    ap.add_argument("--skip-gap", default="0:0", metavar="OLD:SILENT[:NONE]",
+                    help="ms of the old track, then of silence, then of no data at all after the phone reports a new track "
                     "(a Pixel 9a: about 200:180)")
     ap.add_argument("--speed", type=float, default=1.0,
                     help="guest seconds per host second for A2DP pacing without --pcm")
