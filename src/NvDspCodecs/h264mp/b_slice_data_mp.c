@@ -32,35 +32,38 @@
 
 enum { FRM_LIST_L1 = 17, TOP_LIST_FLD_L0 = 34, TOP_LIST_FLD_L1 = 51, BOT_LIST_FLD_L0 = 68, BOT_LIST_FLD_L1 = 85 };
 
-int h264mp_ref_list_reordering(H264Decoder *decoder, int list);
+int h264mp_ref_list_reordering(H264Decoder * restrict decoder, int list);
 int h264mp_dec_ref_pic_marking(H264Decoder *decoder);
 void h264mp_pred_weight_table(MainSliceHeader *slice, Bitstream *bits);
 void h264mp_cabac_init_contexts(int slice_type, H264Decoder *decoder);
-void fn_809036c0(H264Decoder *decoder);
+void h264mp_fill_default_list_b(H264Decoder *decoder);
 void h264mp_convert_frm_mbaff_list(H264Decoder *decoder);
-void fn_80904af4(H264Decoder *decoder);
+void h264mp_cal_col_pic(H264Decoder *decoder);
 void h264mp_get_implicit_weights(H264Decoder *decoder);
 void h264mp_form_pred_weight_matrix(H264Decoder *decoder);
-void fn_809d4000();
-int fn_8097af80();
+void h264mp_chroma_run();
+int h264mp_cabac_run();
 void h264mp_parse_bmb_cabac();
-int fn_80998900();
+int h264mp_cavlc_run();
 void h264mp_parse_bmb_cavlc();
 void h264mp_get_mb_info_cavlc_nonmbaff();
 void fn_8099b368();
 void fn_8097e640();
 void fn_8097f278();
 
-int h264mp_slice_b(H264Decoder *decoder, int first_mb)
+int h264mp_slice_b(H264Decoder * restrict decoder, int first_mb)
 {
+    unsigned char pd, sts;
     MainPictureParameterSet *pps = decoder->pps;
-    MainSliceHeader *slice = decoder->slice;
-    Bitstream *bits = decoder->bits;
+    MainSliceHeader * restrict slice = decoder->slice;
+    Bitstream * restrict bits = decoder->bits;
     unsigned char reordering;
     unsigned *data = bits->data;
     unsigned position = bits->position;
     unsigned char idc;
+    unsigned char max_refs;
     unsigned char count0, count1;
+    unsigned char mbaff;
 
     {
         int *mv = (int *)decoder->default_mv_pred.mv;
@@ -79,21 +82,22 @@ int h264mp_slice_b(H264Decoder *decoder, int first_mb)
     slice->num_ref_idx_active[1] = count1;
     if (slice->num_ref_idx_override_flag) {
         position = bits->position;
-        slice->num_ref_idx_active[0] = 1 + READ_LOCAL_UE();
-        slice->num_ref_idx_active[1] = 1 + READ_LOCAL_UE();
+        slice->num_ref_idx_active[0] = READ_LOCAL_UE() + 1;
+        slice->num_ref_idx_active[1] = READ_LOCAL_UE() + 1;
     }
-    {
-        unsigned char max_refs = 32;
-
-        if (!slice->field_pic_flag)
-            max_refs = 16;
-        if (slice->num_ref_idx_active[0] > max_refs || slice->num_ref_idx_active[1] > max_refs)
-            h264mp_error(24, decoder);
+    max_refs = 32;
+    if (!slice->field_pic_flag)
+        max_refs = 16;
+    if (slice->num_ref_idx_active[0] > max_refs || slice->num_ref_idx_active[1] > max_refs)
+        h264mp_error(24, decoder);
+    pd = decoder->picture_done;
+    if (pd || (!(sts = decoder->slice_type_seen) & (decoder->slice_type != decoder->slice->slice_type)) ||
+        decoder->num_ref_idx_active != decoder->slice->num_ref_idx_active[0]) {
+        h264mp_fill_default_list_b(decoder);
+        pd = decoder->picture_done;
+        sts = decoder->slice_type_seen;
     }
-    if (decoder->picture_done || (!decoder->slice_type_seen & (decoder->slice_type != decoder->slice->slice_type)) ||
-        decoder->num_ref_idx_active != decoder->slice->num_ref_idx_active[0])
-        fn_809036c0(decoder);
-    if (decoder->picture_done & decoder->slice_type_seen)
+    if (pd & sts)
         decoder->picture_done = 0;
     decoder->num_ref_idx_active = decoder->slice->num_ref_idx_active[0];
     reordering = h264mp_read_bit(bits);
@@ -120,21 +124,25 @@ int h264mp_slice_b(H264Decoder *decoder, int first_mb)
     }
     {
         unsigned *map;
-        int i;
-        unsigned char count0 = decoder->slice->num_ref_idx_active[0];
-        unsigned char count1 = decoder->slice->num_ref_idx_active[1];
+        signed char i;
+        PictureBuffer *picture;
 
         map = (unsigned *)decoder->unknown_35c;
         map[0] = 0;
         map++;
-        for (i = 0; i < count0; i++)
-            map[i] = *(unsigned *)decoder->ref_lists[0][i];
+        for (i = 0; i < decoder->slice->num_ref_idx_active[0]; i++) {
+            picture = decoder->ref_lists[0][i];
+            map[i] = *(unsigned *)picture;
+        }
         map = (unsigned *)decoder->unknown_35c + FRM_LIST_L1;
         map[0] = 0;
         map++;
-        for (i = 0; i < count1; i++)
-            map[i] = *(unsigned *)decoder->ref_lists[1][i];
-        if (decoder->slice->mbaff_frame_flag) {
+        for (i = 0; i < decoder->slice->num_ref_idx_active[1]; i++) {
+            picture = decoder->ref_lists[1][i];
+            map[i] = *(unsigned *)picture;
+        }
+        mbaff = decoder->slice->mbaff_frame_flag;
+        if (mbaff) {
             unsigned *top, *bottom;
 
             top = (unsigned *)decoder->unknown_35c + TOP_LIST_FLD_L0;
@@ -143,8 +151,8 @@ int h264mp_slice_b(H264Decoder *decoder, int first_mb)
             top++;
             bottom[0] = 0;
             bottom++;
-            for (i = 0; i < count0; i++) {
-                PictureBuffer *picture = decoder->ref_lists[0][i];
+            for (i = 0; i < decoder->slice->num_ref_idx_active[0]; i++) {
+                picture = decoder->ref_lists[0][i];
 
                 top[0] = *(unsigned *)picture;
                 bottom[1] = *(unsigned *)picture;
@@ -159,19 +167,18 @@ int h264mp_slice_b(H264Decoder *decoder, int first_mb)
             top++;
             bottom[0] = 0;
             bottom++;
-            for (i = 0; i < count1; i++) {
-                PictureBuffer *picture = decoder->ref_lists[1][i];
+            for (i = 0; i < decoder->slice->num_ref_idx_active[1]; i++) {
+                unsigned char tmp_idx = i << 1;
 
-                top[0] = *(unsigned *)picture;
-                bottom[1] = *(unsigned *)picture;
-                bottom[0] = *(unsigned *)picture + 1;
-                top[1] = *(unsigned *)picture + 1;
-                top += 2;
-                bottom += 2;
+                picture = decoder->ref_lists[1][i];
+                top[tmp_idx] = *(unsigned *)picture;
+                bottom[tmp_idx + 1] = *(unsigned *)picture;
+                bottom[tmp_idx] = *(unsigned *)picture + 1;
+                top[tmp_idx + 1] = *(unsigned *)picture + 1;
             }
         }
     }
-    if (decoder->slice->mbaff_frame_flag && decoder->slice->field_pic_flag == 0)
+    if (mbaff && decoder->slice->field_pic_flag == 0)
         h264mp_convert_frm_mbaff_list(decoder);
     if (pps->weighted_bipred_idc == 1) {
         h264mp_pred_weight_table(slice, bits);
@@ -221,7 +228,7 @@ int h264mp_slice_b(H264Decoder *decoder, int first_mb)
         slice->beta_offset = 0;
     }
     if (pps->entropy_coding_mode_flag) {
-        decoder->parse_inter_slice = fn_8097af80;
+        decoder->parse_inter_slice = h264mp_cabac_run;
         decoder->parse_inter_mb = h264mp_parse_bmb_cabac;
         h264mp_cabac_init_contexts(1, decoder);
         if (decoder->slice->mbaff_frame_flag)
@@ -229,16 +236,16 @@ int h264mp_slice_b(H264Decoder *decoder, int first_mb)
         else
             decoder->get_mb_info = fn_8097e640;
     } else {
-        decoder->parse_inter_slice = fn_80998900;
+        decoder->parse_inter_slice = h264mp_cavlc_run;
         decoder->parse_inter_mb = h264mp_parse_bmb_cavlc;
         if (decoder->slice->mbaff_frame_flag)
             decoder->get_mb_info = fn_8099b368;
         else
             decoder->get_mb_info = h264mp_get_mb_info_cavlc_nonmbaff;
     }
-    fn_80904af4(decoder);
+    h264mp_cal_col_pic(decoder);
     decoder->is_b_slice = 1;
-    decoder->mv_pred_ref_tfr = fn_809d4000;
+    decoder->mv_pred_ref_tfr = h264mp_chroma_run;
     decoder->parse_inter_slice(decoder, slice, first_mb);
     return 0;
 }

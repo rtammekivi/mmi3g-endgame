@@ -751,7 +751,7 @@
 808edd60 420 src/NvDspCodecs/h264mp/i_slice_data_mp.c .text 4.32 -o2 -ml3 -mt
 808ee180 a00 src/NvDspCodecs/h264mp/p_slice_data_mp.c .text 4.32 -o2 -ml3 -mt
 808eeb80 908 src/NvDspCodecs/h264mp/ref_pic_marking_mp.c .text 4.32 -o2 -ml3 -mt
-808ef4a0 b00 src/NvDspCodecs/h264mp/b_slice_data_mp.c .gap=_h264mp_slice_b 4.32 -o2 -ml3 -mt
+808ef4a0 b00 src/NvDspCodecs/h264mp/b_slice_data_mp.c .text 4.32 -o2 -ml3 -mt
 808effa0 328 src/NvDspCodecs/h264mp/pred_weight_mp.c .text 4.32 -o2 -ml3 -mt
 808f02e0 9c src/NvDspCodecs/h264mp/bitstream_mp.c .text=_h264mp_show_bits 4.32 -o2 -ml3 -mt
 808f037c 108 src/NvDspCodecs/h264mp/bitstream_mp.c .gap=_h264mp_read_bits 4.32 -o2 -ml3 -mt
