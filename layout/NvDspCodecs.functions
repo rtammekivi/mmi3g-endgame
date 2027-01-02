@@ -999,7 +999,9 @@
 8092dbd0 8 src/NvDspCodecs/h264/inter_mb.c .const 4.32 -o2 -ml3 -mt -mi10
 8092dc10 3c src/NvDspCodecs/h264/bufapi.c .switch 4.32 -o2 -ml3 -mt -mi10
 8092dc4c 20 src/NvDspCodecs/h264/nal.c .switch 4.32 -o2 -ml3 -mt -mi10
+8092dc6c 40 src/NvDspCodecs/h264/inter_predict.c .switch 4.32 -o2 -ml3 -mt -mi10
 8092dd00 2f0 src/NvDspCodecs/h264/reconstruct.c .text 4.32 -o2 -ml3 -mt -mi10
+8092e000 5cc src/NvDspCodecs/h264/inter_predict.c .text 4.32 -o2 -ml3 -mt -mi10
 80930040 158 src/NvDspCodecs/h264/add_residual.c .text 4.32 -o2 -ml3 -mt -mi10
 809301a0 940 src/NvDspCodecs/h264/intra_recon.c .text 4.32 -o2 -ml3 -mt -mi10
 80931e20 174 src/NvDspCodecs/h264/deblock_dma.c .text=_h264bp_deblock_put_edge 4.32 -o2 -ml3 -mt -mi10
