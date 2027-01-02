@@ -197,9 +197,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   audio sources; video `CMediaVideoBase` is untouched); `CDemuxBts` (`BT@` live source reader for A2DP and Android
   Auto) is set to 16 in `nv_bt_src_parse.cc`, and `PSSBSSProcess`'s and `aad`'s read-serving threads inherit 16
   through QNX message passing. The producers run at 16 too: libpal_core's `StarRec_PAL_ThreadCreate` gives
-  `eventThreadExecute` (libpal_bt's UART reader; devc-ser8250hb works at its priority) and `BSS_GAP_WorkerThread`
-  (the stack) base + 5, so a busy thread at 12 to 15 no longer drains the ring; with either one left at 11 a loop at
-  13 silenced the stream in the emulator. Every audio stage is above all video, including the stock 15 display/VIP/IPC threads
+  `eventThreadExecute` (libpal_bt's UART reader; devc-ser8250hb works at its priority), `BSS_GAP_WorkerThread`
+  (the stack) and `Thread for media out` (`a2dp_encThread`, which fills the ring) base + 5, so a busy thread at 12 to
+  15 no longer drains the ring; with either of the first two left at 11 a loop at 13 silenced the stream in the
+  emulator. The media-out thread ran at 14 (`AudioSource1`'s priority 3, the highest `pss.cfg` takes) up to 2005, below
+  the HMI's threads at 15 and 16: a loop at 15 for 4 s left 3.3 s of silence, and about 0.45 s is what the buffers
+  cover. Every audio stage is above all video, including the stock 15 display/VIP/IPC threads
   (`NEDLDisplayThread`, `NvVideoIpcThread`, `VipCaptureThread`), and above the HMI's working threads, with downstream
   DSP feeding (17) above upstream reading (16).
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps
@@ -597,6 +600,9 @@ port), PCM in the `player1` ring, io-media-generic's `a2dp_player` graph (`wms_s
   wait 60 s, and a phone that has none gave a NULL read in `sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc`.
 - The text for a source without a title is 27199 (27193 on the High).
 - The car offers the phone every SBC rate and picks 44.1 kHz when it connects itself; the resampler takes the others.
+- The decoder and the PCM thread (`Thread for SBC decoding`, `Thread for PCM playing`) run at 16 like the High's
+  media-out thread. At 14 a loop at 15 for 4 s left 2.3 to 2.9 s of silence, now none; a loop at 16 still leaves
+  3.7 s, since io-media-generic's player runs at 15.
 - Run in the emulator only, never in a car.
 
 ## Trace

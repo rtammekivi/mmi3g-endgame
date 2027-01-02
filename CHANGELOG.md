@@ -12,6 +12,7 @@
 - The "Navigation maps" switch is now called "Load stock navigation"
 - Bluetooth audio with SBC is louder and cleaner (3G High)
 - Bluetooth audio with SBC no longer goes silent after a track change, seek or pause (3G High)
+- Bluetooth audio no longer drops out while the MMI is busy, as when the volume pop-up opens
 - The zips and the update menu name the region, as the stock updates do: `HNav_EU_endgame_<version>`, `BNav_EU_endgame_<version>`
 
 ## 2005
