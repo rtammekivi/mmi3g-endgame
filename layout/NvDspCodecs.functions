@@ -912,7 +912,7 @@
 80922774 48 src/NvDspCodecs/h264/dpb.c .text=_h264bp_init_conceal_buffers 4.32 -o2 -ml3 -mt -mi10
 809227c0 260 src/NvDspCodecs/h264/conceal_frame.c .text=_fn_809227c0 4.32 -o2 -ml3 -mt -mi10
 80922a20 268 src/NvDspCodecs/h264/conceal_frame.c .text=_fn_80922a20 4.32 -o2 -ml3 -mt -mi10
-80922c88 524 src/NvDspCodecs/h264/conceal_frame.c .gap=_fn_80922c88 4.32 -o2 -ml3 -mt -mi10
+80922c88 524 src/NvDspCodecs/h264/conceal_frame.c .text=_fn_80922c88 4.32 -o2 -ml3 -mt -mi10
 809231ac 10c src/NvDspCodecs/h264/conceal_frame.c .text=_fn_809231ac 4.32 -o2 -ml3 -mt -mi10
 809232b8 21c src/NvDspCodecs/h264/conceal_frame.c .text=_fn_809232b8 4.32 -o2 -ml3 -mt -mi10
 809234d4 38 src/NvDspCodecs/h264/conceal_frame.c .text=_h264bp_advance_mb 4.32 -o2 -ml3 -mt -mi10
