@@ -47,6 +47,8 @@ def files(fw):
             "efs+:bin/vdev-logvolmgr": "vdev-logvolmgr",
             "ifs:mnt/ifs-root/usr/bin/vdev-logvolmgr": "vdev-logvolmgr.sh",
         }
+    if fw == "hnav-cn":
+        packed |= {"ifs:mnt/ifs-root/aw/xip/Navigation": "Navigation"}
     return packed
 
 
@@ -71,6 +73,13 @@ def build(b):
             copy("vdev-logvolmgr.sh")
             b.run("vdev-logvolmgr", "cp $in $out && chmod 0755 $out",
                   b.firmware("ifs-root_41/mnt/ifs-root/usr/bin/vdev-logvolmgr"))
+        else:
+            b.run("Navigation",
+                  "$python -c 'import sys; d = bytearray(open(sys.argv[1], \"rb\").read()); "
+                  "assert d[0xd8c20:0xd8c24] == bytes.fromhex(\"862f5825\"); "
+                  "d[0xd8c20:0xd8c24] = bytes.fromhex(\"0b0000e0\"); "
+                  "open(sys.argv[2], \"wb\").write(d)' $in $out && chmod 0755 $out",
+                  b.firmware("ifs-root_41/mnt/ifs-root/aw/xip/Navigation"))
         edited(b, "pss_aac.cfg", b.source("pss.cfg"),
                "'s/^BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*$$/&, 2, 0x80018C83E800/'",
                "BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*, 2, 0x80018C83E800")
