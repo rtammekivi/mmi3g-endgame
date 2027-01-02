@@ -71,3 +71,5 @@
 00000000 src/MMI3GApplication/swdl/CASWDLSvmManager.cc
 #: patch FUN_086c6cf0
 #: patch FUN_086c6eb8
+00000000 src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
+#: patch? FUN_08582acc

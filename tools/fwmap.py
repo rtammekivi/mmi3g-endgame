@@ -592,10 +592,21 @@ class Translation:
 
     def pinned(self, lines):
         out = []
+        skip_obj = False
         for line in lines:
-            r = re.match("#: patch FUN_([0-9a-f]{8})", line)
-            if r and (int(r.group(1), 16) in self.asm or self.map.at(int(r.group(1), 16)) is None):
-                sys.exit("FUN_%s of the .pinned list differs in the other firmware" % r.group(1))
+            r = re.match(r"#: patch(\??) FUN_([0-9a-f]{8})", line)
+            if r:
+                addr = int(r.group(2), 16)
+                absent = self.map.at(addr) is None
+                if absent and r.group(1):
+                    if not skip_obj and out and not out[-1].startswith("#:"):
+                        out.pop()
+                    skip_obj = True
+                    continue
+                if addr in self.asm or absent:
+                    sys.exit("FUN_%s of the .pinned list differs in the other firmware" % r.group(2))
+            else:
+                skip_obj = False
             w = re.match("#: word ([0-9a-f]{8})", line)
             if w and self.map.at(int(w.group(1), 16)) is None:
                 continue

@@ -214,43 +214,6 @@ void CPNavDBChecker::setupRegionListForDtc()
 
 int CPNavDBChecker::checkFsc()
 {
-    CHBTrace trace(&traceChecker);
-    if (!m_progress.m_fscs.count() && trace.isEnabled(64))
-        trace.debug(sCPNavDBCheckerCheckFscNoSystemFSCsFound);
-    for (int i = 0; i < m_packets.count(); i++) {
-        if (m_packets.at(i).hasError(CDBErrorBits::eMediumMissing))
-            continue;
-        CPNavPacketDescriptor descriptor;
-        int fsc = 0;
-        int isFound = 0;
-        if (trace.isEnabled(64))
-            trace.debug(sCPNavDBCheckerCheckFscDS, i, m_packets.at(i).m_fsc.c_str());
-        if (m_packets.at(i).m_fsc.isEmpty()) {
-            if (trace.isEnabled(64))
-                trace.debug(sCPNavDBCheckerNoFSCInPacketInfoIncludedCheckOk);
-        } else {
-            m_packets.at(i).m_state.m_errors.m_bits |= 1 << CDBErrorBits::eFscFailed;
-            if (scanText(m_packets.at(i).m_fsc.c_str(), sX, &fsc) > 0) {
-                int first = fsc / 64 * 64;
-                int last = first + 63;
-                if (trace.isEnabled(64))
-                    trace.debug(sCPNavDBCheckerCheckFscPacketFsc0xXRangeToSearch, fsc, first, last);
-                for (int k = 0; k < m_progress.m_fscs.count(); k++) {
-                    if (trace.isEnabled(64))
-                        trace.debug(sCPNavDBCheckerCheckFscCheckSystemFsc0xX, m_progress.m_fscs.at(k));
-                    if (m_progress.m_fscs.at(k) >= fsc && m_progress.m_fscs.at(k) <= last) {
-                        if (trace.isEnabled(64))
-                            trace.debug(sCPNavDBCheckerCheckFscFscFoundForPackageS, m_packets.at(i).m_name.c_str());
-                        m_packets.at(i).m_state.m_errors.m_bits &= ~(1 << CDBErrorBits::eFscFailed);
-                        isFound = 1;
-                        break;
-                    }
-                }
-            }
-        }
-        if (!isFound && trace.isEnabled(64))
-            trace.debug(sCPNavDBCheckerCheckFscNoValidFscFoundForPackageS, m_packets.at(i).m_name.c_str());
-    }
     return checkVersions();
 }
 

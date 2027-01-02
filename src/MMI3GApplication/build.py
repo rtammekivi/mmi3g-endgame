@@ -6,7 +6,7 @@ from addresses import Addresses
 out = "MMI3GApplication"
 orig = "ifs-root_41/mnt/ifs-root/usr/apps/MMI3GApplication"
 differs = ("A2DP fixes, own versions in the consistency check, the SVM list of an update accepted, "
-           "layout/MMI3GApplication.pinned")
+           "navigation database FSC check skipped, layout/MMI3GApplication.pinned")
 
 NAME = "MMI3GApplication"
 LAYOUT = "layout/" + NAME

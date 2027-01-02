@@ -23,7 +23,7 @@ def load_pinned(path):
         if not line.startswith("#:"):
             continue
         p = line[2:].split()
-        if p[0] == "patch":
+        if p[0] in ("patch", "patch?"):
             patch.append((p[1], int(p[2], 16) if len(p) > 2 else None))
         elif p[0] == "inplace":
             inplace.add(int(p[1], 16))
