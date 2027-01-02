@@ -29,6 +29,7 @@
 #define CLIP3(miny, maxy, y) (((y) < (miny)) ? (miny) : (((y) > (maxy)) ? (maxy) : (y)))
 #define ABS(x) ((x) > 0 ? (x) : (-(x)))
 #define SIGN_POW2_DIV(x, y) (((x) < 0) ? (-((-(x)) >> (y))) : ((x) >> (y)))
+#define CUR_PIC(decoder) (*(PictureBuffer **)&(decoder)->frame)
 
 void h264mp_get_implicit_weights(H264Decoder *decoder)
 {
@@ -53,7 +54,7 @@ void h264mp_get_implicit_weights(H264Decoder *decoder)
             poc1 = pic_buff1->avg_poc;
 
             if (poc1 != poc0) {
-                tb = ((PictureBuffer *)decoder->frame)->poc - poc0;
+                tb = CUR_PIC(decoder)->poc - poc0;
                 tb = CLIP3(-128, 127, tb);
                 td = poc1 - poc0;
                 td = CLIP3(-128, 127, td);
@@ -78,8 +79,7 @@ void h264mp_get_implicit_weights(H264Decoder *decoder)
 
     if (decoder->slice->mbaff_frame_flag) {
         unsigned char k;
-        int *cur_pocs = &((PictureBuffer *)decoder->frame)->top_field_order_cnt;
-        int cur_poc = *cur_pocs++;
+        int cur_poc = CUR_PIC(decoder)->top_field_order_cnt;
         unsigned *wt_mat = (unsigned *)decoder->unknown_36c;
 
         for (k = 0; k < 2; k++) {
@@ -115,7 +115,7 @@ void h264mp_get_implicit_weights(H264Decoder *decoder)
                     *wt_mat++ = temp0;
                 }
             }
-            cur_poc = *cur_pocs;
+            cur_poc = CUR_PIC(decoder)->bottom_field_order_cnt;
         }
     }
 }

@@ -806,7 +806,7 @@
 808f9458 248 src/NvDspCodecs/h264mp/prepare_output_mp.c .gap=_h264mp_overlay_finish_slice 4.32 -o2 -ml3 -mt
 808f96a0 a4 src/NvDspCodecs/h264mp/implicit_weights_mp.c .text=_h264mp_count_ready 4.32 -o2 -ml3 -mt
 808f9744 16c src/NvDspCodecs/h264mp/implicit_weights_mp.c .text=_h264mp_fetch_ready_frame 4.32 -o2 -ml3 -mt
-808f98b0 428 src/NvDspCodecs/h264mp/implicit_weights_mp.c .gap=_h264mp_get_implicit_weights 4.32 -o2 -ml3 -mt
+808f98b0 428 src/NvDspCodecs/h264mp/implicit_weights_mp.c .text=_h264mp_get_implicit_weights 4.32 -o2 -ml3 -mt
 808f9cd8 188 src/NvDspCodecs/h264mp/implicit_weights_mp.c .text=_h264mp_form_pred_weight_matrix 4.32 -o2 -ml3 -mt
 808f9e60 190 src/NvDspCodecs/h264mp/picture_boundary_mp.c .text=_h264mp_renumber_pending 4.32 -o2 -ml3 -mt
 808f9ff0 78 src/NvDspCodecs/h264mp/picture_boundary_mp.c .text=_h264mp_frames_for_level 4.32 -o2 -ml3 -mt
