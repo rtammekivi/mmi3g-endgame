@@ -23,6 +23,8 @@
 #define CODEC_AAC 0x1300
 #define CODEC_SBC 0x1600
 
+extern void mixer_reserve(U32 id);
+
 static U32 audio_whole_frames(Codec *codec)
 {
     return codec->type == CODEC_AAC || codec->type == CODEC_SBC;
@@ -161,6 +163,8 @@ void audio_decoder_task(Codec *codec)
         if (((mixer->rate > 0.0f && mixer->rate <= 1.0f) || mixer->rate == 2.0f || muted == 0) && mixer->rate != 0.0f) {
 #ifdef IMPROVED
             if (audio_ready(codec) || codec->out_of_time_events == 1) {
+                if (audio_whole_frames(codec))
+                    mixer_reserve(codec->unknown_388);
 #else
             if (codec->bytes_left > codec->threshold || codec->out_of_time_events == 1) {
 #endif

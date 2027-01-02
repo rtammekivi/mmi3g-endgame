@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""A live source that stops sending between two tracks: tone A to its end, no data, tone B, without a flush. All of tone A
-must sound before the gap, except what waits for more sound by design: one decoder block (AAC's overlap) and a mixer
-buffer that is not full yet."""
+"""A live source that stops sending between two tracks: tone A to its end, no data, tone B at the speed it plays, without a
+flush. All of tone A must sound before the gap, except what waits for more sound by design: one decoder block (AAC's
+overlap) and a mixer buffer that is not full yet. Tone B must play without holes."""
 import array
 import math
 import os
@@ -33,7 +33,8 @@ def case(job):
         m.run((1000 + gap) * MS)
         for chunk in b:
             track.data(chunk)
-        m.run(1700 * MS)
+            m.run(1000 * MS // len(b))
+        m.run(700 * MS)
         x = array.array("h", m.audio_out())[0::SLOTS]
         w = AUDIO_HZ // 100
         names = ""
@@ -45,10 +46,11 @@ def case(job):
         gone = names.find("---", first) if first >= 0 else -1
         late = names[gone:].count("A") if gone >= 0 else -1
         new = names.count("B")
-        good = 0 <= late * 10 <= HELD_MS and new > 80
+        holes = names[names.find("B", gone):names.rfind("B") + 1].count("-")
+        good = 0 <= late * 10 <= HELD_MS and new > 80 and not holes
         bad += not good
-        lines.append("  %s %s %d Hz, no data for %d ms: %d ms of the old track after the gap, %d ms of the new one" % (
-            "ok  " if good else "FAIL", codec, rate, gap, late * 10, new * 10))
+        lines.append("  %s %s %d Hz, no data for %d ms: %d ms of the old track after the gap, %d ms of the new one, %d ms of holes" % (
+            "ok  " if good else "FAIL", codec, rate, gap, late * 10, new * 10, holes * 10))
     return bad, lines
 
 

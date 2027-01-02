@@ -280,6 +280,11 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     `nv_bt_sbc_read` (`nv_bt_src_latm.c`) reads as many whole SBC frames as fit in 1024 bytes, where stock waited for 8192 bytes
     (200 ms) and cut frames. One decoder block and a mixer buffer that is not full yet, at most 42 ms, still wait for the
     next sound (`emu/c64x/tests/test_stall.py`). PCM keeps its low-water mark of 16384 bytes (85 ms).
+  - The low-water mark was also the reserve against jitter, so the improved image has another: when the mixer has nothing
+    queued for the decoder's route, `mixer_reserve` sets the mixer's own start delay to 10 blocks of 512 samples (107 ms), which
+    counts down only while something is queued. Every start and every gap that runs dry begins with it.
+  - The stock SBC entry (`807c8064`) refuses input under 512 bytes, so near the end of the data the last four frames
+    of a packet were thrown away: 10-20 ms holes every 60 ms. The improved wrapper decodes every whole frame (`sbc_decode_frame`).
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
     pause and done by the status thread, which the request wakes. The improved DSP image also drops the decoded rest, the
     resampler's history, the AAC decoder's overlap and the SBC decoder's filter history; the stock flush keeps them and plays 10-40 ms of the old sound
