@@ -473,6 +473,18 @@ static int latm_read_exact(void *src, void *fp, unsigned char *dst, unsigned n)
     return 1;
 }
 
+static int sbc_read_ready(void *src, void *fp, unsigned char *dst, unsigned n)
+{
+    struct nv_file *f = fp;
+    int k;
+    do {
+        if (nv_bt_src_stopping(src))
+            return 0;
+        k = read(f->handle, dst, n);
+    } while (k < 0 && *__get_errno_ptr() == 4);
+    return k > 0 ? k : 0;
+}
+
 static unsigned sbc_frame_size(const unsigned char *p)
 {
     unsigned subbands = p[1] & 1 ? 8 : 4;
@@ -491,7 +503,7 @@ static unsigned sbc_frame_size(const unsigned char *p)
 
 int nv_bt_sbc_read(void *src, void *fp, unsigned char *buf, unsigned *len)
 {
-    unsigned size, total, at;
+    unsigned size, total, at, got;
 
     if (!fp)
         return 0x8000000a;
@@ -507,7 +519,12 @@ int nv_bt_sbc_read(void *src, void *fp, unsigned char *buf, unsigned *len)
                 return 0;
         }
         total = size < SBC_BLOCK ? SBC_BLOCK / size * size : size;
-        if (!latm_read_exact(src, fp, buf + 4, total - 4))
+        got = sbc_read_ready(src, fp, buf + 4, total - 4);
+        if (!got)
+            return 0;
+        got += 4;
+        total = (got + size - 1) / size * size;
+        if (got < total && !latm_read_exact(src, fp, buf + got, total - got))
             return 0;
         for (at = size; at < total && sbc_frame_size(buf + at) == size; at += size)
             ;

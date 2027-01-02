@@ -23,7 +23,7 @@
 #define CODEC_AAC 0x1300
 #define CODEC_SBC 0x1600
 
-extern void mixer_reserve(U32 id);
+extern int mixer_reserve(U32 id);
 
 static U32 audio_whole_frames(Codec *codec)
 {
@@ -35,6 +35,14 @@ static U32 audio_ready(Codec *codec)
     if (audio_whole_frames(codec) && codec->packet_left == 0)
         return codec->bytes_left != 0;
     return codec->bytes_left > codec->threshold;
+}
+
+static void audio_drop_partial(Codec *codec)
+{
+    codec->pcm_write = codec->pcm;
+    codec->pcm_bytes = 0;
+    ((Src *)codec->resampler)->inPos = 0;
+    ((Src *)codec->resampler)->outPos = 0;
 }
 #endif
 
@@ -163,8 +171,11 @@ void audio_decoder_task(Codec *codec)
         if (((mixer->rate > 0.0f && mixer->rate <= 1.0f) || mixer->rate == 2.0f || muted == 0) && mixer->rate != 0.0f) {
 #ifdef IMPROVED
             if (audio_ready(codec) || codec->out_of_time_events == 1) {
-                if (audio_whole_frames(codec))
-                    mixer_reserve(codec->unknown_388);
+                if (audio_whole_frames(codec) && mixer_reserve(codec->unknown_388)) {
+                    codec->flush = 1;
+                    codec->process(codec, &consumed);
+                    audio_drop_partial(codec);
+                }
 #else
             if (codec->bytes_left > codec->threshold || codec->out_of_time_events == 1) {
 #endif
@@ -364,10 +375,7 @@ void audio_decoder_flush(Codec *codec)
     transfer_channel_flush(codec->channel);
     codec_stream_reset(codec);
 #ifdef IMPROVED
-    codec->pcm_write = codec->pcm;
-    codec->pcm_bytes = 0;
-    ((Src *)codec->resampler)->inPos = 0;
-    ((Src *)codec->resampler)->outPos = 0;
+    audio_drop_partial(codec);
 #endif
     av_audio_flush(codec);
 }

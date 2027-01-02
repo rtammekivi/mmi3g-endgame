@@ -2,14 +2,23 @@
 
 #define RESERVE_BUFFERS 10
 
-void mixer_reserve(int owner)
+int mixer_reserve(int owner)
 {
     AudioStream *stream;
+    int dry = 0;
+    int playing = 0;
     unsigned i;
 
     for (i = 0; i < MIXER_ROUTES; i++) {
         stream = &nvTIAMixer.RoutingTable[i].stream;
-        if (nvTIAMixer.RoutingTable[i].source == owner && QUE_empty(stream->fullBuffers))
+        if (nvTIAMixer.RoutingTable[i].source != owner)
+            continue;
+        if (!QUE_empty(stream->fullBuffers)) {
+            playing = 1;
+        } else if (stream->delay != RESERVE_BUFFERS) {
             stream->delay = RESERVE_BUFFERS;
+            dry = 1;
+        }
     }
+    return dry && !playing;
 }

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """A live source that stops sending between two tracks: tone A to its end, no data, tone B at the speed it plays, without a
-flush. All of tone A must sound before the gap, except what waits for more sound by design: one decoder block (AAC's
-overlap) and a mixer buffer that is not full yet. Tone B must play without holes."""
+flush. Nothing of tone A may sound after the gap, and tone B must play without holes."""
 import array
 import math
 import os
@@ -14,7 +13,6 @@ from test_skip import SBC, OLD, NEW, blocks, tone, configure, level
 
 CASES = [("AAC", 44100), ("AAC", 48000), ("SBC", 44100)]
 GAPS = [150, 300, 700]
-HELD_MS = 2 * 1024 * 1000 // 48000
 
 
 def case(job):
@@ -41,13 +39,13 @@ def case(job):
         for i in range(0, len(x) - w, w):
             s = x[i:i + w]
             quiet = math.sqrt(sum(v * v for v in s) / w) < 20
-            names += "-" if quiet else "A" if level(s, OLD) > level(s, NEW) else "B"
+            names += "-" if quiet else "A" if level(s, OLD) > 2 * level(s, NEW) else "B"
         first = names.find("A")
         gone = names.find("---", first) if first >= 0 else -1
-        late = names[gone:].count("A") if gone >= 0 else -1
+        late = names[gone:names.find("BB", gone)].count("A") if gone >= 0 else -1
         new = names.count("B")
         holes = names[names.find("B", gone):names.rfind("B") + 1].count("-")
-        good = 0 <= late * 10 <= HELD_MS and new > 80 and not holes
+        good = late == 0 and new > 80 and not holes
         bad += not good
         lines.append("  %s %s %d Hz, no data for %d ms: %d ms of the old track after the gap, %d ms of the new one, %d ms of holes" % (
             "ok  " if good else "FAIL", codec, rate, gap, late * 10, new * 10, holes * 10))
