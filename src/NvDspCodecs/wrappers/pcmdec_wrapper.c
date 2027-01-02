@@ -247,7 +247,11 @@ int pcmdec_process(Codec *codec, unsigned *consumed)
             }
             *consumed = BLOCK_SIZE;
         } else {
+#ifdef IMPROVED
+            *consumed = codec->inBufRemaining > codec->low_water_mark ? codec->inBufRemaining : 0;
+#else
             *consumed = codec->inBufRemaining;
+#endif
         }
     } else {
         *consumed = 0;

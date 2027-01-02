@@ -6,7 +6,7 @@ int mixer_pending(int owner)
 {
     AudioRoute *route;
     QUE_Elem *elem;
-    int most = 0;
+    int most = -1;
     int pending;
     unsigned i;
 

@@ -166,12 +166,16 @@ static unsigned sbc_find_frame(const unsigned char *in, unsigned size, unsigned 
 
 static int sbc_decode_frame(sbc_t *sbc, unsigned char *in, unsigned size, unsigned char *out, SbcFrameInfo *info)
 {
-    int consumed = sbc_decode(sbc, in, size);
+    struct sbc_priv *priv = sbc->priv;
+    int consumed;
 
+    if (!priv->init && sbc_unpack_frame(in, &priv->frame, size) <= 0)
+        return 1;
+    consumed = sbc_decode(sbc, in, size);
     if (consumed <= 0)
         return 1;
     memcpy(out, sbc->data, sbc->len);
-    info->sample_rate = ((struct sbc_priv *)sbc->priv)->frame.sampling_frequency;
+    info->sample_rate = priv->frame.sampling_frequency;
     info->bits = 16;
     info->channels = sbc->channels;
     info->bytes_consumed = consumed;
@@ -223,7 +227,7 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
         codec_status_set(codec, 15);
         if (result) {
 #ifdef IMPROVED
-            *consumed = used + sbc_frame_size(decoder->in + used);
+            *consumed = used + 1;
 #else
             *consumed = codec->inBufRemaining;
 #endif

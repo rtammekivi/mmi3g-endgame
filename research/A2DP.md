@@ -276,11 +276,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     its low-water mark (AAC and SBC 4096 bytes, 100-200 ms; PCM 16384 bytes, 85 ms): when the phone's data stopped or thinned out between
     two tracks (an AAC frame of silence is 6-32 bytes), that much of the old track stayed there and was heard after the gap, right before
     the new track. The improved image (`audio_ready`, `NvModule_CodecTasks.c`) keeps the mark while the data flows, and
-    decodes what is below it when the mixer has at most one block left (`mixer_pending`). With nothing left to decode, the last
-    partly filled block is padded and played (`audio_queue_partial`). Once the route is silent the decoder's overlap and the
-    resampler are reset (`audio_starve`), and the next data starts at the mark or after 120 ms, whichever is first. Only
-    PCM, AAC and SBC do this: their packets hold whole frames. The AAC decoder's first calls after a reset consume nothing
-    by design, hence `MAX_IDLE_CALLS`. `emu/c64x/tests/test_stall.py` checks it, with late data and split headers.
+    decodes what is below it when the mixer has at most two blocks left (`mixer_pending`). When the data ends, the last
+    partly filled block is padded and played (`audio_queue_partial`), the decoder's overlap and the resampler are reset
+    (`audio_starve`), and the next data starts at the mark or after 120 ms, whichever is first. Padding always ends in that
+    restart: a source that stays late after a delay would otherwise get a padded block, a click, with every packet. Only PCM,
+    AAC and SBC do this, at normal speed, without video and with an output that plays them (`audio_drains`); everything else
+    keeps the stock rule. The AAC decoder's first calls after a reset consume nothing by design, hence `MAX_IDLE_CALLS`,
+    also at the end of a file. `emu/c64x/tests/test_stall.py` and `test_feed.py` check it.
   - So the readers hand over what is there and never wait for a full block: an AAC packet is one access unit,
     `nv_bt_sbc_read` (`nv_bt_src_latm.c`) takes whole SBC frames, each by its own header and CRC, and `nv_bt_pcm_read` whole
     samples. Stock waited for 8192 bytes (200 ms of SBC, 43 ms of PCM) and cut frames. `aad` passes

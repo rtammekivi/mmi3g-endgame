@@ -31,18 +31,20 @@ class Live:
         self.track = Track(m, mixer, CODECS[codec], configure(codec, rate))
 
     def chunks(self, hz):
-        data = blocks(self.codec, self.rate, tone(self.rate, hz, 1) if hz else bytes(self.rate * 4))
+        data = blocks(self.codec, self.rate, tone(self.rate, hz, 1.2) if hz else bytes(self.rate * 5))
         if self.codec == "AAC":
-            return data
+            self.step = 1024 * 1000 * MS // self.rate
+            return data[:1000 * MS // self.step + 1]
         data = b"".join(data)
         size = PACE[self.codec]
         if self.codec == "SBC":
             frame = data.index(data[:3], 3)
             size = size // frame * frame
-        return [data[i:i + size] for i in range(0, len(data) - size + 1, size)]
+        self.step = (size // frame * 128 if self.codec == "SBC" else size // 4) * 1000 * MS // self.rate
+        return [data[i * size:(i + 1) * size] for i in range(1000 * MS // self.step + 1)]
 
     def send(self, chunks, late=0):
-        step = 1000 * MS // len(chunks)
+        step = self.step
         half = len(chunks) // 2
         for i, chunk in enumerate(chunks):
             owed = half <= i < half + late * MS // step + 1 and late
@@ -97,7 +99,7 @@ def case(job):
         m.run(500 * MS)
         report(*(lambda r: (r[0], "no data for %d ms" % gap, r[1]))(judge(live.names())))
     live.send(a)
-    step = 1000 * MS // len(quiet)
+    step = live.step
     for chunk in quiet[2:2 + len(quiet) * 4 // 10]:
         live.track.data(chunk)
         m.run(step)

@@ -23,6 +23,7 @@
 #define CODEC_PCM 0x100
 #define CODEC_AAC 0x1300
 #define CODEC_SBC 0x1600
+#define AUDIO_STREAM 1
 #define START_MS 120
 #define DRAIN_POLL_MS 5
 #define MIXER_LOW 2
@@ -37,30 +38,36 @@ typedef struct {
 extern int mixer_pending(U32 id);
 extern U32 CLK_getltime(void);
 
-static U32 audio_whole_frames(Codec *codec)
+static U32 audio_drains(Codec *codec)
 {
-    return codec->type == CODEC_PCM || codec->type == CODEC_AAC || codec->type == CODEC_SBC;
+    return (codec->type == CODEC_PCM || codec->type == CODEC_AAC || codec->type == CODEC_SBC) &&
+           codec->mixer->streams == AUDIO_STREAM && codec->mixer->rate == 1.0f;
 }
 
 static U32 audio_can_drain(Codec *codec, AudioFeed *feed)
 {
-    return audio_whole_frames(codec) && codec->bytes_left != 0 && codec->packet_left == 0 && feed->idle_calls < MAX_IDLE_CALLS;
+    return audio_drains(codec) && codec->bytes_left != 0 && codec->packet_left == 0 && feed->idle_calls < MAX_IDLE_CALLS;
 }
 
 static U32 audio_ready(Codec *codec, AudioFeed *feed)
 {
+    int pending;
+
     if (codec->bytes_left > codec->threshold)
         return 1;
     if (!audio_can_drain(codec, feed))
         return 0;
+    pending = mixer_pending(codec->unknown_388);
+    if (pending < 0)
+        return 0;
     if (feed->dry)
         return CLK_getltime() - feed->since >= START_MS;
-    return mixer_pending(codec->unknown_388) <= MIXER_LOW;
+    return pending <= MIXER_LOW;
 }
 
 static U32 audio_request_size(Codec *codec, U32 size)
 {
-    if (!audio_whole_frames(codec))
+    if (!audio_drains(codec))
         return size;
     if (codec->packet_left == 0)
         return PACKET_HEADER_SIZE;
@@ -96,19 +103,23 @@ static U32 audio_starve(Codec *codec, AudioFeed *feed)
     U32 consumed;
     int pending;
 
-    if (!audio_whole_frames(codec) || codec->mixer->rate != 1.0f || feed->dry)
-        return feed->dry && audio_can_drain(codec, feed) ? DRAIN_POLL_MS : 1000;
+    if (!audio_drains(codec))
+        return 1000;
     pending = mixer_pending(codec->unknown_388);
-    if (pending <= 1 && codec->pcm_bytes != 0) {
+    if (pending < 0)
+        return 1000;
+    if (feed->dry)
+        return audio_can_drain(codec, feed) ? DRAIN_POLL_MS : 1000;
+    if (pending > (codec->pcm_bytes != 0))
+        return DRAIN_POLL_MS;
+    if (codec->pcm_bytes != 0)
         audio_queue_partial(codec);
-    } else if (pending == 0) {
-        codec->flush = 1;
-        codec->process(codec, &consumed);
-        audio_drop_partial(codec);
-        feed->dry = 1;
-        feed->since = CLK_getltime();
-    }
-    return DRAIN_POLL_MS;
+    codec->flush = 1;
+    codec->process(codec, &consumed);
+    audio_drop_partial(codec);
+    feed->dry = 1;
+    feed->idle_calls = MAX_IDLE_CALLS;
+    return 1000;
 }
 #endif
 
@@ -266,7 +277,7 @@ void audio_decoder_task(Codec *codec)
                 codec->process(codec, &consumed);
                 CODEC_STEP(codec, STEP_PROCESSED);
 #ifdef IMPROVED
-                if (consumed == 0 && codec->end_of_stream == 1)
+                if (consumed == 0 && codec->end_of_stream == 1 && feed.idle_calls + 1 >= MAX_IDLE_CALLS)
                     consumed = codec->bytes_left;
 #endif
                 codec->read += consumed;
@@ -274,7 +285,8 @@ void audio_decoder_task(Codec *codec)
                 codec->position += consumed;
 #ifdef IMPROVED
                 feed.idle_calls = consumed == 0 ? feed.idle_calls + 1 : 0;
-                feed.dry = 0;
+                if (consumed != 0)
+                    feed.dry = 0;
 #endif
             }
         }
