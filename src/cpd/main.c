@@ -63,6 +63,8 @@
 #define CARPLAY_DIR "/HBpersistence/carplay"
 #define RETRY_MS 30000
 #define HIDE_MS 1000
+#define LEAVE_MS 2000
+#define LEFT_MS 500
 #define IDR_MS 2000
 #define IOM_IDR_MS 500
 #define RESTART_MS 10000
@@ -917,7 +919,6 @@ static void session_end_sound(void)
 	g.media_flow = 0;
 	pthread_mutex_unlock(&g.src_lock);
 	player_session(0);
-	feedrm_stop();
 	avclock_active(0);
 	focus_session(0);
 	audio_voice(AUDIO_SPEECH, 0);
@@ -925,6 +926,19 @@ static void session_end_sound(void)
 	for (i = 0; i < SLOTS; i++)
 		g.slot[i].to = TO_NONE;
 	memset(&g.mix, 0, sizeof(g.mix));
+}
+
+static void screen_left(void)
+{
+	uint64_t t = now_ms();
+
+	if (!g.shown)
+		return;
+	while (g.shown && !g.closing && now_ms() - t < LEAVE_MS)
+		delay(20);
+	logmsg("display %s %lu ms after the session", g.shown ? "still carplay" : "left", (unsigned long)(now_ms() - t));
+	if (!g.shown && !g.closing)
+		delay(LEFT_MS);
 }
 
 static void leave(int code)
@@ -1162,7 +1176,9 @@ static int session(struct cp_mfi *mfi)
 	if (g.announced) {
 		g.announced = 0;
 		hmi_say("SESSION 0\n");
+		screen_left();
 	}
+	feedrm_stop();
 	graph_stop();
 	return iap2 ? 0 : -1;
 }

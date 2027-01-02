@@ -161,5 +161,10 @@ was replugged. The cause is not known. The simulated iPhone dropped every connec
 (`--steps drop`, `--under-way drop`), before and during the session: `cpd` released it every time and took it again the 6
 times the test went on long enough.
 
+At a session end `cpd` keeps the video graph running until the HMI has left the CarPlay screen (`SHOWN 0`, at most 2 s) and for
+500 ms more; before, it stopped the graph 0.3 to 1 s before the layer went. On 2027-01-02 a user reported the screen black and the
+control panel dead after an unplug on the bench and after a call in the car. The emulator never showed that, so neither the cause
+nor the fix is confirmed. `cpd`'s exit on a signal still stops the graph at once, as does `aad`.
+
 Not checked with an iPhone: prompts, Siri, calls, the microphone, the car's position, turn arrows. Not checked at all: keys on
 the error screen, and the CI job for the identity card.
