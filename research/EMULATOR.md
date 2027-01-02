@@ -70,7 +70,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`, the same with SBC and AAC. Next and previous, the volume knob's push (mute)
   and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; a held FAST_FORWARD or REWIND moves the
   position 10 s per second until its release (`scan playing`: the phone keeps reporting "playing" meanwhile, as some do); `next`, `prev`, `pause` and
-  `stop` on btphone are the phone's own keys; `--track-ms N` shortens the tracks (180 s), the phone goes on to
+  `stop` on btphone are the phone's own keys; `seek S` moves inside the track (the tone goes up or back down by 110 Hz); `--skip-gap OLD:SILENT[:NONE]` (`gap` while it runs) sends that many ms of the old sound, then of silence, then nothing at all
+  after a track change or seek, as phones do (`aa-phone -g`, the same three values, for Android Auto); `--track-ms N` shortens the tracks (180 s), the phone goes on to
   the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
   the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
   btphone paces the stream by the guest clock from `--pcm`.
@@ -1721,7 +1722,7 @@ binutils; gcc, gnumake and ffmpeg from nixpkgs; SPRU732J as text in `$C64X_MANUA
   write. The clock (0xb00) is the AV mixer: attach 0xcb18 takes the codec's stream and 0 for audio or 1 for
   video. Debug events (0x17fe) leave through the heartbeat's channel, so a host that never starts the heartbeat
   (0xd700) faults the image at the first event.
-- Tests on the whole DM642 (`test_boot`, `test_audio`, `test_play`, `test_video`): boot to the ready answer, the
+- Tests on the whole DM642 (`test_boot`, `test_audio`, `test_play`, `test_skip`, `test_video`): boot to the ready answer, the
   peripherals one by one, routes and levels through the mixer, an MP3 track with ring, digests and end of stream
   compared with ffmpeg's decoding, and H.264 at 352x288 and 720x480 where every field leaving the port must hold
   the rows of ffmpeg's picture bit for bit.

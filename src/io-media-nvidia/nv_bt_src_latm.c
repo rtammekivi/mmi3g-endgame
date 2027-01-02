@@ -5,6 +5,7 @@ struct nv_file {
 
 int read(int fd, void *buf, unsigned n);
 int *__get_errno_ptr(void);
+void *memmove(void *d, const void *s, unsigned n);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 int nv_bt_src_stopping(void *dev);
@@ -39,6 +40,9 @@ static struct {
 } latm;
 
 enum { LATM_NONE, LATM_INBAND, LATM_OOB };
+
+enum { SBC_SYNCWORD = 0x9c, SBC_BLOCK = 1040, SBC_HEADER = 13 };
+enum { SBC_MONO, SBC_DUAL_CHANNEL, SBC_STEREO, SBC_JOINT_STEREO };
 
 static const int latm_rates[13] = {
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
@@ -468,6 +472,109 @@ static int latm_read_exact(void *src, void *fp, unsigned char *dst, unsigned n)
         got += (unsigned)k;
     }
     return 1;
+}
+
+static unsigned read_ready(void *src, void *fp, unsigned char *dst, unsigned n)
+{
+    struct nv_file *f = fp;
+    int k;
+    do {
+        if (nv_bt_src_stopping(src))
+            return 0;
+        k = read(f->handle, dst, n);
+    } while (k < 0 && *__get_errno_ptr() == 4);
+    return k > 0 ? k : 0;
+}
+
+int nv_bt_pcm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len)
+{
+    unsigned got;
+
+    if (!fp)
+        return 0x8000000a;
+    *len = 0;
+    got = read_ready(src, fp, buf, cap);
+    if (got & 3) {
+        if (!latm_read_exact(src, fp, buf + got, 4 - (got & 3)))
+            return 0;
+        got = (got + 3) & ~3u;
+    }
+    *len = got;
+    return 0;
+}
+
+static unsigned sbc_crc(const unsigned char *p, unsigned bits)
+{
+    unsigned crc = 0x0f, i, byte;
+
+    for (i = 0; i < 16 + bits; i++) {
+        byte = i < 16 ? p[1 + (i >> 3)] : p[4 + ((i - 16) >> 3)];
+        crc = crc << 1 ^ (((crc >> 7 ^ byte >> (7 - (i & 7))) & 1) ? 0x1d : 0);
+    }
+    return crc & 0xff;
+}
+
+static unsigned sbc_frame_size(const unsigned char *p, unsigned n)
+{
+    unsigned subbands, blocks, mode, bits, factors;
+
+    if (p[0] != SBC_SYNCWORD)
+        return 0;
+    if (n < 4)
+        return SBC_HEADER;
+    subbands = p[1] & 1 ? 8 : 4;
+    blocks = ((p[1] >> 4 & 3) + 1) * 4;
+    mode = p[1] >> 2 & 3;
+    bits = blocks * p[2];
+    factors = subbands * (mode == SBC_MONO ? 4 : 8) + (mode == SBC_JOINT_STEREO ? subbands : 0);
+    if (p[2] < 2 || p[2] > subbands * (mode == SBC_MONO || mode == SBC_DUAL_CHANNEL ? 16 : 32))
+        return 0;
+    if (n < SBC_HEADER)
+        return SBC_HEADER;
+    if (sbc_crc(p, factors) != p[3])
+        return 0;
+    if (mode == SBC_DUAL_CHANNEL)
+        bits *= 2;
+    if (mode == SBC_JOINT_STEREO)
+        bits += subbands;
+    return 4 + (mode == SBC_MONO ? subbands / 2 : subbands) + (bits + 7) / 8;
+}
+
+int nv_bt_sbc_read(void *src, void *fp, unsigned char *buf, unsigned *len)
+{
+    unsigned have = 0, start, end, size, got;
+
+    if (!fp)
+        return 0x8000000a;
+    *len = 0;
+    for (;;) {
+        got = read_ready(src, fp, buf + have, SBC_BLOCK - have);
+        if (!got)
+            return 0;
+        have += got;
+        for (start = 0; start < have && (size = sbc_frame_size(buf + start, have - start)) == 0; start++)
+            ;
+        if (start) {
+            have -= start;
+            memmove(buf, buf + start, have);
+        }
+        for (end = 0; end < have && (size = sbc_frame_size(buf + end, have - end)) != 0 && end + size <= have; end += size)
+            ;
+        if (end == 0)
+            continue;
+        while (end < have && size != 0) {
+            if (!latm_read_exact(src, fp, buf + have, end + size - have))
+                return 0;
+            have = end + size;
+            size = sbc_frame_size(buf + end, have - end);
+            if (size != 0 && end + size <= have) {
+                end += size;
+                break;
+            }
+        }
+        *len = end;
+        return 0;
+    }
 }
 
 int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len)

@@ -1,4 +1,9 @@
 #include "audio_codec.h"
+#ifdef IMPROVED
+#include <stdint.h>
+#include "sbc/sbc.h"
+#include "sbc/sbc_priv.h"
+#endif
 
 #define SBC_OUTPUT_SIZE 1024
 
@@ -83,6 +88,9 @@ int sbcdec_setup(Codec *codec)
     codec->output_buffer_size = SBC_OUTPUT_SIZE;
     codec->converted_buffer_size = 0x1800;
     decoder->max_in_size = 0x8000;
+#ifdef IMPROVED
+    decoder->first = 1;
+#endif
     if (fn_807c7f88(&decoder->handle, memtab) == 0) {
         codec_base_init(codec, heap_audio);
         codec_audio_buffers_init(codec, heap_audio);
@@ -113,6 +121,69 @@ int sbcdec_delete(Codec *codec)
     return 0;
 }
 
+#ifdef IMPROVED
+#define SBC_SYNCWORD 0x9c
+#define SBC_MAX_FRAME 1036
+
+enum { SBC_MONO, SBC_DUAL_CHANNEL, SBC_STEREO, SBC_JOINT_STEREO };
+
+static unsigned sbc_frame_size(const unsigned char *frame)
+{
+    unsigned subbands = frame[1] & 1 ? 8 : 4;
+    unsigned blocks = ((frame[1] >> 4 & 3) + 1) * 4;
+    unsigned mode = frame[1] >> 2 & 3;
+    unsigned bits = blocks * frame[2];
+
+    if (mode == SBC_DUAL_CHANNEL)
+        bits *= 2;
+    if (mode == SBC_JOINT_STEREO)
+        bits += subbands;
+    return 4 + (mode == SBC_MONO ? subbands / 2 : subbands) + (bits + 7) / 8;
+}
+
+static unsigned sbc_find_frame(const unsigned char *in, unsigned size, unsigned *whole)
+{
+    unsigned at;
+    unsigned end;
+    unsigned cut = size;
+
+    *whole = 1;
+    for (at = 0; at < size; at++) {
+        if (in[at] != SBC_SYNCWORD)
+            continue;
+        end = at + 4 <= size ? at + sbc_frame_size(in + at) : size + 1;
+        if (end > size) {
+            if (cut == size)
+                cut = at;
+            continue;
+        }
+        if (end + 2 > size || (in[end] == SBC_SYNCWORD && in[end + 1] == in[at + 1]))
+            return at;
+    }
+    *whole = 0;
+    return size - cut > SBC_MAX_FRAME ? size : cut;
+}
+
+static int sbc_decode_frame(sbc_t *sbc, unsigned char *in, unsigned size, unsigned char *out, SbcFrameInfo *info)
+{
+    struct sbc_priv *priv = sbc->priv;
+    int consumed;
+
+    if (!priv->init && sbc_unpack_frame(in, &priv->frame, size) <= 0)
+        return 1;
+    consumed = sbc_decode(sbc, in, size);
+    if (consumed <= 0)
+        return 1;
+    memcpy(out, sbc->data, sbc->len);
+    info->sample_rate = priv->frame.sampling_frequency;
+    info->bits = 16;
+    info->channels = sbc->channels;
+    info->bytes_consumed = consumed;
+    info->output_bytes = sbc->len;
+    return 0;
+}
+#endif
+
 int sbcdec_process(Codec *codec, unsigned *consumed)
 {
     SbcDecoder *decoder = (SbcDecoder *)codec;
@@ -123,6 +194,9 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
     PcmFormat out_format;
     void *rate_converter = decoder->codec.rate_converter;
     unsigned used;
+#ifdef IMPROVED
+    unsigned whole;
+#endif
     SbcFrameInfo info;
     unsigned ticks;
 
@@ -135,12 +209,28 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
         }
         decoder->out = codec->output_buffer;
         decoder->out_size = SBC_OUTPUT_SIZE;
+#ifdef IMPROVED
+        used = sbc_find_frame(decoder->in, decoder->in_size, &whole);
+        if (!whole) {
+            *consumed = used;
+            return 1;
+        }
+#else
         used = 0;
+#endif
         codec_status_set(codec, 14);
+#ifdef IMPROVED
+        result = sbc_decode_frame(decoder->handle, decoder->in + used, decoder->in_size - used, decoder->out, &info);
+#else
         result = fn_807c8064(decoder->handle, decoder->in + used, decoder->in_size - used, decoder->out, decoder->out_size, &info);
+#endif
         codec_status_set(codec, 15);
         if (result) {
+#ifdef IMPROVED
+            *consumed = used + 1;
+#else
             *consumed = codec->inBufRemaining;
+#endif
             return 1;
         }
         *consumed = info.bytes_consumed + used;
@@ -183,6 +273,9 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
             }
         }
     } else {
+#ifdef IMPROVED
+        ((struct sbc_priv *)((sbc_t *)decoder->handle)->priv)->init = 0;
+#endif
         *consumed = 0;
         codec->flush = 0;
     }

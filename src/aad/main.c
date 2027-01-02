@@ -1526,13 +1526,6 @@ static void tap(int k)
 	aa_send_key(g.aa, k, 0);
 }
 
-static void media_skip(void)
-{
-	if (!g.native || !player_wanted())
-		return;
-	player_flush();
-}
-
 static void player_command(int cmd)
 {
 	pthread_mutex_lock(&g.aa_lock);
@@ -1608,8 +1601,6 @@ static void hmi_key(char type, int code, int a, int b, long stamp)
 			aa_send_key(g.aa, k, down);
 			sent = 1;
 		} else if (k && down) {
-			if (k == AA_KEY_NEXT || k == AA_KEY_PREV)
-				media_skip();
 			tap(k);
 			sent = 1;
 		}

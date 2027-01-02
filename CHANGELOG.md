@@ -6,9 +6,12 @@
 - US 3G High firmware (HNav_US_K0133_3_D1), with everything the EU 3G High has; only run in the emulator so far
 - Chinese 3G High firmware (HNav_CN_K0377), only run in the emulator so far
 - Bluetooth audio connects more reliably, stutters less and pauses without lag
+- No more short piece of the old track after a track change, for Bluetooth audio and Android Auto, or after a seek with Bluetooth audio (3G High)
 - Android Auto with a control panel that has no joystick (MMI 2G), with a switch in SETUP MMI
 - The top-left soft key on the media screen goes back to Android Auto or CarPlay
 - The "Navigation maps" switch is now called "Load stock navigation"
+- Bluetooth audio with SBC is louder and cleaner (3G High)
+- Bluetooth audio with SBC no longer goes silent after a track change, seek or pause (3G High)
 - The zips and the update menu name the region, as the stock updates do: `HNav_EU_endgame_<version>`, `BNav_EU_endgame_<version>`
 
 ## 2005

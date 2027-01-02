@@ -223,6 +223,11 @@ int aaclcdec_process(Codec *codec, unsigned *consumed)
             }
         }
     } else {
+#ifdef IMPROVED
+        dynamic_params.size = sizeof(dynamic_params);
+        status.size = sizeof(status);
+        handle->fxns->control(handle, XDM_RESET, &dynamic_params, &status);
+#endif
         *consumed = 0;
         codec->flush = 0;
     }

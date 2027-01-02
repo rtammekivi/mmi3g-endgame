@@ -1,5 +1,3 @@
-#include "../io-media-generic/phone_move.h"
-
 struct timespec {
     long tv_sec;
     long tv_nsec;
@@ -23,9 +21,9 @@ struct a2dp {
     int speed;
 };
 
-enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PHONE, PAUSE, TRACK };
-enum { SKIPPING = 1, PAUSED };
-enum { CUSHION_MS = 120, SKIP_MS = 600, QUIET_RUN = 3 };
+enum { PHONE = 8, PAUSE };
+enum { PCM = 31, AAC = 32 };
+enum { CUSHION_MS = 120, QUIET_RUN = 3 };
 
 int sprintf(char *s, const char *fmt, ...);
 int clock_gettime(int clock, struct timespec *ts);
@@ -48,11 +46,6 @@ static struct {
     int discard;
     long discard_ms;
     int discard_bytes;
-    int detect;
-    const char *signal;
-    int heard;
-    unsigned small_len;
-    unsigned char small[24];
     int quiet;
     long quiet_ms;
     int quiet_bytes;
@@ -67,8 +60,6 @@ static struct {
     int tx_bufs;
     long rd_ms;
     long iv;
-    long key_ms;
-    int scan;
 } fl;
 
 static struct {
@@ -97,70 +88,18 @@ static long now_ms(void)
 
 static const char *reason_name(int reason)
 {
-    switch (reason) {
-    case NEXT:
-        return "next";
-    case PREV:
-        return "prev";
-    case DEVICE:
-        return "device";
-    case FF:
-        return "ff";
-    case REW:
-        return "rew";
-    case SCANEND:
-        return "scanend";
-    case SEEK:
-        return "seek";
-    case PHONE:
-        return "phone";
-    case PAUSE:
-        return "pause";
-    }
-    return "?";
+    return reason == PAUSE ? "pause" : "phone";
 }
 
 static void discard_end(const char *why)
 {
     char line[96];
-    int was = fl.discard;
 
-    if (!was)
+    if (!fl.discard)
         return;
     fl.discard = 0;
-    fl.quiet = 0;
-    iom_dbg_line(line, sprintf(line, "discard end %s: %s, %d bytes in %ldms\n", was == PAUSED ? "pause" : "skip", why,
-                               fl.discard_bytes, now_ms() - fl.discard_ms));
-}
-
-static void skip_signal(const char *why)
-{
-    char line[112];
-
-    if (fl.discard != SKIPPING)
-        return;
-    if (!fl.detect) {
-        discard_end(why);
-        return;
-    }
-    if (fl.signal)
-        return;
-    fl.signal = why;
-    iom_dbg_line(line, sprintf(line, "skip signal: %s after %ldms, %d bytes; discarding to the silence\n", why,
-                               now_ms() - fl.discard_ms, fl.discard_bytes));
-}
-
-static void small_log(void)
-{
-    char line[96];
-    char *o = line;
-    unsigned i, n = fl.small_len < sizeof fl.small ? fl.small_len : sizeof fl.small;
-
-    o += sprintf(o, "smallest block %u:", fl.small_len);
-    for (i = 0; i < n; i++)
-        o += sprintf(o, "%02x", fl.small[i]);
-    *o++ = '\n';
-    iom_dbg_line(line, o - line);
+    iom_dbg_line(line, sprintf(line, "discard end pause: %s, %d bytes in %ldms\n", why, fl.discard_bytes,
+                               now_ms() - fl.discard_ms));
 }
 
 static void wake(struct a2dp *c)
@@ -185,47 +124,38 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
     long wait = t - fl.begin_ms;
     long held = fl.rd_ms ? fl.begin_ms - fl.rd_ms : 0;
     int dry = fl.primed && wait > 500;
-    int silent = codec == 32 ? nv_bt_aac_silent(data, len) : -1;
+    int silent = codec == AAC ? nv_bt_aac_silent(data, len) : -1;
+    int discarded;
+    int quiet = 0;
+    int cushion;
 
     if (wait < 1000)
         fl.iv = (3 * fl.iv + wait) / 4;
     if (held > 200)
         iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
-    fl.detect = silent >= 0;
-    if (fl.discard == SKIPPING && silent == 0)
-        fl.heard = 1;
-    if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard))
-        discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
-    if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS) {
-        if (fl.detect)
-            small_log();
-        discard_end(!fl.detect ? "backstop, the device reported no new track"
-                    : fl.signal  ? "backstop, no silence after the device's signal"
-                                 : "backstop, no silence and no signal");
-    }
-    if (fl.discard) {
-        if (fl.discard == SKIPPING && (!fl.small_len || len < fl.small_len)) {
-            unsigned i;
-
-            fl.small_len = len;
-            for (i = 0; i < len && i < sizeof fl.small; i++)
-                fl.small[i] = data[i];
-        }
+    pthread_mutex_lock(&fl_lock);
+    discarded = fl.discard;
+    if (discarded) {
         fl.discard_bytes += len;
         fl.rd_ms = t;
-        return 1;
-    }
-    if (fl.quiet) {
+    } else if (fl.quiet) {
         fl.quiet_run = silent > 0 ? fl.quiet_run + 1 : 0;
-        if (fl.quiet_run >= QUIET_RUN) {
+        quiet = fl.quiet_run >= QUIET_RUN;
+        if (quiet)
             fl.quiet = 0;
-            iom_dbg_line(line, sprintf(line, "phone quiet: silence %ldms after the phone's pause, %d bytes passed\n",
-                                       t - fl.quiet_ms, fl.quiet_bytes));
-            a2dp_flush_request(0, PHONE);
-        } else
+        else
             fl.quiet_bytes += len;
     }
-    if (dry || fl.cushion) {
+    cushion = codec == PCM && (dry || fl.cushion);
+    pthread_mutex_unlock(&fl_lock);
+    if (discarded)
+        return 1;
+    if (quiet) {
+        iom_dbg_line(line, sprintf(line, "phone quiet: silence %ldms after the phone's pause, %d bytes passed\n",
+                                   t - fl.quiet_ms, fl.quiet_bytes));
+        a2dp_flush_request(0, PHONE);
+    }
+    if (cushion) {
         unsigned abort_gen;
         long end;
         int aborted;
@@ -277,28 +207,17 @@ void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
 
-    if (reason == TRACK) {
-        skip_signal("the device reports the new track");
-        return;
-    }
     pthread_mutex_lock(&fl_lock);
     if (reason == PHONE && (fl.req || fl.discard)) {
         pthread_mutex_unlock(&fl_lock);
         return;
     }
-    if (reason != DEVICE && reason != SEEK && reason != PHONE) {
-        fl.key_ms = now_ms();
-        fl.scan = reason == FF || reason == REW;
-    }
-    if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
+    if (reason == PAUSE) {
         discard_end("superseded");
         fl.quiet = 0;
         fl.discard_bytes = 0;
-        fl.signal = 0;
-        fl.heard = 0;
-        fl.small_len = 0;
         fl.discard_ms = now_ms();
-        fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
+        fl.discard = 1;
     }
     if (!c)
         c = fl.ctx;
@@ -398,20 +317,22 @@ void a2dp_prepare_log(int rate, long ms, int waits)
     iom_dbg_line(line, sprintf(line, "prepare rate=%d after %ldms (%d wakes)\n", rate, ms, waits));
 }
 
+static void play(const char *why)
+{
+    pthread_mutex_lock(&fl_lock);
+    fl.quiet = 0;
+    discard_end(why);
+    pthread_mutex_unlock(&fl_lock);
+}
+
 void a2dp_play_request(void)
 {
-    fl.quiet = 0;
-    if (fl.discard == PAUSED)
-        discard_end("play");
+    play("play");
 }
 
 void a2dp_phone_plays(void)
 {
-    fl.quiet = 0;
-    if (fl.discard == PAUSED)
-        discard_end("the device plays");
-    else if (fl.discard == SKIPPING)
-        a2dp_flush_request(0, TRACK);
+    play("the device plays");
 }
 
 void a2dp_phone_pauses(void)
@@ -424,22 +345,6 @@ void a2dp_phone_pauses(void)
         fl.quiet = 1;
     }
     pthread_mutex_unlock(&fl_lock);
-}
-
-void a2dp_position_jump(void)
-{
-    skip_signal("the device jumped back");
-}
-
-void a2dp_phone_moved(int from, int to, int dur)
-{
-    char line[96];
-    int move = phone_move(from, to, dur);
-
-    if (move == PHONE_SAME || !fl.ctx || !fl.primed || fl.scan || (fl.key_ms && now_ms() - fl.key_ms < PHONE_KEY_MS))
-        return;
-    iom_dbg_line(line, sprintf(line, "phone %s: %d -> %d of %d\n", move == PHONE_SKIP ? "skip" : "seek", from, to, dur));
-    a2dp_flush_request(0, move == PHONE_SKIP ? DEVICE : SEEK);
 }
 
 void a2dp_cushion_abort(void)
@@ -483,7 +388,9 @@ void a2dp_flush_run(struct a2dp *c)
     r = nv_file_audio_flush(c->graph->audio);
     if (r == 0) {
         nv_file_audio_resume(c->graph->audio);
+        pthread_mutex_lock(&fl_lock);
         fl.cushion = 1;
+        pthread_mutex_unlock(&fl_lock);
         fl.rd_ms = 0;
     }
     fl.tx_bytes = fl.rd_bytes;

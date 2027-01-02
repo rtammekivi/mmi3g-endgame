@@ -1005,12 +1005,9 @@ block 9.
    knob: `player: pause`, `flush req reason=pause ... discard=2`, `pcm: <ms> ms not read dropped, the player
    stops`; press again: `player: play`, `discard end pause: play` (or `the device plays`), music within half a
    second. Ten times in a row: it always comes back.
-4. Skip. NEXT and PREV on the MMI or wheel with the stock media screen in front: `player: next`, `flush req
-   reason=next ... discard=1`, `flush reason=next dropped=<n> ...`, `discard end skip: the device reports the new
-   track` and a `cushion ... after a flush` line; the old track stops at once and the new one starts from its
-   first note. `discard end skip: backstop, the device reported no new track` means the phone sent no track
-   info within 600 ms; note whether the start was cut or old audio came through. Skip from the Android Auto
-   picture and on the phone: `flush req reason=device`. Skip five times quickly, skip while paused: no stuck
+4. Skip. NEXT and PREV on the MMI or wheel with the stock media screen in front: `player: next` and no `flush` or
+   `discard` line; the old track plays on for a moment and the new one follows from its first note, without a gap or a
+   piece of the old track after one. The same from the Android Auto picture and on the phone. Skip five times quickly, skip while paused: no stuck
    silence.
 5. State machine. From the radio a short MED: Android Auto comes to the front (`key 2: Android Auto's key,
    Android Auto comes to the front`, `state machine: Android Auto entered`), its music gets the audio, MED lit.
@@ -1027,9 +1024,8 @@ block 9.
    playing (step 9 of "selected by the phone"): the radio until the phone's music plays. `slay aad` during music
    (it starts again): no hang, the source comes back.
 7. Bluetooth audio on the same reader (no Android Auto session). Play from a phone: `reader held <ms>ms by the
-   decoder`, clean start. Car NEXT/PREV: `flush req reason=next|prev ... discard=1`, `discard
-   end skip: the device reports the new track`; the new track starts without a piece of the old one and is not
-   cut. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
+   decoder`, clean start. Car NEXT/PREV and a seek: no flush, the old track plays
+   out and the new one follows; after a gap nothing of the old one is heard. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
    second of the old audio plays out, nothing is flushed. Title, artist and album follow each track (`meta
    trackev`), the progress bar moves: with a phone that reports its position `pos event <ms> <length>` about once
    a second, with one that does not the bar runs on the unit's clock from the position at the track start, stops
@@ -1296,7 +1292,7 @@ Phone A on USB with Android Auto and paired for Bluetooth audio; phone B, if the
 audio only. `aad.log`'s `pcm:` lines tell when io-media reads Android Auto's audio.
 
 1. No session, Bluetooth audio from A: plays, skips and shows its title as on the stock firmware; `iom_dbg.txt` has
-   `flush req reason=next` on a skip.
+   no flush on a skip.
 2. Start the session with A while its Bluetooth audio plays: the music moves to Android Auto: `aad.log` `source:
    the phone plays, asking the MMI for the Android Auto source`, HMI `source: the phone plays: source 11 -> 12`,
    `aad.log` `pcm: pid <io-media> reads the phone's media audio`. No gap longer than the source change, no doubled
@@ -2190,11 +2186,13 @@ The pieces:
 
 - Start, skip and pause of the audio are io-media's live reader's (`a2dp_flush.c`), the same for Bluetooth; `aad`
   adds nothing. The reader waits 250 ms before it passes on the first block after a flush or after the phone sent
-  nothing for a quarter second, so the DSP has a cushion; a skip from the car (`0x50e`, `0x50f`) or a screen key mapped to
-  next or previous with `-k` (the player's event 256) flushes what is buffered and discards the phone's audio
-  until the player reports the new track (event 16 from `AAM META`), at most 600 ms; MME's pause discards until
-  its play. `iom_dbg.txt`: `cushion ...`, `flush req reason=...`, `flush reason=...`, `discard end ...`. A skip
-  made on the phone's own screen is not known to anyone: the old track plays out of the cushion.
+  nothing for a quarter second, so the DSP has a cushion. A skip does
+  nothing to the audio, from the car or on the phone: the phone's stream runs on through it (no stop, no start) and io-media and the
+  DSP hold only the cushion, so the new track is heard no later than after a flush, which has to build the cushion
+  again. Flushing and discarding was worse: the phone goes on sending the old track for a while and reports nothing at the
+  moment the new one begins (the old track's pause at position 0 comes about 80 ms after the key, the new title
+  200-500 ms after that), so a piece of the old track was heard after the cut (card `ff17724`). MME's pause flushes and
+  discards until its play. `iom_dbg.txt`: `cushion ...`, `flush req reason=pause`, `discard end pause: ...`.
 
 - Bluetooth audio beside it: both sources are MME device tracks played by an `a2dp_player` graph under the media
   application's connection 20, and MME plays one track at a time, so there is one such graph. io-media decides per

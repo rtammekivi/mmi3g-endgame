@@ -1,5 +1,7 @@
 # address size source section flags: sources compiled with -DIMPROVED for the improved image; a line replaces that of the same source and section in NvDspCodecs.functions
-80784040 2960 src/NvDspCodecs/monitor/NvModule_CodecTasks.c .text 5.1.0 -o2 -mu
+80784040 2ee0 src/NvDspCodecs/monitor/NvModule_CodecTasks.c .text 5.1.0 -o2 -mu
+80787ea0 1c60 src/NvDspCodecs/sbc/sbc.c .text 5.1.0 -o2 -mu
+80789b00 100 src/NvDspCodecs/mixer/mixer_pending.c .text 5.1.0 -o2 -mu
 80794b20 1520 src/NvDspCodecs/transfer/NvTransferScheduler.c .text 5.1.0 -o2 -mu
 8079e840 1aa0 src/NvDspCodecs/mixer/av_mixer.c .text 5.1.0 -o2 -mu
 807a0be0 1260 src/NvDspCodecs/wrappers/mpeg2dec.c .text 5.1.0 -o2 -mu
@@ -14,6 +16,9 @@
 807b45e0 60 src/NvDspCodecs/pcipic/pcipic_hook.c .text 5.1.0 -o2 -mu
 807b4700 ec0 src/NvDspCodecs/wrappers/mp4vdec_wrapper.c .text 5.1.0 -o2 -mu
 807b6ec0 c80 src/NvDspCodecs/wrappers/divxvdec_wrapper.c .text 5.1.0 -o2 -mu
+807ba5c0 bc0 src/NvDspCodecs/wrappers/aaclcdec_wrapper.c .text 5.1.0 -o2 -mu
+807bfa20 a20 src/NvDspCodecs/wrappers/pcmdec_wrapper.c .text 5.1.0 -o2 -mu
+807c2c00 980 src/NvDspCodecs/wrappers/sbcdec_wrapper.c .text 5.1.0 -o2 -mu
 80842970 22 src/NvDspCodecs/divx3/divx3_rmax_intra_132.c .const
 808429e8 28 src/NvDspCodecs/divx3/divx3_rmax_intra_185.c .const
 80842a40 38 src/NvDspCodecs/divx3/divx3_rmax_intra_102.c .const

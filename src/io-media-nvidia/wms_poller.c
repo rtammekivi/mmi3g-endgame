@@ -73,12 +73,8 @@ int pthread_mutex_unlock(void *m);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
-void a2dp_flush_request(void *c, int reason);
 void a2dp_phone_plays(void);
 void a2dp_phone_pauses(void);
-void a2dp_position_jump(void);
-void a2dp_phone_moved(int from, int to, int dur);
-char *strstr(const char *s, const char *sub);
 void a2dp_status_wake(void);
 void wms_rate_wake(void);
 int sprintf(char *s, const char *fmt, ...);
@@ -90,8 +86,6 @@ struct timespec {
 };
 
 int clock_gettime(int clock, struct timespec *ts);
-
-static long resume_ms;
 
 static long mono_ms(void)
 {
@@ -123,14 +117,8 @@ static void position(struct wms *h)
     int tp[2];
     char line[64];
     int r;
-    int had;
-    int old;
-    int playing;
 
     pthread_mutex_lock(&h->priv->mutex);
-    had = h->priv->dur;
-    playing = h->priv->media == 1 || h->priv->pause_due;
-    old = h->priv->media == 1 ? h->priv->base + mono_ms() : h->priv->pos;
     r = wms_dcmd(h->priv, 0x4008056e, tp, 8);
     if (r == 0) {
         h->priv->pos = tp[0];
@@ -139,25 +127,17 @@ static void position(struct wms *h)
     } else
         h->priv->dur = 0;
     pthread_mutex_unlock(&h->priv->mutex);
-    if (r == 0) {
-        long t = mono_ms();
-        int resuming = resume_ms && t != -1 && t - resume_ms < 2000;
-        if (playing && !resuming && !strstr(h->priv->path, "/aad/"))
-            a2dp_phone_moved(old, tp[0], had);
-        if (had > 0 && tp[0] >= 0 && (tp[0] + 1000 < old || (tp[0] == 0 && old > 0)))
-            a2dp_position_jump();
+    if (r == 0)
         iom_dbg_line(line, sprintf(line, "pos event %d %d\n", tp[0], tp[1]));
-    } else
+    else
         iom_dbg_line(line, sprintf(line, "pos event r=%d\n", r));
 }
 
 void wms_media_set(struct wms *h, int media)
 {
-    if (media == 1 && h->priv->media != 1) {
-        long t = mono_ms();
-        h->priv->base = h->priv->pos - t;
-        resume_ms = t;
-    } else if (media != 1 && h->priv->media == 1)
+    if (media == 1 && h->priv->media != 1)
+        h->priv->base = h->priv->pos - mono_ms();
+    else if (media != 1 && h->priv->media == 1)
         h->priv->pos = h->priv->base + mono_ms();
     h->priv->media = media;
 }
@@ -271,12 +251,7 @@ void *wms_poller(struct wms *h)
         if (state & 16) {
             AoLog(2, msg_track);
             wms_notify(h, 4, 0, 0);
-            a2dp_flush_request(0, 10);
         }
-        if (state & 256)
-            a2dp_flush_request(0, 3);
-        if (state & 512)
-            a2dp_flush_request(0, 7);
         if (state & 1) {
             AoLog(2, msg_connect);
             pthread_mutex_lock(&h->priv->mutex);

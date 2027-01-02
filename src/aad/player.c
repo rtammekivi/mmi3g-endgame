@@ -29,7 +29,7 @@ void logmsg(const char *fmt, ...);
 #define PCM_MS 3000
 #define PCM_STAT_MS 5000
 
-enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_FLUSH = 256, EV_READ = 4 | 8 | 16 | 32 | 256 | 512 };
+enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_READ = 4 | 8 | 16 | 32 | 256 | 512 };
 enum { ST_PLAYING = 1, ST_PAUSED = 2, ST_STOPPED = 3 };
 
 struct player_ocb {
@@ -642,16 +642,6 @@ void player_playing(int on)
 		p.state = st;
 		event(EV_STATE);
 	}
-	iofunc_attr_unlock(&p.attr);
-}
-
-void player_flush(void)
-{
-	if (!p.dpp)
-		return;
-	iofunc_attr_lock(&p.attr);
-	if (p.on && p.want)
-		event(EV_FLUSH);
 	iofunc_attr_unlock(&p.attr);
 }
 

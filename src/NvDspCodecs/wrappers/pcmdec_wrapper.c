@@ -1,6 +1,13 @@
 #include "audio_codec.h"
 
 #define PCM_FRAMES 2048
+#ifdef IMPROVED
+#define BLOCK_FRAMES frames
+#define BLOCK_SIZE size
+#else
+#define BLOCK_FRAMES PCM_FRAMES
+#define BLOCK_SIZE decoder->block_size
+#endif
 #define PCM_BIG_ENDIAN 2
 
 typedef struct {
@@ -195,18 +202,28 @@ int pcmdec_process(Codec *codec, unsigned *consumed)
     AudioInput *input;
     unsigned short i = 0;
     unsigned ticks;
+#ifdef IMPROVED
+    unsigned frames = PCM_FRAMES;
+    unsigned size = decoder->block_size;
+#endif
 
     if (codec->flush == 0) {
-        if (codec->inBufRemaining >= decoder->block_size) {
+#ifdef IMPROVED
+        if (codec->inBufRemaining < size && decoder->bits == 16 && codec->inBufRemaining >= decoder->channels * 4) {
+            frames = codec->inBufRemaining / (decoder->channels * 2) & ~1;
+            size = frames * decoder->channels * 2;
+        }
+#endif
+        if (codec->inBufRemaining >= BLOCK_SIZE) {
             if (decoder->bits != 16)
                 pcmdec_convert(codec);
             else if (decoder->byte_order == PCM_BIG_ENDIAN)
-                pcmdec_swap_bytes(codec->read_pointer, decoder->channels, PCM_FRAMES);
+                pcmdec_swap_bytes(codec->read_pointer, decoder->channels, BLOCK_FRAMES);
             if (decoder->bits != 8)
                 codec->output_buffer = codec->read_pointer;
-            codec->output_bytes = decoder->channels * PCM_FRAMES * 16 >> 3;
+            codec->output_bytes = decoder->channels * BLOCK_FRAMES * 16 >> 3;
             if (decoder->deemphasis == 1)
-                fn_807d0c40(codec->output_buffer, codec->output_buffer, PCM_FRAMES, decoder->channels, decoder->filter_state);
+                fn_807d0c40(codec->output_buffer, codec->output_buffer, BLOCK_FRAMES, decoder->channels, decoder->filter_state);
             mixer_hold_streams(codec->inputs, codec->unknown_388, &codec->input_count);
             if (codec->input_count) {
                 for (i = 0; i < codec->input_count; i++) {
@@ -221,16 +238,20 @@ int pcmdec_process(Codec *codec, unsigned *consumed)
                     mixer_store_atomic(input->stream, 1);
                 }
                 codec->output_block_size = input->channels << 10;
-                av_audio_set_start_pts(codec, decoder->block_size);
+                av_audio_set_start_pts(codec, BLOCK_SIZE);
                 codec_output_audio(codec);
             } else {
-                ticks = PCM_FRAMES * 1000 / decoder->sample_rate;
+                ticks = BLOCK_FRAMES * 1000 / decoder->sample_rate;
                 SEM_pend(var_8081cd84, ticks);
                 av_audio_clock_reset(codec);
             }
-            *consumed = decoder->block_size;
+            *consumed = BLOCK_SIZE;
         } else {
+#ifdef IMPROVED
+            *consumed = codec->inBufRemaining > codec->low_water_mark ? codec->inBufRemaining : 0;
+#else
             *consumed = codec->inBufRemaining;
+#endif
         }
     } else {
         *consumed = 0;

@@ -18,7 +18,6 @@ int player_start(const char *path, int rate, int voices, const struct player_io 
 void player_pcm(const uint8_t *pcm, size_t n);
 void player_session(int on);
 void player_playing(int on);
-void player_flush(void);
 void player_position(int seconds);
 void player_meta(const char *title, const char *artist, const char *album, int seconds);
 int player_wanted(void);

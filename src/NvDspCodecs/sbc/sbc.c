@@ -27,6 +27,14 @@
 #include "sbc_math.h"
 #include "sbc_tables.h"
 
+#ifdef IMPROVED
+#define WINDOW_ROWS 10
+#define PCM_FOUR(x) (_sshl(_sadd(x, 1 << 14), 1) >> 16)
+#define PCM_EIGHT(x) (_sshl(_sadd(x, 1 << 13), 2) >> 16)
+#else
+#define WINDOW_ROWS 11
+#endif
+
 static void sbc_matrix_four(struct sbc_decoder_state *state, int ch);
 static void sbc_matrix_eight(struct sbc_decoder_state *state, int ch);
 
@@ -383,6 +391,12 @@ int sbc_unpack_frame(const uint8_t *data, struct sbc_frame *frame, size_t len)
 				consumed += length;
 				frame->audio_sample[blk][ch][sb] = value;
 
+#ifdef IMPROVED
+				if (length == 0) {
+					frame->sb_sample[blk][ch][sb] = 0;
+					continue;
+				}
+#endif
 				temp = sbc_level_recip[bits[ch][sb] - 1];
 				level = value * 2 + 1;
 				high = sbc_mul_48(temp, level, &fraction);
@@ -457,7 +471,7 @@ static void sbc_synthesize_four(struct sbc_decoder_state *state,
 			i = 0;
 			u = state->U;
 			window = sbc_proto_4_40;
-			for (j = 11; j != 0; j--) {
+			for (j = WINDOW_ROWS; j != 0; j--) {
 				i = sbc_mul_q31(*u++, *window++);
 				s0 = sbc_sadd(s0, i);
 				i = sbc_mul_q31(*u++, *window++);
@@ -475,9 +489,13 @@ static void sbc_synthesize_four(struct sbc_decoder_state *state,
 
 			u = state->X;
 			for (i = 0; i < 4; i++) {
+#ifdef IMPROVED
+				s0 = PCM_FOUR(*u++);
+#else
 				s0 = *u++ >> 14;
 				s0 = s0 + 1;
 				s0 = s0 >> 3;
+#endif
 				*out = s0;
 				out += channels;
 			}
@@ -516,7 +534,7 @@ static void sbc_synthesize_eight(struct sbc_decoder_state *state,
 			s0 = s1 = s2 = s3 = s4 = s5 = s6 = s7 = 0;
 			window = sbc_proto_8_80;
 			u = state->U;
-			for (j = 11; j != 0; j--) {
+			for (j = WINDOW_ROWS; j != 0; j--) {
 				i = sbc_mul_q31(*u++, *window++);
 				s0 = sbc_sadd(s0, i);
 				i = sbc_mul_q31(*u++, *window++);
@@ -546,9 +564,13 @@ static void sbc_synthesize_eight(struct sbc_decoder_state *state,
 
 			window = state->X;
 			for (i = 0; i < 8; i++) {
+#ifdef IMPROVED
+				s0 = PCM_EIGHT(*window++);
+#else
 				s0 = *window++ >> 14;
 				s0 = s0 + 1;
 				s0 = s0 >> 3;
+#endif
 				*out = s0;
 				out += channels;
 			}

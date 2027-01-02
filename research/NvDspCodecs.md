@@ -49,6 +49,28 @@ and the Ittiam and TI codecs, for the TI DM642 (C64x, little endian). `src/NvDsp
   (TI's list of all versions: https://software-dl.ti.com/codegen/non-esd/downloads/download_archive.htm). The stock image
   needs both; no version TI gives out without a login makes code for the C64x (8.x is for the C64x+ and later, ELF only).
 
+## SBC decoder in the improved image
+
+Found by comparing with the 3G+ image (K0942), whose SBC decoder is a newer one, and fixed in `sbc/sbc.c`:
+
+- A subband without bits is 0. The stock decoder looks up `sbc_level_recip[-1]` for it and gives a constant, heard as faint tones at
+  the subbands' edges: 16 to 25 dB from ffmpeg's decoder on the emulator, 70 dB and more with the fix (`emu/c64x/tests/test_sbc.py`).
+- SBC is as loud as AAC and PCM. Stock gives it at 1/4 of full level with 4 subbands and at 1/8 with 8, which phones use: 12
+  and 18 dB too low. Overshoot above full level is clipped as in ffmpeg's decoder (`_sshl`), not wrapped around.
+- The window has 10 rows, not 11, and the file is built with `-o2`: 47 MHz instead of 134 in the same test.
+
+Fixed in `wrappers/sbcdec_wrapper.c`:
+
+- The decoder goes on at the next frame (a syncword followed by another frame). Stock drops all it holds when the data does not
+  start with a frame. io-media passes SBC on in blocks of 8192 bytes, so after any flush (skip, seek, pause, change of
+  source) the data started inside a frame, and it stayed silent until a block happened to start with one: up to 24 s with 119-byte frames.
+- 48 kHz is converted to the mixer's 44.1 kHz. Stock never sets `first` for SBC and plays it 8 % too slowly.
+- `run.py BUILD sbc_sync` (not in the list of all tests, stock fails it) tests both.
+
+The other 3G+ changes are not taken: its audio DMA link has the stock race, and its H.264 Baseline decoder (1.41.2.19) adds a
+mode for IDR pictures only, a check that a complete picture starts a new one, and a limit of the output delay to the
+number of buffers; no fault here needs them. Its image cannot replace ours as a file: API revision 3022 against 1005.
+
 ## Pictures without a time in the improved image
 
 A phone's pictures carry no time, and the improved image shows each at the next field 1 instead of holding it back

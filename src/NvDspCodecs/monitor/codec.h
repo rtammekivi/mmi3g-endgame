@@ -97,7 +97,9 @@ typedef struct AudioBuffer {
 } AudioBuffer;
 
 typedef struct AvMixer {
-    U8 unknown_0[96];
+    U8 unknown_0[88];
+    U32 streams;
+    U8 unknown_92[4];
     float rate;
     U8 unknown_100[52];
     U32 unknown_152;
