@@ -2205,7 +2205,9 @@ int StarRec_PAL_ThreadCreate(Thread *t, void *(*fn)(void *), void *arg)
             return 8;
     } else if (StarRec_PAL_strcmp("eventThreadExecute", t->name) == 0
                || StarRec_PAL_strcmp("BSS_GAP_WorkerThread", t->name) == 0
-               || StarRec_PAL_strcmp("Thread for media out", t->name) == 0) {
+               || StarRec_PAL_strcmp("Thread for media out", t->name) == 0
+               || StarRec_PAL_strcmp("Thread for SBC decoding", t->name) == 0
+               || StarRec_PAL_strcmp("Thread for PCM playing", t->name) == 0) {
         threadParam->sched_priority = threadBasePrio + 5;
         if (pthread_attr_setschedpolicy(threadAttr, SCHED_RR) != 0)
             return 8;

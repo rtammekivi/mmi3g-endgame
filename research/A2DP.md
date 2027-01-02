@@ -600,6 +600,9 @@ port), PCM in the `player1` ring, io-media-generic's `a2dp_player` graph (`wms_s
   wait 60 s, and a phone that has none gave a NULL read in `sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc`.
 - The text for a source without a title is 27199 (27193 on the High).
 - The car offers the phone every SBC rate and picks 44.1 kHz when it connects itself; the resampler takes the others.
+- The decoder and the PCM thread (`Thread for SBC decoding`, `Thread for PCM playing`) run at 16 like the High's
+  media-out thread. At 14 a loop at 15 for 4 s left 2.3 to 2.9 s of silence, now none; a loop at 16 still leaves
+  3.7 s, since io-media-generic's player runs at 15.
 - Run in the emulator only, never in a car.
 
 ## Trace

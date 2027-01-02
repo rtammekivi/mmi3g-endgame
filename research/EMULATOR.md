@@ -83,7 +83,7 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 - CPU load: `nice -n -3 ksh -c 'while [ $SECONDS -lt 20 ]; do :; done' &` on the console spins at priority 13 for 20
   guest seconds (`on` is not on the unit; `slay -P <prio> -T <tid> <name>` changes one thread). A2DP and Android Auto
   media keep playing through it (2026-12-22; before, 19 s of silence in `amp-sink6`), Bluetooth also with
-  `-n -5` (15, the HMI's level) and `-n -6`; `aad`'s stall recorder, which
+  `-n -5` (15, the HMI's level); with `-n -6` only AAC on the High does; `aad`'s stall recorder, which
   fires after 4 s, costs gaps of 30 to 230 ms with it.
 - QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
 - The guest runs with `-icount shift=2,sleep=on` and halts while procnto is idle (Timing); `-machine fast=off` turns
