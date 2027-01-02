@@ -189,11 +189,11 @@ void h264mp_overlay_finish_slice(H264Decoder *decoder, int slice_type, unsigned 
     OverlayCopy copy;
     unsigned char load_direct = 0;
     unsigned char *state = decoder->unknown_54d;
+    unsigned char entropy = decoder->pps->entropy_coding_mode_flag;
     MainSliceHeader *slice = decoder->slice;
     OverlayRecord *records = (OverlayRecord *)((MemoryRecord *)decoder->memory_records)[4].base + 1;
     void (*flush)(void *address, unsigned short size, int mode, int wait);
     void *dma;
-    unsigned char entropy = decoder->pps->entropy_coding_mode_flag;
 
     if (*decoder->unknown_574 == 1) {
         *decoder->unknown_574 = 0;
@@ -203,17 +203,25 @@ void h264mp_overlay_finish_slice(H264Decoder *decoder, int slice_type, unsigned 
         state[3] = slice->direct_spatial_mv_pred_flag;
         load_direct = 1;
     }
+    dma = decoder->dma[2];
     copy.count = 1;
     if (load_direct) {
-        dma = decoder->dma[2];
         if (slice->direct_spatial_mv_pred_flag) {
-            copy.source = records[OVERLAY_DIRECT_SPATIAL].source;
-            copy.target = records[OVERLAY_DIRECT_SPATIAL].target;
-            copy.size = records[OVERLAY_DIRECT_SPATIAL].size;
+            void *source = records[OVERLAY_DIRECT_SPATIAL].source;
+            void *target = records[OVERLAY_DIRECT_SPATIAL].target;
+            unsigned short size = records[OVERLAY_DIRECT_SPATIAL].size;
+
+            copy.source = source;
+            copy.target = target;
+            copy.size = size;
         } else {
-            copy.source = records[OVERLAY_DIRECT_TEMPORAL].source;
-            copy.target = records[OVERLAY_DIRECT_TEMPORAL].target;
-            copy.size = records[OVERLAY_DIRECT_TEMPORAL].size;
+            void *source = records[OVERLAY_DIRECT_TEMPORAL].source;
+            void *target = records[OVERLAY_DIRECT_TEMPORAL].target;
+            unsigned short size = records[OVERLAY_DIRECT_TEMPORAL].size;
+
+            copy.source = source;
+            copy.target = target;
+            copy.size = size;
         }
         h264mp_overlay_load(dma, &copy, decoder);
     }
