@@ -38,7 +38,7 @@ void aac_bit_buffer_attach(AacBitBuffer *buffer, unsigned char *base, unsigned s
     buffer->size = size << 3;
 }
 
-void aac_bit_buffer_init(AacBitBuffer *buffer, unsigned char *base, unsigned size)
+AacBitBuffer *aac_bit_buffer_init(AacBitBuffer *buffer, unsigned char *base, unsigned size)
 {
     buffer->base = base;
     buffer->end = base + size - 1;
@@ -48,6 +48,7 @@ void aac_bit_buffer_init(AacBitBuffer *buffer, unsigned char *base, unsigned siz
     buffer->read_position = 7;
     buffer->bits_left = 0;
     buffer->size = size << 3;
+    return buffer;
 }
 
 void aac_bit_buffer_save(const AacBitBuffer *buffer, AacBitBuffer *copy)
