@@ -18,6 +18,12 @@
 #: patch FUN_080893a0
 080f5d20 src/io-media-nvidia/nv_bt_src_read.cc
 #: patch FUN_080f5d20
+080f5a80 src/io-media-nvidia/nv_bt_src_open.cc
+#: patch FUN_080f5a80
+08106380 src/io-media-nvidia/cbuffers.cc
+#: patch FUN_08106380
+#: patch FUN_081064e0
+#: sym _ZTVN8CBuffers7CBufferE 082b0b50
 081461e0 src/io-media-nvidia/dsp_ti_ring_write.cc
 #: patch FUN_081461e0
 080d83a0 src/io-media-nvidia/lpcmdec_data.cc

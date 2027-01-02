@@ -73,6 +73,7 @@
 #define GPS_SEND_MS 1000
 #define JOY_MS 150
 #define TILT 127
+#define LOG_MAX (1 << 20)
 #define JOY_MAP "UURRDDDL"
 
 enum { S_MAIN, S_ALT, S_HIGH, SLOTS };
@@ -162,23 +163,34 @@ static uint64_t now_ms(void)
 	return (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
+static void log_line(const char *line)
+{
+	flockfile(stdout);
+	puts(line);
+	fflush(stdout);
+	if (ftell(stdout) >= LOG_MAX) {
+		ftruncate(fileno(stdout), 0);
+		rewind(stdout);
+	}
+	funlockfile(stdout);
+}
+
 void logmsg(const char *fmt, ...)
 {
-	char msg[400];
+	char msg[400], line[440];
 	uint64_t t = now_ms();
 	va_list ap;
 
 	va_start(ap, fmt);
 	vsnprintf(msg, sizeof(msg), fmt, ap);
 	va_end(ap);
-	printf("%lu.%03lu %s\n", (unsigned long)(t / 1000), (unsigned long)(t % 1000), msg);
-	fflush(stdout);
+	snprintf(line, sizeof(line), "%lu.%03lu %s", (unsigned long)(t / 1000), (unsigned long)(t % 1000), msg);
+	log_line(line);
 }
 
 static void log_sink(const char *line)
 {
-	puts(line);
-	fflush(stdout);
+	log_line(line);
 }
 
 int cicplay_stopping(void)

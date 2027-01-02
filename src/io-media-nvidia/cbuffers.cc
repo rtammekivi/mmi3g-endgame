@@ -1,13 +1,7 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _ZnajRKSt9nothrow_t=0x08045e1c _ZSt7nothrow=0x083806d0 _ZdaPv=0x08045984 */
 __asm__(".set vt_CBuffersCBuffer, _ZTVN8CBuffers7CBufferE + 8");
-namespace std {
-struct nothrow_t {
-};
-extern const nothrow_t nothrow;
-}
-void *operator new[](unsigned int n, const std::nothrow_t &) throw();
-void operator delete[](void *p) throw();
+extern "C" void *mmap(void *addr, unsigned len, int prot, int flags, int fd, long off);
+extern "C" int munmap(void *addr, unsigned len);
 inline void *operator new(unsigned int, void *p) throw() { return p; }
 
 struct CBuffers;
@@ -84,13 +78,10 @@ int cbuffers_init(CBuffers *p, unsigned esize)
 {
     cbuffers_destroy(p);
     p->esize = esize;
-    char *b = new (std::nothrow) char[(esize + 56) * p->count];
-    if (b != p->buf) {
-        delete[] p->buf;
-        p->buf = b;
-    }
-    if (!p->buf)
+    void *b = mmap(0, (esize + 56) * p->count, 0x300, 0x80002, -1, 0);
+    if (b == (void *)-1)
         return 0x80000010;
+    p->buf = (char *)b;
     for (unsigned i = 0; i < p->count; i++) {
         CBuffer *e = (CBuffer *)(p->buf + i * (p->esize + 56));
         CBuffer *t = 0;
@@ -122,7 +113,8 @@ int cbuffers_init(CBuffers *p, unsigned esize)
 
 int cbuffers_destroy(CBuffers *p)
 {
-    delete[] p->buf;
+    if (p->buf)
+        munmap(p->buf, (p->esize + 56) * p->count);
     p->buf = 0;
     return 0;
 }
