@@ -1170,7 +1170,7 @@
 8099b368 338 src/NvDspCodecs/h264mp/mb_info_cavlc_mp.c .gap=_h264mp_get_mb_info_cavlc_mbaff 4.32 -o2 -ml3 -mt
 8099b6a0 9e0 src/NvDspCodecs/h264mp/i_slice_cavlc_mp.c .text 4.32 -o2 -ml3 -mt
 8099c080 a0 src/NvDspCodecs/h264mp/intra_4x4_modes_mp.c .text 4.32 -o2 -ml3 -mt
-8099c120 b8 src/NvDspCodecs/h264/bitstream.c .gap=_h264bp_show_bits 4.32 -o2 -ml3 -mt -mi10
+8099c120 b8 src/NvDspCodecs/h264/bitstream.c .text=_h264bp_show_bits 4.32 -o2 -ml3 -mt -mi10
 8099c1d8 108 src/NvDspCodecs/h264/bitstream.c .gap=_h264bp_read_bits 4.32 -o2 -ml3 -mt -mi10
 8099c2e0 90 src/NvDspCodecs/h264/bitstream.c .text=_h264bp_read_bit 4.32 -o2 -ml3 -mt -mi10
 8099c370 60 src/NvDspCodecs/h264/bitstream.c .text=_h264bp_skip_bits 4.32 -o2 -ml3 -mt -mi10
