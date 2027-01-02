@@ -123,6 +123,7 @@ int sbcdec_delete(Codec *codec)
 
 #ifdef IMPROVED
 #define SBC_SYNCWORD 0x9c
+#define SBC_MAX_FRAME 1036
 
 enum { SBC_MONO, SBC_DUAL_CHANNEL, SBC_STEREO, SBC_JOINT_STEREO };
 
@@ -140,21 +141,27 @@ static unsigned sbc_frame_size(const unsigned char *frame)
     return 4 + (mode == SBC_MONO ? subbands / 2 : subbands) + (bits + 7) / 8;
 }
 
-static unsigned sbc_find_frame(const unsigned char *in, unsigned size)
+static unsigned sbc_find_frame(const unsigned char *in, unsigned size, unsigned *whole)
 {
     unsigned at;
     unsigned end;
+    unsigned cut = size;
 
-    for (at = 0; at + 4 <= size; at++) {
+    *whole = 1;
+    for (at = 0; at < size; at++) {
         if (in[at] != SBC_SYNCWORD)
             continue;
-        end = at + sbc_frame_size(in + at);
-        if (end > size)
+        end = at + 4 <= size ? at + sbc_frame_size(in + at) : size + 1;
+        if (end > size) {
+            if (cut == size)
+                cut = at;
             continue;
+        }
         if (end + 2 > size || (in[end] == SBC_SYNCWORD && in[end + 1] == in[at + 1]))
             return at;
     }
-    return size;
+    *whole = 0;
+    return size - cut > SBC_MAX_FRAME ? size : cut;
 }
 
 static int sbc_decode_frame(sbc_t *sbc, unsigned char *in, unsigned size, unsigned char *out, SbcFrameInfo *info)
@@ -183,6 +190,9 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
     PcmFormat out_format;
     void *rate_converter = decoder->codec.rate_converter;
     unsigned used;
+#ifdef IMPROVED
+    unsigned whole;
+#endif
     SbcFrameInfo info;
     unsigned ticks;
 
@@ -196,8 +206,8 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
         decoder->out = codec->output_buffer;
         decoder->out_size = SBC_OUTPUT_SIZE;
 #ifdef IMPROVED
-        used = sbc_find_frame(decoder->in, decoder->in_size);
-        if (used == decoder->in_size) {
+        used = sbc_find_frame(decoder->in, decoder->in_size, &whole);
+        if (!whole) {
             *consumed = used;
             return 1;
         }

@@ -150,6 +150,7 @@ struct NvBtSrc {
 int nv_bq_get(void *q, NvBuf **out) __asm__("FUN_08106bc0");
 void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
 extern "C" int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len);
+extern "C" int nv_bt_pcm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len);
 extern "C" int nv_bt_sbc_read(void *src, void *fp, unsigned char *buf, unsigned *len);
 extern "C" int a2dp_count_rd(const unsigned char *data, unsigned len, int codec);
 extern "C" void a2dp_read_begin(void);
@@ -234,6 +235,8 @@ bool nv_bt_src_read(NvBtSrc *s)
         r = nv_bt_latm_read(s, s->file.fp, (unsigned char *)s->ptr->data, 0x10000, &s->ptr->len);
     else if (s->codec == 36)
         r = nv_bt_sbc_read(s, s->file.fp, (unsigned char *)s->ptr->data, &s->ptr->len);
+    else if (s->codec == 31)
+        r = nv_bt_pcm_read(s, s->file.fp, (unsigned char *)s->ptr->data, 0x2000, &s->ptr->len);
     else
         r = s->file.read(s, s->ptr->data, 0x2000, &s->ptr->len);
     if (bt_stop_src == s) {

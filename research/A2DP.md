@@ -260,7 +260,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     on (`aad`'s `waiting`, the stack's ring for Bluetooth). Counting that as dry added 250 ms waits on top and
     `aad`'s 1 s ring ran over twice at each start (card `f96b69d19a`). The wait uses a monotonic condvar woken immediately
     by reader stop (`nv_bt_src_stop_begin`), a new flush request or graph teardown (`a2dp_flush_end`), dropping the block
-    instead of holding stop/unplug (`cushion aborted, <n> bytes dropped`). Trace: `cushion 250ms before <n> bytes,
+    instead of holding stop/unplug (`cushion aborted, <n> bytes dropped`). PCM only; AAC and SBC start by the DSP's own rule (below). Trace: `cushion 120ms before <n> bytes,
     the source was dry|after a flush`.
   - A skip or a seek, on the car or on the phone, plays through: no flush and nothing discarded, with SBC, AAC and PCM
     (`codec` 31: Android Auto and CarPlay) alike. The phone keeps sending the old track until it has acted on the key and
@@ -273,17 +273,17 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     AAC access unit fails on a phone that sends no silence between tracks (card ad53949, 616 ms and no silence).
     io-media held nothing at any of these skips (`dropped=0`), so a flush only emptied the DSP.
   - Nothing of the old track waits behind a gap. The stock audio task of the DSP decodes only while it holds more than
-    4096 bytes (`AUDIO_LOW_WATER_MARK`), about 100 ms of SBC and 200 ms of AAC: when the phone's data stopped or thinned out between two
-    tracks (an AAC frame of silence is 6-32 bytes), that much of the old track stayed there and was heard after the gap, right before the new
-    track. The improved image decodes AAC and SBC as long as the packets it has read are complete (`audio_ready`,
-    `NvModule_CodecTasks.c`), so the reader hands over whole frames only: an AAC packet is one access unit, and
-    `nv_bt_sbc_read` (`nv_bt_src_latm.c`) reads the whole SBC frames that are there, up to 1024 bytes, where stock waited for 8192 bytes
-    (200 ms) and cut frames. A mixer buffer that is not full yet and the decoder's overlap would still wait for the next sound, at
-    most 42 ms: the first data after running dry drops them as a flush does (`emu/c64x/tests/test_stall.py`). PCM keeps its
-    low-water mark of 16384 bytes (85 ms).
-  - The low-water mark was also the reserve against jitter, so the improved image has another: when the mixer has nothing
-    queued for the decoder's route, `mixer_reserve` sets the mixer's own start delay to 10 blocks of 512 samples (107 ms), which
-    counts down only while something is queued. Every start and every gap that runs dry begins with it.
+    its low-water mark (AAC and SBC 4096 bytes, 100-200 ms; PCM 16384 bytes, 85 ms): when the phone's data stopped or thinned out between
+    two tracks (an AAC frame of silence is 6-32 bytes), that much of the old track stayed there and was heard after the gap, right before
+    the new track. The improved image (`audio_ready`, `NvModule_CodecTasks.c`) keeps the mark while the data flows, and
+    decodes what is below it when the mixer has at most one block left (`mixer_pending`). With nothing left to decode, the last
+    partly filled block is padded and played (`audio_queue_partial`). Once the route is silent the decoder's overlap and the
+    resampler are reset (`audio_starve`), and the next data starts at the mark or after 120 ms, whichever is first. Only
+    PCM, AAC and SBC do this: their packets hold whole frames. The AAC decoder's first calls after a reset consume nothing
+    by design, hence `MAX_IDLE_CALLS`. `emu/c64x/tests/test_stall.py` checks it, with late data and split headers.
+  - So the readers hand over what is there and never wait for a full block: an AAC packet is one access unit,
+    `nv_bt_sbc_read` (`nv_bt_src_latm.c`) takes whole SBC frames, each by its own header and CRC, and `nv_bt_pcm_read` whole
+    samples. Stock waited for 8192 bytes (200 ms of SBC, 43 ms of PCM) and cut frames.
   - The stock SBC entry (`807c8064`) refuses input under 512 bytes, so near the end of the data the last four frames
     of a packet were thrown away: 10-20 ms holes every 60 ms. The improved wrapper decodes every whole frame (`sbc_decode_frame`).
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
@@ -490,22 +490,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Confirmed on card 1113: absolute volume both ways (knob → phone through `responseVolumeInfo`) and the flush on a
   seek. Not yet confirmed: the flush on a skip.
-- Not yet on the car: the event-driven reader (cushion, flush, discard until the device's event), for Bluetooth
-  and Android Auto alike. Bluetooth playing, NEXT and PREV on the car: the new track starts without a piece of the
-  old one and its start is not cut. Pause on the car: silent at once, no blip of music after it; play resumes. Skip
-  on the phone: the old track plays out for about a quarter second, then the new one. `iom_dbg.txt`: `cushion 250ms`
-  at the start, `flush req reason=next|prev|pause ...`, `flush reason=...`, `discard end skip: the device reports the new
-  track` (`backstop` means the phone sent no track event within 600 ms), `discard end pause: play`.
-- Not yet on the car: the AAC skip ending at the silence between the tracks. NEXT and PREV on the car twenty times
-  with AAC: no piece of the old track after the change, the new track's start not cut. `iom_dbg.txt` per skip:
-  `flush req reason=next ... discard=1`, `skip signal: the device jumped back|the device reports the new track after
-  ~150ms`, `discard end skip: silence between the tracks, <bytes> bytes in ~350ms`, `cushion 250ms ... after a
-  flush`, then the first `send` lines show `len=32` blocks before the new track's ~400-byte ones (no ~450-byte run
-  before them as in car-1040-1). A `backstop, no silence ...` line with its `smallest block` dump means that phone's
-  silence is not recognised: keep the dump.
-- Not yet on the car: no old audio after a seek with AAC. The phone sends 6-7 more frames (about 150 ms) from before a seek,
-  then 1-4 silent ones (106 and 165 ms after its report) or, on other seeks, none at all (card `ff17724`, four seeks). Seek the phone
-  five times: each has `flush req reason=seek ... discard=1` and a `discard end skip` within about 250 ms.
+- Not yet on the car: skips and seeks without a flush, and the DSP playing everything out when the data stops. With SBC, AAC
+  and Android Auto, NEXT, PREV and a seek ten times each: the old track plays on for a moment, then the new one, no piece of the
+  old one after a gap, no stutter after it, and `iom_dbg.txt` has no `flush req`. Pause on the car: silent at once, no blip of
+  music after it; play resumes.
 - Not yet on the car: the parked read without the attribute lock (Transport and flush). Bluetooth playing, change
   to the radio and back after 2, 3 and 4 s, ten times each: the music resumes every time. `a2dp_dbg.txt`: every
   `cmd=50a start` has its `end ... status=0` in the same second, and an `avdtp ev=11` is followed by `connev 52`

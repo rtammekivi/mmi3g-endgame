@@ -20,21 +20,51 @@
 #define CODEC_ERROR(event) (debug_event_send((event) | stream_id << 24, stream_id), assert(0))
 
 #ifdef IMPROVED
+#define CODEC_PCM 0x100
 #define CODEC_AAC 0x1300
 #define CODEC_SBC 0x1600
+#define START_MS 120
+#define DRAIN_POLL_MS 5
+#define MIXER_LOW 2
+#define MAX_IDLE_CALLS 8
 
-extern int mixer_reserve(U32 id);
+typedef struct {
+    U32 dry;
+    U32 since;
+    U32 idle_calls;
+} AudioFeed;
+
+extern int mixer_pending(U32 id);
+extern U32 CLK_getltime(void);
 
 static U32 audio_whole_frames(Codec *codec)
 {
-    return codec->type == CODEC_AAC || codec->type == CODEC_SBC;
+    return codec->type == CODEC_PCM || codec->type == CODEC_AAC || codec->type == CODEC_SBC;
 }
 
-static U32 audio_ready(Codec *codec)
+static U32 audio_can_drain(Codec *codec, AudioFeed *feed)
 {
-    if (audio_whole_frames(codec) && codec->packet_left == 0)
-        return codec->bytes_left != 0;
-    return codec->bytes_left > codec->threshold;
+    return audio_whole_frames(codec) && codec->bytes_left != 0 && codec->packet_left == 0 && feed->idle_calls < MAX_IDLE_CALLS;
+}
+
+static U32 audio_ready(Codec *codec, AudioFeed *feed)
+{
+    if (codec->bytes_left > codec->threshold)
+        return 1;
+    if (!audio_can_drain(codec, feed))
+        return 0;
+    if (feed->dry)
+        return CLK_getltime() - feed->since >= START_MS;
+    return mixer_pending(codec->unknown_388) <= MIXER_LOW;
+}
+
+static U32 audio_request_size(Codec *codec, U32 size)
+{
+    if (!audio_whole_frames(codec))
+        return size;
+    if (codec->packet_left == 0)
+        return PACKET_HEADER_SIZE;
+    return codec->packet_type == PACKET_DATA ? 1 : codec->packet_left;
 }
 
 static void audio_drop_partial(Codec *codec)
@@ -43,6 +73,42 @@ static void audio_drop_partial(Codec *codec)
     codec->pcm_bytes = 0;
     ((Src *)codec->resampler)->inPos = 0;
     ((Src *)codec->resampler)->outPos = 0;
+}
+
+static void audio_queue_partial(Codec *codec)
+{
+    AudioBuffer *buffer;
+    U32 i;
+
+    mixer_hold_streams(codec->outputs, codec->unknown_388, &codec->output_count);
+    for (i = 0; i < codec->output_count; i++) {
+        mixer_get_writable_buffer(codec->outputs[i], &buffer);
+        memset(buffer->data, 0, codec->audio_buffer_size);
+        memcpy(buffer->data, codec->pcm, codec->pcm_bytes);
+        buffer->last = 0;
+        mixer_queue_buffer(codec->outputs[i], buffer);
+    }
+    audio_drop_partial(codec);
+}
+
+static U32 audio_starve(Codec *codec, AudioFeed *feed)
+{
+    U32 consumed;
+    int pending;
+
+    if (!audio_whole_frames(codec) || codec->mixer->rate != 1.0f || feed->dry)
+        return feed->dry && audio_can_drain(codec, feed) ? DRAIN_POLL_MS : 1000;
+    pending = mixer_pending(codec->unknown_388);
+    if (pending <= 1 && codec->pcm_bytes != 0) {
+        audio_queue_partial(codec);
+    } else if (pending == 0) {
+        codec->flush = 1;
+        codec->process(codec, &consumed);
+        audio_drop_partial(codec);
+        feed->dry = 1;
+        feed->since = CLK_getltime();
+    }
+    return DRAIN_POLL_MS;
 }
 #endif
 
@@ -58,7 +124,15 @@ void audio_decoder_task(Codec *codec)
     U32 command;
     U32 available;
     U32 i;
+#ifdef IMPROVED
+    AudioFeed feed;
+    U32 wait;
+#endif
 
+#ifdef IMPROVED
+    feed.dry = 1;
+    feed.idle_calls = 0;
+#endif
     SEM_pend(base->semaphore, SYS_FOREVER);
     heartbeat_watch(base->stream_id);
     mixer = codec->mixer;
@@ -69,7 +143,8 @@ void audio_decoder_task(Codec *codec)
 
         if (QUE_empty(base->commands)) {
 #ifdef IMPROVED
-            if (!audio_ready(codec) || mixer->rate == 0.0f) {
+            if (!audio_ready(codec, &feed) || mixer->rate == 0.0f) {
+                wait = audio_starve(codec, &feed);
 #else
             if (codec->bytes_left <= codec->threshold || mixer->rate == 0.0f) {
 #endif
@@ -78,7 +153,11 @@ void audio_decoder_task(Codec *codec)
                     mixer_pause_streams(codec->outputs, codec->unknown_388, &codec->output_count);
                 mixer_release_streams(codec->outputs, codec->unknown_388, &codec->output_count);
                 CODEC_STEP(codec, STEP_WAIT_COMMAND);
+#ifdef IMPROVED
+                SEM_pend(base->semaphore, wait);
+#else
                 SEM_pend(base->semaphore, 1000);
+#endif
                 CODEC_STEP(codec, STEP_COMMAND);
             }
         }
@@ -96,6 +175,11 @@ void audio_decoder_task(Codec *codec)
                     CODEC_COMMAND(codec, 1);
                     transfer_channel_bytes_available(codec->channel, &available);
                     CODEC_STEP(codec, STEP_FETCH);
+#ifdef IMPROVED
+                    if (codec->bytes_left == 0 || feed.idle_calls >= MAX_IDLE_CALLS)
+                        feed.since = CLK_getltime();
+                    feed.idle_calls = 0;
+#endif
                     codec_fetch_bitstream(codec, available);
                     CODEC_STEP(codec, STEP_FETCHED);
                     break;
@@ -142,6 +226,10 @@ void audio_decoder_task(Codec *codec)
                     mixer->audio_flushed = 1;
                     SEM_post(mixer->semaphore);
                     codec->state = CODEC_STATE_FLUSHED;
+#ifdef IMPROVED
+                    feed.dry = 1;
+                    feed.idle_calls = 0;
+#endif
                     break;
                 }
                 CODEC_COMMAND(codec, 4);
@@ -170,21 +258,24 @@ void audio_decoder_task(Codec *codec)
 
         if (((mixer->rate > 0.0f && mixer->rate <= 1.0f) || mixer->rate == 2.0f || muted == 0) && mixer->rate != 0.0f) {
 #ifdef IMPROVED
-            if (audio_ready(codec) || codec->out_of_time_events == 1) {
-                if (audio_whole_frames(codec) && mixer_reserve(codec->unknown_388)) {
-                    codec->flush = 1;
-                    codec->process(codec, &consumed);
-                    audio_drop_partial(codec);
-                }
+            if (audio_ready(codec, &feed) || codec->out_of_time_events == 1) {
 #else
             if (codec->bytes_left > codec->threshold || codec->out_of_time_events == 1) {
 #endif
                 CODEC_STEP(codec, STEP_PROCESS);
                 codec->process(codec, &consumed);
                 CODEC_STEP(codec, STEP_PROCESSED);
+#ifdef IMPROVED
+                if (consumed == 0 && codec->end_of_stream == 1)
+                    consumed = codec->bytes_left;
+#endif
                 codec->read += consumed;
                 codec->bytes_left -= consumed;
                 codec->position += consumed;
+#ifdef IMPROVED
+                feed.idle_calls = consumed == 0 ? feed.idle_calls + 1 : 0;
+                feed.dry = 0;
+#endif
             }
         }
 
@@ -216,7 +307,7 @@ void audio_decoder_task(Codec *codec)
 
         if (codec->bytes_left <= codec->threshold)
 #ifdef IMPROVED
-            transfer_channel_request(codec->channel, audio_whole_frames(codec) ? 1 : size, ticks);
+            transfer_channel_request(codec->channel, audio_request_size(codec, size), ticks);
 #else
             transfer_channel_request(codec->channel, size, ticks);
 #endif

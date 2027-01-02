@@ -22,7 +22,7 @@ struct a2dp {
 };
 
 enum { PHONE = 8, PAUSE };
-enum { AAC = 32 };
+enum { PCM = 31, AAC = 32 };
 enum { CUSHION_MS = 120, QUIET_RUN = 3 };
 
 int sprintf(char *s, const char *fmt, ...);
@@ -126,6 +126,8 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
     int dry = fl.primed && wait > 500;
     int silent = codec == AAC ? nv_bt_aac_silent(data, len) : -1;
     int discarded;
+    int quiet = 0;
+    int cushion;
 
     if (wait < 1000)
         fl.iv = (3 * fl.iv + wait) / 4;
@@ -136,21 +138,24 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
     if (discarded) {
         fl.discard_bytes += len;
         fl.rd_ms = t;
+    } else if (fl.quiet) {
+        fl.quiet_run = silent > 0 ? fl.quiet_run + 1 : 0;
+        quiet = fl.quiet_run >= QUIET_RUN;
+        if (quiet)
+            fl.quiet = 0;
+        else
+            fl.quiet_bytes += len;
     }
+    cushion = codec == PCM && (dry || fl.cushion);
     pthread_mutex_unlock(&fl_lock);
     if (discarded)
         return 1;
-    if (fl.quiet) {
-        fl.quiet_run = silent > 0 ? fl.quiet_run + 1 : 0;
-        if (fl.quiet_run >= QUIET_RUN) {
-            fl.quiet = 0;
-            iom_dbg_line(line, sprintf(line, "phone quiet: silence %ldms after the phone's pause, %d bytes passed\n",
-                                       t - fl.quiet_ms, fl.quiet_bytes));
-            a2dp_flush_request(0, PHONE);
-        } else
-            fl.quiet_bytes += len;
+    if (quiet) {
+        iom_dbg_line(line, sprintf(line, "phone quiet: silence %ldms after the phone's pause, %d bytes passed\n",
+                                   t - fl.quiet_ms, fl.quiet_bytes));
+        a2dp_flush_request(0, PHONE);
     }
-    if (dry || fl.cushion) {
+    if (cushion) {
         unsigned abort_gen;
         long end;
         int aborted;
@@ -383,7 +388,9 @@ void a2dp_flush_run(struct a2dp *c)
     r = nv_file_audio_flush(c->graph->audio);
     if (r == 0) {
         nv_file_audio_resume(c->graph->audio);
+        pthread_mutex_lock(&fl_lock);
         fl.cushion = 1;
+        pthread_mutex_unlock(&fl_lock);
         fl.rd_ms = 0;
     }
     fl.tx_bytes = fl.rd_bytes;
