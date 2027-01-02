@@ -2189,7 +2189,7 @@
 8099aacc fn_8099aacc
 8099ab40 h264mp_cavlc_residual_block
 8099b1a0 h264mp_get_mb_info_cavlc_nonmbaff
-8099b368 fn_8099b368
+8099b368 fn_8099b368 h264mp_get_mb_info_cavlc_mbaff
 8099b6a0 h264mp_parse_imb_cavlc
 8099bc90 h264mp_parse_islice_data_cavlc
 8099c080 h264mp_cavlc_intra_4x4_modes
