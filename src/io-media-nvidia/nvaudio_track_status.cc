@@ -51,7 +51,8 @@ struct nv_src {
 struct nv_track {
     void *owner;
     struct nv_src *src;
-    char pad[20 - 8];
+    char pad[16 - 8];
+    void *filter;
     char ptm_mutex[8];
     char file_mutex[8];
     char pad1[80 - 36];
@@ -73,6 +74,7 @@ char *ctime(const long *t);
 int pthread_self(void);
 int printf(const char *fmt, ...);
 void free(void *p);
+int a2dp_phone_time(void *filter, long long *pos, long long *dur);
 }
 int nv_lock(void *m, const char *name, const char *file, int line) __asm__("FUN_08062710");
 int nv_unlock(void *m, const char *name) __asm__("FUN_08062830");
@@ -115,6 +117,8 @@ int nv_track_get_times(struct nv_track *t, struct nv_times *out)
     TRACE(3, fmt_s, "nVAudio_get_time");
     nv_lock(t->file_mutex, msg_file_mutex, src_file, 2894);
     *out = t->pos.times;
+    if (t->filter)
+        a2dp_phone_time(t->filter, &out->len, &out->pos);
     TRACE(3, "%.8s  (( %d )) returning time with track_id of %lld\n", out->start);
     nv_unlock(t->file_mutex, msg_file_mutex);
     TRACE(3, fmt_s, "/nVAudio_get_time");

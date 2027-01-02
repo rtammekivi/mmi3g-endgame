@@ -152,9 +152,11 @@ int a2dp_phone_time(void *filter, long long *pos, long long *dur)
         return -1;
     d = h->priv->dur;
     p = h->priv->media == 1 ? h->priv->base + mono_ms() : h->priv->pos;
-    if (d <= 0 || p < 0)
+    if (p < 0)
         return -1;
-    *pos = p < d ? p : d;
+    if (d < 0)
+        d = 0;
+    *pos = d && p > d ? d : p;
     *dur = d;
     return 0;
 }

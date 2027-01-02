@@ -20,6 +20,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
 {
     private static final int BLUETOOTH = 11;
     private static final int ANDROID_AUTO = 12;
+    private static final int LATE_TITLE_MS = 5000;
     private final ButtonListener btKeys = new BtKeys();
     private boolean seekHeld;
     private String trackTitle = "";
@@ -126,6 +127,9 @@ public class AudioStreamContent extends AbstractMultiMediaContent
             title = "";
         }
         if (!title.equals(this.trackTitle)) {
+            if (this.trackTitle.length() > 0 && this.trackPosition >= LATE_TITLE_MS) {
+                this.trackPosition = 0;
+            }
             this.trackTitle = title;
             this.durationChecks = 0;
             this.durationCheckPos = -1;
