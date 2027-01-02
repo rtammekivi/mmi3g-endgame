@@ -166,13 +166,16 @@ int h264bp_control(CodecHandle *handle, NalBuffer *in, DecodeResult *out)
     volatile int status;
     unsigned char mid_frame;
     int result;
+    unsigned nal_unit_type;
 
     if (NULL == handle || NULL == (decoder = handle->decoder))
         return STATUS_NO_DECODER;
     mid_frame = decoder->mid_frame;
     status = setjmp(decoder->error_env);
     if (status > 0) {
-        result = status;
+        if (!mid_frame)
+            out->bytes_consumed = decoder->bits->position >> 3;
+        return status;
     } else {
         status = 1;
         decoder->nal = in;
@@ -180,7 +183,8 @@ int h264bp_control(CodecHandle *handle, NalBuffer *in, DecodeResult *out)
             h264bp_decode_nal(decoder);
         else
             fn_80927014(decoder, out);
-        if (decoder->slice->picture_released == 1 & (decoder->nal_unit_type == 5u | decoder->nal_unit_type == 1)) {
+        nal_unit_type = decoder->nal_unit_type;
+        if ((decoder->nal_unit_type == 5 | decoder->nal_unit_type == 1) & decoder->slice->picture_released == 1) {
             int types = decoder->frame->coding_types;
 
             if (types & 4)
@@ -190,15 +194,15 @@ int h264bp_control(CodecHandle *handle, NalBuffer *in, DecodeResult *out)
             else if (!(types & 1))
                 out->frame_type = -1;
             else
-                out->frame_type = decoder->nal_unit_type == 5 ? 3 : 0;
+                out->frame_type = (nal_unit_type == 5) ? 3 : 0;
         } else {
             out->frame_type = -1;
         }
         result = 0;
+        if (!mid_frame)
+            out->bytes_consumed = decoder->bits->position >> 3;
+        return result;
     }
-    if (!mid_frame)
-        out->bytes_consumed = decoder->bits->position >> 3;
-    return result;
 }
 
 int h264bp_alg_control(CodecHandle *handle, unsigned command, PictureStatus *out)
