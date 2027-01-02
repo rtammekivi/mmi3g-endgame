@@ -1233,7 +1233,7 @@
 809c8960 24 src/NvDspCodecs/divx3/divx3_num_alloc.c .text:_divx3_alg_num_alloc 4.32 -o2 -ml3
 809cad00 26c src/NvDspCodecs/h264mp/bslice_direct_mp.c .text_one_to_one 4.32 -o2 -ml3 -mt
 809caf80 9c0 src/NvDspCodecs/h264mp/inter_part_info_mp.c .text 4.32 -o2 -ml3 -mt
-809cd400 470 src/NvDspCodecs/h264mp/extra_edge_strengths_mp.c .text 4.32 -o2 -ml3 -mt
+809cd400 a60 src/NvDspCodecs/h264mp/extra_edge_strengths_mp.c .text 4.32 -o2 -ml3 -mt
 809cde60 4e8 src/NvDspCodecs/h264mp/bslice_direct_mp.c .text_mbaff 4.32 -o2 -ml3 -mt
 809d0560 83c src/NvDspCodecs/ac3/ac3_bsi.c .gap=_ac3_parse_bsi 4.32 -o2 -ml3
 809d0d9c 2c4 src/NvDspCodecs/ac3/ac3_bsi.c .gap=_ac3_read_bsi 4.32 -o2 -ml3
