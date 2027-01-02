@@ -884,11 +884,7 @@
 8090e5c0 88 src/NvDspCodecs/wmv9/block_decode.c .text:_fn_8090e5c0 4.32 -o2 -ml3 -mt
 8091c9a0 d0 src/NvDspCodecs/h264/alg.c .text 4.32 -o2 -ml3 -mt -mi10
 8091ca80 5b8 src/NvDspCodecs/h264/dma.c .text 4.32 -o2 -ml3 -mt -mi10
-8091d040 198 src/NvDspCodecs/h264/decoder_setup.c .text=_fn_8091d040 4.32 -o2 -ml3 -mt -mi10
-8091d1d8 4c4 src/NvDspCodecs/h264/decoder_setup.c .text=_fn_8091d1d8 4.32 -o2 -ml3 -mt -mi10
-8091d69c 2d4 src/NvDspCodecs/h264/decoder_setup.c .text=_h264bp_init_tables 4.32 -o2 -ml3 -mt -mi10
-8091d970 10 src/NvDspCodecs/h264/decoder_setup.c .text=_fn_8091d970 4.32 -o2 -ml3 -mt -mi10
-8091d980 570 src/NvDspCodecs/h264/decoder_setup.c .gap=_h264bp_init 4.32 -o2 -ml3 -mt -mi10
+8091d040 eb0 src/NvDspCodecs/h264/decoder_setup.c .text 4.32 -o2 -ml3 -mt -mi10
 8091def0 98 src/NvDspCodecs/h264/frame_type.c .text 4.32 -o2 -ml3 -mt -mi10
 8091dfa0 27c src/NvDspCodecs/h264/ready_frame.c .text 4.32 -o2 -ml3 -mt -mi10
 8091e220 c80 src/NvDspCodecs/h264/picture_boundary.c .text 4.32 -o2 -ml3 -mt -mi10
@@ -971,6 +967,7 @@
 8092cfc4 48 src/NvDspCodecs/h264/output_window.c .text=_h264bp_copy_to_picture 4.32 -o2 -ml3 -mt -mi10
 8092d020 240 src/NvDspCodecs/h264/chroma_average.c .text 4.32 -o2 -ml3 -mt -mi10
 8092d308 64 src/NvDspCodecs/h264/alg.c .const 4.32 -o2 -ml3 -mt -mi10
+8092d36c 24 src/NvDspCodecs/h264/decoder_setup.c .const 4.32 -o2 -ml3 -mt -mi10
 8092db38 64 src/NvDspCodecs/h264/bufapi.c .const 4.32 -o2 -ml3 -mt -mi10
 8092dbd0 8 src/NvDspCodecs/h264/inter_mb.c .const 4.32 -o2 -ml3 -mt -mi10
 8092dc10 3c src/NvDspCodecs/h264/bufapi.c .switch 4.32 -o2 -ml3 -mt -mi10
