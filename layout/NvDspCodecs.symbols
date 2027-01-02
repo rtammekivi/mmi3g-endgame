@@ -1462,6 +1462,8 @@
 808f0580 h264mp_cabac_init_engine
 808f05e0 h264mp_copy_rows
 808f06d0 fn_808f06d0
+808f09a0 fn_808f09a0
+808f0d80 fn_808f0d80
 808f1100 h264mp_release_current_buffer
 808f12b0 h264mp_end_of_picture
 808f1668 fn_808f1668

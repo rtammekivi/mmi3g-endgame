@@ -1079,6 +1079,7 @@
 80946620 2a0 src/NvDspCodecs/aac/aac_sqrt.c .text 4.32 -o2 -ml3 -mt
 809468c0 260 src/NvDspCodecs/aac/aac_pulse.c .text 4.32 -o2 -ml3 -mt
 80946b20 c8 src/NvDspCodecs/aac/aac_get_bits.c .text 4.32 -o2 -ml3 -mt
+8095cf00 854 src/NvDspCodecs/h264mp/copy_block_rows_mp.c .text_inter 4.32 -o2 -ml3 -mt
 8095d760 1e0 src/NvDspCodecs/h264mp/add_residual_mp.c .text 4.32 -o2 -ml3 -mt
 80960260 e40 src/NvDspCodecs/h264mp/intra_recon_mp.c .text 4.32 -o2 -ml3 -mt
 809610a0 498 src/NvDspCodecs/h264mp/reconstruct_mp.c .text 4.32 -o2 -ml3 -mt
@@ -1272,6 +1273,7 @@
 809d9240 130 src/NvDspCodecs/ac3/ac3_unpack_mantissas.c .text=_ac3_unpack_mantissas 4.32 -o2 -ml3
 809d9370 134 src/NvDspCodecs/ac3/ac3_unpack_mantissas.c .text=_ac3_decode_channel 4.32 -o2 -ml3
 809d94a4 11c src/NvDspCodecs/ac3/ac3_delta_bit_alloc.c .gap=_ac3_delta_bit_alloc 4.32 -o2 -ml3
+809d95c0 40 src/NvDspCodecs/h264mp/copy_block_rows_mp.c .switch 4.32 -o2 -ml3 -mt
 809d9600 3c src/NvDspCodecs/h264mp/bufapi_mp.c .switch 4.32 -o2 -ml3 -mt
 809d963c 38 src/NvDspCodecs/h264mp/alg_mp.c .switch 4.32 -o2 -ml3 -mt
 809d9674 20 src/NvDspCodecs/h264mp/nal_mp.c .switch 4.32 -o2 -ml3 -mt
