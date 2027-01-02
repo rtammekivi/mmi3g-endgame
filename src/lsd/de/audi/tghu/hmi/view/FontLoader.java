@@ -125,8 +125,8 @@ public class FontLoader {
                 break;
             }
             default: {
-                STANDARD_FONT_PLAIN = "Zurich_with Utah_9";
-                STANDARD_FONT_BOLD = "Audi Univers 540 Med";
+                STANDARD_FONT_PLAIN = Theme.font("Zurich_with Utah_9");
+                STANDARD_FONT_BOLD = Theme.font("Audi Univers 540 Med");
             }
         }
     }

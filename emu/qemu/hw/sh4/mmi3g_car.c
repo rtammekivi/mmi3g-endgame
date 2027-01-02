@@ -33,6 +33,20 @@
 #define D8_REARVIEW_ASG 0x41e
 #define FSG_VIS_ON 1
 
+#define KOMBI_KLIMA_ANZEIGE 0x405
+#define KLIMA_ANZEIGE_LEN 9
+#define KOMBI_KLIMA_TEMP 0x406
+#define KLIMA_TEMP_LEN 4
+#define KOMBI_KLIMA_LUFT 0x407
+#define KLIMA_LUFT_LEN 13
+#define KLIMA_POPUP_TEMP 2
+#define KLIMA_POPUP_FAN 5
+#define KLIMA_TEMP_MIN 55
+#define KLIMA_TEMP_MAX 185
+#define KLIMA_TEMP_STEP 5
+#define KLIMA_FAN_MIN 1
+#define KLIMA_FAN_MAX 12
+
 #define KOMBI_FAHRLICHT 0x471
 #define FAHRLICHT_LEN 8
 
@@ -303,13 +317,72 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
 }
 
 static uint8_t fahrlicht[FAHRLICHT_LEN];
+static uint8_t klima_anzeige[KLIMA_ANZEIGE_LEN];
+static uint8_t klima_temp[KLIMA_TEMP_LEN];
+static uint8_t klima_luft[KLIMA_LUFT_LEN];
 
 static void kombi_reset(void *opaque)
 {
     for (const MMI3GMostFkt *f = kombi_fkts; f->fkt; f++) {
         if (f->fkt == KOMBI_FAHRLICHT) {
             memcpy(fahrlicht, f->def, sizeof(fahrlicht));
+        } else if (f->fkt == KOMBI_KLIMA_ANZEIGE) {
+            memcpy(klima_anzeige, f->def, sizeof(klima_anzeige));
+        } else if (f->fkt == KOMBI_KLIMA_TEMP) {
+            memcpy(klima_temp, f->def, sizeof(klima_temp));
+        } else if (f->fkt == KOMBI_KLIMA_LUFT) {
+            memcpy(klima_luft, f->def, sizeof(klima_luft));
         }
+    }
+}
+
+void mmi3g_car_climate(MMI3GMostRing *r, const char *action)
+{
+    if (!strcmp(action, "temp-up")) {
+        int next = (int)klima_temp[0] + KLIMA_TEMP_STEP;
+        klima_temp[0] = MIN(next, KLIMA_TEMP_MAX);
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_TEMP, klima_temp,
+                               sizeof(klima_temp));
+        klima_anzeige[0] = KLIMA_POPUP_TEMP;
+        klima_anzeige[8] = 1;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_ANZEIGE, klima_anzeige,
+                               sizeof(klima_anzeige));
+    } else if (!strcmp(action, "temp-down")) {
+        int next = (int)klima_temp[0] - KLIMA_TEMP_STEP;
+        klima_temp[0] = MAX(next, KLIMA_TEMP_MIN);
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_TEMP, klima_temp,
+                               sizeof(klima_temp));
+        klima_anzeige[0] = KLIMA_POPUP_TEMP;
+        klima_anzeige[8] = 1;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_ANZEIGE, klima_anzeige,
+                               sizeof(klima_anzeige));
+    } else if (!strcmp(action, "fan-up")) {
+        int next = (int)klima_luft[8] + 1;
+        klima_luft[8] = MIN(next, KLIMA_FAN_MAX);
+        klima_luft[9] = klima_luft[8];
+        klima_luft[11] = 0;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_LUFT, klima_luft,
+                               sizeof(klima_luft));
+        klima_anzeige[0] = KLIMA_POPUP_FAN;
+        klima_anzeige[8] = 1;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_ANZEIGE, klima_anzeige,
+                               sizeof(klima_anzeige));
+    } else if (!strcmp(action, "fan-down")) {
+        int next = (int)klima_luft[8] - 1;
+        klima_luft[8] = MAX(next, KLIMA_FAN_MIN);
+        klima_luft[9] = klima_luft[8];
+        klima_luft[11] = 0;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_LUFT, klima_luft,
+                               sizeof(klima_luft));
+        klima_anzeige[0] = KLIMA_POPUP_FAN;
+        klima_anzeige[8] = 1;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_ANZEIGE, klima_anzeige,
+                               sizeof(klima_anzeige));
+    } else if (!strcmp(action, "hide")) {
+        klima_anzeige[0] = 0;
+        klima_anzeige[8] = 0;
+        mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_KLIMA_ANZEIGE, klima_anzeige,
+                               sizeof(klima_anzeige));
     }
 }
 
@@ -317,7 +390,21 @@ static bool kombi_telegram(void *opaque, const MMI3GMostTel *t)
 {
     static const uint8_t set_fields[] = { 0, 2, 4, 6 };
 
-    if (t->fkt != KOMBI_FAHRLICHT || t->op != OP_SET) {
+    if (t->op != OP_SET) {
+        return false;
+    }
+    if (t->fkt == KOMBI_KLIMA_ANZEIGE) {
+        if (t->len >= 1) {
+            klima_anzeige[0] = t->data[0];
+        }
+        if (t->len >= 8) {
+            klima_anzeige[8] = t->data[7];
+        }
+        mmi3g_most_ring_status(opaque, t, t->fkt, klima_anzeige,
+                               sizeof(klima_anzeige));
+        return true;
+    }
+    if (t->fkt != KOMBI_FAHRLICHT) {
         return false;
     }
     for (unsigned i = 0; i < MIN(t->len, sizeof(set_fields)); i++) {

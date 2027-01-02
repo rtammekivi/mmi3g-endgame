@@ -15,6 +15,7 @@ import de.audi.tghu.hmi.view.ISpellerController;
 import de.audi.tghu.hmi.view.ISpellerRendererEurope;
 import de.audi.tghu.hmi.view.ListWidget;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.SpellerControllerEurope;
 import de.audi.tghu.hmi.view.evolution.SpellerCharacterSetEuropeEvolution;
 import de.audi.tghu.hmi.view.evolution.SpellerControlSetEuropeEvolution;
@@ -377,8 +378,8 @@ AnimationListener {
         graphics2D.bindTarget(this.arrowTexture);
         graphics2D.clear(0);
         graphics2D.getTransform().translate(-arrowPoly[0] + 27.0f, -arrowPoly[1] + 27.0f);
-        graphics2D.setFill(RedrawContext.whitePaint);
-        graphics2D.setStroke(RedrawContext.whitePaint);
+        graphics2D.setFill(Theme.graphics(RedrawContext.whitePaint));
+        graphics2D.setStroke(Theme.graphics(RedrawContext.whitePaint));
         graphics2D.setStrokeWidth(1.0f);
         graphics2D.fillAndStrokePath(arrowPath);
         graphics2D.getTransform().setIdentity();

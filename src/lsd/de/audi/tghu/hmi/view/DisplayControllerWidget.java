@@ -68,6 +68,7 @@ extends AbstractWidget {
         logDisplay.log(10000000, "DisplayControllerWidget#processModelUpdateEvent");
         this.setOpacityOnBackgroundLayers(this.backgroundOpacity, true);
         this.switchToModelContext();
+        this.terminal.getHWGManager().updateBackground();
     }
 
     protected void positionDisplayables() {

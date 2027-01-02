@@ -12,6 +12,7 @@ import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.AbstractWidget;
 import fi.hybrid.hwg.Drawable;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.AbstractSoftKeyWidget;
 
 public class SoftKeyWidgetEvolution extends AbstractSoftKeyWidget
@@ -52,7 +53,8 @@ public class SoftKeyWidgetEvolution extends AbstractSoftKeyWidget
             }
             final Composite composite = super.composites[0];
             composite.clearDrawables();
-            composite.addDrawable(permanentBitmap, 0);
+            composite.addDrawable(permanentBitmap, 1);
+            this.addLitKey(composite);
             composite.setOpacity(super.opacity);
             composite.setPosition(super.x, super.y);
         }
@@ -103,6 +105,34 @@ public class SoftKeyWidgetEvolution extends AbstractSoftKeyWidget
         }
     }
     
+    private void addLitKey(final Composite composite) {
+        final int key = Theme.isEnabled() ? Theme.key(super.screenFactory) : -1;
+        if (key < 0 || Theme.corner(key) != this.getCorner()) {
+            return;
+        }
+        final Bitmap bitmap = super.terminal.getHWGManager().getPermanentBitmap(Theme.BITMAP_KEY + key, 1);
+        bitmap.setPosition((Theme.corner(key) < 2) ? 0 : (composite.getWidth() - bitmap.getWidth()), Theme.keyY(key));
+        composite.addDrawable(bitmap, 0);
+    }
+
+    private int getCorner() {
+        switch (super.listenEvent) {
+            case 9: {
+                return 0;
+            }
+            case 10: {
+                return 1;
+            }
+            case 11: {
+                return 2;
+            }
+            case 12: {
+                return 3;
+            }
+        }
+        return -1;
+    }
+
     private void positionTelBitmaps() {
         if (super.children != null) {
             final HWGManager hwgManager = super.terminal.getHWGManager();

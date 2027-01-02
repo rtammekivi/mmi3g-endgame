@@ -74,6 +74,7 @@ typedef struct {
 } MMI3GCarDrive;
 
 void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d);
+void mmi3g_car_climate(MMI3GMostRing *r, const char *action);
 unsigned mmi3g_car_coding(unsigned id, uint8_t *p);
 void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n);
 

@@ -11,7 +11,7 @@ import de.audi.tghu.hmi.view.HMITerminalImpl;
 
 public class FontFactory {
     private static final FontLoader fontLoader = ((HMITerminalImpl)HMITerminalRegistry.getTerminal(0)).getFontLoader();
-    private static ATIPFont[][] fontArrays = new ATIPFont[10][];
+    private static ATIPFont[][] fontArrays = new ATIPFont[12][];
 
     public static ATIPFont[] getFonts(int n) {
         if (fontArrays[n] != null) {
@@ -56,6 +56,14 @@ public class FontFactory {
             }
             case 9: {
                 FontFactory.fontArrays[9] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 22), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 21), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 27), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 86), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29)};
+                break;
+            }
+            case 10: {
+                FontFactory.fontArrays[10] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 72)};
+                break;
+            }
+            case 11: {
+                FontFactory.fontArrays[11] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 44), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 30), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 26)};
                 break;
             }
             default: {

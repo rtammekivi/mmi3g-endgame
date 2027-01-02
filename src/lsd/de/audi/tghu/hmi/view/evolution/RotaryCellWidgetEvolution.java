@@ -7,6 +7,7 @@ import de.audi.atip.hmi.view.AbstractScreenFactory;
 import de.audi.tghu.hmi.view.AbstractRangeCellWidget;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
 import fi.hybrid.a2dg.SolidPaint;
@@ -84,6 +85,9 @@ extends AbstractRangeCellWidget {
             graphics2D.releaseTarget();
             int n = this.calculateXOffset();
             Bitmap bitmap = this.getBitmap(this.getCurrentVisState());
+            if (Theme.isLight()) {
+                this.circleTexture.setModulateColor(this.isEnabled() ? Theme.lightColor(-1) : redrawContext.getColor(2));
+            }
             this.circleTexture.setPosition(this.x + n, 0);
             bitmap.setPosition((int)((float)(this.x + n) + this.centerX - (float)bitmap.getWidth() / 2.0f + 0.5f), (int)(this.centerY - (float)bitmap.getHeight() / 2.0f + 0.5f));
             this.composites[this.compositeIndex].addDrawable(bitmap, 0);

@@ -8,6 +8,7 @@ import de.audi.atip.hmi.view.Screen;
 import de.audi.tghu.hmi.view.AbstractWidget;
 import de.audi.tghu.hmi.view.ActionChoiceLabelWidget;
 import de.audi.tghu.hmi.view.ActionWidget;
+import de.audi.tghu.hmi.view.BandScaleWidget;
 import de.audi.tghu.hmi.view.ButtonWidget;
 import de.audi.tghu.hmi.view.ChoiceLabelCellWidget;
 import de.audi.tghu.hmi.view.ChoiceLabelWidget;
@@ -25,6 +26,7 @@ import de.audi.tghu.hmi.view.MenuWidget;
 import de.audi.tghu.hmi.view.MultilineLabelWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.ToolTipWidget;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.CursorBarWidgetEvolution;
@@ -117,11 +119,22 @@ public class TunerScreenBag1 {
         labelWidget.setPaints(TunerScreenFactory.getPaintArray(4));
         labelWidget.setFonts(FontFactory.getFonts(5));
         labelWidget.setModelID(10031);
+        if (Theme.isEnabled()) {
+            labelWidget.setBounds(200, 134, 400, 84);
+            labelWidget.setFonts(FontFactory.getFonts(7));
+        }
         LabelWidget labelWidget2 = new LabelWidget(356, 252, 91, 30);
         labelWidget2.setAlignment(2, 5);
         labelWidget2.setPaints(TunerScreenFactory.getPaintArray(4));
         labelWidget2.setFonts(FontFactory.getFonts(5));
         labelWidget2.setModelID(10032);
+        if (Theme.isEnabled()) {
+            labelWidget2.setBounds(508, 158, 120, 50);
+            labelWidget2.setAlignment(1, 5);
+        }
+        BandScaleWidget bandScaleWidget = new BandScaleWidget(120, 224);
+        bandScaleWidget.setModelID(10031);
+        bandScaleWidget.setVisible(Theme.isEnabled());
         LabelWidget labelWidget3 = CommonWidgetTemplatesEvolution.getEvolutionSubtitleLabel(17030);
         labelWidget3.setReplacementIDs(new int[]{10030, 10089});
         labelWidget3.setVisible(false);
@@ -148,6 +161,7 @@ public class TunerScreenBag1 {
         fishcanWidgetEvolution.add(functionWheelWidgetEvolution);
         fishcanWidgetEvolution.add(labelWidget);
         fishcanWidgetEvolution.add(labelWidget2);
+        fishcanWidgetEvolution.add(bandScaleWidget);
         fishcanWidgetEvolution.add(labelWidget3);
         fishcanWidgetEvolution.add(decoratorWidget);
         fishcanWidgetEvolution.add(containerCellWidget);
@@ -164,7 +178,7 @@ public class TunerScreenBag1 {
         screenWidget.setDefaultSK(10);
         screenWidget.setFonts(FontFactory.getFonts(0));
         screenWidget.setPaints(TunerScreenFactory.getPaintArray(0));
-        screenWidget.setViews(new HMIView[]{buttonWidget, buttonWidget2, buttonWidget3, buttonWidget4, buttonWidget6, labelWidget, labelWidget2, TunerScreenFactory.refWidgets[10], TunerScreenFactory.refWidgets[11], TunerScreenFactory.refWidgets[12], TunerScreenFactory.refWidgets[13], TunerScreenFactory.refWidgets[14], TunerScreenFactory.refWidgets[15], TunerScreenFactory.refWidgets[16], TunerScreenFactory.refWidgets[17], TunerScreenFactory.refWidgets[18], TunerScreenFactory.refWidgets[19], TunerScreenFactory.refWidgets[20], TunerScreenFactory.refWidgets[21], TunerScreenFactory.refWidgets[22], TunerScreenFactory.refWidgets[23], TunerScreenFactory.refWidgets[5], TunerScreenFactory.refWidgets[8]});
+        screenWidget.setViews(new HMIView[]{buttonWidget, buttonWidget2, buttonWidget3, buttonWidget4, buttonWidget6, labelWidget, labelWidget2, bandScaleWidget, TunerScreenFactory.refWidgets[10], TunerScreenFactory.refWidgets[11], TunerScreenFactory.refWidgets[12], TunerScreenFactory.refWidgets[13], TunerScreenFactory.refWidgets[14], TunerScreenFactory.refWidgets[15], TunerScreenFactory.refWidgets[16], TunerScreenFactory.refWidgets[17], TunerScreenFactory.refWidgets[18], TunerScreenFactory.refWidgets[19], TunerScreenFactory.refWidgets[20], TunerScreenFactory.refWidgets[21], TunerScreenFactory.refWidgets[22], TunerScreenFactory.refWidgets[23], TunerScreenFactory.refWidgets[5], TunerScreenFactory.refWidgets[8]});
         screenWidget.setConditionWidgets(new int[]{65, 72, 86, 92, 10006, 10119, 10170}, new AbstractWidget[][]{{TunerScreenFactory.refWidgets[22]}, {TunerScreenFactory.refWidgets[8]}, {TunerScreenFactory.refWidgets[22], TunerScreenFactory.refWidgets[22], TunerScreenFactory.refWidgets[22]}, {TunerScreenFactory.refWidgets[7]}, {TunerScreenFactory.refWidgets[6], TunerScreenFactory.refWidgets[5], TunerScreenFactory.refWidgets[2], TunerScreenFactory.refWidgets[0]}, {TunerScreenFactory.refWidgets[2], TunerScreenFactory.refWidgets[0]}, {imageCellWidget2, imageCellWidget}});
         screenWidget.setReplacementWidgets(new int[]{68, 10030, 10030, 10089, 10089, 10169}, new AbstractWidget[]{TunerScreenFactory.getRefWidget(19), labelCellWidget, labelWidget3, labelCellWidget, labelWidget3, labelCellWidget});
         screenWidget.add(fishcanWidgetEvolution);
@@ -419,6 +433,10 @@ public class TunerScreenBag1 {
         labelWidget.setPaints(TunerScreenFactory.getPaintArray(4));
         labelWidget.setFonts(FontFactory.getFonts(5));
         labelWidget.setModelID(10022);
+        if (Theme.isEnabled()) {
+            labelWidget.setBounds(200, 166, 400, 84);
+            labelWidget.setFonts(FontFactory.getFonts(7));
+        }
         LabelWidget labelWidget2 = CommonWidgetTemplatesEvolution.getEvolutionSubtitleLabel(17041);
         labelWidget2.setReplacementIDs(new int[]{10021, 10025});
         DecoratorWidget decoratorWidget = new DecoratorWidget(255, 114, 276, 269);
@@ -648,11 +666,18 @@ public class TunerScreenBag1 {
         labelWidget.setPaints(TunerScreenFactory.getPaintArray(4));
         labelWidget.setFonts(FontFactory.getFonts(5));
         labelWidget.setModelID(10031);
+        if (Theme.isEnabled()) {
+            labelWidget.setBounds(200, 138, 400, 84);
+            labelWidget.setFonts(FontFactory.getFonts(7));
+        }
         LabelWidget labelWidget2 = new LabelWidget(356, 252, 91, 30);
         labelWidget2.setAlignment(2, 5);
         labelWidget2.setPaints(TunerScreenFactory.getPaintArray(4));
         labelWidget2.setFonts(FontFactory.getFonts(5));
         labelWidget2.setModelID(10032);
+        if (Theme.isEnabled()) {
+            labelWidget2.setBounds(200, 222, 400, 40);
+        }
         LabelWidget labelWidget3 = new LabelWidget(155, 66, 490, 50);
         labelWidget3.setAlignment(2, 5);
         labelWidget3.setHighlighted(true);

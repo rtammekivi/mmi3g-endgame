@@ -86,7 +86,9 @@ public class HWGManager implements IGUIManager
     public static final int COMPOSITE_DEPTH_SUBTITLE = 60;
     public static final int COMPOSITE_DEPTH_ROTARY = 60;
     public static final int COMPOSITE_DEPTH_SPELLER = 60;
+    public static final int COMPOSITE_DEPTH_ROW = 65;
     public static final int COMPOSITE_DEPTH_FUNC_WHEEL = 70;
+    private static final int COMPOSITE_DEPTH_BACKGROUND = 900;
     public static final int CONTAINER_COMPOSITE_SCREEN_STANDARD = 0;
     public static final int CONTAINER_COMPOSITE_SCREEN_OVERLAY = 1;
     private Layout layout;
@@ -97,6 +99,8 @@ public class HWGManager implements IGUIManager
     private Composite rootComposite;
     private Composite[] containerComposites;
     private Composite clippingComposite;
+    private Bitmap background;
+    private Bitmap lightBackground;
     private int terminalID;
     private ArrayList menuLinePool;
     private Context context;
@@ -455,10 +459,11 @@ public class HWGManager implements IGUIManager
     }
     
     public TextElement getTextElement(final Font font, final String string, final int color) {
+        final int c = Theme.isLight() ? Theme.lightColor(color) : color;
         if (HWGManager.useTextElementCache && this.textElementCache.size() > 0) {
             final TextElement textElement = (TextElement)this.textElementCache.remove(0);
             textElement.setFont(font);
-            textElement.setColor(color);
+            textElement.setColor(c);
             textElement.setString(string);
             textElement.setPosition(0, 0);
             textElement.enableFade(false);
@@ -466,7 +471,7 @@ public class HWGManager implements IGUIManager
             return textElement;
         }
         HWGManager.logHybridCalls.log(10000000, "HWGManager#getTextElement before getTextElement call");
-        final TextElement textElement2 = this.graphicsHWG.createTextElement(font, string, color);
+        final TextElement textElement2 = this.graphicsHWG.createTextElement(font, string, c);
         HWGManager.logHybridCalls.log(10000000, "HWGManager#getTextElement after getTextElement call");
         ++this.drawablesConstructed;
         ++this.textElementsConstructed;
@@ -637,12 +642,46 @@ public class HWGManager implements IGUIManager
         HWGManager.logHybridCalls.log(10000000, "HWGManager#destroyDrawable %1 after destroyDrawable call", o);
     }
     
+    /** The theme's background behind the current screen, or none while the display context has a map or video there. */
+    public void updateBackground() {
+        final int section = (this.currentScreen == null) ? -1 : this.currentScreen.getBackgroundSection();
+        Bitmap bitmap = null;
+        if (section >= 0) {
+            if (Theme.isLight()) {
+                if (this.lightBackground == null) {
+                    final int w = this.layout.getDistance(1);
+                    final int h = this.layout.getDistance(2);
+                    this.lightBackground = this.graphicsHWG.createBitmap(1, w, h);
+                    final fi.hybrid.a2dg.Graphics2D g = fi.hybrid.a2dg.Graphics2D.getInstance();
+                    g.bindTarget(this.lightBackground);
+                    g.clear(Theme.LIGHT_BG);
+                    g.releaseTarget();
+                    this.lightBackground.setPosition(0, 0);
+                }
+                bitmap = this.lightBackground;
+            } else {
+                bitmap = this.getPermanentBitmap(Theme.BITMAP_BACKGROUND + section, 1);
+            }
+        }
+        if (bitmap != this.background) {
+            if (this.background != null) {
+                this.releaseDrawable(this.background);
+            }
+            if (bitmap != null) {
+                this.addDrawable(bitmap, HWGManager.COMPOSITE_DEPTH_BACKGROUND);
+            }
+            this.background = bitmap;
+        }
+    }
+
     public void newScreenConnected(final ScreenWidget currentScreen) {
         this.currentScreen = currentScreen;
         this.screenPainted = false;
         this.initializeMenuLinePool();
         this.setOpacity(0, 1.0f);
         this.setOpacity(1, 1.0f);
+        this.background = null;
+        this.updateBackground();
         if (this.unsupportedDevelopmentBuild) {
             final Bitmap bitmap = this.getBitmap(8545, 1);
             bitmap.setPosition(this.layout.getDistance(1) / 2 - bitmap.getWidth() / 2, this.layout.getDistance(2) / 2 - bitmap.getHeight() / 2);

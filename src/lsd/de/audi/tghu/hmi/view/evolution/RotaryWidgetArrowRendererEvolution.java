@@ -6,6 +6,7 @@ package de.audi.tghu.hmi.view.evolution;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.WidgetConstants;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
@@ -177,7 +178,7 @@ implements WidgetConstants {
             this.composite.addDrawable(this.arrowTexture, 0);
         }
         this.composite.setPosition((int)(this.arrowPoly[0] - 25.0f + 0.5f), (int)(this.arrowPoly[1] - 25.0f + 0.5f));
-        this.arrowTexture.setModulateColor(this.arrowColor);
+        this.arrowTexture.setModulateColor(Theme.lightColor(this.arrowColor));
         graphics2D.bindTarget(this.arrowTexture);
         graphics2D.clear(0);
         graphics2D.getTransform().translate(-this.arrowPoly[0] + 25.0f, -this.arrowPoly[1] + 25.0f);

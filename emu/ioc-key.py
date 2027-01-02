@@ -12,6 +12,10 @@ Usage: ioc-key.py [-s SOCK] [-m MONITOR] [-v] [ACTION...]
     turn:N         control knob N steps (N>0 right turn: list cursor up)
     volume:N       volume knob N steps
     joy:DIR        push the joystick n, ne, e, se, s, sw, w or nw
+    fan-up         increase Climatronic fan speed and show AC popup
+    fan-down       decrease Climatronic fan speed and show AC popup
+    temp-up        increase Climatronic temperature (+0.5 C) and show AC popup
+    temp-down      decrease Climatronic temperature (-0.5 C) and show AC popup
     wait:S         sleep S seconds
     shot:FILE      screendump to FILE (.png or .ppm) through -m
     keys           list the key names
@@ -30,6 +34,8 @@ import time
 
 CH_KEYPANEL = 8
 CH_CLOCK = 0xF0
+CH_VEHICLE = 0xF5
+CLIMATE_ACTIONS = ("fan-up", "fan-down", "temp-up", "temp-down")
 FRAME = 26
 JOYSTICK_BYTE = 8
 SOURCE = 9
@@ -139,7 +145,10 @@ class Panel:
         elif name == "shot":
             self.shot(value)
         elif name == "keys":
-            print(" ".join(KEYS), "| aliases:", " ".join(f"{k}={v}" for k, v in ALIASES.items()))
+            print(" ".join(KEYS), "| climate:", " ".join(CLIMATE_ACTIONS), "| aliases:", " ".join(f"{k}={v}" for k, v in ALIASES.items()))
+        elif name in CLIMATE_ACTIONS:
+            text = f"climate={name}".encode()
+            self.s.sendall(bytes([CH_VEHICLE, len(text)]) + text)
         elif name in ("turn", "volume"):
             self.send(**{name: int(value)})
             self.send()

@@ -20,6 +20,7 @@ import de.audi.tghu.hmi.view.ICellManager;
 import de.audi.tghu.hmi.view.ImageCellWidget;
 import de.audi.tghu.hmi.view.LabelCellWidget;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
 import fi.hybrid.hwg.Bitmap;
@@ -41,6 +42,7 @@ implements ICellManager {
     private static final int GAP_TEMPERATURE_RIGHT = 7;
     private static final int SPACER_WIDTH = 3;
     private static final int STYLE_MAP_Y_OFFSET = 1;
+    private static final int THEME_Y_OFFSET = 7;
     private static final int COMPOSITE_STATUSBAR_ROOT = 0;
     private static final int COMPOSITE_STATUSBAR_STANDARD = 1;
     private static final int COMPOSITE_CLOCK = 2;
@@ -114,7 +116,7 @@ implements ICellManager {
             super.composites[0] = hwgManager.getComposite(super.width, super.height);
         }
         this.rootCompositeAdded = false;
-        super.composites[0].setPosition(super.x, super.y);
+        super.composites[0].setPosition(super.x, this.getRestingY());
         super.composites[0].setOpacity(super.opacity);
         if (super.multicolorBitmaps != null) {
             final int colorScheme = hmiTerminalImpl.getRedrawContext().getColorScheme();
@@ -133,6 +135,10 @@ implements ICellManager {
         else {
             this.styleYOffset = 0;
         }
+    }
+
+    private int getRestingY() {
+        return this.y + (Theme.isEnabled() && this.renderStyle != 1 ? THEME_Y_OFFSET : 0);
     }
 
     public void disconnecting() {
@@ -724,10 +730,12 @@ implements ICellManager {
         final Graphics2D instance = Graphics2D.getInstance();
         instance.bindTarget(StatusBarWidgetEvolution.centerFrameTexture);
         instance.clear(0);
-        instance.setStroke(RedrawContext.whitePaint);
-        instance.setStrokeWidth(2.0f);
-        instance.setFill(RedrawContext.PAINT_SHADE);
-        instance.fillAndStrokePath(StatusBarWidgetEvolution.centerPartPath);
+        if (!Theme.isEnabled()) {
+            instance.setStroke(RedrawContext.whitePaint);
+            instance.setStrokeWidth(2.0f);
+            instance.setFill(RedrawContext.PAINT_SHADE);
+            instance.fillAndStrokePath(StatusBarWidgetEvolution.centerPartPath);
+        }
         instance.releaseTarget();
     }
 
@@ -909,7 +917,7 @@ implements ICellManager {
                     this.renderSDSCenterFrameTexture(redrawContext);
                 }
                 this.composites[8].addDrawable(centerSDSFrameTexture, 41);
-                centerSDSFrameTexture.setModulateColor(redrawContext.getColor(1));
+                centerSDSFrameTexture.setModulateColor(redrawContext.getAccent());
                 int n = this.width / 2 - this.centerSDSFrameContentWidth / 2;
                 this.sdsContainerCell.setBounds(0, 0, this.centerSDSFrameContentWidth, this.height);
                 this.sdsContainerCell.setLeftPosition(n);
@@ -1291,7 +1299,7 @@ implements ICellManager {
 
     public void moveStatusbar(int n) {
         if (this.composites[0] != null) {
-            this.composites[0].setPosition(this.x, this.y - n);
+            this.composites[0].setPosition(this.x, this.getRestingY() - n);
         }
     }
 

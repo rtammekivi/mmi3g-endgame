@@ -1059,8 +1059,8 @@ extends AbstractWidget {
         graphics2D.getTransform().translate(0.5f, 0.5f);
         graphics2D.bindTarget(this.backgroundTexture);
         graphics2D.clear(0);
-        graphics2D.setStroke(RedrawContext.whitePaint);
-        graphics2D.setFill(backgroundColor);
+        graphics2D.setStroke(Theme.graphics(RedrawContext.whitePaint));
+        graphics2D.setFill(Theme.isLight() ? new SolidPaint(0xFFF6F8FB) : backgroundColor);
         graphics2D.fillAndStrokePath(roundRectPath);
         graphics2D.releaseTarget();
         graphics2D.getTransform().setIdentity();

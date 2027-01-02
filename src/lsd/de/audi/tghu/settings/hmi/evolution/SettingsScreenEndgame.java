@@ -5,6 +5,7 @@ import de.audi.atip.hmi.view.HMIView;
 import de.audi.atip.hmi.view.Screen;
 import de.audi.tghu.fwhmi.PhoneLink;
 import de.audi.tghu.hmi.view.AbstractWidget;
+import de.audi.tghu.hmi.view.ComboBoxWidget;
 import de.audi.tghu.hmi.view.FileImageWidget;
 import de.audi.tghu.hmi.view.LabelWidget;
 import de.audi.tghu.hmi.view.MenuWidget;
@@ -16,6 +17,7 @@ import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.CursorBarWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.FishcanWidgetEvolution;
 import de.audi.tghu.settings.app.EndgameInfo;
+import de.audi.tghu.settings.app.ThemeTexts;
 
 public class SettingsScreenEndgame {
     public static Screen endgameMain(SettingsScreenFactory settingsScreenFactory) {
@@ -31,6 +33,12 @@ public class SettingsScreenEndgame {
         textCheckBoxWidget5.setModelID(110207);
         TextCheckBoxWidget textCheckBoxWidget6 = new TextCheckBoxWidget("    Rotary-only mode");
         textCheckBoxWidget6.setModelID(110208);
+        ComboBoxWidget comboBoxWidget = new ComboBoxWidget();
+        comboBoxWidget.setLabelId(ThemeTexts.LABEL);
+        comboBoxWidget.setContent(ThemeTexts.names());
+        comboBoxWidget.setBitmaps(new int[]{8135, 8136, 8137, 8138, -1});
+        comboBoxWidget.setFonts(FontFactory.getFonts(4));
+        comboBoxWidget.setModelID(110209);
         TextSubmenuWidget textSubmenuWidget2 = new TextSubmenuWidget("Restart MMI to apply");
         textSubmenuWidget2.setVisible(false);
         TextSubmenuWidget textSubmenuWidget = new TextSubmenuWidget("Project page");
@@ -45,9 +53,10 @@ public class SettingsScreenEndgame {
         menuWidget.add(textCheckBoxWidget3);
         menuWidget.add(textCheckBoxWidget4);
         menuWidget.add(textCheckBoxWidget5);
+        menuWidget.add(comboBoxWidget);
         menuWidget.add(textSubmenuWidget2);
         menuWidget.add(textSubmenuWidget);
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3, textCheckBoxWidget4, textCheckBoxWidget5, textCheckBoxWidget6}, textSubmenuWidget2);
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3, textCheckBoxWidget4, textCheckBoxWidget5, textCheckBoxWidget6, comboBoxWidget}, textSubmenuWidget2);
     }
 
     public static void executeCondition(SettingsScreenFactory settingsScreenFactory, int n, HMIView[] hMIViewArray) {

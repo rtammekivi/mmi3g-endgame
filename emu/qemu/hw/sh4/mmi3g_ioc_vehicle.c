@@ -373,6 +373,13 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
         if (!vehicle_sectors(v->ops_rear, value)) {
             goto bad;
         }
+    } else if (!strcmp(text, "climate")) {
+        MMI3GMostRing *r = mmi3g_ioc_most_ring(v->ioc);
+        if (r) {
+            mmi3g_car_climate(r, value);
+        }
+        qemu_log_mask(LOG_UNIMP, "ioc: vehicle %s = %s\n", text, value);
+        return;
     } else {
 bad:
         qemu_log_mask(LOG_GUEST_ERROR, "ioc: vehicle setting '%s'\n", text);

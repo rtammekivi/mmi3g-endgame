@@ -8,6 +8,7 @@ import de.audi.tghu.hmi.view.AbstractTextRotaryWidget;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.evolution.RotaryWidgetArrowRendererEvolution;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
@@ -130,7 +131,7 @@ extends AbstractTextRotaryWidget {
                 this.textElements[i] = this.terminal.getHWGManager().getTextElement(redrawContext.getCurrentFont(), string, 0);
             }
             if (i == this.selectedIndex && this.enabled[i]) {
-                this.textElements[i].setColor(-1);
+                this.textElements[i].setColor(Theme.lightColor(-1));
             } else if (this.enabled[i]) {
                 this.textElements[i].setColor(redrawContext.getColor(1));
             } else {

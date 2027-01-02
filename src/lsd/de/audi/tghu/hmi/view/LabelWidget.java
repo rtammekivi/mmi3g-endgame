@@ -8,6 +8,7 @@ import de.audi.tghu.hmi.view.AbstractWidget;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
 import de.audi.tghu.hmi.view.TextToolExport;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.hwg.Composite;
 import fi.hybrid.hwg.Font;
 import fi.hybrid.hwg.TextElement;
@@ -25,7 +26,7 @@ implements TextToolExport {
 
     public LabelWidget(int n, int n2, int n3, int n4) {
         this();
-        this.setBounds(n, n2, n3, n4);
+        this.setBounds(Theme.softKeyLabelX(n, n3, n4), n2, n3, n4);
     }
 
     protected int getCompositeCount() {

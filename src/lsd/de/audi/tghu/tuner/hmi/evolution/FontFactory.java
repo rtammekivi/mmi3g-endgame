@@ -11,7 +11,7 @@ import de.audi.tghu.hmi.view.HMITerminalImpl;
 
 public class FontFactory {
     private static final FontLoader fontLoader = ((HMITerminalImpl)HMITerminalRegistry.getTerminal(0)).getFontLoader();
-    private static ATIPFont[][] fontArrays = new ATIPFont[7][];
+    private static ATIPFont[][] fontArrays = new ATIPFont[8][];
 
     public static ATIPFont[] getFonts(int n) {
         if (fontArrays[n] != null) {
@@ -44,6 +44,10 @@ public class FontFactory {
             }
             case 6: {
                 FontFactory.fontArrays[6] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29)};
+                break;
+            }
+            case 7: {
+                FontFactory.fontArrays[7] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 72)};
                 break;
             }
             default: {

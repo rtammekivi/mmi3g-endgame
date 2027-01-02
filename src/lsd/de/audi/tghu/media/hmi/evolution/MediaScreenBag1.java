@@ -28,10 +28,12 @@ import de.audi.tghu.hmi.view.ListLineDescription;
 import de.audi.tghu.hmi.view.ListWidget;
 import de.audi.tghu.hmi.view.MenuWidget;
 import de.audi.tghu.hmi.view.MultilineLabelWidget;
+import de.audi.tghu.hmi.view.NowPlayingWidget;
 import de.audi.tghu.hmi.view.RotaryActionWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
 import de.audi.tghu.hmi.view.TemperatureCellWidget;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.TrackProgressWidget;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.CursorBarWidgetEvolution;
@@ -124,12 +126,19 @@ public class MediaScreenBag1 {
         labelWidget2.setPaints(MediaScreenFactory.getPaintArray(2));
         labelWidget2.setFonts(FontFactory.getFonts(2));
         labelWidget2.setModelID(20173);
+        if (Theme.isEnabled()) {
+            labelWidget2.setBounds(200, 138, 400, 40);
+        }
         labelWidget2.setReplacementIDs(new int[]{20173});
         LabelWidget labelWidget3 = new LabelWidget(337, 253, 127, 30);
         labelWidget3.setAlignment(2, 5);
         labelWidget3.setPaints(MediaScreenFactory.getPaintArray(2));
         labelWidget3.setFonts(FontFactory.getFonts(2));
         labelWidget3.setModelID(20174);
+        if (Theme.isEnabled()) {
+            labelWidget3.setBounds(200, 178, 400, 84);
+            labelWidget3.setFonts(FontFactory.getFonts(10));
+        }
         DecoratorWidget decoratorWidget = new DecoratorWidget(255, 114, 276, 269);
         decoratorWidget.setBitmaps(new int[]{8554, 8041, 8041, 8041});
         FishcanWidgetEvolution fishcanWidgetEvolution = new FishcanWidgetEvolution(1, 100, 60, 600, 362);
@@ -275,6 +284,10 @@ public class MediaScreenBag1 {
         fishcanWidgetEvolution.add(labelWidget);
         fishcanWidgetEvolution.add(functionWheelWidgetEvolution);
         fishcanWidgetEvolution.add(decoratorWidget);
+        TrackProgressWidget trackProgressWidget = new TrackProgressWidget(112, 186, 576, 50, 6, 16, 14);
+        trackProgressWidget.setModelID(20361);
+        trackProgressWidget.setVisible(Theme.isEnabled());
+        fishcanWidgetEvolution.add(trackProgressWidget);
         AbstractWidget abstractWidget = MediaScreenFactory.getRefWidget(4);
         AbstractWidget abstractWidget2 = MediaScreenFactory.getRefWidget(0);
         AbstractWidget abstractWidget3 = MediaScreenFactory.getRefWidget(5);
@@ -286,7 +299,7 @@ public class MediaScreenBag1 {
         screenWidget.setDefaultSK(10);
         screenWidget.setFonts(FontFactory.getFonts(0));
         screenWidget.setPaints(MediaScreenFactory.getPaintArray(0));
-        screenWidget.setViews(new HMIView[]{labelWidget, buttonWidget, buttonWidget2, buttonWidget3, buttonWidget7, buttonWidget8, MediaScreenFactory.refWidgets[7], MediaScreenFactory.refWidgets[8], MediaScreenFactory.refWidgets[10], MediaScreenFactory.refWidgets[11], MediaScreenFactory.refWidgets[13], MediaScreenFactory.refWidgets[14], MediaScreenFactory.refWidgets[15], MediaScreenFactory.refWidgets[16], MediaScreenFactory.refWidgets[17], MediaScreenFactory.refWidgets[18], MediaScreenFactory.refWidgets[19], MediaScreenFactory.refWidgets[20], MediaScreenFactory.refWidgets[21], MediaScreenFactory.refWidgets[22], MediaScreenFactory.refWidgets[23], MediaScreenFactory.refWidgets[24], MediaScreenFactory.refWidgets[25], MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[27]});
+        screenWidget.setViews(new HMIView[]{labelWidget, trackProgressWidget, buttonWidget, buttonWidget2, buttonWidget3, buttonWidget7, buttonWidget8, MediaScreenFactory.refWidgets[7], MediaScreenFactory.refWidgets[8], MediaScreenFactory.refWidgets[10], MediaScreenFactory.refWidgets[11], MediaScreenFactory.refWidgets[13], MediaScreenFactory.refWidgets[14], MediaScreenFactory.refWidgets[15], MediaScreenFactory.refWidgets[16], MediaScreenFactory.refWidgets[17], MediaScreenFactory.refWidgets[18], MediaScreenFactory.refWidgets[19], MediaScreenFactory.refWidgets[20], MediaScreenFactory.refWidgets[21], MediaScreenFactory.refWidgets[22], MediaScreenFactory.refWidgets[23], MediaScreenFactory.refWidgets[24], MediaScreenFactory.refWidgets[25], MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[27]});
         screenWidget.setConditionWidgets(new int[]{-1, 65, 72, 86, 272, 20030, 20054, 20295, 20350}, new AbstractWidget[][]{{MediaScreenFactory.refWidgets[1], MediaScreenFactory.refWidgets[0]}, {MediaScreenFactory.refWidgets[26]}, {MediaScreenFactory.refWidgets[11]}, {MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[26]}, {MediaScreenFactory.refWidgets[8]}, {MediaScreenFactory.refWidgets[10], MediaScreenFactory.refWidgets[8], MediaScreenFactory.refWidgets[2], MediaScreenFactory.refWidgets[1], MediaScreenFactory.refWidgets[0]}, {MediaScreenFactory.refWidgets[0]}, {MediaScreenFactory.refWidgets[10]}, {MediaScreenFactory.refWidgets[9], MediaScreenFactory.refWidgets[8]}});
         screenWidget.setReplacementWidgets(new int[]{68}, new AbstractWidget[]{MediaScreenFactory.getRefWidget(23)});
         screenWidget.add(fishcanWidgetEvolution);
@@ -1634,24 +1647,40 @@ public class MediaScreenBag1 {
     }
 
     public static Screen mediaMvAuxMain(MediaScreenFactory mediaScreenFactory) {
-        CursorBarWidgetEvolution cursorBarWidgetEvolution = new CursorBarWidgetEvolution(61, 79, 115, 321);
-        cursorBarWidgetEvolution.setBitmaps(new int[]{8073, 8074, -1});
-        MultilineLabelWidget multilineLabelWidget = new MultilineLabelWidget();
-        multilineLabelWidget.setModelID(20126);
-        multilineLabelWidget.setEmptyTextId(27193);
-        multilineLabelWidget.setFixedNumberOfRows(5);
-        multilineLabelWidget.setWordWrap(true);
-        MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);
-        menuWidget.setVisibleRows(6);
-        menuWidget.notifyFocused(true);
-        menuWidget.setToolTipTime(10000);
-        menuWidget.setCursorInitPos(5);
-        menuWidget.add(cursorBarWidgetEvolution);
-        menuWidget.add(multilineLabelWidget);
+        AbstractWidget trackArea;
+        HMIView trackView;
+        if (Theme.isEnabled()) {
+            NowPlayingWidget nowPlayingWidget = new NowPlayingWidget(104, 96, 592, 200);
+            nowPlayingWidget.setModelID(20126);
+            nowPlayingWidget.setEmptyTextId(27193);
+            nowPlayingWidget.setFonts(FontFactory.getFonts(11));
+            trackView = nowPlayingWidget;
+            trackArea = nowPlayingWidget;
+        } else {
+            CursorBarWidgetEvolution cursorBarWidgetEvolution = new CursorBarWidgetEvolution(61, 79, 115, 321);
+            cursorBarWidgetEvolution.setBitmaps(new int[]{8073, 8074, -1});
+            MultilineLabelWidget multilineLabelWidget = new MultilineLabelWidget();
+            multilineLabelWidget.setModelID(20126);
+            multilineLabelWidget.setEmptyTextId(27193);
+            multilineLabelWidget.setFixedNumberOfRows(5);
+            multilineLabelWidget.setWordWrap(true);
+            MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);
+            menuWidget.setVisibleRows(6);
+            menuWidget.notifyFocused(true);
+            menuWidget.setToolTipTime(10000);
+            menuWidget.setCursorInitPos(5);
+            menuWidget.add(cursorBarWidgetEvolution);
+            menuWidget.add(multilineLabelWidget);
+            trackView = multilineLabelWidget;
+            trackArea = menuWidget;
+        }
         FishcanWidgetEvolution fishcanWidgetEvolution = new FishcanWidgetEvolution(0, 100, 60, 600, 362);
         fishcanWidgetEvolution.setBitmaps(new int[]{8121, 8122, 8123});
-        fishcanWidgetEvolution.add(menuWidget);
+        fishcanWidgetEvolution.add(trackArea);
         TrackProgressWidget trackProgressWidget = new TrackProgressWidget(160, 342, 455, 50, 6, 16, 14);
+        if (Theme.isEnabled()) {
+            trackProgressWidget.setBounds(112, 326, 576, 50);
+        }
         trackProgressWidget.setModelID(20361);
         fishcanWidgetEvolution.add(trackProgressWidget);
         LabelWidget labelWidget = CommonWidgetTemplatesEvolution.createEvolutionSKNELabel(27075, MediaScreenFactory.getPaintArray(3));
@@ -1667,7 +1696,7 @@ public class MediaScreenBag1 {
         AbstractWidget abstractWidget4 = MediaScreenFactory.getRefWidget(12);
         AbstractWidget abstractWidget5 = MediaScreenFactory.getRefWidget(6);
         ScreenWidget screenWidget = CommonWidgetTemplates.createDefaultScreen(20031, mediaScreenFactory, FontFactory.getFonts(0), MediaScreenFactory.getPaintArray(0));
-        screenWidget.setViews(new HMIView[]{multilineLabelWidget, MediaScreenFactory.refWidgets[13], MediaScreenFactory.refWidgets[14], MediaScreenFactory.refWidgets[15], MediaScreenFactory.refWidgets[16], MediaScreenFactory.refWidgets[17], MediaScreenFactory.refWidgets[18], MediaScreenFactory.refWidgets[19], MediaScreenFactory.refWidgets[20], MediaScreenFactory.refWidgets[21], MediaScreenFactory.refWidgets[22], MediaScreenFactory.refWidgets[23], MediaScreenFactory.refWidgets[24], MediaScreenFactory.refWidgets[25], MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[27], MediaScreenFactory.refWidgets[7], MediaScreenFactory.refWidgets[8], MediaScreenFactory.refWidgets[10], MediaScreenFactory.refWidgets[11], trackProgressWidget, choiceEnablerWidget, phoneLinkKey.enabler});
+        screenWidget.setViews(new HMIView[]{trackView, MediaScreenFactory.refWidgets[13], MediaScreenFactory.refWidgets[14], MediaScreenFactory.refWidgets[15], MediaScreenFactory.refWidgets[16], MediaScreenFactory.refWidgets[17], MediaScreenFactory.refWidgets[18], MediaScreenFactory.refWidgets[19], MediaScreenFactory.refWidgets[20], MediaScreenFactory.refWidgets[21], MediaScreenFactory.refWidgets[22], MediaScreenFactory.refWidgets[23], MediaScreenFactory.refWidgets[24], MediaScreenFactory.refWidgets[25], MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[27], MediaScreenFactory.refWidgets[7], MediaScreenFactory.refWidgets[8], MediaScreenFactory.refWidgets[10], MediaScreenFactory.refWidgets[11], trackProgressWidget, choiceEnablerWidget, phoneLinkKey.enabler});
         screenWidget.setConditionWidgets(new int[]{-1, 65, 72, 86, 272, 20030, 20054, 20295, 20350}, new AbstractWidget[][]{{MediaScreenFactory.refWidgets[1], MediaScreenFactory.refWidgets[0]}, {MediaScreenFactory.refWidgets[26]}, {MediaScreenFactory.refWidgets[11]}, {MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[26], MediaScreenFactory.refWidgets[26]}, {MediaScreenFactory.refWidgets[8]}, {MediaScreenFactory.refWidgets[10], MediaScreenFactory.refWidgets[8], MediaScreenFactory.refWidgets[2], MediaScreenFactory.refWidgets[1], MediaScreenFactory.refWidgets[0]}, {MediaScreenFactory.refWidgets[0]}, {MediaScreenFactory.refWidgets[10]}, {MediaScreenFactory.refWidgets[9], MediaScreenFactory.refWidgets[8]}});
         screenWidget.setReplacementWidgets(new int[]{68}, new AbstractWidget[]{MediaScreenFactory.getRefWidget(23)});
         screenWidget.add(choiceEnablerWidget);
