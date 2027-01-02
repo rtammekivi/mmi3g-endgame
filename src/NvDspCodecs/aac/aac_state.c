@@ -23,222 +23,269 @@
 
 #include "aac_adts.h"
 
-int aac_state_start(AacState *state, AacConfig *config, unsigned char *input, unsigned char *output, const AacTables *tables,
+void aac_work_buffers(AacWorkBuffers *buffers, void *base, void *output, int channels, int max_channels)
+{
+    buffers->base = base;
+    buffers->extra[1] = (char *)base;
+    if (channels == 1) {
+        buffers->extra[0] = (char *)base + 4096;
+    } else {
+        buffers->extra[0] = output;
+    }
+}
+
+int aac_state_start(void *handle, void *params, unsigned char *input, unsigned char *output, const AacTables *tables,
                     const AacReservedTable *option, int *unused)
 {
+    AacState *state = handle;
+    AacConfig *config = params;
+    int input_size = config->channels * 512 + config->channels * 256U;
     AdtsHeader header;
     AacWorkBuffers buffers;
-    AacBitBuffer saved;
-    AacBitBuffer *buffer;
-    AacCore *core;
-    int input_size = config->channels * 512 + config->channels * 256;
-    int consumed, offset, end, type, position, rate, error, count, start, total, single;
-    int highest_rate = 0;
-    int i, k;
-    short channels, unknown_84;
     char unknown_86 = 0;
+    short unknown_84;
+    int rate;
+    short channels;
+    int ch_idx, consumed, position, type, end, offset;
+    AacBitBuffer *buffer;
+    AacFrameState *frames;
+    int error, highest_rate, i;
+    int start;
+    AacCore *core;
+    int single;
+    int total;
+    int limit;
+    int count;
+    int saved_bits, saved_read_position, saved_write_position, saved_size, bytes;
+    unsigned char *saved_base, *saved_end, *saved_read, *saved_write;
 
     state->frame_length = 0;
     if (!state->channels_started) {
-        if (config->unknown_24) {
-            state->bytes_consumed = 0;
-            state->channels_started = 1;
-            state->sampling_rate = config->unknown_24;
-        } else {
+        if (!config->unknown_24) {
             if (!state->input_bytes) {
                 state->bytes_consumed = 0;
                 return 0;
             }
             error = aac_find_header(state, input, state->input_bytes, config->unknown_40, &consumed,
                                     aac_core_section_tables(state->core), config->unknown_44);
-            if (error > 0) {
+            if (error < 0) {
                 state->bytes_consumed = 1;
                 return AAC_ERROR_ADTS_SYNC;
             }
-            if (!error) {
-                state->channels_started = 1;
-            }
-            state->bytes_consumed = consumed;
             if (state->sampling_rate == state->extension_sampling_rate) {
                 config->unknown_32 = 1;
+            }
+            state->bytes_consumed = consumed;
+            if (!error) {
+                state->channels_started = 1;
             }
             if (state->channels_started != 1) {
                 return 4098;
             }
+        } else {
+            state->channels_started = 1;
+            state->sampling_rate = config->unknown_24;
+            state->bytes_consumed = 0;
         }
-        aac_bit_buffer_init(&state->buffer, input, (short)input_size);
-        state->decoder_memory = &state->buffer;
-        for (i = 0; i < AAC_CHANNELS; i++) {
-            state->decoders[i] = aac_core_start(state->decoder_memory, (AacFrameState *)state->channel_memory, state->sampling_rate,
-                                                state->core, 2, 1);
-            if (!state->decoders[i]) {
+        state->decoder_memory = aac_bit_buffer_init(&state->buffer, input, (short)input_size);
+        for (ch_idx = 0; ch_idx < AAC_CHANNELS; ch_idx++) {
+            state->decoders[ch_idx] = aac_core_start(state->decoder_memory, (AacFrameState *)state->channel_memory,
+                                                     state->sampling_rate, state->core, 2, 1);
+            if (!state->decoders[ch_idx]) {
                 state->bytes_consumed = 1;
                 return AAC_ERROR_ADTS_SYNC;
             }
         }
         state->unknown_108 = state->decoder_memory;
+    } else {
+        highest_rate = 0;
+        position = 0;
+        state->unknown_8 = 0;
+        for (i = 0; i < 3; i++) {
+            config->element_types[i] = -1;
+        }
         state->frame_length = 0;
-        return 0;
-    }
-    config->element_types[0] = -1;
-    buffer = state->decoder_memory;
-    if (!state->input_bytes) {
-        state->bytes_consumed = 0;
-        return 0;
-    }
-    state->frame_length = 0;
-    state->unknown_8 = 0;
-    config->element_types[1] = -1;
-    config->element_types[2] = -1;
-    config->unknown_56 = 0;
-    buffer->end = input + state->input_bytes - 1;
-    buffer->base = input;
-    buffer->read_next = input;
-    buffer->bits_left = state->input_bytes << 3;
-    buffer->size = state->input_bytes << 3;
-    saved = *buffer;
-    ((AacFrameState *)state->channel_memory)[0].element = 0;
-    ((AacFrameState *)state->channel_memory)[1].element = 0;
-    aac_byte_align(state->unknown_108, &state->decoders[0]->start);
-    if (state->is_adts && !state->raw_data_blocks) {
-        if (adts_find_syncword(&header, buffer)) {
-            state->bytes_consumed = buffer->read_next - buffer->base;
-            if (!state->bytes_consumed && !buffer->bits_left) {
-                state->bytes_consumed = state->input_bytes;
-            }
-            return 6144;
+        buffer = state->decoder_memory;
+        config->unknown_56 = 0;
+        bytes = state->input_bytes;
+        if (!bytes) {
+            state->bytes_consumed = 0;
+            return 0;
         }
-        if (adts_read_header(&header, buffer)) {
-            state->bytes_consumed = 1;
-            return 6144;
-        }
-        state->protection_absent = header.protection_absent;
-        state->raw_data_blocks = header.raw_data_blocks + 1;
-    }
-    type = -1;
-    for (i = 0;; i++) {
-        if (i >= 2) {
-            state->bytes_consumed = 1;
-            return -28670;
-        }
-        aac_work_buffers(&buffers, state->scratch, output, 1, config->channels);
-        error = aac_decode_block(state->decoders[i], &unknown_84, &rate, &unknown_86, &channels, (short *)output, 1, &position, &buffers,
-                                 state->decoding, config->element_types, &type, &i, state->unknown_108, 1, 2, config->element_tags, 1,
-                                 0, config->channels, &config->program_present, &config->program);
-        if ((unsigned)config->channels <= 2 && config->element_types[i] == AAC_ELEMENT_COUPLING) {
-            state->bytes_consumed = 1;
-            return -26621;
-        }
-        if (((AacFrameState *)state->channel_memory)[0].element) {
-            config->unknown_56 = 1;
-        }
-        if (error) {
-            if (!state->flushing) {
+        buffer->end = input + bytes - 1;
+        buffer->base = input;
+        buffer->read_next = input;
+        buffer->size = bytes << 3;
+        buffer->bits_left = bytes << 3;
+        saved_bits = buffer->bits_left;
+        saved_write = buffer->write_next;
+        saved_read_position = buffer->read_position;
+        saved_write_position = buffer->write_position;
+        saved_base = buffer->base;
+        saved_end = buffer->end;
+        saved_read = buffer->read_next;
+        saved_size = buffer->size;
+        frames = (AacFrameState *)state->channel_memory;
+        frames[0].element = 0;
+        frames[1].element = 0;
+        aac_byte_align(state->unknown_108, &state->decoders[0]->start);
+        if (state->is_adts && !state->raw_data_blocks) {
+            if (adts_find_syncword(&header, buffer)) {
                 state->bytes_consumed = buffer->read_next - buffer->base;
                 if (!state->bytes_consumed && !buffer->bits_left) {
                     state->bytes_consumed = state->input_bytes;
                 }
-                return -28671;
+                return 6144;
             }
-            return error;
-        }
-        if (state->is_adts) {
-            if (header.raw_data_blocks && !header.protection_absent) {
-                header.crc = aac_get_bits(buffer, 16);
+            if (adts_read_header(&header, buffer)) {
+                state->bytes_consumed = 1;
+                return 6144;
             }
-            state->raw_data_blocks--;
+            state->raw_data_blocks = header.raw_data_blocks + 1;
+            state->protection_absent = header.protection_absent;
         }
-        state->bytes_consumed = buffer->read_next - buffer->base;
-        if (!state->bytes_consumed && !buffer->bits_left) {
-            state->bytes_consumed = state->input_bytes;
-        }
-        if (rate == 8000 && config->unknown_16 == 1) {
-            config->unknown_16 = 0;
-        }
-        state->bytes_consumed = 0;
-        state->decoders[i] = aac_core_start(buffer, (AacFrameState *)state->channel_memory, state->sampling_rate, state->core, 2, 1);
-        state->decoder_memory = buffer;
-        if (highest_rate < rate) {
-            highest_rate = rate;
-        }
-        if (type == 7) {
+        type = -1;
+        ch_idx = 0;
+        do {
+            if (ch_idx >= 2) {
+                state->bytes_consumed = 1;
+                return -28670;
+            }
+            aac_work_buffers(&buffers, state->scratch, output, 1, config->channels);
+            error = aac_decode_block(state->decoders[ch_idx], &unknown_84, &rate, &unknown_86, &channels, (short *)output, 1,
+                                     &position, &buffers, state->decoding, config->element_types, &type, &ch_idx, state->unknown_108,
+                                     1, 2, config->element_tags, 1, 0, config->channels, &config->program_present, &config->program);
+            if ((unsigned)config->channels <= 2 && config->element_types[ch_idx] == AAC_ELEMENT_COUPLING) {
+                state->bytes_consumed = 1;
+                return -26621;
+            }
+            if (((AacFrameState *)state->channel_memory)[0].element) {
+                config->unknown_56 = 1;
+            }
+            if (error) {
+                if (state->flushing) {
+                    return -28671;
+                }
+                state->bytes_consumed = buffer->read_next - buffer->base;
+                if (!state->bytes_consumed && !buffer->bits_left) {
+                    state->bytes_consumed = state->input_bytes;
+                }
+                return error;
+            }
+            if (state->is_adts) {
+                if (header.raw_data_blocks) {
+                    if (!header.protection_absent) {
+                        header.crc = aac_get_bits(buffer, 16);
+                    }
+                }
+                state->raw_data_blocks--;
+            }
+            state->bytes_consumed = buffer->read_next - buffer->base;
+            if (!state->bytes_consumed && !buffer->bits_left) {
+                state->bytes_consumed = state->input_bytes;
+            }
+            if (config->unknown_16 == 1 && rate == 8000) {
+                config->unknown_16 = 0;
+            }
+            state->bytes_consumed = 0;
+            state->decoders[ch_idx] = aac_core_start(buffer, (AacFrameState *)state->channel_memory, state->sampling_rate,
+                                                     state->core, 2, 1);
+            state->decoder_memory = buffer;
+            if (highest_rate < rate) {
+                highest_rate = rate;
+            }
+            ch_idx++;
+        } while (type != 7);
+        limit = config->channels;
+        offset = 0;
+        total = 0;
+        single = ch_idx == 1;
+        i = 0;
+        while (config->element_types[i] == AAC_ELEMENT_SINGLE || config->element_types[i] == AAC_ELEMENT_PAIR ||
+               config->element_types[i] == AAC_ELEMENT_LFE || config->element_types[i] == AAC_ELEMENT_COUPLING) {
+            if (config->element_types[i] == AAC_ELEMENT_SINGLE || config->element_types[i] == AAC_ELEMENT_LFE) {
+                count = 1;
+            }
+            if (config->element_types[i] == AAC_ELEMENT_PAIR) {
+                count = 2;
+            }
+            if (config->element_types[i] == AAC_ELEMENT_COUPLING) {
+                i++;
+                continue;
+            }
+            if (single == 1) {
+                count = 2;
+            }
+            total += count;
+            if (total > limit) {
+                state->bytes_consumed = 1;
+                return -28670;
+            }
+            core = state->core;
+            start = offset;
+            aac_core_attach(state, count, &offset, &end, single, tables, (int)option, (int)unused, 1);
+            state->core = core;
+            (&state->unknown_100)[i] = 0;
+            state->decoders[i] = 0;
+            state->decoding = 0;
+            state->flushing = 0;
+            state->unknown_132 = 1;
+            state->unknown_136 = 0;
+            state->decoders[i] = aac_core_start(state->decoder_memory, &((AacFrameState *)state->channel_memory)[i], state->sampling_rate,
+                                                (AacCore *)((char *)state->core + start), count, 1);
+            if (!state->decoders[i]) {
+                state->bytes_consumed = 1;
+                return AAC_ERROR_ADTS_SYNC;
+            }
+            state->unknown_108 = state->decoder_memory;
             i++;
-            break;
         }
-    }
-    offset = 0;
-    total = 0;
-    single = i == 1;
-    for (k = 0; config->element_types[k] == AAC_ELEMENT_SINGLE || config->element_types[k] == AAC_ELEMENT_PAIR ||
-                config->element_types[k] == AAC_ELEMENT_LFE || config->element_types[k] == AAC_ELEMENT_COUPLING; k++) {
-        if (config->element_types[k] == AAC_ELEMENT_SINGLE || config->element_types[k] == AAC_ELEMENT_LFE) {
-            count = 1;
+        config->channel_mask = aac_channel_mask(config);
+        channels = 0;
+        for (ch_idx = 0; config->element_types[ch_idx] == AAC_ELEMENT_SINGLE || config->element_types[ch_idx] == AAC_ELEMENT_PAIR ||
+                    config->element_types[ch_idx] == AAC_ELEMENT_LFE || config->element_types[ch_idx] == AAC_ELEMENT_COUPLING; ch_idx++) {
+            if (config->element_types[ch_idx] == AAC_ELEMENT_SINGLE || config->element_types[ch_idx] == AAC_ELEMENT_LFE) {
+                channels++;
+            }
+            if (config->element_types[ch_idx] == AAC_ELEMENT_PAIR) {
+                channels += 2;
+            }
         }
-        if (config->element_types[k] == AAC_ELEMENT_COUPLING) {
-            continue;
+        if (ch_idx == 2 && channels == 2) {
+            config->unknown_52 = 2;
         }
-        if (config->element_types[k] == AAC_ELEMENT_PAIR) {
-            count = 2;
+        if (ch_idx == 1) {
+            if (channels == 1) {
+                config->unknown_52 = 0;
+            }
+            if (channels == 2) {
+                config->unknown_52 = 1;
+            }
         }
-        total += count;
-        if (total > config->channels) {
-            state->bytes_consumed = 1;
-            return -28670;
+        if (config->unknown_16 && highest_rate != 16000) {
+            highest_rate = 16000;
+        } else if (config->unknown_12 && highest_rate != 8000) {
+            highest_rate = 8000;
         }
-        core = state->core;
-        start = offset;
-        aac_core_attach(state, count, &offset, &end, single, tables, (int)option, (int)unused, 1);
-        state->core = core;
-        state->decoders[k] = 0;
-        (&state->unknown_100)[k] = 0;
-        state->decoding = 0;
-        state->flushing = 0;
-        state->unknown_132 = 1;
-        state->unknown_136 = 0;
-        state->decoders[k] = aac_core_start(state->decoder_memory, &((AacFrameState *)state->channel_memory)[k], state->sampling_rate,
-                                            (AacCore *)((char *)state->core + start), count, 1);
-        if (!state->decoders[k]) {
-            state->bytes_consumed = 1;
-            return AAC_ERROR_ADTS_SYNC;
+        if (config->unknown_8 == 1) {
+            channels = 1;
         }
-        state->unknown_108 = state->decoder_memory;
-    }
-    config->channel_mask = aac_channel_mask(config);
-    channels = 0;
-    for (i = 0; config->element_types[i] == AAC_ELEMENT_SINGLE || config->element_types[i] == AAC_ELEMENT_PAIR ||
-                config->element_types[i] == AAC_ELEMENT_LFE || config->element_types[i] == AAC_ELEMENT_COUPLING; i++) {
-        if (config->element_types[i] == AAC_ELEMENT_SINGLE || config->element_types[i] == AAC_ELEMENT_LFE) {
-            channels++;
+        if (config->unknown_20 == 1 && (ch_idx == 1 || channels <= 2)) {
+            channels = 2;
         }
-        if (config->element_types[i] == AAC_ELEMENT_PAIR) {
-            channels += 2;
-        }
+        state->decoding = 1;
+        config->unknown_28 = channels;
+        config->unknown_24 = highest_rate;
+        buffer->base = saved_base;
+        buffer->end = saved_end;
+        buffer->read_next = saved_read;
+        buffer->write_next = saved_write;
+        buffer->read_position = saved_read_position;
+        buffer->write_position = saved_write_position;
+        buffer->bits_left = saved_bits;
+        buffer->size = saved_size;
+        state->raw_data_blocks = 0;
     }
-    if (i == 1 && channels == 1) {
-        config->unknown_52 = 0;
-    }
-    if (i == 1 && channels == 2) {
-        config->unknown_52 = 1;
-    }
-    if (i == 2 && channels == 2) {
-        config->unknown_52 = 2;
-    }
-    if (config->unknown_8 == 1) {
-        channels = 1;
-    }
-    if (config->unknown_20 == 1 && (i == 1 || channels >= 2)) {
-        channels = 2;
-    }
-    if (config->unknown_16 && highest_rate != 16000) {
-        highest_rate = 16000;
-    } else if (config->unknown_12 && highest_rate != 8000) {
-        highest_rate = 8000;
-    }
-    state->decoding = 1;
-    config->unknown_28 = channels;
-    config->unknown_24 = highest_rate;
-    *buffer = saved;
-    state->raw_data_blocks = 0;
     state->frame_length = 0;
     return 0;
 }

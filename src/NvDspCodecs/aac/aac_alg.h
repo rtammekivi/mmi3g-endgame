@@ -118,15 +118,15 @@ typedef struct {
     int unknown_20;
     int unknown_24;
     int unknown_28;
-    int unknown_32;
+    unsigned unknown_32;
     int initialized;
     int unknown_40;
     int unknown_44;
     int unknown_48;
-    int unknown_52;
-    int unknown_56;
+    unsigned unknown_52;
+    unsigned unknown_56;
     int unknown_60;
-    int channels;
+    unsigned channels;
     int program_present;
     AacProgramConfig program;
     int element_types[3];
@@ -202,7 +202,7 @@ struct AacState {
     int input_bytes;
     int unknown_8;
     int flushing;
-    int decoding;
+    unsigned decoding;
     int unknown_20;
     int unknown_24;
     char raw_data_blocks;
@@ -217,7 +217,7 @@ struct AacState {
     AacBitBuffer *decoder_memory;
     AacDecoder *decoders[2];
     char *channel_memory;
-    int unknown_100;
+    void *unknown_100;
     int unknown_104;
     AacBitBuffer *unknown_108;
     void *scratch;
@@ -228,7 +228,7 @@ struct AacState {
     int unknown_132;
     short unknown_136;
     int bytes_consumed;
-    int channels_started;
+    unsigned channels_started;
     int unknown_148;
     int unknown_152;
     char protection_absent;
@@ -261,7 +261,7 @@ int aac_control(IALG_Handle handle, int command, AacDynamicParams *params, AacSt
 int aac_check_buffers(IALG_Handle handle, const XDM_BufDesc *input, const XDM_BufDesc *output);
 int aac_state_open(AacState *state, AacConfig *config, const AacTables *tables, const AacReservedTable *option, int *unused);
 int aac_state_move(AacState *state, AacConfig *config, const AacTables *tables, const AacReservedTable *option, int *unused);
-int aac_state_start(AacState *state, AacConfig *config, unsigned char *input, unsigned char *output, const AacTables *tables,
+int aac_state_start(void *handle, void *params, unsigned char *input, unsigned char *output, const AacTables *tables,
                     const AacReservedTable *option, int *unused);
 int aac_state_decode(AacState *state, AacConfig *config, unsigned char *input, unsigned char *output);
 void aac_list_elements(AacState *state);

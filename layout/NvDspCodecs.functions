@@ -1104,8 +1104,8 @@
 80983440 5c src/NvDspCodecs/mpeg4/mpeg4_vectors.c .text:_mpeg4_copy_rows 4.32 -o2 -ml3 -mi10
 80984220 160 src/NvDspCodecs/mpeg4/mpeg4_block_positions.c .text:_mpeg4_next_block_row 4.32 -o2 -ml3 -mi10
 80984ae0 10c src/NvDspCodecs/mpeg4/mpeg4_macroblock.c .text:_mpeg4_decode_partitioned_p_macroblock 4.32 -o2 -ml3 -mi10
-80984e00 20 src/NvDspCodecs/aac/aac_work_buffers.c .text 4.32 -o2 -ml3 -mt -ms2
-80984e20 bd4 src/NvDspCodecs/aac/aac_state.c .gap=_aac_state_start 4.32 -o2 -ml3 -mt -ms2
+80984e00 20 src/NvDspCodecs/aac/aac_state.c .text=_aac_work_buffers 4.32 -o2 -ml3 -mt -ms2
+80984e20 bd4 src/NvDspCodecs/aac/aac_state.c .text=_aac_state_start 4.32 -o2 -ml3 -mt -ms2
 809859f4 18 src/NvDspCodecs/aac/aac_state.c .text=_aac_state_clear 4.32 -o2 -ml3 -mt -ms2
 80985a0c 1a4 src/NvDspCodecs/aac/aac_state.c .gap=_aac_state_open 4.32 -o2 -ml3 -mt -ms2
 80985bb0 190 src/NvDspCodecs/aac/aac_state.c .text=_aac_list_elements 4.32 -o2 -ml3 -mt -ms2

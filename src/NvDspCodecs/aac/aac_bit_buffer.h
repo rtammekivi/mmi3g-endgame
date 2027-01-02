@@ -15,7 +15,7 @@ typedef struct {
 void aac_bit_buffer_move(AacBitBuffer *buffer, unsigned char **address, short count);
 void aac_skip_bits(AacBitBuffer *buffer, short count);
 void aac_bit_buffer_attach(AacBitBuffer *buffer, unsigned char *base, unsigned size);
-void aac_bit_buffer_init(AacBitBuffer *buffer, unsigned char *base, unsigned size);
+AacBitBuffer *aac_bit_buffer_init(AacBitBuffer *buffer, unsigned char *base, unsigned size);
 void aac_bit_buffer_save(const AacBitBuffer *buffer, AacBitBuffer *copy);
 
 #endif
