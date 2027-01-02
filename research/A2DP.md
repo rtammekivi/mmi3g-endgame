@@ -261,50 +261,42 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     by reader stop (`nv_bt_src_stop_begin`), a new flush request or graph teardown (`a2dp_flush_end`), dropping the block
     instead of holding stop/unplug (`cushion aborted, <n> bytes dropped`). Trace: `cushion 250ms before <n> bytes,
     the source was dry|after a flush`.
+  - A skip or a seek, on the car or on the phone, plays through: no flush and nothing discarded, with SBC, AAC and PCM
+    (`codec` 31: Android Auto and CarPlay) alike. The phone keeps sending the old track until it has acted on the key and
+    the new one follows in the same stream, so the sound changes once and a gapless album stays gapless. Nothing in
+    the stream marks where the old track ends: no AVDTP suspend, no RTP sequence gap, packets at the steady 44/s, and the
+    phone's AVRCP track or position event comes before that point, since the old track it already mixed is still
+    queued. Card 2003 (Pixel 9a, AAC): event 169-264 ms after the key, end of the old track 324-365 ms after it;
+    card 1040: 6-10 old frames (140-230 ms) after the event. A discard from the key to the event therefore gave a gap, a
+    short piece of the old track and then the new one (SBC on the car, build 7f9da22), and one to the first silent
+    AAC access unit fails on a phone that sends no silence between tracks (card ad53949, 616 ms and no silence).
+    io-media held nothing at any of these skips (`dropped=0`), so a flush only emptied the DSP.
+  - Nothing of the old track waits behind a gap. The stock audio task of the DSP decodes only while it holds more than
+    4096 bytes (`AUDIO_LOW_WATER_MARK`), about 100 ms of SBC and 200 ms of AAC: when the phone's data stopped or thinned out between two
+    tracks (an AAC frame of silence is 6-32 bytes), that much of the old track stayed there and was heard after the gap, right before the new
+    track. The improved image decodes AAC and SBC as long as the packets it has read are complete (`audio_ready`,
+    `NvModule_CodecTasks.c`), so the reader hands over whole frames only: an AAC packet is one access unit, and
+    `nv_bt_sbc_read` (`nv_bt_src_latm.c`) reads as many whole SBC frames as fit in 1024 bytes, where stock waited for 8192 bytes
+    (200 ms) and cut frames. One decoder block and a mixer buffer that is not full yet, at most 42 ms, still wait for the
+    next sound (`emu/c64x/tests/test_stall.py`). PCM keeps its low-water mark of 16384 bytes (85 ms).
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
-    command and done by the status thread, which the request wakes. The improved DSP image also drops the decoded rest, the
-    resampler's history and the AAC decoder's overlap; the stock flush keeps them and plays 10-40 ms of the old track
+    pause and done by the status thread, which the request wakes. The improved DSP image also drops the decoded rest, the
+    resampler's history, the AAC decoder's overlap and the SBC decoder's filter history; the stock flush keeps them and plays 10-40 ms of the old sound
     just before the new one (`emu/c64x/tests/test_skip.py`). Trace: `flush req reason=...`, `flush
     reason=... dropped=<bytes>`.
-  - Car NEXT/PREV (`nVAudio_send_command` after `0x50e`/`0x50f`) or the device's own skip (event 256): flush, and
-    the reader discards what it reads until the device reports the new track (event 16, which the stack raises for
-    the AVRCP track change and again when the track's info is fetched), reports playing again (event 2), or reports
-    a backward position jump (`wms_poller` position read, e.g. PREV restarting the same track), at most
-    600 ms (`discard end skip: the device reports the new track|the device jumped back|backstop, the device reported no new track`). The
-    phone keeps sending the old track until it has acted on the key: card 1126 saw 12-13 AAC frames (260-300 ms)
-    after NEXT.
-  - With AAC the device's signal is not the audio boundary. The phone raises the AVRCP position or track event when
-    its player starts the new track, but the old track it already mixed is still in its audio and Bluetooth queues
-    and arrives after it: card 1040 (Pixel 9a) passed 6-10 old AAC frames (140-230 ms, ~450 bytes each) after the
-    signal, a short audible piece of the old track, then 4-12 frames of digital silence (32-byte access units, the
-    phone's mixer between the tracks), then the new track. The stream has no other boundary: no AVDTP suspend, no
-    RTP sequence gap (`gaps=0`), packets at the steady 44/s throughout (`stack pkts`), and the stack hands the
-    reader the RTP payload only. So for AAC (`codec` 32) the signal only logs (`skip signal: <why> after <ms>ms,
-    <bytes> bytes; discarding to the silence`) and the skip discard ends at the first silent access unit, which is
-    passed on (before the signal only once a non-silent AU came after the key, so the rest of a silence queued
-    before the key, as after a quick second skip or a resume, does not end it): `nv_bt_aac_silent` (`nv_bt_src_latm.c`) parses the raw AU's elements and calls it silent when every
-    channel's sections use the zero codebook (no spectral data; fill and data elements skipped), as encoders code
-    digital silence whatever the bitrate mode; checked against fdk-aac CBR and VBR, mono and stereo (a -60 dB tone is
-    not silent). Trace: `discard end skip: silence between the tracks|silence before the device's signal`. Without
-    a silent AU the backstop ends it after 600 ms of dropped audio, however long the phone took to send it (`backstop, no silence after the device's signal|no
-    silence and no signal`) and logs the smallest block it dropped (`smallest block <len>:<first 24 bytes hex>`) to
-    check the parser against that phone's encoder. SBC still ends at the device's signal.
-  - Nothing is discarded when no sound came in the last second before the skip (paused): no old audio is on its way, and
-    the start of the new track would be lost (`flush req reason=next ... discard=0`).
-  - PCM (`codec` 31: Android Auto and CarPlay) plays through a skip, without flush or discard; only a pause flushes. See
-    "Start, skip and pause" in `research/ANDROID-AUTO.md`.
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's
     play (`0x50a`/`0x50d`) or the device reports playing (`discard end pause: play|the device plays`). 1126 saw the
     last 230 ms arrive in one burst 0.28 s after the key.
-  - Car FF/REW (`0x510`/`0x511`) and the resume after a scan flush once.
   - Pause or stop on the phone (media state 2 or 3, AAC): the phone's status only arms the reader
     (`a2dp_phone_pauses`), and three silent access units in a row after it ask for one flush (`reason=phone`), so what
     the DSP still holds is dropped and the silence plays from there. The report alone proves nothing (a skip reports a
     pause for ~150 ms, a live stream may report one while its audio goes on), and neither does silence alone (a
     quiet passage, the gap between two tracks); both together are a player that stopped. Playing again (state 1),
-    the car's play, and any car key that starts a discard disarm it, so a skip made on the phone, whose pause ends
+    the car's play and the car's pause disarm it, so a skip made on the phone, whose pause ends
     before its silence comes, flushes nothing. Nothing is discarded and no time limit is involved: the silence is
-    passed on, and the resume plays behind it like after a skip. Card 3d3a (YouTube live stream stopped on
+    passed on, and the resume plays behind it. An access unit is silent when every channel's sections use the zero
+    codebook (`nv_bt_aac_silent`, `nv_bt_src_latm.c`; fill and data elements skipped), as encoders code digital silence whatever
+    the bitrate mode. Card 3d3a (YouTube live stream stopped on
     the phone): the stop came at 514.308, full-size frames went on to about 514.43 and 32-byte silent AUs
     followed at the steady 43/s (`stack pkts` 44/s with 11.5 KB in that second, then 2.3 KB/s; `dspfill` `sent`
     23.4 KB/s, then 1.4 KB/s), no read ran dry (`cushion` none) and the status reached the HMI only at 515.809:
@@ -312,16 +304,6 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     after the phone's pause, <bytes> bytes passed`, then `flush req reason=phone` and `flush reason=phone`. With
     SBC there is no silence check and the buffer plays out as before. A player that reports stopped after its last
     track loses the buffered end of that track the same way.
-  - A skip or seek made on the phone (Bluetooth only): every position the phone reports
-    is compared with where the clock put it (`a2dp_phone_moved`, rule in `src/io-media-generic/phone_move.h`, which the 3G Basic's player uses too). Back to the start with more than 3 s of the track
-    left is a skip or a restart and is handled like the device's own skip (event 256: flush, discard to the
-    silence). A move of more than 2 s either way is a seek: flush, and with AAC
-    discard to the silence, at most 250 ms (also for the car's FF, REW and the resume after them). A jump in the last 3 s is the natural
-    end and stays gapless. A track event at the start of a track (the phone reports each new track two or three
-    times) flushes nothing, nor does anything within 2 s of a car key or during a car scan, which flush
-    themselves. Trace: `phone skip|seek: <from> -> <to> of <duration>`, then `flush req reason=device|seek`. Card
-    2002 without it: seeks at 180.8, 183.3 and 185.4 and skips at 187.8 and 194.5 had no flush, and the old audio
-    played out. The stack itself stays stock here (`sMediaRm_EvntMediaPositionChange` raises no 512).
 - A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
   `resmgr_msgwrite` itself). Stock `MediaRm_ReplyData` took the lock there only to mark the access time, on the
   thread that put data into the ring: the media-out thread (`a2dp_encThread`). The transport devctls run with the
@@ -450,7 +432,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   the phone plays. A track change starts it at 0 and counts as a report.
 - The same thread follows the phone's pause like the High's `wms_poller`: once it has lasted 1.5 s the player reports
   paused, speed 0, and playing again when the phone plays or the car starts it.
-- The same thread flushes the audio driver's buffer when a position report is a skip or a seek (`phone_move.h`, the High's
+- The same thread flushes the audio driver's buffer when a position report is a skip or a seek (`phone_move.h`; the High's
   rule), whether the phone or the car's key made it: the writer filter alone is stopped (its task ramps down, calls
   `snd_pcm_plugin_flush` and reports 0x10), started and resumed, so the phone gets no command. What the stack's ring and
   the two queue blocks hold still plays. Read from `damping_audio_writer.so`, not run on a car.

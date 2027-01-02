@@ -1,4 +1,9 @@
 #include "audio_codec.h"
+#ifdef IMPROVED
+#include <stdint.h>
+#include "sbc/sbc.h"
+#include "sbc/sbc_priv.h"
+#endif
 
 #define SBC_OUTPUT_SIZE 1024
 
@@ -183,6 +188,9 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
             }
         }
     } else {
+#ifdef IMPROVED
+        ((struct sbc_priv *)((sbc_t *)decoder->handle)->priv)->init = 0;
+#endif
         *consumed = 0;
         codec->flush = 0;
     }

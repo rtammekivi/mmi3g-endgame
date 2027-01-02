@@ -19,6 +19,23 @@
 
 #define CODEC_ERROR(event) (debug_event_send((event) | stream_id << 24, stream_id), assert(0))
 
+#ifdef IMPROVED
+#define CODEC_AAC 0x1300
+#define CODEC_SBC 0x1600
+
+static U32 audio_whole_frames(Codec *codec)
+{
+    return codec->type == CODEC_AAC || codec->type == CODEC_SBC;
+}
+
+static U32 audio_ready(Codec *codec)
+{
+    if (audio_whole_frames(codec) && codec->packet_left == 0)
+        return codec->bytes_left != 0;
+    return codec->bytes_left > codec->threshold;
+}
+#endif
+
 void audio_decoder_task(Codec *codec)
 {
     CodecBase *base = (CodecBase *)codec;
@@ -41,7 +58,11 @@ void audio_decoder_task(Codec *codec)
         heartbeat_beat(base->stream_id);
 
         if (QUE_empty(base->commands)) {
+#ifdef IMPROVED
+            if (!audio_ready(codec) || mixer->rate == 0.0f) {
+#else
             if (codec->bytes_left <= codec->threshold || mixer->rate == 0.0f) {
+#endif
                 mixer_hold_streams(codec->outputs, codec->unknown_388, &codec->output_count);
                 if (mixer->rate == 0.0f)
                     mixer_pause_streams(codec->outputs, codec->unknown_388, &codec->output_count);
@@ -138,7 +159,11 @@ void audio_decoder_task(Codec *codec)
         }
 
         if (((mixer->rate > 0.0f && mixer->rate <= 1.0f) || mixer->rate == 2.0f || muted == 0) && mixer->rate != 0.0f) {
+#ifdef IMPROVED
+            if (audio_ready(codec) || codec->out_of_time_events == 1) {
+#else
             if (codec->bytes_left > codec->threshold || codec->out_of_time_events == 1) {
+#endif
                 CODEC_STEP(codec, STEP_PROCESS);
                 codec->process(codec, &consumed);
                 CODEC_STEP(codec, STEP_PROCESSED);
@@ -175,7 +200,11 @@ void audio_decoder_task(Codec *codec)
         }
 
         if (codec->bytes_left <= codec->threshold)
+#ifdef IMPROVED
+            transfer_channel_request(codec->channel, audio_whole_frames(codec) ? 1 : size, ticks);
+#else
             transfer_channel_request(codec->channel, size, ticks);
+#endif
     }
 }
 

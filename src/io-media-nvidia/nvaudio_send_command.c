@@ -31,7 +31,6 @@ char *ctime(const long *t);
 int pthread_self(void);
 int printf(const char *fmt, ...);
 int MmSetResourceValue(void *filter, const char *name, void *value);
-void a2dp_flush_request(struct a2dp *c, int reason);
 
 int nVAudio_send_command(struct a2dp *c, int cmd) __asm__("FUN_080604bc");
 
@@ -51,10 +50,8 @@ int nVAudio_send_command(struct a2dp *c, int cmd)
             res = MM_WMS_PREV;
             break;
         }
-        if (res) {
+        if (res)
             MmSetResourceValue(c->filter, res, 0);
-            a2dp_flush_request(c, cmd + 1);
-        }
     }
     TRACE(fmt_trace, msg_end_nvaudio_send_command);
     return 0;

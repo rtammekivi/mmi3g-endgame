@@ -40,6 +40,9 @@ static struct {
 
 enum { LATM_NONE, LATM_INBAND, LATM_OOB };
 
+enum { SBC_SYNCWORD = 0x9c, SBC_BLOCK = 1024 };
+enum { SBC_MONO, SBC_DUAL_CHANNEL, SBC_STEREO, SBC_JOINT_STEREO };
+
 static const int latm_rates[13] = {
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
 };
@@ -468,6 +471,49 @@ static int latm_read_exact(void *src, void *fp, unsigned char *dst, unsigned n)
         got += (unsigned)k;
     }
     return 1;
+}
+
+static unsigned sbc_frame_size(const unsigned char *p)
+{
+    unsigned subbands = p[1] & 1 ? 8 : 4;
+    unsigned blocks = ((p[1] >> 4 & 3) + 1) * 4;
+    unsigned mode = p[1] >> 2 & 3;
+    unsigned bits = blocks * p[2];
+
+    if (p[0] != SBC_SYNCWORD || p[2] < 2 || p[2] > 250)
+        return 0;
+    if (mode == SBC_DUAL_CHANNEL)
+        bits *= 2;
+    if (mode == SBC_JOINT_STEREO)
+        bits += subbands;
+    return 4 + (mode == SBC_MONO ? subbands / 2 : subbands) + (bits + 7) / 8;
+}
+
+int nv_bt_sbc_read(void *src, void *fp, unsigned char *buf, unsigned *len)
+{
+    unsigned size, total, at;
+
+    if (!fp)
+        return 0x8000000a;
+    *len = 0;
+    do {
+        if (!latm_read_exact(src, fp, buf, 4))
+            return 0;
+        while ((size = sbc_frame_size(buf)) == 0) {
+            buf[0] = buf[1];
+            buf[1] = buf[2];
+            buf[2] = buf[3];
+            if (!latm_read_exact(src, fp, buf + 3, 1))
+                return 0;
+        }
+        total = size < SBC_BLOCK ? SBC_BLOCK / size * size : size;
+        if (!latm_read_exact(src, fp, buf + 4, total - 4))
+            return 0;
+        for (at = size; at < total && sbc_frame_size(buf + at) == size; at += size)
+            ;
+    } while (at < total);
+    *len = total;
+    return 0;
 }
 
 int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len)
