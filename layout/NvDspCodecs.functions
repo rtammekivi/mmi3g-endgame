@@ -878,19 +878,7 @@
 809084c8 200 src/NvDspCodecs/h264mp/copy_block_rows_mp.c .text=_h264mp_average_chroma 4.32 -o2 -ml3 -mt
 80908c38 cc src/NvDspCodecs/h264mp/pcm_mb_mp.c .text 4.32 -o2 -ml3 -mt
 80908d20 814 src/NvDspCodecs/h264mp/bufapi_mp.c .text 4.32 -o2 -ml3 -mt
-80909540 68 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_acquire 4.32 -o2 -ml3 -mt
-809095a8 c4 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_acquire_field 4.32 -o2 -ml3 -mt
-8090966c 98 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_release 4.32 -o2 -ml3 -mt
-80909704 c4 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_release_field 4.32 -o2 -ml3 -mt
-809097c8 184 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_init 4.32 -o2 -ml3 -mt
-8090994c 14 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_reset 4.32 -o2 -ml3 -mt
-80909960 c src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_count_acquired 4.32 -o2 -ml3 -mt
-8090996c 124 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_get_free 4.32 -o2 -ml3 -mt
-80909a90 114 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_get_display 4.32 -o2 -ml3 -mt
-80909ba4 68 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_find_next 4.32 -o2 -ml3 -mt
-80909c0c 44 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_get 4.32 -o2 -ml3 -mt
-80909c50 58 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text=_h264mp_buffer_state 4.32 -o2 -ml3 -mt
-80909ca8 d8 src/NvDspCodecs/h264mp/buffer_manager_mp.c .gap=_h264mp_buffer_get_display_field 4.32 -o2 -ml3 -mt
+80909540 840 src/NvDspCodecs/h264mp/buffer_manager_mp.c .text 4.32 -o2 -ml3 -mt
 80909d80 220 src/NvDspCodecs/h264mp/cabac_ctx_init_mp.c .gap=_h264mp_cabac_init_contexts 4.32 -o2 -ml3 -mt
 80909fa0 4 src/NvDspCodecs/h264mp/cabac_ctx_init_mp.c .text=_fn_80909fa0 4.32 -o2 -ml3 -mt
 8090e5c0 88 src/NvDspCodecs/wmv9/block_decode.c .text:_fn_8090e5c0 4.32 -o2 -ml3 -mt
@@ -956,19 +944,7 @@
 80926f84 90 src/NvDspCodecs/h264/start_code.c .text=_h264bp_find_start_code 4.32 -o2 -ml3 -mt -mi10
 80927014 468 src/NvDspCodecs/h264/start_code.c .gap=_fn_80927014 4.32 -o2 -ml3 -mt -mi10
 80927480 794 src/NvDspCodecs/h264/bufapi.c .text 4.32 -o2 -ml3 -mt -mi10
-80927c20 68 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_acquire 4.32 -o2 -ml3 -mt -mi10
-80927c88 c4 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_acquire_field 4.32 -o2 -ml3 -mt -mi10
-80927d4c 7c src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_release 4.32 -o2 -ml3 -mt -mi10
-80927dc8 c4 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_release_field 4.32 -o2 -ml3 -mt -mi10
-80927e8c 214 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_init 4.32 -o2 -ml3 -mt -mi10
-809280a0 14 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_reset 4.32 -o2 -ml3 -mt -mi10
-809280b4 c src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_count_acquired 4.32 -o2 -ml3 -mt -mi10
-809280c0 120 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_get_free 4.32 -o2 -ml3 -mt -mi10
-809281e0 ec src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_get_display 4.32 -o2 -ml3 -mt -mi10
-809282cc 68 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_find_next 4.32 -o2 -ml3 -mt -mi10
-80928334 44 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_get 4.32 -o2 -ml3 -mt -mi10
-80928378 58 src/NvDspCodecs/h264/buffer_manager.c .text=_h264bp_buffer_state 4.32 -o2 -ml3 -mt -mi10
-809283d0 f0 src/NvDspCodecs/h264/buffer_manager.c .gap=_h264bp_buffer_get_display_field 4.32 -o2 -ml3 -mt -mi10
+80927c20 88c src/NvDspCodecs/h264/buffer_manager.c .text 4.32 -o2 -ml3 -mt -mi10
 809284c0 10 src/NvDspCodecs/h264/byte_aligned.c .text 4.32 -o2 -ml3 -mt -mi10
 809284e0 b4 src/NvDspCodecs/h264/output_rows.c .text=_h264bp_step_output_rows 4.32 -o2 -ml3 -mt -mi10
 80928594 34c src/NvDspCodecs/h264/output_rows.c .gap=_fn_80928594 4.32 -o2 -ml3 -mt -mi10

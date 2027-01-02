@@ -196,12 +196,12 @@ void *H264(buffer_get_display_field)(BufferManager *manager, unsigned char *inde
             unsigned char displays = manager->field_displays[i][next];
 
             if (displays) {
-                *index = i;
-                *field = next;
                 displays--;
                 manager->field_displays[i][next] = displays;
                 if (displays == 0)
                     manager->displayed[next] = order;
+                *index = i;
+                *field = next;
                 manager->field = next;
                 return manager->buffers[i];
             }
