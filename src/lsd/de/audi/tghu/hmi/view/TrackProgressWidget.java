@@ -119,7 +119,7 @@ extends AbstractRangeWidget {
         this.remainingText.setString("-" + TrackProgressWidget.toTime(n - n2));
         this.elapsedText = this.text(this.elapsedText, font, n4, TrackProgressWidget.toTime(n2));
         int n3 = this.width - 2 * n6;
-        this.renderBar(n3, (int)((long)(n3 - this.knobSize) * n2 / n));
+        this.renderBar(redrawContext, n3, (int)((long)(n3 - this.knobSize) * n2 / n));
         composite.addDrawable(this.bar, 0);
         this.bar.setPosition(n6, 0);
         this.elapsedText.setPosition(Math.max(0, n6 - this.timeGap - this.elapsedText.getWidth()), n5);
@@ -140,12 +140,12 @@ extends AbstractRangeWidget {
         return textElement;
     }
 
-    private void renderBar(int n, int n2) {
+    private void renderBar(RedrawContext redrawContext, int n, int n2) {
         if (this.bar == null) {
             this.bar = this.terminal.getHWGManager().getBitmap(1, this.width, this.height);
             this.path = new Path(16, 64);
             this.trackPaint = new SolidPaint(TRACK_COLOR);
-            this.fillPaint = new SolidPaint(FILL_COLOR);
+            this.fillPaint = new SolidPaint(Theme.isEnabled() ? redrawContext.getAccent() : FILL_COLOR);
             this.knobPaint = new SolidPaint(KNOB_COLOR);
         }
         int n3 = this.knobSize / 2;

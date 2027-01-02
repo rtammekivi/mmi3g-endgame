@@ -14,6 +14,7 @@ import de.audi.tghu.hmi.view.AbstractWidget;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Paint;
 import fi.hybrid.a2dg.Path;
@@ -304,28 +305,28 @@ extends AbstractWidget {
     private int state2Color(int n) {
         switch (n & Integer.MAX_VALUE) {
             case 0: {
-                return -9962982;
+                return Theme.graphics(-9962982);
             }
             case 1: {
-                return -1638619;
+                return Theme.graphics(-1638619);
             }
             case 2: {
-                return -65536;
+                return Theme.graphics(-65536);
             }
         }
-        return -1;
+        return Theme.graphics(-1);
     }
 
     private Paint state2Paint(int n) {
         switch (n & Integer.MAX_VALUE) {
             case 0: {
-                return RedrawContext.greenPaint;
+                return Theme.graphics(RedrawContext.greenPaint);
             }
             case 1: {
-                return RedrawContext.yellowPaint;
+                return Theme.graphics(RedrawContext.yellowPaint);
             }
             case 2: {
-                return RedrawContext.redPaint;
+                return Theme.graphics(RedrawContext.redPaint);
             }
         }
         return RedrawContext.whitePaint;
@@ -401,19 +402,19 @@ extends AbstractWidget {
             }
             graphics2D.bindTarget(tireTextureFR);
             graphics2D.clear(0);
-            graphics2D.clear(RedrawContext.greenPaint.getColor());
+            graphics2D.clear(Theme.graphics(RedrawContext.greenPaint).getColor());
             graphics2D.releaseTarget();
             tireTextureFR.setPosition(216, 65);
             graphics2D.bindTarget(tireTextureFL);
-            graphics2D.clear(RedrawContext.greenPaint.getColor());
+            graphics2D.clear(Theme.graphics(RedrawContext.greenPaint).getColor());
             graphics2D.releaseTarget();
             tireTextureFL.setPosition(290, 65);
             graphics2D.bindTarget(tireTextureRR);
-            graphics2D.clear(RedrawContext.greenPaint.getColor());
+            graphics2D.clear(Theme.graphics(RedrawContext.greenPaint).getColor());
             graphics2D.releaseTarget();
             tireTextureRR.setPosition(216, 200);
             graphics2D.bindTarget(tireTextureRL);
-            graphics2D.clear(RedrawContext.greenPaint.getColor());
+            graphics2D.clear(Theme.graphics(RedrawContext.greenPaint).getColor());
             graphics2D.releaseTarget();
             tireTextureRL.setPosition(290, 200);
             if (wheelGreen == null) {

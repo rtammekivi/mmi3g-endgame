@@ -164,7 +164,7 @@ extends AbstractFastScrollWidget {
         graphics2D.setStrokeWidth(6.0f);
         graphics2D.strokePath(this.sliderPath);
         graphics2D.releaseTarget();
-        this.sliderTexture.setModulateColor(redrawContext.getColor(1));
+        this.sliderTexture.setModulateColor(redrawContext.getAccent());
         this.renderedSliderHeight = n;
     }
 

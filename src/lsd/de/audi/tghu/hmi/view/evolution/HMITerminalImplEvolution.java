@@ -8,12 +8,17 @@ import de.audi.tghu.hmi.view.AbstractCellFactory;
 import de.audi.tghu.hmi.view.AnimationController;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.Layout;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.evolution.AnimationControllerEvolution;
 import de.audi.tghu.hmi.view.evolution.CellFactoryEvolution;
 import de.audi.tghu.hmi.view.evolution.LayoutEvolution;
 
 public class HMITerminalImplEvolution
 extends HMITerminalImpl {
+    static {
+        Theme.enable();
+    }
+
     public HMITerminalImplEvolution(int n, int n2, int n3, int n4) {
         this.terminalID = n;
         this.imageCacheSizeStandard = n2;

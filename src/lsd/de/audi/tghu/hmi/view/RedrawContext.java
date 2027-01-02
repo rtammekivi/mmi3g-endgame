@@ -88,11 +88,11 @@ implements WidgetConstants {
         }
         int n2 = (this.colorScheme << 2) + n;
         if (0 <= n2 && n2 < this.foregroundPaints.length) {
-            return this.foregroundPaints[n2];
+            return Theme.graphics(this.foregroundPaints[n2]);
         }
         if (0 <= n && n < this.foregroundPaints.length) {
             AbstractWidget.logChannel.log(10000, "RedrawContext#getCurrentPaint index out of bounds for state: %1 at color scheme: %2 returning default scheme", (long)n, (long)this.colorScheme);
-            return this.foregroundPaints[n];
+            return Theme.graphics(this.foregroundPaints[n]);
         }
         AbstractWidget.logChannel.log(10000, "RedrawContext#getCurrentPaint index out of bounds for state: %1 at color scheme: %2 returning default color", (long)n, (long)this.colorScheme);
         return cyanPaint;
@@ -105,14 +105,29 @@ implements WidgetConstants {
         }
         int n2 = (this.colorScheme << 2) + n;
         if (0 <= n2 && n2 < this.foregroundPaints.length) {
-            return this.foregroundPaints[n2].getColor();
+            return Theme.text(n, this.foregroundPaints[n2].getColor());
         }
         if (0 <= n && n < this.foregroundPaints.length) {
             AbstractWidget.logChannel.log(10000, "RedrawContext#getCurrentPaint index out of bounds for state: %1 at color scheme: %2 returning default scheme", (long)n, (long)this.colorScheme);
-            return this.foregroundPaints[n].getColor();
+            return Theme.text(n, this.foregroundPaints[n].getColor());
         }
         AbstractWidget.logChannel.log(10000, "RedrawContext#getCurrentPaint index out of bounds for state: %1 at color scheme: %2 returning default color", (long)n, (long)this.colorScheme);
         return cyanPaint.getColor();
+    }
+
+    /** The section of the current screen's accent, for the theme's bitmaps. */
+    public int getSection() {
+        if (this.foregroundPaints == null || this.foregroundPaints.length < 2) {
+            return Theme.CAR;
+        }
+        int n = (this.colorScheme << 2) + 1;
+        n = Theme.section(this.foregroundPaints[n < this.foregroundPaints.length ? n : 1].getColor());
+        return n < 0 ? Theme.CAR : n;
+    }
+
+    /** The accent of the current screen, for graphics. */
+    public int getAccent() {
+        return this.getPaint(1).getColor();
     }
 
     public int setCompositeID(int n) {

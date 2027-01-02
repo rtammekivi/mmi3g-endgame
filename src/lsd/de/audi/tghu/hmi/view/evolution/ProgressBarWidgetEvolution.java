@@ -8,6 +8,7 @@ import de.audi.tghu.hmi.view.AbstractRangeWidget;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
 import fi.hybrid.hwg.Bitmap;
@@ -94,7 +95,7 @@ extends AbstractRangeWidget {
             int n4 = 0;
             int n5 = 0;
             int n6 = 0;
-            graphics2D.setStroke(RedrawContext.redPaint);
+            graphics2D.setStroke(Theme.graphics(RedrawContext.redPaint));
             rulerPath.clear();
             n5 = 55 + n3;
             n6 = 57 + n4;
@@ -105,7 +106,7 @@ extends AbstractRangeWidget {
             int n7 = 55 + n3;
             int n8 = 20 + n4;
             int n9 = 30;
-            graphics2D.setFill(RedrawContext.redPaint);
+            graphics2D.setFill(Theme.graphics(RedrawContext.redPaint));
             graphics2D.setStrokeWidth(1.0f);
             int n10 = (this.currentValue + 5) / 10;
             roundedRect.clear();

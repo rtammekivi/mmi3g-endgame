@@ -86,7 +86,9 @@ public class HWGManager implements IGUIManager
     public static final int COMPOSITE_DEPTH_SUBTITLE = 60;
     public static final int COMPOSITE_DEPTH_ROTARY = 60;
     public static final int COMPOSITE_DEPTH_SPELLER = 60;
+    public static final int COMPOSITE_DEPTH_ROW = 65;
     public static final int COMPOSITE_DEPTH_FUNC_WHEEL = 70;
+    private static final int COMPOSITE_DEPTH_BACKGROUND = 900;
     public static final int CONTAINER_COMPOSITE_SCREEN_STANDARD = 0;
     public static final int CONTAINER_COMPOSITE_SCREEN_OVERLAY = 1;
     private Layout layout;
@@ -97,6 +99,7 @@ public class HWGManager implements IGUIManager
     private Composite rootComposite;
     private Composite[] containerComposites;
     private Composite clippingComposite;
+    private Bitmap background;
     private int terminalID;
     private ArrayList menuLinePool;
     private Context context;
@@ -637,12 +640,29 @@ public class HWGManager implements IGUIManager
         HWGManager.logHybridCalls.log(10000000, "HWGManager#destroyDrawable %1 after destroyDrawable call", o);
     }
     
+    /** The theme's background behind the current screen, or none while the display context has a map or video there. */
+    public void updateBackground() {
+        final int section = (this.currentScreen == null) ? -1 : this.currentScreen.getBackgroundSection();
+        final Bitmap bitmap = (section < 0) ? null : this.getPermanentBitmap(Theme.BITMAP_BACKGROUND + section, 1);
+        if (bitmap != this.background) {
+            if (this.background != null) {
+                this.releaseDrawable(this.background);
+            }
+            if (bitmap != null) {
+                this.addDrawable(bitmap, HWGManager.COMPOSITE_DEPTH_BACKGROUND);
+            }
+            this.background = bitmap;
+        }
+    }
+
     public void newScreenConnected(final ScreenWidget currentScreen) {
         this.currentScreen = currentScreen;
         this.screenPainted = false;
         this.initializeMenuLinePool();
         this.setOpacity(0, 1.0f);
         this.setOpacity(1, 1.0f);
+        this.background = null;
+        this.updateBackground();
         if (this.unsupportedDevelopmentBuild) {
             final Bitmap bitmap = this.getBitmap(8545, 1);
             bitmap.setPosition(this.layout.getDistance(1) / 2 - bitmap.getWidth() / 2, this.layout.getDistance(2) / 2 - bitmap.getHeight() / 2);

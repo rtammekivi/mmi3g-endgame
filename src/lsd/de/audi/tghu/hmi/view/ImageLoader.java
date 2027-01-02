@@ -155,7 +155,7 @@ implements IImageLoader {
     }
 
     public Object loadHybridImage(int n, String string, boolean bl, int n2) {
-        return this.doLoadHybridBitmap(n, imageRoot + string, bl, n2);
+        return this.doLoadHybridBitmap(n, Theme.image(imageRoot, string), bl, n2);
     }
 
     protected Object doLoadHybridBitmap(int n, Object object, boolean bl, int n2) {

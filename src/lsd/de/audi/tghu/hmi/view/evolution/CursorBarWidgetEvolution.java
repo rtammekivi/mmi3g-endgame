@@ -12,6 +12,7 @@ import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.Layout;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
 import fi.hybrid.hwg.Bitmap;
@@ -39,6 +40,11 @@ implements AnimationListener {
     private static final int BACKGROUND_HEIGHT = 245;
     private static final int BACKGR_Y_BOTTOM_DISTANCE = 37;
     private static final int CURSOR_WIDTH = 85;
+    private static final int ROW_X = 88;
+    private static final int FIRST_ROW_Y = 91;
+    private static final int ROW_OVERALL = 50;
+    private static final int THEME_ARROW_X = 385;
+    private static final int THEME_ARROW_OVERHANG = 5;
     private static Path cursorPath;
     private static Path cursorInnerPath;
     private static Path backgroundPath;
@@ -60,6 +66,7 @@ implements AnimationListener {
     private float[] positionLine = new float[]{6.0f, 7.0f, 9.0f, 9.0f, 7.0f, 6.0f};
     private Animation moveAnimation;
     private Animation waitAnimation;
+    /** Where the cursor is: an angle on the arc, or the y of the row with a theme. */
     private float angle;
     private int oldPosition;
     private Bitmap cursorLineTexture = null;
@@ -226,19 +233,41 @@ implements AnimationListener {
     }
 
     public void render(RedrawContext redrawContext) {
-        if (this.compositeDirty[0]) {
-            this.renderBackground(redrawContext);
-        }
-        if (this.compositeDirty[1]) {
-            this.renderCursor(redrawContext);
+        if (Theme.isEnabled()) {
+            if (this.compositeDirty[1]) {
+                this.renderRow(redrawContext);
+            }
         } else {
-            this.renderCursor(redrawContext, this.compositeDirty[2], this.compositeDirty[3], this.compositeDirty[4]);
+            if (this.compositeDirty[0]) {
+                this.renderBackground(redrawContext);
+            }
+            if (this.compositeDirty[1]) {
+                this.renderCursor(redrawContext);
+            } else {
+                this.renderCursor(redrawContext, this.compositeDirty[2], this.compositeDirty[3], this.compositeDirty[4]);
+            }
         }
         if (this.compositeDirty[5]) {
             this.renderArrowUp();
         }
         if (this.compositeDirty[6]) {
             this.renderArrowDown();
+        }
+    }
+
+    /** The cursor of a theme: a plate behind the whole focused row, which glides from row to row. */
+    private void renderRow(RedrawContext redrawContext) {
+        HWGManager hWGManager = this.terminal.getHWGManager();
+        if (this.composites[1] == null) {
+            this.composites[1] = hWGManager.getStaticComposite(9);
+            hWGManager.addDrawable(this.composites[1], HWGManager.COMPOSITE_DEPTH_ROW);
+        }
+        Composite composite = this.composites[1];
+        composite.clearDrawables();
+        if (this.showCursor) {
+            composite.addDrawable(hWGManager.getPermanentBitmap(Theme.BITMAP_ROW + redrawContext.getSection(), 1), 0);
+            composite.setOpacity(this.opacity);
+            composite.setPosition(ROW_X, (int)(this.angle + 0.5f));
         }
     }
 
@@ -376,7 +405,7 @@ implements AnimationListener {
         Composite composite = this.composites[5];
         composite.clearDrawables();
         if (this.arrowUp) {
-            composite.setPosition((this.x + this.width) - this.composites[5].getWidth(), this.y);
+            composite.setPosition(Theme.isEnabled() ? THEME_ARROW_X : (this.x + this.width) - this.composites[5].getWidth(), this.y);
             composite.setOpacity(this.opacity);
             composite.addDrawable(getBitmap(0), 0);
         }
@@ -391,7 +420,11 @@ implements AnimationListener {
         Composite composite = this.composites[6];
         composite.clearDrawables();
         if (this.arrowDown) {
-            composite.setPosition((this.x + this.width) - this.composites[6].getWidth(), (this.y + this.height) - this.composites[6].getHeight());
+            if (Theme.isEnabled()) {
+                composite.setPosition(THEME_ARROW_X, this.y + this.height - THEME_ARROW_OVERHANG);
+            } else {
+                composite.setPosition((this.x + this.width) - this.composites[6].getWidth(), (this.y + this.height) - this.composites[6].getHeight());
+            }
             composite.setOpacity(this.opacity);
             composite.addDrawable(getBitmap(1), 0);
         }
@@ -450,10 +483,14 @@ implements AnimationListener {
         return 85;
     }
 
+    private static float getPlace(int n) {
+        return Theme.isEnabled() ? FIRST_ROW_Y + n * ROW_OVERALL : CURSOR_POS_ANGLES[n];
+    }
+
     private void startMoveAnimation() {
         this.setCursorInnerScale(this.positionScale[0]);
-        float f = CURSOR_POS_ANGLES[this.oldPosition];
-        float f2 = CURSOR_POS_ANGLES[this.position];
+        float f = CursorBarWidgetEvolution.getPlace(this.oldPosition);
+        float f2 = CursorBarWidgetEvolution.getPlace(this.position);
         if (this.moveAnimation == null) {
             this.moveAnimation = this.terminal.getAnimationController().getAnimation();
             this.moveAnimation.addListener(this);
@@ -473,6 +510,9 @@ implements AnimationListener {
         if (!this.waitAnimation.isAnimating()) {
             this.waitType = n;
             this.waitAnimation.startDynamicAnimation(0.0f, 100.0f, 8, true, this);
+            if (Theme.isEnabled()) {
+                return;
+            }
             if (this.composites[4] != null && this.cursorLineTexture != null) {
                 this.clipCursorLine();
             } else {
@@ -484,13 +524,15 @@ implements AnimationListener {
     public void animate(int n, float f) {
         if (n == 1) {
             this.angle = f;
-            this.cursorScaleAnimated();
+            if (!Theme.isEnabled()) {
+                this.cursorScaleAnimated();
+            }
             this.setCompositeDirty(1);
         } else {
             Composite composite = null;
             switch (this.waitType) {
                 case 0: {
-                    composite = this.composites[2];
+                    composite = this.composites[Theme.isEnabled() ? 1 : 2];
                     if (composite != null) {
                         composite.setOpacity(f);
                     }
@@ -522,6 +564,13 @@ implements AnimationListener {
         } else {
             Composite composite = null;
             switch (this.waitType) {
+                case 0: {
+                    composite = this.composites[1];
+                    if (Theme.isEnabled() && composite != null) {
+                        composite.setOpacity(1.0f);
+                    }
+                    break;
+                }
                 case 1: {
                     composite = this.composites[5];
                     if (composite != null) {
@@ -552,7 +601,7 @@ implements AnimationListener {
     }
 
     private void calculateEndValues() {
-        this.angle = CURSOR_POS_ANGLES[this.position];
+        this.angle = CursorBarWidgetEvolution.getPlace(this.position);
         this.setCursorScale(this.positionScale[this.position]);
     }
 

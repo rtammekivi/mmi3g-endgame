@@ -207,9 +207,42 @@ public class ScreenWidget extends AbstractWidget implements Screen, TimerListene
             return -1;
         }
         final int n = (this.colorScheme << 2) + 1;
-        return this.paints[(n < this.paints.length) ? n : 1].getColor();
+        return Theme.graphics(this.paints[(n < this.paints.length) ? n : 1].getColor());
     }
     
+    /** The black screens (display off, sleep) and bare pop-ups have no frame and stay as they are. */
+    private boolean hasFrame() {
+        if (this.children != null) {
+            for (int i = 0; i < this.children.size(); ++i) {
+                if (this.children.get(i) instanceof AbstractFishcanWidget) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isOpaque() {
+        switch (this.screenType) {
+            case 0:
+            case 2:
+            case 3:
+            case 6: {
+                return this.displayController == null || this.displayController.getModelContextID() == 0;
+            }
+        }
+        return false;
+    }
+
+    /** Section whose background this screen gets, -1 when a map, video or browser shows through it. */
+    int getBackgroundSection() {
+        if (!Theme.isEnabled() || !this.hasFrame() || !this.isOpaque() || this.paints == null || this.paints.length < 2) {
+            return -1;
+        }
+        final int n = (this.colorScheme << 2) + 1;
+        return Theme.section(this.paints[(n < this.paints.length) ? n : 1].getColor());
+    }
+
     public void connected(boolean z) {
         try {
             screenLogChannel.log(10000000, "ScreenWidget#connected is called, screen id: %2 reinit: %1", z, this.id);

@@ -30,6 +30,7 @@ import de.audi.tghu.hmi.view.TemperatureCellWidget;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.SoftKeyWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.StatusBarWidgetEvolution;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.system.hmi.evolution.FontFactory;
 import de.audi.tghu.system.hmi.evolution.SystemScreenBag1;
 import de.audi.tghu.system.hmi.evolution.SystemScreenBag2;
@@ -335,7 +336,7 @@ extends AbstractScreenFactory {
             case 37: {
                 PhoneLinkScreen androidAutoScreen = new PhoneLinkScreen(this);
                 androidAutoScreen.setFonts(FontFactory.getFonts(0));
-                androidAutoScreen.setPaints(SystemScreenFactory.getPaintArray(0));
+                androidAutoScreen.setPaints(!Theme.isEnabled() ? SystemScreenFactory.getPaintArray(0) : new SolidPaint[]{SystemScreenFactory.getPaint(0), SystemScreenFactory.getPaint(7), SystemScreenFactory.getPaint(2), SystemScreenFactory.getPaint(3)});
                 return androidAutoScreen;
             }
             case 38: {

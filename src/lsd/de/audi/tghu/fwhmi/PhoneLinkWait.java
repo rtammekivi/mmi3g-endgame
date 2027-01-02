@@ -7,6 +7,7 @@ import de.audi.tghu.hmi.view.AbstractWidget;
 import de.audi.tghu.hmi.view.FontLoader;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
 import fi.hybrid.a2dg.SolidPaint;
@@ -18,8 +19,8 @@ import fi.hybrid.hwg.TextElement;
 class PhoneLinkWait extends AbstractWidget implements TimerListener {
     static final int W = 800;
     static final int H = 480;
-    static final int RED = 0xFFFF0000;
-    static final int DIM = 0xFF4A1414;
+    static final int ACCENT = Theme.isEnabled() ? Theme.graphics(-37376) : 0xFFFF0000;
+    static final int DIM = Theme.isEnabled() ? 0xFF000000 | ACCENT >> 2 & 0x3F3F3F : 0xFF4A1414;
     static final int GREY = 0xFF8A8A8A;
     static final int RING = 120;
     static final int RADIUS = 54;
@@ -127,7 +128,7 @@ class PhoneLinkWait extends AbstractWidget implements TimerListener {
         HWGManager hWGManager = this.terminal.getHWGManager();
         Graphics2D graphics2D = Graphics2D.getInstance();
         if (red == null) {
-            red = new SolidPaint(RED);
+            red = new SolidPaint(ACCENT);
             dim = new SolidPaint(DIM);
         }
         this.back = hWGManager.getBitmap(1, W, H);
@@ -167,7 +168,7 @@ class PhoneLinkWait extends AbstractWidget implements TimerListener {
         Font font2 = fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 22).getFont();
         String string = fault == null ? "Connecting to phone...|Unlock the phone if it asks" : fault;
         int n2 = string.indexOf('|');
-        this.line = this.text(hWGManager, font, n2 < 0 ? string : string.substring(0, n2), RED, 270);
+        this.line = this.text(hWGManager, font, n2 < 0 ? string : string.substring(0, n2), ACCENT, 270);
         this.hint = this.text(hWGManager, font2, n2 < 0 ? " " : string.substring(n2 + 1), GREY, 318);
     }
 

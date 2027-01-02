@@ -17,7 +17,7 @@ public class PhoneLinkKey extends SoftKeyWidgetEvolution {
         super(0, 45, 158, 195);
         final LabelWidget label = CommonWidgetTemplatesEvolution.createEvolutionSKNWLabel(-1, paints);
         this.setBitmaps(new int[]{-1, 8141, 8142, -1, 8143, -1, 8144, 8017, -1, 8145});
-        label.setBounds(11, 4, 280, 50);
+        label.setBounds(label.getX(), 4, 280, 50);
         this.setListenEvent(9);
         this.add(label);
         this.enabler = new ChoiceEnablerWidget(SOURCE_CHOICE, ANDROID_AUTO, this, label) {

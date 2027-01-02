@@ -38,6 +38,7 @@ import de.audi.tghu.hmi.view.evolution.SoftKeyWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.StatusBarWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.TimerWidgetEvolution;
 import de.audi.tghu.settings.app.ClockTexts;
+import de.audi.tghu.settings.app.ThemeTexts;
 import de.audi.tghu.settings.hmi.evolution.FontFactory;
 import de.audi.tghu.settings.hmi.evolution.SettingsScreenBag1;
 import de.audi.tghu.settings.hmi.evolution.SettingsScreenBag2;
@@ -169,6 +170,9 @@ extends AbstractScreenFactory {
 
     public String getText(int n) {
         String string = ClockTexts.get(n);
+        if (string == null) {
+            string = ThemeTexts.get(n);
+        }
         return string != null ? string : super.getText(n);
     }
 

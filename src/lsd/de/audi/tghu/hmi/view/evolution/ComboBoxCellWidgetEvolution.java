@@ -12,6 +12,7 @@ import de.audi.tghu.hmi.view.Animation;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import de.audi.tghu.hmi.view.HWGManager;
 import de.audi.tghu.hmi.view.RedrawContext;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.SharedRessourcenStorage;
 import de.audi.tghu.hmi.view.evolution.SharedStorageComboboxTimer;
 import fi.hybrid.a2dg.Graphics2D;
@@ -303,7 +304,7 @@ SharedStorageComboboxTimer {
     }
 
     private float calculateAnimatedEllipseRadiusH() {
-        this.ellipticRadiusH = 0.5f + (6.0f * (float)this.rowOverall - this.morphingBoxHeight) / (5.0f * (float)this.rowOverall);
+        this.ellipticRadiusH = Theme.isEnabled() ? 0.01f : 0.5f + (6.0f * (float)this.rowOverall - this.morphingBoxHeight) / (5.0f * (float)this.rowOverall);
         return this.ellipticRadiusH;
     }
 
@@ -506,7 +507,11 @@ SharedStorageComboboxTimer {
             arrowDownPath = new Path(4, 8);
             arrowDownCmds = new byte[]{2, 4, 20, 4, 20, 4, 20};
             arrowDownArray = new float[]{13.0f, 13.0f, 35.0f, 13.0f, 5.0f, 5.0f, 0.0f, 37.0f, 15.0f, 25.0f, 35.0f, 5.0f, 5.0f, 0.0f, 23.0f, 35.0f, 11.0f, 15.0f, 5.0f, 5.0f, 0.0f, 13.0f, 13.0f};
-            arrowDownPath.append(arrowDownCmds, arrowDownArray);
+            if (Theme.isEnabled()) {
+                arrowDownPath.appendPolygon(new float[]{15.0f, 19.0f, 23.0f, 27.0f, 31.0f, 19.0f}, false);
+            } else {
+                arrowDownPath.append(arrowDownCmds, arrowDownArray);
+            }
         }
         if (roundRectPath == null || roundRectCmds == null || roundRectPoly == null) {
             roundRectPath = new Path(10, 30);
@@ -531,7 +536,8 @@ SharedStorageComboboxTimer {
     }
 
     private boolean needsCursorAnimation() {
-        if (this.oldFocusedIndex / this.visibleRowsPerPage != this.focusedIndex / this.visibleRowsPerPage) {
+        // stock shows the focus with the ball on the frame; a theme has none and moves the highlight
+        if (Theme.isEnabled() || this.oldFocusedIndex / this.visibleRowsPerPage != this.focusedIndex / this.visibleRowsPerPage) {
             this.openBoxRendered = false;
         }
         return this.openBoxRendered;
@@ -636,8 +642,14 @@ SharedStorageComboboxTimer {
         final Graphics2D instance = Graphics2D.getInstance();
         instance.bindTarget(bitmap);
         instance.clear(0);
-        instance.setFill(RedrawContext.whitePaint);
-        instance.fillPath(ComboBoxCellWidgetEvolution.arrowDownPath);
+        if (Theme.isEnabled()) {
+            instance.setStroke(RedrawContext.whitePaint);
+            instance.setStrokeWidth(2.5f);
+            instance.strokePath(ComboBoxCellWidgetEvolution.arrowDownPath);
+        } else {
+            instance.setFill(RedrawContext.whitePaint);
+            instance.fillPath(ComboBoxCellWidgetEvolution.arrowDownPath);
+        }
         instance.releaseTarget();
         SolidPaint solidPaint;
         if (b) {
@@ -816,12 +828,14 @@ SharedStorageComboboxTimer {
         Graphics2D graphics2D = Graphics2D.getInstance();
         graphics2D.bindTarget(bitmap);
         graphics2D.clear(0);
-        graphics2D.setFill(RedrawContext.blackPaint);
-        graphics2D.setStroke(RedrawContext.whitePaint);
-        graphics2D.setStrokeWidth(2.0f);
-        graphics2D.fillAndStrokePath(cursorPath);
-        graphics2D.setFill(RedrawContext.whitePaint);
-        graphics2D.fillPath(cursorCenterPath);
+        if (!Theme.isEnabled()) {
+            graphics2D.setFill(RedrawContext.blackPaint);
+            graphics2D.setStroke(RedrawContext.whitePaint);
+            graphics2D.setStrokeWidth(2.0f);
+            graphics2D.fillAndStrokePath(cursorPath);
+            graphics2D.setFill(RedrawContext.whitePaint);
+            graphics2D.fillPath(cursorCenterPath);
+        }
         graphics2D.releaseTarget();
         return bitmap;
     }

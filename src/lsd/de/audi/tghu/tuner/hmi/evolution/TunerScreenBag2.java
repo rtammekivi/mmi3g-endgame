@@ -23,6 +23,7 @@ import de.audi.tghu.hmi.view.MultilineLabelWidget;
 import de.audi.tghu.hmi.view.RotaryActionWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
+import de.audi.tghu.hmi.view.Theme;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.CursorBarWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.FishcanWidgetEvolution;
@@ -661,6 +662,10 @@ public class TunerScreenBag2 {
         labelWidget.setPaints(TunerScreenFactory.getPaintArray(4));
         labelWidget.setFonts(FontFactory.getFonts(5));
         labelWidget.setModelID(10077);
+        if (Theme.isEnabled()) {
+            labelWidget.setBounds(200, 166, 400, 84);
+            labelWidget.setFonts(FontFactory.getFonts(7));
+        }
         LabelWidget labelWidget2 = CommonWidgetTemplatesEvolution.getEvolutionSubtitleLabel(17189);
         labelWidget2.setReplacementIDs(new int[]{10083, 10076});
         DecoratorWidget decoratorWidget = new DecoratorWidget(255, 114, 276, 269);

@@ -31,6 +31,14 @@ AnimationListener {
     private static final int MENU_SHOWN = 2;
     private static final int MENU_FADE_OUT = 3;
     private static final float LIST_FRAME_OPACITY = 0.3f;
+    private static final int CIRCLE_X = 400;
+    private static final int CIRCLE_Y = 267;
+    private static final int SAME_PLACE = 20;
+    private static final int ROW_CENTER = 400;
+    private static final int ROW_Y = 292;
+    private static final int ROW_STEP = 78;
+    private static final int ROW_GAP = 6;
+    private static final int HIDDEN_Y = 800;
     protected int initPos = 0;
     protected AbstractButtonWidget[] buttons;
     protected int buttonCount = 0;
@@ -343,6 +351,55 @@ AnimationListener {
     }
 
     protected abstract void updateTooltip();
+
+    /**
+     * The keys the screens place on a circle, in a row: clockwise from the bottom, so turning the knob moves along it.
+     * Keys at one place take turns there; a place whose keys can do nothing is left out.
+     */
+    protected void layoutRow() {
+        int[] angles = new int[this.buttonCount];
+        int[] places = new int[this.buttonCount];
+        int n = 0;
+        for (int i = 0; i < this.buttonCount; ++i) {
+            AbstractButtonWidget button = this.buttons[i];
+            angles[i] = this.getAngle(button);
+            if (angles[i] < 0 || button.modelID <= 0 && button.event == 0) {
+                continue;
+            }
+            int j = 0;
+            while (j < n && Math.abs(places[j] - angles[i]) >= SAME_PLACE) {
+                ++j;
+            }
+            if (j == n) {
+                for (j = n++; j > 0 && places[j - 1] > angles[i]; --j) {
+                    places[j] = places[j - 1];
+                }
+                places[j] = angles[i];
+            }
+        }
+        for (int i = 0; i < this.buttonCount; ++i) {
+            if (angles[i] < 0) {
+                continue;
+            }
+            int j = 0;
+            while (j < n && Math.abs(places[j] - angles[i]) >= SAME_PLACE) {
+                ++j;
+            }
+            this.buttons[i].setBounds(ROW_CENTER - (n * ROW_STEP - ROW_GAP) / 2 + j * ROW_STEP, j < n ? ROW_Y : HIDDEN_Y, ROW_STEP - ROW_GAP, ROW_STEP - ROW_GAP);
+        }
+    }
+
+    /** Degrees clockwise from the bottom of the circle, the bottom itself last; -1 for a button that is not on it. */
+    private int getAngle(AbstractButtonWidget button) {
+        double x = button.getX() + button.getWidth() / 2 - CIRCLE_X;
+        double y = button.getY() + Math.min(button.getHeight(), 96) / 2 - CIRCLE_Y;
+        double distance = Math.sqrt(x * x + y * y);
+        if (distance < 50 || distance > 150) {
+            return -1;
+        }
+        int n = (int)(Math.atan2(-x, y) * 180 / Math.PI + 360) % 360;
+        return n < 20 ? n + 360 : n;
+    }
 
     private void storeState() {
         WidgetPersistenceManager widgetPersistenceManager = this.terminal.getWidgetPersistenceManager();

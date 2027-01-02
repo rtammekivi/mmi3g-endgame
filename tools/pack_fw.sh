@@ -43,6 +43,17 @@ stage() {
 }
 python3 -I "$root/tools/ifs_tree.py" "$pkg/$ifs" "$out/ifs" > /dev/null
 stage "$out/ifs" "${ifs_args[@]}"
+themes=()
+[ "$FW_MACHINE" != mmi3g ] || themes=("$root"/src/theme/*/)
+fonts=/mnt/ifs-root/java/resources
+stock_font=$fonts/ZURCHEwithUtah_9.ttf
+for theme in "${themes[@]}"; do
+    [ -f "$theme/font.ttf" ] || continue
+    id=$(basename "$theme")
+    python3 "$root/tools/theme.py" font "$theme" "$out/$id.ttf"
+    line=$(grep -F "] $stock_font=" "$out/ifs/ifs.build") || { echo "$stock_font: not in ifs-root" >&2; exit 1; }
+    sed -i "\\|] $stock_font=|a ${line%%]*}] $fonts/theme-$id.ttf=$out/$id.ttf" "$out/ifs/ifs.build"
+done
 "$root/tools/mkifs.sh" "$out/ifs" "$out/card/$ifs"
 python3 -I "$root/tools/efs_tree.py" "$pkg/$efs" "$out/efs" > /dev/null
 stage "$out/efs" "${efs_args[@]}"
@@ -55,7 +66,30 @@ for a in "${efs_new[@]}"; do
     [ ! -x "${a#*=}" ] || perms=0777
     sed -i "\|] $(dirname "$f")=|a [type=file uid=0 gid=0 perms=$perms] $f=$out/efs/new.$(basename "$f")" "$out/efs/efs.build"
 done
+if [ ${#themes[@]} -gt 0 ]; then
+    dir="[uid=0 gid=0 dperms=0777]" file="[type=file uid=0 gid=0 perms=0666]"
+    lsd=$(sed -n 's/^.*] lsd=//p' "$out/efs/efs.build")
+    [ -n "$lsd" ] || { echo "lsd: no such directory in efs-system" >&2; exit 1; }
+    echo "$dir lsd/themes=$lsd" >> "$out/efs/efs.build"
+    for theme in "${themes[@]}"; do
+        id=$(basename "$theme")
+        font=$out/$id.ttf
+        [ -f "$font" ] || font=$out/ifs/tree$stock_font
+        python3 "$root/tools/theme.py" files "$theme" "$out/efs/tree/lsd/images" "$font" "$out/themes/$id"
+    done
+    (cd "$out/themes" && find * -type d | LC_ALL=C sort | sed "s|.*|$dir lsd/themes/&=$lsd|") >> "$out/efs/efs.build"
+    declare -A first=()
+    while read -r sum f; do  # themes have many images in common, and the HMI has some under several ids
+        if [ -n "${first[$sum]:-}" ]; then
+            echo "[type=link uid=0 gid=0 perms=0777] lsd/themes/$f=/mnt/efs-system/lsd/themes/${first[$sum]}"
+        else
+            first[$sum]=$f
+            echo "$file lsd/themes/$f=$out/themes/$f"
+        fi
+    done < <(cd "$out/themes" && find * -type f | LC_ALL=C sort | xargs sha256sum) >> "$out/efs/efs.build"
+fi
 "$root/tools/mkefs.sh" "$out/efs" "$out/card/$efs"
+[ "$(stat -c %s "$out/card/$efs")" -eq "$(stat -c %s "$pkg/$efs")" ] || { echo "efs-system: too large for its flash partition; too many themes in src/theme?" >&2; exit 1; }
 meta=("ifs-root=$out/card/$ifs" "efs-system=$out/card/$efs")
 release=$("$root/tools/release_name.sh" "$fw_id")
 meta+=("release=$release" "common:skipSaveTrainName=true" module:{ifs-root,efs-system}:checkUpdate=true)
