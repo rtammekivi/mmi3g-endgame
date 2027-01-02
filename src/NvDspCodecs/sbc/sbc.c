@@ -29,8 +29,8 @@
 
 #ifdef IMPROVED
 #define WINDOW_ROWS 10
-#define PCM_FOUR(x) (((x) + (1 << 16)) >> 17)
-#define PCM_EIGHT(x) (((x) + (1 << 15)) >> 16)
+#define PCM_FOUR(x) (_sshl(_sadd(x, 1 << 14), 1) >> 16)
+#define PCM_EIGHT(x) (_sshl(_sadd(x, 1 << 13), 2) >> 16)
 #else
 #define WINDOW_ROWS 11
 #endif

@@ -55,9 +55,8 @@ Found by comparing with the 3G+ image (K0942), whose SBC decoder is a newer one,
 
 - A subband without bits is 0. The stock decoder looks up `sbc_level_recip[-1]` for it and gives a constant, heard as faint tones at
   the subbands' edges: 16 to 25 dB from ffmpeg's decoder on the emulator, 70 dB and more with the fix (`emu/c64x/tests/test_sbc.py`).
-- 8 subbands are as loud as 4. Stock divides the samples by the number of subbands, so 8 (what phones use) came out 6 dB
-  lower. Both are now a quarter of full level (-12 dB), which leaves the headroom, so there is no clipping as in the 3G+.
-  The 3G+ decoder scales both to full level. Why AAC is only 6 dB louder than stock SBC in the car, not 18, is not known.
+- SBC is as loud as AAC and PCM. Stock gives it at 1/4 of full level with 4 subbands and at 1/8 with 8, which phones use: 12
+  and 18 dB too low. Overshoot above full level is clipped as in ffmpeg's decoder (`_sshl`), not wrapped around.
 - The window has 10 rows, not 11, and the file is built with `-o2`: 47 MHz instead of 134 in the same test.
 
 Fixed in `wrappers/sbcdec_wrapper.c`:

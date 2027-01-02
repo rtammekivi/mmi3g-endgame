@@ -9,6 +9,7 @@ encoder measures the joint scale factors on the wrong samples, takes 0 for them 
 that stream is only compared with the C. The stock decoder's samples are ffmpeg's divided by the number of
 subbands, and it gives a subband without bits a constant instead of 0, so it follows ffmpeg's only roughly. The
 improved image's are ffmpeg's divided by 4, and must be them but for the rounding."""
+import array
 import ctypes
 import math
 import os
@@ -110,6 +111,23 @@ def decode(dsp, stream, speed):
     return media.samples(bytes(out)), frames
 
 
+def loud(dsp, speed):
+    """Square waves at full scale, whose overshoot both decoders must clip and not wrap around."""
+    for rate, options in ((44100, ("-b:a", "328k")), (44100, ("-b:a", "200k", "-sbc_delay", "0.003"))):
+        pcm = array.array("h", (32767 if i * 2 * hz // rate % 2 else -32768 for i in range(rate) for hz in (300, 1100)))
+        stream = media.ffmpeg("-f", "s16le", "-ar", str(rate), "-ac", "2", "-i", "-", "-c:a", "sbc", *options, "-f", "sbc", "-",
+                              stdin=pcm.tobytes())
+        theirs = media.samples(media.ffmpeg("-f", "sbc", "-i", "-", "-f", "s16le", "-", stdin=stream))
+        ours, _frames = decode(dsp, stream, speed)
+        clipped = sum(1 for v in theirs if v in (32767, -32768))
+        most = max(abs(a - b) for a, b in zip(ours, theirs))
+        good = len(ours) == len(theirs) and clipped and most < 16
+        print("  %s full scale, %s: %d samples clipped, at most %d from ffmpeg's" % (
+            "ok  " if good else "FAIL", " ".join(options), clipped, most))
+        if not good:
+            FAILURES.append("full scale %s" % " ".join(options))
+
+
 def run(build, elf):
     dsp = Dsp(build, elf)
     ref = host.library(build, "sbcenc", ["sbcenc/sbcenc.c", "sbcenc/sbcenc_codec.c"] + [
@@ -150,7 +168,7 @@ def run(build, elf):
             expected, _ = media.snr(pcm, reference, channels)
             if mode != JOINT and quality < expected - 3:
                 problems.append("too far from the input")
-            gain = min((subbands, 4), key=lambda g: -follows(ours, theirs, g))
+            gain = min((subbands, 1), key=lambda g: -follows(ours, theirs, g))
             likeness = follows(ours, theirs, gain)
             improved = improved or gain != subbands
             close = rms_difference(ours, theirs, gain) < 2 if improved else mode == JOINT or likeness >= 12
@@ -161,6 +179,8 @@ def run(build, elf):
                   "ffmpeg's%s" % (title, frames, length, consumed, quality, delay, expected, gain, likeness,
                                   "".join("; FAIL " + p for p in problems)))
             FAILURES.extend("%s: %s" % (title, p) for p in problems)
+    if improved:
+        loud(dsp, decoder)
     for name, speed in (("encoder", encoder), ("decoder", decoder)):
         print("  %s: %.0f million cycles for %.1f s of sound = %.1f MHz of DSP, emulated at %.0f million cycles/s "
               "(%.1f instructions per cycle), %.0f times real time" % (

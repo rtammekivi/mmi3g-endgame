@@ -212,8 +212,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `nv_bt_src_latm.c` joins them into AudioMuxElements, reads the StreamMuxConfig and delivers one raw AU per buffer to
   `AACDEC`. `a2dp_addEndpoint` allocates the full caps length. The car's own connect only offers SBC, so AAC needs the
   phone to configure the stream.
-- Loudness: AAC plays at the SD level. SBC was about 6 dB quieter with the stock `SBCDEC` (plain stereo instead of joint
-  stereo made no difference); the improved DSP image raises 8 subbands by 6 dB ("SBC decoder" in `NvDspCodecs.md`).
+- Loudness: AAC plays at the SD level. The stock `SBCDEC` gives SBC 18 dB below it (8 subbands, measured on the emulated DSP);
+  the improved DSP image gives it at the same level ("SBC decoder" in `NvDspCodecs.md`). With SBC at -12 dB it was still
+  quieter than AAC in the car.
 
 ## Transport and flush
 
@@ -524,8 +525,6 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   (`avctp_chanEvent` type 3) clears `link.acl`, and the answer then read `acl->dev`. btphone doing that gives the same
   fault at the same address. The answer is now ignored once the connect is closed, and the HMI's repeat connects
   AVRCP. Not yet on the car.
-- Not yet on the car: SBC heard again at once after a skip, a seek, a pause and radio to media (it was silent for 10 to 40 s;
-  "SBC decoder" in `NvDspCodecs.md`).
 - The unit's clock runs about 7 % slow: rates worked out from the traces' times are that much too high.
 - Not yet on the car: SBC as loud as AAC and SD, without the faint tones, with the DSP's fixed SBC decoder. Compare the same
   track over SBC, AAC and SD.
