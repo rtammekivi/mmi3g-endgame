@@ -283,7 +283,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     by design, hence `MAX_IDLE_CALLS`. `emu/c64x/tests/test_stall.py` checks it, with late data and split headers.
   - So the readers hand over what is there and never wait for a full block: an AAC packet is one access unit,
     `nv_bt_sbc_read` (`nv_bt_src_latm.c`) takes whole SBC frames, each by its own header and CRC, and `nv_bt_pcm_read` whole
-    samples. Stock waited for 8192 bytes (200 ms of SBC, 43 ms of PCM) and cut frames.
+    samples. Stock waited for 8192 bytes (200 ms of SBC, 43 ms of PCM) and cut frames. `aad` passes
+    the phone's sound on as it comes for the same reason (`out_thread`, `audio.c`): a full 4096-byte block kept up to 21 ms of
+    Android Auto and CarPlay back until the next track.
   - The stock SBC entry (`807c8064`) refuses input under 512 bytes, so near the end of the data the last four frames
     of a packet were thrown away: 10-20 ms holes every 60 ms. The improved wrapper decodes every whole frame (`sbc_decode_frame`).
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a

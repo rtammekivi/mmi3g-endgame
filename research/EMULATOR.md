@@ -71,7 +71,7 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; a held FAST_FORWARD or REWIND moves the
   position 10 s per second until its release (`scan playing`: the phone keeps reporting "playing" meanwhile, as some do); `next`, `prev`, `pause` and
   `stop` on btphone are the phone's own keys; `seek S` moves inside the track (the tone goes up or back down by 110 Hz); `--skip-gap OLD:SILENT[:NONE]` (`gap` while it runs) sends that many ms of the old sound, then of silence, then nothing at all
-  after a track change or seek, as phones do (`aa-phone -g` for Android Auto); `--track-ms N` shortens the tracks (180 s), the phone goes on to
+  after a track change or seek, as phones do (`aa-phone -g`, the same three values, for Android Auto); `--track-ms N` shortens the tracks (180 s), the phone goes on to
   the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
   the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
   btphone paces the stream by the guest clock from `--pcm`.

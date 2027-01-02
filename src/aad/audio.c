@@ -267,11 +267,11 @@ static void *out_thread(void *arg)
 				a.state(o->index, 1, o->voice);
 			pthread_mutex_lock(&o->lock);
 		}
-		if (o->iom)
-			prebuf = 0;
 		want = prebuf ? o->cfg.prebuf_ms * bytes_per_ms(&o->cfg) : (size_t)frag;
 		if (want < (size_t)frag)
 			want = frag;
+		if (o->iom)
+			want = 1;
 		if (want > o->cap)
 			want = o->cap;
 		if (o->len < want && !(o->ended && o->len)) {
