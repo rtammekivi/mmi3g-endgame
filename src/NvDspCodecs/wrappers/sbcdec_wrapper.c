@@ -88,6 +88,9 @@ int sbcdec_setup(Codec *codec)
     codec->output_buffer_size = SBC_OUTPUT_SIZE;
     codec->converted_buffer_size = 0x1800;
     decoder->max_in_size = 0x8000;
+#ifdef IMPROVED
+    decoder->first = 1;
+#endif
     if (fn_807c7f88(&decoder->handle, memtab) == 0) {
         codec_base_init(codec, heap_audio);
         codec_audio_buffers_init(codec, heap_audio);
@@ -118,6 +121,43 @@ int sbcdec_delete(Codec *codec)
     return 0;
 }
 
+#ifdef IMPROVED
+#define SBC_SYNCWORD 0x9c
+
+enum { SBC_MONO, SBC_DUAL_CHANNEL, SBC_STEREO, SBC_JOINT_STEREO };
+
+static unsigned sbc_frame_size(const unsigned char *frame)
+{
+    unsigned subbands = frame[1] & 1 ? 8 : 4;
+    unsigned blocks = ((frame[1] >> 4 & 3) + 1) * 4;
+    unsigned mode = frame[1] >> 2 & 3;
+    unsigned bits = blocks * frame[2];
+
+    if (mode == SBC_DUAL_CHANNEL)
+        bits *= 2;
+    if (mode == SBC_JOINT_STEREO)
+        bits += subbands;
+    return 4 + (mode == SBC_MONO ? subbands / 2 : subbands) + (bits + 7) / 8;
+}
+
+static unsigned sbc_find_frame(const unsigned char *in, unsigned size)
+{
+    unsigned at;
+    unsigned end;
+
+    for (at = 0; at + 4 <= size; at++) {
+        if (in[at] != SBC_SYNCWORD)
+            continue;
+        end = at + sbc_frame_size(in + at);
+        if (end > size)
+            continue;
+        if (end + 2 > size || (in[end] == SBC_SYNCWORD && in[end + 1] == in[at + 1]))
+            return at;
+    }
+    return size;
+}
+#endif
+
 int sbcdec_process(Codec *codec, unsigned *consumed)
 {
     SbcDecoder *decoder = (SbcDecoder *)codec;
@@ -140,12 +180,24 @@ int sbcdec_process(Codec *codec, unsigned *consumed)
         }
         decoder->out = codec->output_buffer;
         decoder->out_size = SBC_OUTPUT_SIZE;
+#ifdef IMPROVED
+        used = sbc_find_frame(decoder->in, decoder->in_size);
+        if (used == decoder->in_size) {
+            *consumed = used;
+            return 1;
+        }
+#else
         used = 0;
+#endif
         codec_status_set(codec, 14);
         result = fn_807c8064(decoder->handle, decoder->in + used, decoder->in_size - used, decoder->out, decoder->out_size, &info);
         codec_status_set(codec, 15);
         if (result) {
+#ifdef IMPROVED
+            *consumed = used + sbc_frame_size(decoder->in + used);
+#else
             *consumed = codec->inBufRemaining;
+#endif
             return 1;
         }
         *consumed = info.bytes_consumed + used;

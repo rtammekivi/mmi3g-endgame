@@ -10,6 +10,8 @@
 - Android Auto with a control panel that has no joystick (MMI 2G), with a switch in SETUP MMI
 - The top-left soft key on the media screen goes back to Android Auto or CarPlay
 - The "Navigation maps" switch is now called "Load stock navigation"
+- Bluetooth audio with SBC is louder and cleaner (3G High)
+- Bluetooth audio with SBC no longer goes silent after a track change, seek or pause (3G High)
 - The zips and the update menu name the region, as the stock updates do: `HNav_EU_endgame_<version>`, `BNav_EU_endgame_<version>`
 
 ## 2005
