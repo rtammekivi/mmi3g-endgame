@@ -54,6 +54,7 @@ struct phone {
 	int encrypted;
 	int driver_right, display_name, car_model, got_version, got_auth, got_discovery, got_open, got_setup, acks;
 	int video_channel_seen;
+	int rotary_key, dpad_keys;
 	int nav_channel_seen, media_status_seen;
 	unsigned sensors;
 	unsigned events;
@@ -298,6 +299,23 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 			}
 			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == 3)
 				phone.video_channel_seen = 1;
+			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == AA_CH_INPUT) {
+				pbr cr, kr;
+				pbf cf, kf;
+
+				pbr_init(&cr, f.data, f.len);
+				while (pbr_next(&cr, &cf) > 0) {
+					if (cf.field != 4)
+						continue;
+					pbr_init(&kr, cf.data, cf.len);
+					while (pbr_next(&kr, &kf) > 0) {
+						if (kf.field != 1)
+							continue;
+						phone.rotary_key |= kf.v == AA_KEY_ROTARY;
+						phone.dpad_keys += kf.v >= AA_KEY_UP && kf.v <= AA_KEY_RIGHT;
+					}
+				}
+			}
 			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == AA_CH_NAVIGATION) {
 				pbr nr;
 				pbf nf;
@@ -1045,6 +1063,7 @@ int main(int argc, char **argv)
 
 	cfg.tls_chacha = argc > 1 ? atoi(argv[1]) : 0;
 	cfg.hold_video = argc > 2 && !strcmp(argv[2], "hold");
+	cfg.rotary_only = argc > 2 && !strcmp(argv[2], "rotary");
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
 	mbedtls_ctr_drbg_init(&phone.drbg);
@@ -1102,7 +1121,7 @@ int main(int argc, char **argv)
 	audio_ok = audio_test() && video_focus_test();
 	focus_ok = focus_test() && resample_test() && media_test();
 	rc = hold_ok && audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.driver_right && phone.display_name &&
-	     phone.car_model && phone.video_channel_seen &&
+	     phone.car_model && phone.video_channel_seen && phone.rotary_key && phone.dpad_keys == (cfg.rotary_only ? 0 : 4) &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
 	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL |

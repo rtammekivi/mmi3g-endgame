@@ -42,7 +42,7 @@ Not a conclusive list: not every report includes the head unit's part number, an
 | **Bluetooth audio (A2DP)** | SBC | SBC, AAC | SBC, AAC | SBC, AAC | Music from the phone with track info, play/pause/next/previous, seeking from the Control menu, and volume synced both ways. |
 | **Android Auto** | ❌ | ✅ | ✅ | ✅ | Plug an Android phone into the AMI socket (with an [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and it just starts. See [Android Auto](#android-auto). |
 | **CarPlay** | ❌ | 🚧 | 🚧 | 🚧 | Plug an iPhone into the same socket. Needs [your own identity files](INSTALL.md#3-carplay-identity-optional). See [CarPlay](#carplay). |
-| **Navigation maps off** | ❌ | ✅ | ✅ | ❌ | Keeps the stock navigation's map database from starting, for those who only navigate with Android Auto. The cluster arrows and the car GPS for the phone keep working. |
+| **Navigation maps off** | ❌ | ✅ | ✅ | ❌ | Keeps the stock navigation's map database from starting, for those who only navigate with Android Auto. Untick "Load stock navigation" in SETUP MMI and restart. The cluster arrows and the car GPS for the phone keep working. |
 | **adblink** | ❌ | ✅ | ✅ | ✅ | Shell and file transfer on the MMI through the phone on the USB, even while Android Auto runs on it. See [`DEBUGGING.md`](DEBUGGING.md). |
 | **Display off shortcut** | ✅ | ✅ | ✅ | ✅ | Hold the top-left soft key for 0.8 s on any screen; hold it again or press any application key to wake the display. Also a "Display off" entry in the radio's band list in the cluster. |
 | **GPS time** | ✅ | ✅ | ✅ | ✅ | A third time source in SETUP > Time: the clock follows the GPS receiver, with a time zone and automatic summer time, as on the 3G+. |
@@ -91,6 +91,7 @@ With a phone connected and Android Auto on the screen:
 | --- | --- | --- |
 | **Knob** | Turn to scroll, press to select | |
 | **Joystick** | Up, down, left, right | |
+| **Bottom-left soft key** | Right, with "Rotary-only mode" on | |
 | **BACK** | Back | |
 | **Top-left soft key** | Android Auto home | Display off |
 | **Top-right soft key** | Assistant | |
@@ -103,7 +104,11 @@ With a phone connected and Android Auto on the screen:
 | **RADIO, NAME, TEL, INFO, CAR, SETUP** | Stock, leaves the Android Auto screen | |
 
 On any other MMI screen NAV, MEDIA and push-to-talk work the same, and NAV and MEDIA bring Android Auto back to the
-front. The other keys are stock there. Without a phone every key is stock, except for the display off shortcut.
+front. On the media screen of the phone's music the top-left soft key, labelled "Android Auto", brings it back too. The
+other keys are stock there. Without a phone every key is stock, except for the display off shortcut.
+
+For a control panel without a joystick, such as an MMI 2G one, tick "Rotary-only mode" in SETUP MMI > MMI 3G
+endgame and plug the phone in again: the knob then reaches Android Auto's bottom bar too.
 
 ### Car status
 
@@ -156,7 +161,8 @@ With an iPhone connected and CarPlay on the screen:
 | **Top-right soft key, push-to-talk (wheel)** | Siri |
 | **Previous / next** | Skips in the music that is playing |
 
-The stock functions on holding a key are the same as [with Android Auto](#buttons).
+On the media screen of the iPhone's music the top-left soft key, labelled "CarPlay", brings CarPlay back. The stock
+functions on holding a key are the same as [with Android Auto](#buttons).
 
 ## Docs
 

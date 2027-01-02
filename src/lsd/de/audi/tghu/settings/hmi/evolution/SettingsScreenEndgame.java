@@ -21,7 +21,7 @@ public class SettingsScreenEndgame {
     public static Screen endgameMain(SettingsScreenFactory settingsScreenFactory) {
         TextCheckBoxWidget textCheckBoxWidget = new TextCheckBoxWidget(PhoneLink.NAME);
         textCheckBoxWidget.setModelID(110199);
-        TextCheckBoxWidget textCheckBoxWidget2 = new TextCheckBoxWidget("Navigation maps");
+        TextCheckBoxWidget textCheckBoxWidget2 = new TextCheckBoxWidget("Load stock navigation");
         textCheckBoxWidget2.setModelID(110200);
         TextCheckBoxWidget textCheckBoxWidget3 = new TextCheckBoxWidget("Bluetooth AAC audio");
         textCheckBoxWidget3.setModelID(110201);
@@ -29,6 +29,8 @@ public class SettingsScreenEndgame {
         textCheckBoxWidget4.setModelID(110206);
         TextCheckBoxWidget textCheckBoxWidget5 = new TextCheckBoxWidget("Latin letters in cluster");
         textCheckBoxWidget5.setModelID(110207);
+        TextCheckBoxWidget textCheckBoxWidget6 = new TextCheckBoxWidget("    Rotary-only mode");
+        textCheckBoxWidget6.setModelID(110208);
         TextSubmenuWidget textSubmenuWidget2 = new TextSubmenuWidget("Restart MMI to apply");
         textSubmenuWidget2.setVisible(false);
         TextSubmenuWidget textSubmenuWidget = new TextSubmenuWidget("Project page");
@@ -38,13 +40,14 @@ public class SettingsScreenEndgame {
         menuWidget.setToolTipTime(10000);
         menuWidget.add(SettingsScreenEndgame.cursorBar());
         menuWidget.add(textCheckBoxWidget);
+        menuWidget.add(textCheckBoxWidget6);
         menuWidget.add(textCheckBoxWidget2);
         menuWidget.add(textCheckBoxWidget3);
         menuWidget.add(textCheckBoxWidget4);
         menuWidget.add(textCheckBoxWidget5);
         menuWidget.add(textSubmenuWidget2);
         menuWidget.add(textSubmenuWidget);
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3, textCheckBoxWidget4, textCheckBoxWidget5}, textSubmenuWidget2);
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, SettingsScreenEndgame.subtitle(EndgameInfo.TITLE), new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3, textCheckBoxWidget4, textCheckBoxWidget5, textCheckBoxWidget6}, textSubmenuWidget2);
     }
 
     public static void executeCondition(SettingsScreenFactory settingsScreenFactory, int n, HMIView[] hMIViewArray) {

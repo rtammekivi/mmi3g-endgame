@@ -29,8 +29,12 @@ extends AbstractWidget {
     public void render(RedrawContext redrawContext) {
     }
 
+    protected boolean isOn() {
+        return this.model != null && ((ChoiceModelGUI)this.model).getValue() == this.value;
+    }
+
     private void update() {
-        boolean enabled = this.model != null && ((ChoiceModelGUI)this.model).getValue() == this.value;
+        boolean enabled = this.isOn();
         this.target.setEnabled(enabled);
         this.label.setVisible(enabled);
     }

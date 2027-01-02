@@ -63,6 +63,7 @@ RangeListener {
     private static AppSettings instance;
     private static final String NAVMAPS_OFF_FILE = "/HBpersistence/navmaps_off";
     private static final String A2DP_SBC_FILE = "/HBpersistence/a2dp_sbc";
+    private static final String NO_JOYSTICK_FILE = "/HBpersistence/aa_rotary";
     private final boolean bootNavMapsOff = new File(NAVMAPS_OFF_FILE).exists();
     private final boolean bootA2dpSbc = new File(A2DP_SBC_FILE).exists();
     public final LogChannel logSettingsHMI;
@@ -115,6 +116,8 @@ RangeListener {
         this.modelPool.volumePopupChoice.setValue(VolumePopup.isEnabled() ? 1 : 0);
         this.modelPool.clusterLatinChoice.setChoiceListener(this);
         this.modelPool.clusterLatinChoice.setValue(LatinText.isEnabled() ? 1 : 0);
+        this.modelPool.noJoystickChoice.setChoiceListener(this);
+        this.modelPool.noJoystickChoice.setValue(new File(NO_JOYSTICK_FILE).exists() ? 1 : 0);
         this.modelPool.settingsTimeMetrics.setMetricsListener(this);
         this.modelPool.settingsDateMetrics.setMetricsListener(this);
         this.modelPool.settingsTimeTimeSourceChoice.setChoiceListener(this);
@@ -377,6 +380,11 @@ RangeListener {
             case 110207: {
                 LatinText.setEnabled(n2 == 1);
                 this.modelPool.clusterLatinChoice.setValue(n2);
+                break;
+            }
+            case 110208: {
+                AppSettings.setFlag(NO_JOYSTICK_FILE, n2 == 1);
+                this.modelPool.noJoystickChoice.setValue(n2);
                 break;
             }
             case 110206: {

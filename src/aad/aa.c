@@ -416,8 +416,11 @@ static int send_service_discovery(struct aa_session *s)
 	pbw_init(&desc, db, sizeof(db));
 	pbw_uint(&desc, 1, AA_CH_INPUT);
 	pbw_init(&ch, cb, sizeof(cb));
-	for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+	for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+		if (s->cfg.rotary_only && keys[i] >= AA_KEY_UP && keys[i] <= AA_KEY_RIGHT)
+			continue;
 		pbw_uint(&ch, 1, keys[i]);
+	}
 	if (s->cfg.features & AA_FEAT_TOUCH) {
 		pbw_init(&sub, sb, sizeof(sb));
 		pbw_uint(&sub, 1, s->cfg.touch_w);

@@ -192,6 +192,7 @@ struct aa_config {
 	int version_minor;
 	int tls_chacha;
 	int hold_video;
+	int rotary_only;
 };
 
 struct aa_io {

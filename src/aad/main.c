@@ -74,6 +74,8 @@ extern const char aa_hu_key[];
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
 #define TRAIL_MAX 131072
 #define WHEEL_FILE "/HBpersistence/aa_wheel"
+#define ROTARY_FILE "/HBpersistence/aa_rotary"
+#define KEY_SK_SW 10
 #define WHEEL_STALE_US 2000000ULL
 #define WHEEL_SEND_US 500000ULL
 #define STAMP_MOD 100000000L
@@ -190,6 +192,7 @@ static struct {
 	int src_loading;
 	const char *joy;
 	int keymap[32];
+	int rotary_only;
 	int key_hold;
 	uint64_t key_us;
 	uint64_t pic_us;
@@ -1592,6 +1595,8 @@ static void hmi_key(char type, int code, int a, int b, long stamp)
 
 		if (code >= 0 && code < 32)
 			k = g.keymap[code];
+		if (!k && code == KEY_SK_SW && g.rotary_only)
+			k = AA_KEY_RIGHT;
 		if (k && g.key_hold) {
 			aa_send_key(g.aa, k, down);
 			sent = 1;
@@ -1900,6 +1905,7 @@ static void run_session(void)
 	cfg.video_fps_code = g.fps_code;
 	cfg.tls_chacha = g.tls_chacha;
 	cfg.version_minor = g.version_minor;
+	cfg.rotary_only = g.rotary_only = !access(ROTARY_FILE, F_OK);
 	g.vr_start_us = 0;
 	g.key_us = 0;
 	g.pic_us = 0;
@@ -1913,8 +1919,8 @@ static void run_session(void)
 	g.pause_wait_idr = 0;
 	if (g.crop_w && g.crop_w < cfg.touch_w)
 		cfg.margin_w = cfg.touch_w - g.crop_w;
-	logmsg("sensors 0x%x, car %s %s, driver on the %s", cfg.sensors, cfg.name, cfg.model,
-	       cfg.right_hand_drive ? "right" : "left");
+	logmsg("sensors 0x%x, car %s %s, driver on the %s%s", cfg.sensors, cfg.name, cfg.model,
+	       cfg.right_hand_drive ? "right" : "left", cfg.rotary_only ? ", rotary-only mode" : "");
 	g.aa = aa_new(&cfg, &io, aa_hu_cert, aa_hu_key);
 	if (g.aa)
 		car_state(g.aa);

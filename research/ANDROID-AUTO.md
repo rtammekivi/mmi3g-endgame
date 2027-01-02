@@ -32,6 +32,15 @@ above); the `PSSBSSProcess.sh` loop does not start `aad` while the file exists, 
 connects anyway with `QUIT` and ignores its `SESSION 1`, `SHOW` and `SRC 1`. adblink runs either way. Checked, the
 file is removed and the loop starts `aad` within 5 s.
 
+Panel without a joystick (an MMI 2G panel on a 3G unit, issue #73): the "Rotary-only mode" checkbox under that one
+(model 110208, off by default) creates `/HBpersistence/aa_rotary`. `aad` looks for it at each session start and then
+leaves UP, DOWN, LEFT and RIGHT out of the key codes in service discovery (`rotary-only mode` on the `sensors` line
+of `aad.log`). By the reporter's car test the phone then lets the knob move between the app and the bottom bar, which it
+does not with the D-pad advertised, and still takes the arrow codes that were not advertised. The knob still cannot cross
+between the dashboard's cards or to a map's side buttons, so the bottom-left soft key (10) sends RIGHT. CarPlay
+ignores the setting: its knob needs no help. The unit cannot tell which panel it has: `SysConst` 50 (joystick) is a
+constant 1 that no coding sets, and the panel's key frames do not name it.
+
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
 `-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),
 `-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`, `-a '<key> <value>'` (audio setting, see "Audio"),
@@ -95,7 +104,7 @@ every key release came late and in pairs.
 | NAV (5) | held back by the HMI until release or 0.8 s. Released before 0.8 s: Android Auto's key, NAVIGATION (65538), the phone's navigation; Android Auto stays in front and NAV is lit. Still held at 0.8 s: the original key event goes to the stock dispatcher, which opens the stock navigation as on any screen | the same: a short press brings Android Auto to the front with NAVIGATION, a press of 0.8 s is the stock key | stock |
 | MED (2) | held back the same way. Released before 0.8 s: MEDIA (65537), the phone's media app, Android Auto stays in front, MED is lit and the Android Auto source gets the entertainment audio (below); with the mediastore not loaded only the phone's media app opens. Still held at 0.8 s: the stock key, the stock media screen (to pick the Jukebox or another source) | the same: a short press brings Android Auto to the front with MEDIA and gives its source the audio, 0.8 s is the stock key | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
-| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 is not taken, `aad` has no mapping for it and the Android Auto state has no transition for it: it does nothing (the phone is on the stock TEL key) | stock (9 held: display off) | stock (9 held: display off) |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 goes to `aad`, which sends RIGHT with "Rotary-only mode" on and nothing otherwise (the phone is on the stock TEL key) | stock (9 held: display off), but on the media screen of the Android Auto source (20031) 9 is labelled with the phone's name (`PhoneLinkKey`) and a short press brings Android Auto or CarPlay to the front as it was left | stock (9 held: display off) |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | stock: the active source skips; with Android Auto as the source that is MME's next/previous on `/dev/aad/player` (`player: next` in `aad.log`) | same | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
 | Wheel: left roller (20 turn, press probably 19) | stock cluster menu; with Android Auto or Bluetooth as the source its media list pages are Android Auto's list (below) | same | cluster menu |
@@ -1346,7 +1355,7 @@ the phone.
    entered`), MED lit. BACK or the phone's exit while it plays (`leaving Android Auto (SM event 1081)`): the stock
    media screen of the Android Auto source, never the radio screen under foreign audio. Unplug there: the radio
    screen and the radio's audio (`source: the tuner takes the audio (SM event 1085)`).
-8. Bottom-left soft key (10) with Android Auto shown: nothing (no `K P 10` in `aad.log`, no screen change).
+8. Bottom-left soft key (10) with Android Auto shown: nothing (`key P 10 0 0` without `sent` in `aad.log`, no screen change).
 9. MED held during a session, Android Auto shown over the radio: after 0.8 s, still holding, HMI `key 2 held for
    800 ms: the stock key`, `state machine: Android Auto left` and the stock media view, where the Jukebox or
    another source can be picked; no `K P 2` in `aad.log`. A short MED still opens Android Auto's media app (on

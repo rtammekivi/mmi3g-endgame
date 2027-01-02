@@ -138,7 +138,7 @@ public class PhoneLinkScreen extends ScreenWidget implements TimerListener {
     }
 
     private static boolean takes(int n) {
-        return n == 17 || n == 15 || n == 9 || n == 11 || n == 12;
+        return n == 17 || n == 15 || n == 9 || n == 10 || n == 11 || n == 12;
     }
 
     static class Video extends DisplayControllerWidget {

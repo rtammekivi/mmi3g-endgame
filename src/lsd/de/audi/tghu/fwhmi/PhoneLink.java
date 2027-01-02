@@ -153,6 +153,13 @@ public class PhoneLink implements Runnable, DSIAudioManagementListener, TimerLis
         return link != null && link.session;
     }
 
+    public static void front() {
+        PhoneLink link = instance;
+        if (link != null) {
+            link.show();
+        }
+    }
+
     public static void entered(boolean bl) {
         PhoneLink link = instance;
         if (link != null) {
