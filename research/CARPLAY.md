@@ -51,8 +51,8 @@ directory> <img>`, then `change sd0 <img> raw` on the monitor; the image and the
 does nothing else until an iPhone (05ac:12a8 or 05ac:12ac) is there and the unit has started. Then it serves
 `/dev/aad/video.264` and `/dev/aad/player` in front of `aad`'s and connects to the HMI, which parks the idle `aad`
 (ANDROID-AUTO.md, "Two drivers on one phone"). When the iPhone is gone for 5 s it exits, which gives all of it back, and
-is started again. `aad` has no part in this. `/tmp/cpd.hold` keeps `cpd` from starting. Logs: `/tmp/cpd.log`, the run
-before it `/tmp/cpd.last.log`.
+is started again. `aad` has no part in this. `/tmp/cpd.hold` keeps `cpd` from starting. Logs: `/tmp/cpd.log`, started
+over at 1 MB, and the run before it `/tmp/cpd.last.log`.
 
 `cpd` sends `PHONE CarPlay` when it connects, and the source is called that until it leaves; without it
 the name is "Android Auto". With no phone the row in the source list is a grey "Android Auto / CarPlay". The checkbox of

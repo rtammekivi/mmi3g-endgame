@@ -112,7 +112,7 @@ int nv_bt_src_open(NvBtSrc *s, void *arg, int fmt)
     if (nv_bt_src_setup(s, arg) < 0)
         return 0x80000018;
     s->fmt = fmt;
-    int r = nv_queue_init(s->queue, 0x10000);
+    int r = nv_queue_init(s->queue, 0x2000);
     if (NV_FAILED(r)) {
         nv_trace_print(nv_trace_get(), 1, "**** Unable to Initialize Buffers\n");
         return r;
