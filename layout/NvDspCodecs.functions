@@ -838,7 +838,7 @@
 808fe380 574 src/NvDspCodecs/h264mp/conceal_mp.c .text 4.32 -o2 -ml3 -mt
 808fe900 1cc src/NvDspCodecs/h264mp/conceal_frame_mp.c .text=_fn_808fe900 4.32 -o2 -ml3 -mt
 808feacc 1c4 src/NvDspCodecs/h264mp/conceal_frame_mp.c .text=_fn_808feacc 4.32 -o2 -ml3 -mt
-808fec90 4b8 src/NvDspCodecs/h264mp/conceal_frame_mp.c .gap=_fn_808fec90 4.32 -o2 -ml3 -mt
+808fec90 4b8 src/NvDspCodecs/h264mp/conceal_frame_mp.c .text=_fn_808fec90 4.32 -o2 -ml3 -mt
 808ff148 118 src/NvDspCodecs/h264mp/conceal_frame_mp.c .text=_fn_808ff148 4.32 -o2 -ml3 -mt
 808ff260 1d8 src/NvDspCodecs/h264mp/conceal_frame_mp.c .text=_fn_808ff260 4.32 -o2 -ml3 -mt
 808ff438 38 src/NvDspCodecs/h264mp/conceal_frame_mp.c .text=_h264mp_advance_mb 4.32 -o2 -ml3 -mt
