@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` as soon as it is there; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` as soon as it is there; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only, started over at 1 MB). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops sends

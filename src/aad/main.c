@@ -72,6 +72,7 @@ extern const char aa_hu_key[];
 #define TRAIL_SWITCH "/HBpersistence/aa_trail"
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
+#define LOG_MAX (1 << 20)
 #define TRAIL_MAX 131072
 #define WHEEL_FILE "/HBpersistence/aa_wheel"
 #define ROTARY_FILE "/HBpersistence/aa_rotary"
@@ -279,8 +280,14 @@ void logmsg(const char *fmt, ...)
 	va_end(ap);
 	len = snprintf(line, sizeof(line), "%lu.%03lu %s\n", (unsigned long)(t / 1000000),
 		       (unsigned long)(t / 1000 % 1000), msg);
+	flockfile(stdout);
 	fputs(line, stdout);
 	fflush(NULL);
+	if (ftell(stdout) >= LOG_MAX) {
+		ftruncate(fileno(stdout), 0);
+		rewind(stdout);
+	}
+	funlockfile(stdout);
 	if (trail_fd >= 0)
 		trail(line, len);
 }
