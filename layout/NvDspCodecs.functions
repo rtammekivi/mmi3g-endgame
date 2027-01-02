@@ -822,7 +822,7 @@
 808fb3a8 250 src/NvDspCodecs/h264mp/picture_boundary_mp.c .text=_h264mp_mark_reference 4.32 -o2 -ml3 -mt
 808fb5f8 504 src/NvDspCodecs/h264mp/picture_boundary_mp.c .text=_h264mp_picture_order_count 4.32 -o2 -ml3 -mt
 808fbb00 1f8 src/NvDspCodecs/h264mp/pic_order_mp.c .text 4.32 -o2 -ml3 -mt
-808fbd00 434 src/NvDspCodecs/h264mp/dpb_mp.c .gap=_h264mp_delete_gap_frm_sliding 4.32 -o2 -ml3 -mt
+808fbd00 434 src/NvDspCodecs/h264mp/dpb_mp.c .text=_h264mp_delete_gap_frm_sliding 4.32 -o2 -ml3 -mt
 808fc134 3b8 src/NvDspCodecs/h264mp/dpb_mp.c .text=_h264mp_sliding_window 4.32 -o2 -ml3 -mt
 808fc4ec 388 src/NvDspCodecs/h264mp/dpb_mp.c .text=_h264mp_do_mmco_for_gaps 4.32 -o2 -ml3 -mt
 808fc874 320 src/NvDspCodecs/h264mp/dpb_mp.c .text=_h264mp_delete_gap_frm_mmco 4.32 -o2 -ml3 -mt

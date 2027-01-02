@@ -29,6 +29,101 @@
 #include "h264_slice.h"
 #endif
 
+#ifdef H264_MAIN
+typedef struct {
+    int (*table)[4];
+} PocTable;
+
+int h264mp_delete_gap_frm_sliding(DpbManager *manager, int frame_num)
+{
+    signed char gap, i, j, min;
+    int *starts, *ends, gap_frame_num;
+    int max_frame_num;
+    unsigned char deleted;
+    int start, end;
+    H264Decoder *decoder = (H264Decoder *)(int)manager->decoder;
+    int frame;
+    PocTable *map;
+    int frame_min;
+
+    map = (PocTable *)&decoder->poc_buf_id_map;
+    deleted = 1;
+    if (0 == manager->num_gaps)
+        return deleted;
+    starts = manager->gaps_start;
+    ends = manager->gaps_end;
+    gap_frame_num = INVALID_FRAME_NUM;
+    gap = -1;
+    max_frame_num = manager->max_frame_num;
+    if (frame_num != INVALID_FRAME_NUM) {
+        int off = 0;
+
+        gap_frame_num = frame_num;
+        for (i = 0; i < MAX_GAPS; i++, off += 4) {
+            start = starts[i];
+            if (start != INVALID_FRAME_NUM) {
+                end = *(int *)((char *)ends + off);
+                if (end < max_frame_num) {
+                    if (start <= gap_frame_num) {
+                        gap_frame_num = start;
+                        gap = i;
+                    }
+                } else if ((start <= gap_frame_num && gap_frame_num <= max_frame_num) ||
+                           (start >= gap_frame_num && gap_frame_num + max_frame_num >= end)) {
+                    gap_frame_num = start;
+                    gap = i;
+                }
+            }
+        }
+    } else {
+        gap_frame_num = starts[0];
+        gap = 0;
+        for (i = 1; i < MAX_GAPS; i++) {
+            if (starts[i] != INVALID_FRAME_NUM) {
+                if (starts[i] < gap_frame_num) {
+                    gap_frame_num = starts[i];
+                    gap = i;
+                }
+            }
+        }
+        if (gap_frame_num == INVALID_FRAME_NUM)
+            h264mp_error(ERROR_DPB_MANAGER, decoder);
+    }
+    if (gap != -1) {
+        start = starts[gap];
+        if (start < 0)
+            start += max_frame_num;
+        end = ends[gap];
+        if (end < 0)
+            end += max_frame_num;
+        frame_min = INVALID_FRAME_NUM;
+        min = MAX_BUFFER_IDS;
+        for (j = 0; j < MAX_BUFFER_IDS; j++) {
+            frame = map->table[j][2];
+            if (start <= frame && end >= frame) {
+                if (frame < frame_min) {
+                    min = j;
+                    frame_min = frame;
+                }
+            }
+        }
+        if (min != MAX_BUFFER_IDS) {
+            map->table[min][0] = -1;
+            map->table[min][1] = 0x7fffffff;
+            map->table[min][2] = GAP_FRAME_NUM;
+            manager->gaps_deleted++;
+            manager->gaps_per_seq[gap]--;
+            manager->num_gaps--;
+            deleted = 0;
+            if (manager->gaps_per_seq[gap] == 0) {
+                manager->gaps_start[gap] = INVALID_FRAME_NUM;
+                manager->gaps_end[gap] = 0;
+            }
+        }
+    }
+    return deleted;
+}
+#else
 int H264(delete_gap_frm_sliding)(DpbManager *manager, int frame_num)
 {
     signed char gap, i, j, min;
@@ -114,6 +209,7 @@ int H264(delete_gap_frm_sliding)(DpbManager *manager, int frame_num)
     }
     return deleted;
 }
+#endif
 
 void H264(sliding_window)(DpbManager *manager, BufferPool *pool, unsigned frame_num, unsigned char num_ref_frames)
 {
