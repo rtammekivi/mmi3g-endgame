@@ -75,80 +75,88 @@ void fn_808feacc(int index, unsigned column, unsigned row, unsigned columns, uns
     area->work.start_dma(dma);
 }
 
-void fn_808fec90(int index, const MainBlockMotion *motion, unsigned block_width, unsigned block_height,
+void fn_808fec90(int index, const MainBlockMotion *motion, unsigned char block_width, unsigned char block_height,
                  unsigned short x, unsigned short y, int width, int height, const FrameState *references,
                  MainConcealBuffers *area, unsigned char mb, unsigned char is_field, void *dma)
 {
-    unsigned short luma_stride = references->luma_stride << is_field;
-    unsigned short chroma_stride = references->chroma_stride << is_field;
-    int position = area->fetched_bytes;
-    unsigned short count = area->fetched_count;
-    int luma_skip = luma_stride - block_width;
-    int chroma_skip = chroma_stride - (block_width >> 1);
+    short column;
+    const unsigned char *luma;
+    const unsigned char *cb;
+    unsigned char *target;
+    unsigned char *chroma_target;
+    ConcealBlock *block;
+    unsigned char **targets;
+    unsigned short luma_stride;
+    unsigned short chroma_stride;
+    int count;
+    int position;
     unsigned char i;
 
+    luma_stride = references->luma_stride << is_field;
+    chroma_stride = references->chroma_stride << is_field;
+    targets = &area->work.unknown_20[index];
+    count = area->fetched_count;
+    position = area->fetched_bytes;
     for (i = 0; i < 4; i++) {
-        const unsigned char *luma;
-        const unsigned char *cb;
-        unsigned char *target;
-        ConcealBlock *block;
-        short column;
         short line;
         unsigned short left;
         unsigned short right;
+        unsigned rest;
         int offset;
         int stride;
 
-        fn_807d9a00(dma, block_height + 2);
+        target = targets[0];
         luma = references->luma;
-        block = (ConcealBlock *)area->work.unknown_28[index];
-        target = area->work.unknown_20[index];
+        block = (ConcealBlock *)targets[2];
+        fn_807d9a00(dma, block_height + 2);
         column = x + (i & 1) * 8;
         line = y + (i >> 1) * 8;
-        if (column < -20)
-            column = -20;
-        else if (column >= width)
-            column = width - 1;
-        if (line < -20)
-            line = -20;
-        else if (line >= height)
-            line = height - 1;
+        column = column < -20 ? -20 : (column >= width ? width - 1 : column);
+        line = line < -20 ? -20 : (line < height ? line : height - 1);
         offset = luma_stride * line + column;
-        left = offset & 3;
-        if (left)
-            right = 4 - left;
-        else {
+        rest = offset & 3;
+        if (rest) {
+            left = rest;
+            right = 4 - rest;
+        } else {
             left = 4;
             right = 4;
         }
-        fn_807d9a60(dma, luma_skip - left - right);
-        stride = left + block_width + right;
-        decoder_dma_start(dma, luma + offset - luma_stride - left, target + position, stride >> 2);
-        block += count;
-        block->height = block_height;
+        fn_807d9a60(dma, luma_stride - block_width - left - right);
+        stride = block_width + left + right;
+        target += position;
+        luma += offset;
+        luma -= left;
+        luma -= luma_stride;
+        decoder_dma_start(dma, luma, target, stride >> 2);
+        block += (unsigned short)count;
         block->width = block_width;
-        block->luma = target + position + stride + left;
+        block->height = block_height;
+        block->luma = target + stride + left;
         block->luma_stride = stride;
+        chroma_target = targets[0];
         cb = references->cb;
         fn_807d9a00(dma, block_height >> 1);
-        target = area->work.unknown_20[index];
         offset = chroma_stride * (line >> 1) + (column >> 1);
-        left = offset & 3;
-        right = 4 - left;
-        fn_807d9a60(dma, chroma_skip - left - right);
-        position += stride * (block_height + 2);
-        stride = left + (block_width >> 1) + right;
-        decoder_dma_start(dma, cb + offset - left, target + position, stride >> 2);
-        block->chroma = target + position + left;
-        decoder_dma_start(dma, references->cr + offset - left, target + position + stride * (block_height >> 1), stride >> 2);
-        block->chroma_stride = stride;
-        block->chroma_rows = block_height >> 1;
+        rest = offset & 3;
+        right = 4 - rest;
+        left = rest;
+        fn_807d9a60(dma, chroma_stride - (block_width >> 1) - left - right);
+        position = position + (short)(block_height + 2) * (short)stride;
+        stride = (block_width >> 1) + left + right;
+        chroma_target += position;
+        decoder_dma_start(dma, cb + offset - left, chroma_target, stride >> 2);
+        block->chroma = chroma_target + left;
+        chroma_target += (block_height >> 1) * stride;
+        decoder_dma_start(dma, references->cr + offset - left, chroma_target, stride >> 2);
         block->chroma_width = block_width >> 1;
-        position += block_height * stride;
-        count++;
+        block->chroma_rows = block_height >> 1;
+        position = position + (unsigned short)block_height * (short)stride;
+        count = (unsigned short)(count + 1);
+        block->chroma_stride = stride;
         area->fetched_count = count;
+        area->fetched_bytes = position;
     }
-    area->fetched_bytes = position;
     area->work.start_dma(dma);
 }
 
