@@ -1024,9 +1024,8 @@ block 9.
    playing (step 9 of "selected by the phone"): the radio until the phone's music plays. `slay aad` during music
    (it starts again): no hang, the source comes back.
 7. Bluetooth audio on the same reader (no Android Auto session). Play from a phone: `reader held <ms>ms by the
-   decoder`, clean start. Car NEXT/PREV: `flush req reason=next|prev ... discard=1`, `discard
-   end skip: the device reports the new track`; the new track starts without a piece of the old one and is not
-   cut. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
+   decoder`, clean start. Car NEXT/PREV and a seek: no flush, the old track plays
+   out and the new one follows; after a gap nothing of the old one is heard. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
    second of the old audio plays out, nothing is flushed. Title, artist and album follow each track (`meta
    trackev`), the progress bar moves: with a phone that reports its position `pos event <ms> <length>` about once
    a second, with one that does not the bar runs on the unit's clock from the position at the track start, stops
@@ -1293,7 +1292,7 @@ Phone A on USB with Android Auto and paired for Bluetooth audio; phone B, if the
 audio only. `aad.log`'s `pcm:` lines tell when io-media reads Android Auto's audio.
 
 1. No session, Bluetooth audio from A: plays, skips and shows its title as on the stock firmware; `iom_dbg.txt` has
-   `flush req reason=next` on a skip.
+   no flush on a skip.
 2. Start the session with A while its Bluetooth audio plays: the music moves to Android Auto: `aad.log` `source:
    the phone plays, asking the MMI for the Android Auto source`, HMI `source: the phone plays: source 11 -> 12`,
    `aad.log` `pcm: pid <io-media> reads the phone's media audio`. No gap longer than the source change, no doubled
