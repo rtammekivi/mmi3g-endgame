@@ -19,10 +19,9 @@ void aac_skip_bits(AacBitBuffer *buffer, short count)
     if (count) {
         buffer->read_position = sub16(buffer->read_position, count);
         bytes = shr16(buffer->read_position, 3);
-        if (bytes) {
-            buffer->read_position = sub16(buffer->read_position, shl16(bytes, 3));
+        buffer->read_position = sub16(buffer->read_position, shl16(bytes, 3));
+        if (bytes)
             aac_bit_buffer_move(buffer, &buffer->read_next, negate16(bytes));
-        }
         buffer->bits_left = _ssub(buffer->bits_left, count);
     }
 }

@@ -1208,11 +1208,7 @@
 809bad28 30 src/NvDspCodecs/aac/aac_adts.c .text=_aac_skip_program_config 4.32 -o2 -ml3 -mt -ms2
 809bb580 5f4 src/NvDspCodecs/aac/aac_core.c .text 4.32 -o2 -ml3 -mt -ms2
 809bbb80 c8 src/NvDspCodecs/aac/aac_core_attach.c .text 4.32 -o2 -ml3 -mt -ms2
-809bbc48 58 src/NvDspCodecs/aac/aac_bit_buffer.c .text=_aac_bit_buffer_move 4.32 -o2 -ml3 -mt -ms2
-809bbca0 9c src/NvDspCodecs/aac/aac_bit_buffer.c .gap=_aac_skip_bits 4.32 -o2 -ml3 -mt -ms2
-809bbd3c 34 src/NvDspCodecs/aac/aac_bit_buffer.c .text=_aac_bit_buffer_attach 4.32 -o2 -ml3 -mt -ms2
-809bbd70 38 src/NvDspCodecs/aac/aac_bit_buffer.c .text=_aac_bit_buffer_init 4.32 -o2 -ml3 -mt -ms2
-809bbda8 20 src/NvDspCodecs/aac/aac_bit_buffer.c .text=_aac_bit_buffer_save 4.32 -o2 -ml3 -mt -ms2
+809bbc48 180 src/NvDspCodecs/aac/aac_bit_buffer.c .text 4.32 -o2 -ml3 -mt -ms2
 809bbde0 30 src/NvDspCodecs/aac/aac_stream_info.c .text 4.32 -o2 -ml3 -mt -ms2
 809bc420 8 src/NvDspCodecs/mpeg4/mpeg4_memory.c .text:_mpeg4_table_count 4.32 -o2 -ml3 -mi10
 809bda80 24 src/NvDspCodecs/mpeg4/mpeg4_alg.c .text:_mpeg4_alg_num_alloc 4.32 -o2 -ml3 -mi10
