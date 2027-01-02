@@ -420,7 +420,11 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## Track progress
 
 - io-media `nvaudio_on_ptm`: on a graph with a `wms_control` filter, the time event (every MME interval) carries the
-  phone's position and length instead of the DSP clock. With no length from the phone it keeps the clock and length 0.
+  phone's position and length instead of the DSP clock, and so does the time query (`nv_track_get_times`), which the MME
+  makes at each state change. With no length from the phone the length is 0 and the position still the phone's: at a track
+  change the stack answers `0 0` for 15-130 ms while it fetches the new track's info, several times per skip
+  (`car-2003-skip/iom3.txt`), and the clock could go out then. It counts from the last flush, and a
+  track change or skip flushes nothing, so it is far off.
   `wms_poller` reads them with devctl `0x4008056e` (the stack's AVRCP position, registered at 1 s, and GetMediaInfo
   length) when the device raises its position or track event, into the device record the time event reads.
   Between two positions from the phone the position runs with the monotonic clock while the device reports playing
@@ -439,7 +443,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   CHANGED), so the phone never answered: commands (`avct_send`) and responses (`avct_send2`) share `txq`, and
   `avct_chEvent` sent the next packet with the frame of the one just finished. The packet now carries its direction
   (`avct_pkt.rsp`).
-- When the devctl fails (stream closed, status 89) the length is 0 and the time event keeps the clock.
+- When the devctl fails (stream closed, status 89) the length is 0 and the position runs on from the last one.
 - io-media-generic (Basic): the stock `a2dp_player` ignores the notification interval. Its status thread now reads position,
   length, number of position reports and whether the phone plays with devctl `0x4010057c` (ours, in PSSBSSProcess) every
   100 ms and sends a time event every interval and at each new report. The position runs on the monotonic clock while
@@ -461,6 +465,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Java: `AudioStreamContent` puts position and length in seconds into range model 20361
   (`btTrackProgressRange`); `TrackProgressWidget` on `mediaMvAuxMain` draws elapsed time, a red bar with
   a knob and the remaining time in the sixth row, so the track info word-wraps into five. It hides with no length.
+  A new title sets a position of 5 s or more to 0: the title reaches the HMI up to 0.4 s before the new position, and the
+  bar showed the old track's position under it (emulator, a skip on the phone and with the car's key).
   The track info is asked again 2 s after a new title and while the position runs past the length or none is known
   (3 times per title).
 

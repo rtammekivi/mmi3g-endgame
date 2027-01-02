@@ -53,6 +53,12 @@
 00000000 src/io-media-nvidia/nv_bt_src_latm.c
 080604bc src/io-media-nvidia/nvaudio_send_command.c
 #: patch FUN_080604bc
+0805f6d4 src/io-media-nvidia/nvaudio_track_status.cc
+#: patch FUN_0805f8f4
+#: sym nvaudio_id3_fmt_s 0829819c
+#: sym nvaudio_id3_src_file 082981d4
+#: sym nvaudio_on_ptm_gr_gr_mutex 08298f58
+#: sym a2dp_status_thread_gr_stop_mutex 082985e8
 0808a020 src/io-media-nvidia/wms_poller.c
 #: patch FUN_0808a020
 080895a0 src/io-media-nvidia/wms_metadata.c
